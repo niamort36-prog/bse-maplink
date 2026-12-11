@@ -1,0 +1,94 @@
+import type { BasemapId } from '@bse/shared';
+import type { StyleSpecification } from 'maplibre-gl';
+
+/**
+ * Registre des fonds de carte (§4.2, DECISIONS D7). Ajouter un fond = ajouter
+ * une entrée ici ; rien d'autre à toucher.
+ *
+ * Identifiants vérifiés via GetCapabilities de data.geopf.fr le 2026-12-11.
+ */
+const IGN = 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0';
+const ign = (layer: string, style: string, matrixSet: string, format: string) =>
+  `${IGN}&LAYER=${layer}&STYLE=${style}&TILEMATRIXSET=${matrixSet}&FORMAT=${format}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
+
+const IGN_ATTRIBUTION = '© <a href="https://geoservices.ign.fr/">IGN</a> Géoplateforme';
+const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+
+interface RasterLayerDef {
+  id: string;
+  tiles: string;
+  maxzoom: number;
+  attribution: string;
+  opacity?: number;
+}
+
+export interface Basemap {
+  id: BasemapId;
+  /** Clé i18n du libellé. */
+  labelKey: string;
+  layers: RasterLayerDef[];
+}
+
+export const BASEMAPS: readonly Basemap[] = [
+  {
+    id: 'ign-plan',
+    labelKey: 'basemap.ign-plan',
+    layers: [{ id: 'plan', tiles: ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'normal', 'PM_0_19', 'image/png'), maxzoom: 19, attribution: IGN_ATTRIBUTION }],
+  },
+  {
+    id: 'ign-ortho',
+    labelKey: 'basemap.ign-ortho',
+    layers: [{ id: 'ortho', tiles: ign('ORTHOIMAGERY.ORTHOPHOTOS', 'normal', 'PM_0_19', 'image/jpeg'), maxzoom: 19, attribution: IGN_ATTRIBUTION }],
+  },
+  {
+    // SCAN 25 exige une clé : le relief est le Plan IGN avec l'ombrage en surcouche.
+    id: 'ign-relief',
+    labelKey: 'basemap.ign-relief',
+    layers: [
+      { id: 'plan', tiles: ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'normal', 'PM_0_19', 'image/png'), maxzoom: 19, attribution: IGN_ATTRIBUTION },
+      {
+        id: 'shadow',
+        tiles: ign('ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW', 'estompage_grayscale', 'PM_0_15', 'image/png'),
+        maxzoom: 15,
+        attribution: IGN_ATTRIBUTION,
+        opacity: 0.45,
+      },
+    ],
+  },
+  {
+    id: 'osm',
+    labelKey: 'basemap.osm',
+    layers: [{ id: 'osm', tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxzoom: 19, attribution: OSM_ATTRIBUTION }],
+  },
+];
+
+export function getBasemap(id: BasemapId): Basemap {
+  return BASEMAPS.find((b) => b.id === id) ?? BASEMAPS[0]!;
+}
+
+/** Style MapLibre complet pour un fond donné. Les couches métier viennent par-dessus. */
+export function basemapStyle(id: BasemapId): StyleSpecification {
+  const basemap = getBasemap(id);
+  const style: StyleSpecification = {
+    version: 8,
+    sources: {},
+    layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0A0F0F' } }],
+  };
+  for (const layer of basemap.layers) {
+    const sourceId = `basemap-${layer.id}`;
+    style.sources[sourceId] = {
+      type: 'raster',
+      tiles: [layer.tiles],
+      tileSize: 256,
+      maxzoom: layer.maxzoom,
+      attribution: layer.attribution,
+    };
+    style.layers.push({
+      id: sourceId,
+      type: 'raster',
+      source: sourceId,
+      paint: layer.opacity !== undefined ? { 'raster-opacity': layer.opacity } : {},
+    });
+  }
+  return style;
+}

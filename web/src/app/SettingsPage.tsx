@@ -1,0 +1,62 @@
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { LANGUAGES, type Language } from '../i18n';
+import { useSettings } from '../state/settings';
+import { wakeLockSupported } from '../platform/wakeLock';
+
+export function SettingsPage() {
+  const { t, i18n } = useTranslation();
+  const settings = useSettings();
+  return (
+    <main className="page">
+      <div className="topbar">
+        <h1>{t('settings.title')}</h1>
+        <Link className="btn" to="/">{t('common.back')}</Link>
+      </div>
+      <div className="panel">
+        <div className="field">
+          <label htmlFor="lang">{t('settings.language')}</label>
+          <select
+            id="lang"
+            value={settings.language}
+            onChange={(e) => {
+              const language = e.target.value as Language;
+              settings.set({ language });
+              void i18n.changeLanguage(language);
+            }}
+          >
+            {LANGUAGES.map((l) => (
+              <option key={l} value={l}>{l === 'fr' ? 'Français' : 'English'}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="keepAwake">{t('settings.keepAwake')}</label>
+          <button
+            id="keepAwake"
+            className="btn"
+            aria-pressed={settings.keepAwake}
+            disabled={!wakeLockSupported}
+            onClick={() => settings.set({ keepAwake: !settings.keepAwake })}
+          >
+            {settings.keepAwake ? 'ON' : 'OFF'}
+          </button>
+          <span className="hint">{wakeLockSupported ? t('settings.keepAwakeHint') : t('settings.keepAwakeUnsupported')}</span>
+        </div>
+        <div className="field">
+          <label htmlFor="api">{t('settings.apiUrl')}</label>
+          <input
+            id="api"
+            className="data"
+            inputMode="url"
+            placeholder={import.meta.env.VITE_API_URL || 'http://localhost:3000'}
+            value={settings.apiUrl}
+            onChange={(e) => settings.set({ apiUrl: e.target.value })}
+          />
+          <span className="hint">{t('settings.apiUrlHint')}</span>
+        </div>
+        <p className="hint">{t('privacy')}</p>
+      </div>
+    </main>
+  );
+}

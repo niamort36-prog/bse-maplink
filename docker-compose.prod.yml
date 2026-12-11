@@ -1,0 +1,32 @@
+# Production autonome : API + PostGIS. Exposer le port 3000 derrière un
+# reverse proxy HTTPS (Cloudflare Tunnel, Caddy…) : le front est servi en HTTPS.
+#   cp .env.example .env   # puis renseigner les secrets
+#   docker compose -f docker-compose.prod.yml up -d --build
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
+      POSTGRES_DB: bse
+    volumes:
+      - bse-db-prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bse"]
+      interval: 5s
+      retries: 10
+  api:
+    build: { context: ., dockerfile: server/Dockerfile }
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://bse:${POSTGRES_PASSWORD}@db:5432/bse
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS manquant}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:?SUPERADMIN_EMAIL manquant}
+      INVITE_SECRET: ${INVITE_SECRET:?INVITE_SECRET manquant}
+    ports:
+      - "3000:3000"
+volumes:
+  bse-db-prod:

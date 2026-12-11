@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { buildCatalog, parseIconFile } from './catalog';
+
+describe('catalogue d\'icônes', () => {
+  it('lit l\'affiliation dans le suffixe, même avec des espaces doubles', () => {
+    expect(parseIconFile('infantry  inconnu.png')).toMatchObject({ key: 'infantry', affiliation: 'unknown' });
+    expect(parseIconFile('infantry hostile.png')).toMatchObject({ key: 'infantry', affiliation: 'hostile' });
+    expect(parseIconFile('infantry neutre.png')).toMatchObject({ key: 'infantry', affiliation: 'neutral' });
+    expect(parseIconFile('infantry.png')).toMatchObject({ key: 'infantry', affiliation: 'friend' });
+  });
+
+  it('regroupe sans tenir compte de la casse ni des espaces en trop', () => {
+    const cat = buildCatalog(['reco.png', 'Reco  inconnu.png', 'reco hostile.png', 'rearm refuel ressuply point .png']);
+    const reco = cat.find((e) => e.key === 'reco');
+    expect(reco?.files).toEqual({ friend: 'reco.png', unknown: 'Reco  inconnu.png', hostile: 'reco hostile.png' });
+    expect(reco?.kind).toBe('unit');
+    expect(cat.find((e) => e.key === 'rearm-refuel-ressuply-point')?.kind).toBe('control');
+  });
+
+  it('une icône sans variante est une mesure de coordination', () => {
+    const [rally] = buildCatalog(['rally point.png']);
+    expect(rally?.kind).toBe('control');
+  });
+});

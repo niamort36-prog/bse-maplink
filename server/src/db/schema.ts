@@ -1,0 +1,244 @@
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { GAME_STATUSES } from '@bse/shared';
+import { geometry } from './geometry.js';
+
+/*
+ * Schéma de base (§8). Les tables des phases suivantes (objets de carte,
+ * zones, perks, chat…) arrivent avec leur phase, par migration.
+ *
+ * Conventions : UUID partout, horodatage serveur (timestamptz) faisant foi,
+ * `external_refs` sur les entités principales pour lier d'autres apps (§10).
+ */
+
+const id = () => uuid('id').primaryKey().defaultRandom();
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
+const externalRefs = () => jsonb('external_refs').$type<Record<string, string>>().notNull().default({});
+
+export const accountRole = pgEnum('account_role', ['superadmin', 'orga']);
+export const gameStatus = pgEnum('game_status', GAME_STATUSES);
+export const playerStatus = pgEnum('player_status', ['alive', 'hit', 'medic', 'out']);
+
+/** Comptes avec mot de passe : orgas et super-admin. Les joueurs n'en ont pas (§4.1). */
+export const accounts = pgTable('accounts', {
+  id: id(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  displayName: text('display_name').notNull(),
+  role: accountRole('role').notNull().default('orga'),
+  createdAt: createdAt(),
+});
+
+export const games = pgTable('games', {
+  id: id(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  logoUrl: text('logo_url'),
+  status: gameStatus('status').notNull().default('draft'),
+  timezone: text('timezone').notNull().default('Europe/Paris'),
+  startsAt: timestamp('starts_at', { withTimezone: true }),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  /** Emprise du terrain (§3.1). */
+  bounds: geometry('bounds', 'Polygon'),
+  defaultBasemap: text('default_basemap').notNull().default('ign-plan'),
+  /** Paramètres libres (seuil d'agrégation, fréquence GPS…), validés par zod. */
+  settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
+  /** Durée de conservation de l'historique après la partie, en jours (§9). */
+  retentionDays: integer('retention_days').notNull().default(90),
+  createdBy: uuid('created_by').notNull().references(() => accounts.id),
+  externalRefs: externalRefs(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Orgas d'une partie : le créateur, plus ceux ajoutés par un QR « orga » (§3.6). */
+export const gameOrgas = pgTable(
+  'game_orgas',
+  {
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.accountId] })],
+);
+
+export const teams = pgTable('teams', {
+  id: id(),
+  gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  /** Couleur orga : n'apparaît que dans la console (§4.3). */
+  color: text('color').notNull().default('#A48323'),
+  logoUrl: text('logo_url'),
+  /** Code SIDC milsymbol par défaut des membres. */
+  defaultSidc: text('default_sidc'),
+  externalRefs: externalRefs(),
+  createdAt: createdAt(),
+});
+
+/** Grades configurables par partie (§2). Le niveau porte les droits. */
+export const ranks = pgTable(
+  'ranks',
+  {
+    id: id(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    level: integer('level').notNull(),
+    label: text('label').notNull(),
+  },
+  (t) => [
+    uniqueIndex('ranks_game_level_uq').on(t.gameId, t.level),
+    check('ranks_level_range', sql`${t.level} between 2 and 5`),
+  ],
+);
+
+/** Nœuds de l'arbre ORBAT (§4.9) : section, escouade… */
+export const units = pgTable('units', {
+  id: id(),
+  gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+  teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+  parentId: uuid('parent_id').references((): AnyPgColumn => units.id, { onDelete: 'set null' }),
+  kind: text('kind').notNull().default('squad'),
+  name: text('name').notNull(),
+  sidc: text('sidc'),
+  radioFrequency: text('radio_frequency'),
+  color: text('color'),
+  leaderMembershipId: uuid('leader_membership_id'),
+  externalRefs: externalRefs(),
+  createdAt: createdAt(),
+});
+
+/** Joueur sans compte (§4.1). `accountId` est réservé aux comptes joueurs futurs. */
+export const players = pgTable('players', {
+  id: id(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  nickname: text('nickname').notNull(),
+  callsign: text('callsign'),
+  /** Rôle individuel : fusilier, médic, sniper… */
+  individualRole: text('individual_role').notNull().default('rifleman'),
+  sidc: text('sidc'),
+  externalRefs: externalRefs(),
+  createdAt: createdAt(),
+});
+
+export const memberships = pgTable(
+  'memberships',
+  {
+    id: id(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    playerId: uuid('player_id').notNull().references(() => players.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+    level: integer('level').notNull().default(5),
+    unitId: uuid('unit_id').references(() => units.id, { onDelete: 'set null' }),
+    status: playerStatus('status').notNull().default('alive'),
+    /** Retiré par l'orga (§3.7) : la session est révoquée, l'historique reste. */
+    removedAt: timestamp('removed_at', { withTimezone: true }),
+    joinedAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('memberships_game_player_uq').on(t.gameId, t.playerId),
+    index('memberships_team_idx').on(t.teamId),
+  ],
+);
+
+/**
+ * Invitations (§3.6). Le jeton est opaque ; on n'en stocke que le hachage.
+ * `level = 1` désigne une invitation « orga ».
+ */
+export const invites = pgTable(
+  'invites',
+  {
+    id: id(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id').references(() => units.id, { onDelete: 'cascade' }),
+    level: integer('level').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    createdByAccountId: uuid('created_by_account_id').references(() => accounts.id),
+    createdByMembershipId: uuid('created_by_membership_id').references(() => memberships.id),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    maxUses: integer('max_uses'),
+    uses: integer('uses').notNull().default(0),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('invites_token_hash_uq').on(t.tokenHash)],
+);
+
+/** Sessions opaques : seul le SHA-256 du jeton est stocké (DECISIONS D4). */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: id(),
+    tokenHash: text('token_hash').notNull(),
+    accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').references(() => memberships.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('sessions_token_hash_uq').on(t.tokenHash),
+    check('sessions_one_owner', sql`num_nonnulls(${t.accountId}, ${t.membershipId}) = 1`),
+  ],
+);
+
+/** Dernière position connue par membre (§7 temps réel). */
+export const positions = pgTable('positions', {
+  membershipId: uuid('membership_id')
+    .primaryKey()
+    .references(() => memberships.id, { onDelete: 'cascade' }),
+  gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+  point: geometry('point', 'Point').notNull(),
+  accuracy: real('accuracy'),
+  heading: real('heading'),
+  speed: real('speed'),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Historique complet, base du replay (§3.8). Index temporel par partie. */
+export const positionHistory = pgTable(
+  'position_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').notNull().references(() => memberships.id, { onDelete: 'cascade' }),
+    lon: doublePrecision('lon').notNull(),
+    lat: doublePrecision('lat').notNull(),
+    accuracy: real('accuracy'),
+    heading: real('heading'),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('position_history_game_time_idx').on(t.gameId, t.recordedAt)],
+);
+
+/** Journal d'événements (§3.7, §3.8) : tout ce que le replay rejoue. */
+export const eventLog = pgTable(
+  'event_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+    /** Équipes autorisées à voir l'événement ; null = orga seulement. */
+    visibleToTeamIds: uuid('visible_to_team_ids').array(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
+    isKeyEvent: boolean('is_key_event').notNull().default(false),
+  },
+  (t) => [index('event_log_game_time_idx').on(t.gameId, t.occurredAt)],
+);

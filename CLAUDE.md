@@ -1,0 +1,139 @@
+# CLAUDE.md
+
+Guide pour Claude Code (et tout développeur) dans ce dépôt.
+
+## Langue
+
+Le code (identifiants, types, fichiers) est en **anglais**. Tout le reste —
+commentaires, docs, messages de commit, libellés d'interface, noms de tests —
+est en **français**. L'API renvoie des erreurs `{ error: { code, message } }` :
+`code` stable (traduit par le client), `message` en français affichable tel quel.
+
+Documents de référence :
+- [docs/SPEC.md](docs/SPEC.md) **fait autorité** sur le comportement attendu.
+  Les `§N` dans les commentaires pointent vers ses sections.
+- [docs/DECISIONS.md](docs/DECISIONS.md) : réponses du propriétaire et choix
+  techniques (`D1`…). Toute nouvelle décision s'y ajoute.
+- [docs/openapi.yaml](docs/openapi.yaml) : API publique, générée (`npm run openapi`).
+
+## Stack
+
+| Partie | Techno |
+|---|---|
+| `packages/shared` | TypeScript + zod : règles pures et schémas partagés (grades, BLUFOR/REDFOR, statuts) |
+| `server/` | Node 22, Fastify 5, Socket.IO 4, Drizzle ORM, PostgreSQL 16 + PostGIS 3.4 |
+| `web/` | Vite 8, React 19, react-router 7, MapLibre GL 6, zustand, i18next, PWA (vite-plugin-pwa) |
+| Tests | Vitest partout ; le serveur teste contre un vrai PostGIS |
+
+## Commandes
+
+**npm 11 obligatoire pour installer** : le npm 10 livré avec Node 22.13 plante
+(`Cannot read properties of null (reading 'edgesOut')`). Utiliser `npx -y npm@11`
+pour toute commande `install`/`ci` ; les `npm run …` marchent avec n'importe quel npm.
+
+```bash
+npx -y npm@11 install            # tout le monorepo
+cp .env.example .env              # une fois
+npm run db:up                     # PostGIS en Docker, port 5433
+npm run build --workspace packages/shared   # à refaire après toute modif de shared
+npm run dev:server                # API :3000 (migrations appliquées au démarrage)
+npm run dev:web                   # front :5173
+npm test                          # tous les tests (PostGIS requis)
+npm run typecheck
+npm run openapi                   # régénère docs/openapi.yaml
+```
+
+Un seul test : `npx vitest run src/__tests__/auth.test.ts -t "nom"` depuis `server/`.
+
+Base de données, après modification de `server/src/db/schema.ts` :
+
+```bash
+npm run db:generate               # écrit server/drizzle/NNNN_*.sql — à relire et commiter
+npm run db:migrate
+```
+
+Les tests serveur créent et détruisent la base `bse_test` à chaque lancement.
+
+Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
+`SUPERADMIN_EMAIL` correspond).
+
+### Déploiement
+
+- **Front** : GitHub Pages, automatique à chaque poussée sur `main` après les
+  tests (`.github/workflows/ci.yml`). L'adresse de l'API vient de la variable
+  de dépôt `API_URL` ; chaque appareil peut aussi la changer dans Réglages.
+- **API** : `docker compose -f docker-compose.prod.yml up -d --build`, derrière
+  un proxy HTTPS (Cloudflare Tunnel prévu sur la Freebox). Le front étant en
+  HTTPS, une API en HTTP simple sera bloquée par le navigateur.
+
+## Structure
+
+```
+packages/shared/src   règles pures testées (roles, affiliation, game) + schémas zod
+server/src
+  app.ts              assemblage Fastify : CORS, rate-limit, OpenAPI, erreurs, routes /api/v1
+  auth/               comptes orga, sessions opaques (hachées), garde preHandler
+  db/                 schema.ts (Drizzle), geometry.ts (PostGIS), migrate.ts
+  realtime/socket.ts  Socket.IO : rooms = cloisonnement
+  access/             (à venir, phase 2) règles « qui voit quoi » communes REST + temps réel
+  perks/ integrations/  emplacements réservés (§5, §10)
+server/drizzle        migrations SQL versionnées
+web/src
+  app/                routage, accueil, réglages
+  console/            Console orga (§3)
+  player/             App joueur (§4)
+  map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx
+  icons/              catalogue déduit de assets/icons (catalog.ts, testé)
+  platform/           SEUL endroit qui touche GPS / wake lock / vibration (future bascule Capacitor)
+  i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
+  api/                client HTTP unique
+assets/icons          catalogue PNG du propriétaire — source de vérité des marqueurs
+assets/references     captures d'inspiration
+```
+
+## Invariants (à ne pas enfreindre)
+
+1. **Le serveur arbitre** (§0.5). Aucune décision de jeu côté client. Un joueur
+   ne reçoit jamais, même dans les trames réseau, une donnée qu'il n'a pas le
+   droit de voir : on filtre **avant** d'émettre, par room Socket.IO
+   (`team:<id>`, `player:<id>`, `game:<id>:orga`).
+2. **API-first** (§10). Le front n'a aucun accès privilégié : il passe par
+   `/api/v1` comme un client tiers. Toute route a un schéma zod (→ OpenAPI).
+3. **Offline-first** (§4.1, §7). Une coupure n'éjecte personne ; les sessions
+   n'expirent pas toutes seules, elles se révoquent.
+4. **Horodatage serveur** faisant foi.
+5. **Extensibilité** : fonds de carte, perks, zones, connecteurs = registres ;
+   en ajouter un ne touche pas au cœur.
+
+## Pièges connus
+
+- **MapLibre 6 + Vite** : le worker doit être fourni via
+  `setWorkerUrl(…maplibre-gl-worker.mjs?url)`, sinon carte noire
+  (« Worker failed to load »). Et MapLibre force `position: relative` sur son
+  conteneur : on le place dans un calque absolu (`.tactical-map-layer`).
+- **SCAN 25 IGN** exige une clé : le fond « Relief » est le Plan IGN + ombrage.
+  L'ombrage s'arrête au zoom 15 et renvoie des 404 hors couverture (normal).
+- **Polices** : embarquées via `@fontsource`. Jamais de police distante
+  (hors ligne, les libellés disparaîtraient).
+- **Icônes** : ne jamais renommer les fichiers fournis ni inventer un symbole.
+  Si une icône manque, le signaler au propriétaire.
+- **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
+  de `index.html` (script `web/scripts/spa-fallback.mjs`).
+
+## Vérification
+
+Un changement n'est fini qu'une fois **vu tourner** : API + front lancés
+(`.claude/launch.json` déclare `api` et `web`), parcours testé dans le
+navigateur, capture à l'appui. Avant de conclure qu'une chose est cassée,
+vérifier `docker ps` et `GET /api/v1/health`.
+
+Le GPS réel, la caméra (scan QR) et le maintien d'écran ne se valident que
+sur un vrai téléphone.
+
+## État d'avancement
+
+| Phase | État |
+|---|---|
+| 1. Socle | ✅ monorepo, CI + Pages, API Fastify/PostGIS, schéma de base, auth orga, squelette console + PWA, carte IGN Plan/Satellite/Relief + OSM, i18n fr/en, mode nuit, wake lock |
+| 2. Partie & invitations | à faire |
+| 3–12 | à faire |

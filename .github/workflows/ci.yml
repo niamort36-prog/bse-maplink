@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Typage, tests, build
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: bse
+          POSTGRES_PASSWORD: bse
+          POSTGRES_DB: bse
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bse" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://bse:bse@localhost:5433/bse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      # npm 11 : le npm 10 livré avec Node 22 bute sur l'arbre de dépendances (DECISIONS).
+      - run: npx -y npm@11 ci
+      - run: npm run build --workspace packages/shared
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build --workspace server
+      - run: npm run build --workspace web
+
+  pages:
+    name: Déploiement GitHub Pages
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npx -y npm@11 ci
+      - run: npm run build --workspace packages/shared
+      - name: Build du front
+        run: npm run build --workspace web
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          # Adresse publique de l'API : variable de dépôt API_URL (Settings › Variables).
+          VITE_API_URL: ${{ vars.API_URL }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web/dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4

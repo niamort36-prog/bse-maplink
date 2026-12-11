@@ -1,0 +1,95 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import {
+  hasZodFastifySchemaValidationErrors,
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import type { Server } from 'socket.io';
+import type { Config } from './config.js';
+import { createDb, type Db } from './db/client.js';
+import { HttpError } from './errors.js';
+import { authRoutes } from './auth/routes.js';
+import { healthRoutes } from './health.js';
+import { attachRealtime } from './realtime/socket.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    db: Db;
+    config: Config;
+    io: Server;
+  }
+}
+
+export const API_PREFIX = '/api/v1';
+
+export async function buildApp(config: Config, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger === false ? false : { level: config.LOG_LEVEL },
+    trustProxy: true,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  const { db, sql } = createDb(config.DATABASE_URL);
+  app.decorate('db', db);
+  app.decorate('config', config);
+  app.decorateRequest('principal', null);
+  app.addHook('onClose', async () => {
+    await sql.end();
+  });
+
+  const corsOrigins = config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  await app.register(cors, { origin: corsOrigins });
+  // global: false → seules les routes qui le demandent sont limitées.
+  await app.register(rateLimit, { global: false });
+
+  await app.register(swagger, {
+    openapi: {
+      info: {
+        title: 'BSE MapLink API',
+        description: "API de BSE MapLink. L'app et la console consomment exactement cette API (§10).",
+        version: '1.0.0',
+      },
+      servers: [{ url: '/' }],
+      components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
+    },
+    transform: jsonSchemaTransform,
+  });
+  await app.register(swaggerUi, { routePrefix: '/api/docs' });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (hasZodFastifySchemaValidationErrors(err)) {
+      const first = err.validation[0];
+      return reply.code(400).send({
+        error: { code: 'VALIDATION', message: first?.message ?? 'Requête invalide.' },
+      });
+    }
+    if (err instanceof HttpError) {
+      return reply.code(err.statusCode).send({ error: { code: err.code, message: err.message } });
+    }
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status === 429) {
+      return reply.code(429).send({ error: { code: 'RATE_LIMITED', message: 'Trop de requêtes, réessayez dans un instant.' } });
+    }
+    req.log.error(err);
+    return reply.code(500).send({ error: { code: 'INTERNAL', message: 'Erreur interne du serveur.' } });
+  });
+
+  await app.register(
+    async (v1) => {
+      await v1.register(healthRoutes);
+      await v1.register(authRoutes);
+    },
+    { prefix: API_PREFIX },
+  );
+
+  app.decorate('io', attachRealtime(app, corsOrigins));
+  return app;
+}

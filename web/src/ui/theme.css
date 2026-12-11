@@ -1,0 +1,120 @@
+/*
+ * Charte d'après bravosierraevents.com (DECISIONS D8), relevée pour la
+ * lisibilité en plein soleil. Polices embarquées : rien de distant.
+ */
+@import '@fontsource/rajdhani/500.css';
+@import '@fontsource/rajdhani/600.css';
+@import '@fontsource/rajdhani/700.css';
+@import '@fontsource/sofia-sans-condensed/500.css';
+@import '@fontsource/sofia-sans-condensed/700.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+:root {
+  --bg: #0a0f0f;
+  --bg-raised: #131a1a;
+  --bg-panel: rgba(10, 15, 15, 0.92);
+  --line: #2a3333;
+  --text: #d8d8d8;
+  --text-dim: #9a9f9f;
+  --gold: #c9a23a;
+  --gold-dim: #a48323;
+  --danger: #ff4d4d;
+  --ok: #4dcc66;
+  --friend: #4da3ff;
+  --hostile: #ff4d4d;
+  --neutral: #4dcc66;
+  --unknown: #ffd24d;
+
+  --font-body: 'Rajdhani', system-ui, sans-serif;
+  --font-nav: 'Sofia Sans Condensed', 'Rajdhani', sans-serif;
+  --font-data: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Cible tactile utilisable avec des gants (§6). */
+  --touch: 56px;
+  --radius: 4px;
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: 0.2px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+h1, h2, h3 {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 0 0 0.5em;
+}
+h1 { color: var(--gold); font-size: 2rem; }
+h2 { font-size: 1.3rem; }
+a { color: var(--gold); }
+.data { font-family: var(--font-data); font-size: 0.85em; }
+.dim { color: var(--text-dim); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0 1.25rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text);
+  font: 700 1rem var(--font-nav);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover, .btn:focus-visible { border-color: var(--gold-dim); outline: none; }
+.btn[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.btn-primary { background: var(--gold); border-color: var(--gold); color: #0a0f0f; }
+.btn-primary:hover { background: #d8b24a; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-icon { padding: 0; width: var(--touch); font-size: 1.4rem; }
+
+.field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+.field label { font: 600 0.9rem var(--font-nav); text-transform: uppercase; color: var(--text-dim); }
+.field input, .field select {
+  min-height: var(--touch);
+  padding: 0 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: 500 1.05rem var(--font-body);
+}
+.field input:focus, .field select:focus { border-color: var(--gold); outline: none; }
+.hint { font-size: 0.85rem; color: var(--text-dim); }
+.error { color: var(--danger); font-weight: 600; }
+
+.page { max-width: 960px; margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem 2rem; }
+.panel { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.brand { font: 700 1.4rem var(--font-nav); text-transform: uppercase; letter-spacing: 2px; color: var(--gold); text-decoration: none; }
+.brand small { color: var(--text-dim); font-size: 0.7em; margin-left: 0.4rem; }
+
+.badge { display: inline-flex; align-items: center; gap: 0.4rem; font: 600 0.8rem var(--font-nav); text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+.badge::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); }
+.badge[data-status='online']::before { background: var(--ok); }
+.badge[data-status='offline']::before { background: var(--danger); }
+
+/* Mode nuit (§4.2) : un voile rouge multiplié sur tout l'écran préserve la vision nocturne. */
+.night-filter {
+  position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+  background: #ff0000; mix-blend-mode: multiply; opacity: 1;
+}
+.night-filter::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0.35; }

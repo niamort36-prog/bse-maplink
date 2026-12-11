@@ -1,0 +1,32 @@
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router';
+import { HomePage } from './HomePage';
+import { SettingsPage } from './SettingsPage';
+import { NightFilter } from '../ui/NightFilter';
+
+// Code splitting (DECISIONS D1) : un joueur ne télécharge pas la console, et inversement.
+const PlayerMapPage = lazy(() => import('../player/PlayerMapPage').then((m) => ({ default: m.PlayerMapPage })));
+const JoinPage = lazy(() => import('../player/JoinPage').then((m) => ({ default: m.JoinPage })));
+const ConsoleHome = lazy(() => import('../console/ConsoleHome').then((m) => ({ default: m.ConsoleHome })));
+const LoginPage = lazy(() => import('../console/LoginPage').then((m) => ({ default: m.LoginPage })));
+
+export function App() {
+  return (
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+      <Suspense fallback={null}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/app" element={<PlayerMapPage />} />
+          <Route path="/join" element={<JoinPage />} />
+          <Route path="/join/:token" element={<JoinPage />} />
+          <Route path="/console" element={<ConsoleHome />} />
+          <Route path="/console/login" element={<LoginPage mode="login" />} />
+          <Route path="/console/register" element={<LoginPage mode="register" />} />
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </Suspense>
+      <NightFilter />
+    </BrowserRouter>
+  );
+}

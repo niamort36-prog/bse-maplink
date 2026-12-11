@@ -1,0 +1,153 @@
+# Décisions
+
+Journal des choix de cadrage et techniques. Une décision ne se rediscute pas
+sans raison nouvelle ; si on en change, on la barre et on ajoute la nouvelle
+en dessous, datée.
+
+## Réponses du propriétaire (2026-12-11)
+
+| # | Question | Réponse |
+|---|---|---|
+| 1 | Source d'autorité | [SPEC.md](SPEC.md). L'ancien `CLAUDE.md` (projet Flutter/NestJS) est archivé dans `docs/archive/`. |
+| 2 | Backend | **Option B** : Node + Fastify + Socket.IO + PostGIS. La Freebox n'est pas prête. Le service doit être **autonome** : n'importe quel orga peut créer un compte et lancer sa partie. |
+| 3 | GitHub | Nouveau dépôt **public** sur le compte du propriétaire. |
+| 4 | Connexion | Orgas : e-mail + mot de passe gérés par l'API. Joueurs : sans compte, jeton de session obtenu au scan du QR. |
+| 5 | Icônes | Les PNG fournis (`assets/icons/`) sont le **catalogue de référence** des marqueurs. `milsymbol` pour les symboles joueurs/escouades. |
+| 6 | Échelle | 100 joueurs simultanés au départ ; premiers tests à moins. |
+| 7 | iOS / écran éteint | Option « maintenir l'écran allumé » au choix du joueur, provisoire. Capacitor gardé en réserve. |
+| 8 | Orga | Un compte orga crée **plusieurs parties**. Une partie close reste consultable en archive. Le propriétaire est le seul super-admin. |
+| 9 | Charte | S'inspirer de [bravosierraevents.com](https://bravosierraevents.com). |
+| 10 | Langue | Français par défaut, anglais disponible dans les réglages. |
+
+## D1 — Monorepo npm workspaces
+
+```
+packages/shared   types, schémas zod, grades, règles pures partagées
+server/           API Fastify + Socket.IO + PostGIS (arbitre)
+web/              Vite + React : Console Orga ET App Joueur
+assets/icons/     catalogue PNG fourni (source de vérité des marqueurs)
+assets/references captures d'inspiration
+```
+
+Une seule app web pour les deux interfaces : elles partagent la carte, les
+symboles, l'i18n et le client API. La séparation est faite par les routes
+(`/console/*`, `/app/*`, `/join/:token`) et par le code splitting : un joueur
+ne télécharge pas le code de la console.
+
+## D2 — MapLibre GL JS plutôt que Leaflet
+
+Rotation de carte (suivre le cap, §4.2), rendu WebGL fluide avec 100+
+symboles animés, filtres de style (mode nuit), et Terra Draw a un adaptateur
+MapLibre. Leaflet serait plus simple pour le dessin mais ne tourne pas.
+
+## D3 — Le serveur est l'arbitre ; le filtrage se fait avant l'émission
+
+Socket.IO avec des rooms `game:<id>:orga`, `team:<id>`, `unit:<id>`,
+`player:<id>`. Une donnée n'est émise que dans la room qui a le droit de la
+voir : le cloisonnement ne dépend jamais du client (§0.5, §9). Les requêtes
+REST passent par la même fonction de visibilité que la diffusion.
+
+Le « cloisonnement en base » de §9 est assuré par une couche d'accès unique
+(`server/src/access/`) que toutes les routes et la diffusion temps réel
+utilisent. La RLS PostgreSQL n'apporte rien tant qu'aucun client ne parle
+directement à la base (invariant API-first) ; on la reconsidère si un jour
+c'est le cas.
+
+## D4 — Authentification : jetons de session opaques
+
+- Orga : `POST /api/v1/auth/register` et `/login` (e-mail + mot de passe,
+  haché en argon2id). Inscription ouverte : n'importe quel orga crée son compte.
+- Joueur : le scan du QR crée un `player` et une `membership`, puis renvoie
+  un jeton de session.
+- Dans les deux cas : jeton aléatoire 256 bits, seul son SHA-256 est stocké
+  (`sessions`). Révocable immédiatement, pas d'expiration courte : un joueur
+  hors réseau ne doit pas être déconnecté par une expiration (§4.1).
+- Super-admin : le compte dont l'e-mail vaut `SUPERADMIN_EMAIL` reçoit le
+  rôle `superadmin` à l'inscription.
+- Le jeton voyage dans l'en-tête `Authorization: Bearer`, jamais dans une URL
+  (sauf le jeton d'invitation, conçu pour être public et à usage limité).
+
+## D5 — Validation et OpenAPI : zod partagé
+
+Les schémas zod de `packages/shared` valident les entrées côté serveur et
+typent le client web. `fastify-type-provider-zod` génère l'OpenAPI 3, exposé
+sur `/api/docs` ; `npm run openapi` l'écrit dans `docs/openapi.yaml` (§10).
+
+## D6 — Drizzle ORM + SQL PostGIS explicite
+
+Drizzle pour le schéma et les migrations versionnées. Les géométries sont des
+colonnes `geometry(…, 4326)` ; les calculs spatiaux (géofences, révélation
+drone) s'écrivent en SQL PostGIS explicite, pas en JS.
+
+## D7 — Fonds de carte vérifiés (GetCapabilities du 2026-12-11)
+
+| Fond | Couche WMTS | Matrice | Format |
+|---|---|---|---|
+| Plan | `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2` style `normal` | `PM_0_19` | png |
+| Satellite | `ORTHOIMAGERY.ORTHOPHOTOS` style `normal` | `PM_0_19` | jpeg |
+| Relief | `ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW` style `estompage_grayscale` (surcouche sur le Plan) | `PM_0_15` | png |
+| Secours | OpenStreetMap standard | — | png |
+
+**SCAN 25 n'est pas disponible** sans clé (absent des capacités publiques).
+Altimétrie : `https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevationLine.json`
+avec `resource=ign_rge_alti_wld` — testé, répond sans clé.
+
+Les fonds de carte sont déclarés dans un registre (`web/src/map/basemaps.ts`) :
+en ajouter un ne touche pas au reste (§0.6).
+
+## D8 — Charte graphique (d'après bravosierraevents.com)
+
+Relevé sur le site : fond `#0A0F0F`, texte `#ABABAB`, accent or `#A48323`,
+titres en majuscules, polices **Rajdhani** (corps et titres) et
+**Sofia Sans Condensed** (navigation). On y ajoute **JetBrains Mono** pour les
+données (coordonnées, heures, fréquences, §6).
+
+Pour la lisibilité en plein soleil (§6), le texte principal est éclairci
+(`#D8D8D8`) et l'or est relevé en `#C9A23A` pour les éléments actifs. Les
+polices sont **embarquées** (paquets `@fontsource`) : aucune police distante,
+l'app doit rester lisible hors ligne.
+
+Les couleurs BLUFOR/REDFOR/neutre/inconnu (§4.3) sont indépendantes de la
+charte : bleu `#4DA3FF`, rouge `#FF4D4D`, vert `#4DCC66`, jaune `#FFD24D`.
+
+## D9 — Catalogue d'icônes : manifeste généré
+
+`assets/icons/` est lu au build : un script produit `icons.json` en
+déduisant l'affiliation du suffixe du fichier (`hostile`, `neutre`,
+`inconnu`, sans suffixe = ami). Les fichiers fournis ne sont jamais renommés.
+Les icônes sans variantes (points de contrôle : rally point, checkpoint…)
+sont des « mesures de coordination » sans affiliation.
+
+## D10 — Hébergement
+
+- **Front** : GitHub Pages via GitHub Actions. Routage SPA par le fichier
+  `404.html` (GitHub Pages ne connaît pas `/join/<token>`).
+- **Back** : image Docker + `docker-compose.prod.yml` (API + PostGIS),
+  déployable tel quel sur la Freebox (Cloudflare Tunnel) ou sur n'importe
+  quel VPS. En attendant, il tourne en local.
+- Le front publié sur Pages est en HTTPS : l'API devra l'être aussi (le
+  tunnel Cloudflare le fournit). L'URL de l'API est une variable de build
+  (`VITE_API_URL`) et peut être surchargée dans les réglages de l'app.
+
+## D11 — Internationalisation
+
+`i18next` + `react-i18next`, fichiers `web/src/i18n/fr.json` et `en.json`.
+Le français est la langue par défaut et la langue de référence : toute clé
+existe d'abord en français. Les messages d'erreur de l'API sont des **codes**
+(`INVITE_EXPIRED`…) accompagnés d'un texte français ; le client traduit le code.
+
+## D12 — Tests
+
+Vitest partout. Les tests serveur tournent contre un vrai PostGIS (Docker),
+dans une base `bse_test` recréée à chaque lancement : les règles de
+visibilité et de droits ne se testent pas avec des mocks.
+
+## D13 — Réservé pour plus tard (architecture prête, pas de code)
+
+- `Transport` (internet / mesh) côté client : interface unique pour positions
+  et messages, implémentation Socket.IO seulement (§11).
+- Capacitor : aucune API navigateur appelée directement hors de
+  `web/src/platform/` (géolocalisation, wake lock, vibration, notifications),
+  pour pouvoir la remplacer par les plugins natifs.
+- `server/src/integrations/` : dossier des connecteurs tiers (§10).
+- `server/src/perks/` : registre de modules de perks (§5).

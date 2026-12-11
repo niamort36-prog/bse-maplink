@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.local
+coverage/
+web/src/generated/
+# Dossiers d'origine fournis par le propriétaire : copiés dans assets/
+Symbol units/
+modèle mise en page/
+public/icons/
+# Captures d'autres produits (TacSync…) : inspiration locale, pas à republier
+# dans un dépôt public.
+assets/references/*
+!assets/references/README.md

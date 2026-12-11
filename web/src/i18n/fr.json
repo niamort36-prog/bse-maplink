@@ -1,0 +1,82 @@
+{
+  "app": { "name": "BSE MapLink", "tagline": "Carte tactique partagée" },
+  "home": {
+    "console": "Console orga",
+    "consoleHint": "Créer et piloter une partie",
+    "join": "Rejoindre une partie",
+    "joinHint": "Scanner le QR remis par votre chef",
+    "map": "Ouvrir la carte",
+    "mapHint": "Aperçu de la carte de terrain"
+  },
+  "auth": {
+    "login": "Connexion",
+    "register": "Créer un compte",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "displayName": "Nom affiché",
+    "submitLogin": "Se connecter",
+    "submitRegister": "Créer mon compte orga",
+    "toRegister": "Pas encore de compte ? Créer un compte orga",
+    "toLogin": "Déjà inscrit ? Se connecter",
+    "logout": "Déconnexion",
+    "passwordHint": "10 caractères minimum"
+  },
+  "console": {
+    "title": "Console orga",
+    "welcome": "Bienvenue, {{name}}",
+    "superadmin": "Super-admin",
+    "games": "Mes parties",
+    "noGames": "Aucune partie pour l'instant. La création de partie arrive en phase 2.",
+    "preview": "Aperçu carte"
+  },
+  "join": {
+    "title": "Rejoindre une partie",
+    "soon": "Le scan de QR et l'arrivée dans une partie arrivent en phase 2.",
+    "token": "Invitation reçue"
+  },
+  "map": {
+    "layers": "Fond de carte",
+    "recenter": "Recentrer sur moi",
+    "fullscreen": "Plein écran",
+    "night": "Mode nuit",
+    "northUp": "Nord en haut",
+    "followHeading": "Suivre le cap",
+    "noFix": "Pas de position GPS",
+    "locating": "Recherche GPS…",
+    "geoDenied": "Accès à la position refusé",
+    "accuracy": "± {{m}} m"
+  },
+  "basemap": {
+    "ign-plan": "IGN Plan",
+    "ign-ortho": "Satellite",
+    "ign-relief": "Relief",
+    "osm": "OSM (secours)"
+  },
+  "settings": {
+    "title": "Réglages",
+    "language": "Langue",
+    "apiUrl": "Adresse du serveur",
+    "apiUrlHint": "Laisser vide pour l'adresse par défaut",
+    "keepAwake": "Maintenir l'écran allumé",
+    "keepAwakeHint": "Garde le GPS actif, mais consomme plus de batterie.",
+    "keepAwakeUnsupported": "Non pris en charge par ce navigateur."
+  },
+  "server": {
+    "online": "Serveur en ligne",
+    "offline": "Serveur injoignable",
+    "checking": "Connexion…"
+  },
+  "common": { "back": "Retour", "close": "Fermer", "save": "Enregistrer", "loading": "Chargement…" },
+  "errors": {
+    "VALIDATION": "Champs invalides.",
+    "UNAUTHENTICATED": "Session absente ou expirée.",
+    "FORBIDDEN": "Action non autorisée.",
+    "NOT_FOUND": "Introuvable.",
+    "EMAIL_TAKEN": "Un compte existe déjà avec cet e-mail.",
+    "BAD_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+    "RATE_LIMITED": "Trop de tentatives, réessayez dans une minute.",
+    "INTERNAL": "Erreur du serveur.",
+    "NETWORK": "Serveur injoignable. Vérifiez la connexion."
+  },
+  "privacy": "Données minimales : pseudo et positions de jeu, conservées jusqu'à la purge de la partie."
+}

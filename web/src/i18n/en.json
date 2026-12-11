@@ -1,0 +1,82 @@
+{
+  "app": { "name": "BSE MapLink", "tagline": "Shared tactical map" },
+  "home": {
+    "console": "Organiser console",
+    "consoleHint": "Create and run a game",
+    "join": "Join a game",
+    "joinHint": "Scan the QR code from your leader",
+    "map": "Open the map",
+    "mapHint": "Field map preview"
+  },
+  "auth": {
+    "login": "Sign in",
+    "register": "Create an account",
+    "email": "Email",
+    "password": "Password",
+    "displayName": "Display name",
+    "submitLogin": "Sign in",
+    "submitRegister": "Create my organiser account",
+    "toRegister": "No account yet? Create an organiser account",
+    "toLogin": "Already registered? Sign in",
+    "logout": "Sign out",
+    "passwordHint": "At least 10 characters"
+  },
+  "console": {
+    "title": "Organiser console",
+    "welcome": "Welcome, {{name}}",
+    "superadmin": "Super admin",
+    "games": "My games",
+    "noGames": "No games yet. Game creation comes in phase 2.",
+    "preview": "Map preview"
+  },
+  "join": {
+    "title": "Join a game",
+    "soon": "QR scanning and joining a game come in phase 2.",
+    "token": "Invitation received"
+  },
+  "map": {
+    "layers": "Base map",
+    "recenter": "Centre on me",
+    "fullscreen": "Full screen",
+    "night": "Night mode",
+    "northUp": "North up",
+    "followHeading": "Follow heading",
+    "noFix": "No GPS fix",
+    "locating": "Locating…",
+    "geoDenied": "Location access denied",
+    "accuracy": "± {{m}} m"
+  },
+  "basemap": {
+    "ign-plan": "IGN Map",
+    "ign-ortho": "Satellite",
+    "ign-relief": "Relief",
+    "osm": "OSM (fallback)"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "apiUrl": "Server address",
+    "apiUrlHint": "Leave empty for the default address",
+    "keepAwake": "Keep screen on",
+    "keepAwakeHint": "Keeps GPS running but uses more battery.",
+    "keepAwakeUnsupported": "Not supported by this browser."
+  },
+  "server": {
+    "online": "Server online",
+    "offline": "Server unreachable",
+    "checking": "Connecting…"
+  },
+  "common": { "back": "Back", "close": "Close", "save": "Save", "loading": "Loading…" },
+  "errors": {
+    "VALIDATION": "Invalid fields.",
+    "UNAUTHENTICATED": "Missing or expired session.",
+    "FORBIDDEN": "Action not allowed.",
+    "NOT_FOUND": "Not found.",
+    "EMAIL_TAKEN": "An account already exists with this email.",
+    "BAD_CREDENTIALS": "Wrong email or password.",
+    "RATE_LIMITED": "Too many attempts, try again in a minute.",
+    "INTERNAL": "Server error.",
+    "NETWORK": "Server unreachable. Check your connection."
+  },
+  "privacy": "Minimal data: nickname and game positions, kept until the game is purged."
+}

@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/dist
+web
+!web/package.json
+.git
+assets
+docs
+Symbol units
+modèle mise en page
+.env

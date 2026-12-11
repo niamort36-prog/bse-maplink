@@ -1,0 +1,29 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { BasemapId } from '@bse/shared';
+import type { Language } from '../i18n';
+
+interface SettingsState {
+  language: Language;
+  /** Surcharge de l'adresse de l'API ; vide = VITE_API_URL. */
+  apiUrl: string;
+  basemap: BasemapId;
+  nightMode: boolean;
+  keepAwake: boolean;
+  set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
+}
+
+/** Réglages locaux à l'appareil, conservés hors ligne. */
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      language: navigator.language.startsWith('en') ? 'en' : 'fr',
+      apiUrl: '',
+      basemap: 'ign-plan',
+      nightMode: false,
+      keepAwake: false,
+      set: (patch) => set(patch),
+    }),
+    { name: 'bse.settings', partialize: ({ set: _set, ...rest }) => rest },
+  ),
+);
