@@ -49,7 +49,7 @@ export const objectRoutes: FastifyPluginAsyncZod = async (app) => {
       config: { rateLimit: { max: 120, timeWindow: '1 minute' } },
       schema: {
         tags: ['carte'],
-        summary: 'Poser un marqueur ou un dessin (id fourni par le client : renvoi sans doublon)',
+        summary: 'Poser un marqueur ou un dessin (id fourni par le client : renvoi sans doublon). L\'orga choisit `shareScope` all / team (+ `teamId`) / self pour préparer sa carte.',
         security,
         params: gameParams,
         body: createMapObjectSchema,
@@ -58,11 +58,9 @@ export const objectRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const { gameId } = req.params;
-      const { actor } = await actorFor(req.principal!, gameId);
-      // Les orgas poseront leurs objets avec les zones (phase 8) : ici, réservé aux membres.
-      if (actor.kind !== 'member') throw new HttpError(403, 'FORBIDDEN', 'Réservé aux joueurs pour l\'instant.');
+      const { actor, accountId } = await actorFor(req.principal!, gameId);
       await assertWritable(gameId);
-      return app.objects.create(gameId, actor, req.body);
+      return app.objects.create(gameId, actor, accountId, req.body);
     },
   );
 

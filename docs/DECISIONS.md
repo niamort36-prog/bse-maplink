@@ -626,3 +626,14 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
 - Sauvegarde `pg_dump` quotidienne gardée 14 jours dans `backups/`, à copier
   hors de la box. L'API n'écoute que sur 127.0.0.1 : le public passe
   uniquement par le tunnel.
+
+## D54 — Marqueurs et dessins posés par l'orga
+
+- L'orga pose marqueurs et dessins depuis l'onglet Direct de la console, dès le
+  brouillon : la carte se prépare avant la partie, comme les zones.
+- Partage propre à l'orga : toutes les équipes (`shareScope: all`, diffusé à
+  `game:<id>`), une équipe choisie (`team` + `teamId`), ou les orgas seulement
+  (`self`). `all` est refusé aux joueurs.
+- Un objet de l'orga n'a pas de propriétaire (`ownerMembershipId` nul, affiché
+  « Orga ») : aucun joueur ne peut le modifier ni le supprimer. L'orga ne
+  change pas la portée des objets des joueurs.

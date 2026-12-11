@@ -12,7 +12,7 @@ import {
   type UnitNode,
 } from '@bse/shared';
 import type { Db } from '../db/client.js';
-import { mapObjectHistory, mapObjects, memberships, players, units } from '../db/schema.js';
+import { mapObjectHistory, mapObjects, memberships, players, teams, units } from '../db/schema.js';
 import { conflict, forbidden, HttpError, notFound } from '../errors.js';
 import { rooms } from '../live/rooms.js';
 
@@ -92,6 +92,7 @@ export async function loadUnits(db: Db, gameId: string): Promise<UnitNode[]> {
 
 /** Les rooms qui ont le droit de voir l'objet : toujours les orgas et le propriétaire. */
 export function objectAudience(o: MapObject): string[] {
+  if (o.shareScope === 'all') return [rooms.game(o.gameId)];
   const list = [rooms.orga(o.gameId)];
   if (o.ownerMembershipId) list.push(rooms.player(o.ownerMembershipId));
   if (o.shareScope === 'team' && o.teamId) list.push(rooms.team(o.teamId));
@@ -139,15 +140,41 @@ export class ObjectService {
     if (!r || r.teamId !== teamId) throw new HttpError(400, 'VALIDATION', 'Destinataire introuvable dans votre équipe.');
   }
 
+  /**
+   * Portée d'un objet de l'orga (préparation de la carte) : orgas seulement,
+   * une équipe de la partie, ou toutes. Rend l'équipe retenue.
+   */
+  private async orgaTarget(gameId: string, scope: string, teamId: string | null): Promise<string | null> {
+    if (scope === 'self' || scope === 'all') return null;
+    if (scope !== 'team') throw new HttpError(400, 'VALIDATION', 'L\'orga partage avec une équipe, toutes, ou les orgas seulement.');
+    if (!teamId) throw new HttpError(400, 'VALIDATION', 'Choisissez l\'équipe destinataire.');
+    const [t] = await this.db.select({ id: teams.id }).from(teams).where(and(eq(teams.id, teamId), eq(teams.gameId, gameId)));
+    if (!t) throw new HttpError(400, 'VALIDATION', 'Équipe introuvable dans cette partie.');
+    return teamId;
+  }
+
   /** Pose (§4.5). Un renvoi du même id par le même auteur rend l'objet existant (file hors ligne). */
-  async create(gameId: string, actor: Extract<ObjectActor, { kind: 'member' }>, input: CreateMapObject & { id: string }): Promise<MapObject> {
+  async create(gameId: string, actor: ObjectActor, accountId: string | null, input: CreateMapObject & { id: string }): Promise<MapObject> {
+    const isOrga = actor.kind === 'orga';
     const existing = await this.find(input.id);
     if (existing) {
-      if (existing.object.gameId === gameId && existing.object.ownerMembershipId === actor.membershipId) return existing.object;
+      const mine = isOrga ? existing.object.ownerMembershipId === null : existing.object.ownerMembershipId === actor.membershipId;
+      if (existing.object.gameId === gameId && mine) return existing.object;
       throw conflict('Identifiant déjà utilisé.');
     }
-    await this.checkRecipient(gameId, actor.teamId, input.recipientMembershipId ?? null);
-    if (input.shareScope === 'unit' && !actor.unitId) throw new HttpError(400, 'VALIDATION', 'Vous n\'êtes dans aucune escouade.');
+    const scope = input.shareScope ?? 'team';
+    let teamId: string | null;
+    let unitId: string | null;
+    if (isOrga) {
+      teamId = await this.orgaTarget(gameId, scope, input.teamId ?? null);
+      unitId = null;
+    } else {
+      if (scope === 'all') throw new HttpError(400, 'VALIDATION', 'Le partage à toutes les équipes est réservé à l\'orga.');
+      await this.checkRecipient(gameId, actor.teamId, input.recipientMembershipId ?? null);
+      if (scope === 'unit' && !actor.unitId) throw new HttpError(400, 'VALIDATION', 'Vous n\'êtes dans aucune escouade.');
+      teamId = actor.teamId;
+      unitId = actor.unitId;
+    }
     await this.db.insert(mapObjects).values({
       id: input.id,
       gameId,
@@ -156,14 +183,14 @@ export class ObjectService {
       style: input.style as Record<string, unknown>,
       label: input.label ?? '',
       comment: input.comment ?? '',
-      shareScope: input.shareScope ?? 'team',
-      teamId: actor.teamId,
-      unitId: actor.unitId,
-      recipientMembershipId: input.recipientMembershipId ?? null,
-      ownerMembershipId: actor.membershipId,
+      shareScope: scope,
+      teamId,
+      unitId,
+      recipientMembershipId: isOrga ? null : (input.recipientMembershipId ?? null),
+      ownerMembershipId: isOrga ? null : actor.membershipId,
     });
     const stored = (await this.find(input.id))!;
-    await this.history(stored.object, 'create', actor, null);
+    await this.history(stored.object, 'create', actor, accountId);
     this.app.io.to(objectAudience(stored.object)).emit('object:upserted', stored.object);
     return stored.object;
   }
@@ -183,6 +210,15 @@ export class ObjectService {
     const before = await this.editable(gameId, id, actor);
     const scope = patch.shareScope ?? before.object.shareScope;
     const recipient = patch.recipientMembershipId !== undefined ? patch.recipientMembershipId : before.object.recipientMembershipId;
+    // Objet de l'orga : seule sa portée orga (équipe choisie) est possible ; un joueur ne partage jamais à tous.
+    const orgaObject = before.object.ownerMembershipId === null;
+    let teamId = before.object.teamId;
+    if (orgaObject) {
+      if (actor.kind !== 'orga' && (patch.shareScope !== undefined || patch.teamId !== undefined)) throw forbidden('Seul l\'orga repartage cet objet.');
+      teamId = await this.orgaTarget(gameId, scope, patch.teamId !== undefined ? patch.teamId : before.object.teamId);
+    } else if (scope === 'all') {
+      throw new HttpError(400, 'VALIDATION', 'Le partage à toutes les équipes est réservé à l\'orga.');
+    }
     if ((scope === 'player') !== (recipient !== null)) {
       throw new HttpError(400, 'VALIDATION', 'Un destinataire est requis pour un partage à une personne, et seulement dans ce cas.');
     }
@@ -200,6 +236,7 @@ export class ObjectService {
         ...(patch.label !== undefined ? { label: patch.label } : {}),
         ...(patch.comment !== undefined ? { comment: patch.comment } : {}),
         shareScope: scope,
+        teamId,
         recipientMembershipId: scope === 'player' ? recipient : null,
         updatedAt: new Date(),
       })

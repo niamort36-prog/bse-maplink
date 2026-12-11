@@ -236,7 +236,7 @@ export function memberVisibleTo(view: ReplayView, member: { teamId: string | nul
 }
 
 /** Un objet de carte vu par l'équipe X : ceux de ses membres (chacun voyait au moins les siens). */
-export const objectVisibleTo = (view: ReplayView, o: MapObject) => view === null || o.teamId === view;
+export const objectVisibleTo = (view: ReplayView, o: MapObject) => view === null || o.shareScope === 'all' || o.teamId === view;
 
 export const zoneVisibleTo = (view: ReplayView, z: Zone) => view === null || canSeeZone({ kind: 'member', teamId: view }, z.visibility);
 

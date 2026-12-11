@@ -245,3 +245,56 @@ describe('validation', () => {
     }
   });
 });
+
+describe('préparation de la carte par l\'orga', () => {
+  it('toutes les équipes, une équipe ou les orgas seulement, en direct et en liste', async () => {
+    const s = await scenario();
+    const cb = await client(s.b.headers);
+    const cr = await client(s.r.headers);
+    const all = marker({ shareScope: 'all', label: 'Point de rendez-vous' });
+    const blue = marker({ shareScope: 'team', teamId: s.blueId, label: 'Objectif bleu' });
+    const mine = marker({ shareScope: 'self', label: 'Note orga' });
+    for (const m of [all, blue, mine]) {
+      const res = await post(s.gameId, orga, m);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().ownerMembershipId).toBeNull();
+    }
+    await settle();
+
+    expect((await list(s.gameId, orga)).sort()).toEqual([all.id, blue.id, mine.id].sort());
+    expect((await list(s.gameId, s.b.headers)).sort()).toEqual([all.id, blue.id].sort());
+    expect(await list(s.gameId, s.r.headers)).toEqual([all.id]);
+    expect(cb.of('object:upserted').map((o) => o.id).sort()).toEqual([all.id, blue.id].sort());
+    expect(cr.of('object:upserted').map((o) => o.id)).toEqual([all.id]);
+    expect(JSON.stringify(cr.received)).not.toContain(blue.id);
+    expect(JSON.stringify(cb.received)).not.toContain(mine.id);
+  });
+
+  it('un joueur ne partage pas à tous et ne modifie pas un objet de l\'orga', async () => {
+    const s = await scenario();
+    expect((await post(s.gameId, s.cdt.headers, marker({ shareScope: 'all' }))).statusCode).toBe(400);
+    const m = marker({ shareScope: 'all' });
+    await post(s.gameId, orga, m);
+    const patch = (h: Headers, body: Record<string, unknown>) =>
+      app.inject({ method: 'PATCH', url: `/api/v1/games/${s.gameId}/objects/${m.id}`, headers: h, payload: body });
+    expect((await patch(s.cdt.headers, { label: 'Pirate' })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'DELETE', url: `/api/v1/games/${s.gameId}/objects/${m.id}`, headers: s.cdt.headers })).statusCode).toBe(403);
+
+    // L'orga le réserve aux Rouges : les Bleus le perdent en direct.
+    const cb = await client(s.b.headers);
+    expect((await patch(orga, { shareScope: 'team', teamId: s.redId })).statusCode).toBe(200);
+    await settle();
+    expect(cb.of('object:removed').map((o) => o.id)).toEqual([m.id]);
+    expect(await list(s.gameId, s.b.headers)).toEqual([]);
+    expect(await list(s.gameId, s.r.headers)).toEqual([m.id]);
+  });
+
+  it('se prépare dès le brouillon ; l\'équipe visée doit exister dans la partie', async () => {
+    const game = (await app.inject({ method: 'POST', url: '/api/v1/games', headers: orga, payload: { name: 'Préparation' } })).json();
+    expect(game.status).toBe('draft');
+    expect((await post(game.id, orga, marker({ shareScope: 'all' }))).statusCode).toBe(200);
+    expect((await post(game.id, orga, marker({ shareScope: 'team' }))).statusCode).toBe(400);
+    expect((await post(game.id, orga, marker({ shareScope: 'team', teamId: randomUUID() }))).statusCode).toBe(400);
+    expect((await post(game.id, orga, marker({ shareScope: 'unit' }))).statusCode).toBe(400);
+  });
+});

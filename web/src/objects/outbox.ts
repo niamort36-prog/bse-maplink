@@ -68,7 +68,7 @@ export function applyOutbox(
         label: b.label ?? '',
         comment: b.comment ?? '',
         shareScope: b.shareScope ?? 'team',
-        teamId: owner.teamId,
+        teamId: b.teamId ?? owner.teamId,
         unitId: owner.unitId,
         recipientMembershipId: b.recipientMembershipId ?? null,
         ownerMembershipId: owner.membershipId,

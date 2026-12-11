@@ -14,6 +14,8 @@ export interface FormValue {
   comment: string;
   shareScope: ShareScope;
   recipientMembershipId: string | null;
+  /** Équipe destinataire d'un objet de l'orga (portée `team`). */
+  teamId?: string | null;
 }
 
 interface Props {
@@ -24,13 +26,15 @@ interface Props {
   hasUnit: boolean;
   /** L'orga modifie mais ne choisit pas la portée à la place du joueur. */
   showShare?: boolean;
+  /** Mode orga : partage à toutes les équipes, à l'une d'elles, ou aux orgas seulement. */
+  orgaTeams?: Array<{ id: string; name: string }>;
   submitLabel: string;
   onSubmit: (v: FormValue) => void;
   onCancel: () => void;
 }
 
 /** Formulaire commun pose / modification : faction ou couleur, trait, étiquette, partage. */
-export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true, submitLabel, onSubmit, onCancel }: Props) {
+export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true, orgaTeams, submitLabel, onSubmit, onCancel }: Props) {
   const { t } = useTranslation();
   const [v, setV] = useState<FormValue>(initial);
   const set = (patch: Partial<FormValue>) => setV((cur) => ({ ...cur, ...patch }));
@@ -47,6 +51,7 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
       onSubmit={(e) => {
         e.preventDefault();
         if (v.shareScope === 'player' && !v.recipientMembershipId) return;
+        if (v.shareScope === 'team' && orgaTeams && !v.teamId) return;
         onSubmit(v);
       }}
     >
@@ -137,7 +142,27 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
         <input id="o-comment" maxLength={500} value={v.comment} onChange={(e) => set({ comment: e.target.value })} />
       </div>
 
-      {showShare && (
+      {showShare && orgaTeams && (
+        <div className="field">
+          <label htmlFor="o-share">{t('objects.share')}</label>
+          <select
+            id="o-share"
+            value={v.shareScope === 'team' ? `team:${v.teamId ?? ''}` : v.shareScope}
+            onChange={(e) => {
+              const [scope, teamId] = e.target.value.split(':') as [ShareScope, string | undefined];
+              set({ shareScope: scope, teamId: teamId || null, recipientMembershipId: null });
+            }}
+          >
+            <option value="all">{t('objects.scope.all')}</option>
+            {orgaTeams.map((tm) => (
+              <option key={tm.id} value={`team:${tm.id}`}>{t('objects.scope.teamNamed', { name: tm.name })}</option>
+            ))}
+            <option value="self">{t('objects.scope.orga')}</option>
+          </select>
+        </div>
+      )}
+
+      {showShare && !orgaTeams && (
         <div className="field">
           <label htmlFor="o-share">{t('objects.share')}</label>
           <select id="o-share" value={v.shareScope} onChange={(e) => set({ shareScope: e.target.value as ShareScope, recipientMembershipId: null })}>

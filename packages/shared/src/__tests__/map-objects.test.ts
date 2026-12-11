@@ -19,6 +19,14 @@ const obj = (over: Partial<ObjectFacts> = {}): ObjectFacts => ({
 });
 
 describe('visibilité des marqueurs (§4.5)', () => {
+  it('objets de l\'orga : toutes les équipes, une équipe, ou les orgas seulement ; jamais modifiables par un joueur', () => {
+    const orgaObj = (over: Partial<ObjectFacts>) => obj({ ownerMembershipId: null, ownerLevel: null, unitId: null, ...over });
+    expect(canSeeObject(member('y', null, 5, 'B'), orgaObj({ shareScope: 'all', teamId: null }), units)).toBe(true);
+    expect(canSeeObject(member('y', null, 5, 'B'), orgaObj({ shareScope: 'team', teamId: 'A' }), units)).toBe(false);
+    expect(canSeeObject(member('x', 'G1'), orgaObj({ shareScope: 'team', teamId: 'A' }), units)).toBe(true);
+    expect(canSeeObject(member('x', 'G1'), orgaObj({ shareScope: 'self', teamId: null }), units)).toBe(false);
+    expect(canEditObject(member('c', null, 1), orgaObj({ shareScope: 'all', teamId: null }), null, units)).toBe(false);
+  });
   it('équipe : toute l\'équipe, jamais l\'adversaire', () => {
     expect(canSeeObject(member('x', 'G2'), obj(), units)).toBe(true);
     expect(canSeeObject(member('y', null, 5, 'B'), obj(), units)).toBe(false);

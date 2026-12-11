@@ -30,8 +30,10 @@ interface Props {
   update: (id: string, body: UpdateMapObject) => void;
   remove: (id: string) => void;
   canEdit: (o: ShownObject) => boolean;
-  /** Faux pour l'orga : il modifie et supprime, mais ne pose pas encore (phase 8). */
+  /** Peut poser des objets (et donc choisir leur partage). */
   canCreate: boolean;
+  /** Mode orga (préparation de la carte) : équipes proposées au partage. */
+  orgaTeams?: Array<{ id: string; name: string }>;
   myPosition: LonLat | null;
   teammates: Array<{ id: string; name: string }>;
   hasUnit: boolean;
@@ -222,6 +224,13 @@ export function MapObjectTools(props: Props) {
   };
 
   const close = () => setMode({ kind: 'idle' });
+  const scopeLabel = (o: ShownObject) => {
+    if (o.ownerMembershipId === null && o.shareScope === 'self') return t('objects.scope.orga');
+    if (o.shareScope === 'team' && props.orgaTeams) {
+      return t('objects.scope.teamNamed', { name: props.orgaTeams.find((tm) => tm.id === o.teamId)?.name ?? '?' });
+    }
+    return t(`objects.scope.${o.shareScope}`);
+  };
   const defaults: FormValue = { style: {}, label: '', comment: '', shareScope: props.defaultScope ?? 'team', recipientMembershipId: null };
 
   let wheel: WheelItem[] = [];
@@ -348,10 +357,20 @@ export function MapObjectTools(props: Props) {
           initial={{ ...defaults, style: mode.style }}
           teammates={props.teammates}
           hasUnit={props.hasUnit}
+          orgaTeams={props.orgaTeams}
           submitLabel={t('objects.place')}
           onCancel={close}
           onSubmit={(v) => {
-            props.create({ kind: mode.objectKind, geometry: mode.geometry, style: v.style, label: v.label, comment: v.comment, shareScope: v.shareScope, recipientMembershipId: v.recipientMembershipId });
+            props.create({
+              kind: mode.objectKind,
+              geometry: mode.geometry,
+              style: v.style,
+              label: v.label,
+              comment: v.comment,
+              shareScope: v.shareScope,
+              recipientMembershipId: v.recipientMembershipId,
+              ...(props.orgaTeams ? { teamId: v.shareScope === 'team' ? (v.teamId ?? null) : null } : {}),
+            });
             close();
           }}
         />
@@ -360,15 +379,20 @@ export function MapObjectTools(props: Props) {
       {mode.kind === 'edit' && selected && (
         <ObjectForm
           kind={selected.kind}
-          initial={{ style: selected.style, label: selected.label, comment: selected.comment, shareScope: selected.shareScope, recipientMembershipId: selected.recipientMembershipId }}
+          initial={{ style: selected.style, label: selected.label, comment: selected.comment, shareScope: selected.shareScope, recipientMembershipId: selected.recipientMembershipId, teamId: selected.teamId }}
           teammates={props.teammates}
           hasUnit={props.hasUnit || selected.unitId !== null}
-          showShare={canCreate}
+          // L'orga ne repartage que ses propres objets ; ceux des joueurs gardent leur portée.
+          showShare={canCreate && (!props.orgaTeams || selected.ownerMembershipId === null)}
+          orgaTeams={props.orgaTeams}
           submitLabel={t('common.save')}
           onCancel={close}
           onSubmit={(v) => {
             const body: UpdateMapObject = { style: v.style, label: v.label, comment: v.comment };
-            if (canCreate) Object.assign(body, { shareScope: v.shareScope, recipientMembershipId: v.recipientMembershipId });
+            if (canCreate && !props.orgaTeams) Object.assign(body, { shareScope: v.shareScope, recipientMembershipId: v.recipientMembershipId });
+            if (props.orgaTeams && selected.ownerMembershipId === null) {
+              Object.assign(body, { shareScope: v.shareScope, teamId: v.shareScope === 'team' ? (v.teamId ?? null) : null });
+            }
             props.update(selected.id, body);
             close();
           }}
@@ -385,7 +409,7 @@ export function MapObjectTools(props: Props) {
             <li className="row"><span className="dim">{t('objects.author')}</span><strong>{selected.ownerName}</strong></li>
             <li className="row"><span className="dim">{t('objects.placedAt')}</span><strong className="data">{hhmm(selected.createdAt)}</strong></li>
             {selected.updatedAt !== selected.createdAt && <li className="row"><span className="dim">{t('objects.updatedAt')}</span><strong className="data">{hhmm(selected.updatedAt)}</strong></li>}
-            <li className="row"><span className="dim">{t('objects.share')}</span><strong>{t(`objects.scope.${selected.shareScope}`)}</strong></li>
+            <li className="row"><span className="dim">{t('objects.share')}</span><strong>{scopeLabel(selected)}</strong></li>
             {selected.comment && <li className="row"><span>{selected.comment}</span></li>}
             {selected.pending && <li className="row hint">{t('objects.pending')}</li>}
           </ul>

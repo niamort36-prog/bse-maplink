@@ -316,7 +316,10 @@
       "team": "My team",
       "unit": "My squad",
       "player": "One person",
-      "self": "Only me"
+      "self": "Only me",
+      "all": "All teams",
+      "orga": "Organisers only",
+      "teamNamed": "Team: {{name}}"
     },
     "pickIcon": "Pick an icon",
     "search": "Search",

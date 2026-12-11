@@ -10,8 +10,14 @@ import { isInSubtree, type UnitNode } from './orbat.js';
 export const MAP_OBJECT_KINDS = ['marker', 'line', 'arrow', 'polygon', 'rectangle', 'circle'] as const;
 export type MapObjectKind = (typeof MAP_OBJECT_KINDS)[number];
 
-/** Partage (§4.5) : moi seul, mon escouade, mon équipe, un destinataire. */
-export const SHARE_SCOPES = ['self', 'unit', 'team', 'player'] as const;
+/**
+ * Partage (§4.5) : moi seul, mon escouade, mon équipe, un destinataire.
+ * `all` (toutes les équipes) est réservé à l'orga, qui prépare sa carte :
+ * pour elle, `self` = orgas seulement et `team` = l'équipe choisie (`teamId`).
+ */
+export const SHARE_SCOPES = ['self', 'unit', 'team', 'player', 'all'] as const;
+/** Portées offertes à l'orga, qui n'a ni escouade ni coéquipier. */
+export const ORGA_SHARE_SCOPES = ['all', 'team', 'self'] as const satisfies readonly ShareScope[];
 export type ShareScope = (typeof SHARE_SCOPES)[number];
 
 export const MARKER_AFFILIATIONS = ['friend', 'hostile', 'neutral', 'unknown'] as const;
@@ -61,6 +67,8 @@ const objectFields = {
   comment: z.string().trim().max(500).default(''),
   shareScope: z.enum(SHARE_SCOPES).default('team'),
   recipientMembershipId: z.uuid().nullable().default(null),
+  /** Équipe destinataire d'un objet de l'orga partagé à une équipe ; ignoré pour un joueur (la sienne). */
+  teamId: z.uuid().nullable().default(null),
 };
 
 /** Création : l'id vient du client, pour qu'un renvoi depuis la file hors ligne soit sans effet (idempotent). */
@@ -82,6 +90,7 @@ export const updateMapObjectSchema = z
     comment: objectFields.comment,
     shareScope: objectFields.shareScope,
     recipientMembershipId: objectFields.recipientMembershipId,
+    teamId: objectFields.teamId,
   })
   .partial();
 export type UpdateMapObject = z.infer<typeof updateMapObjectSchema>;
@@ -132,6 +141,8 @@ export function canSeeObject(actor: ObjectActor, obj: ObjectFacts, units: readon
   switch (obj.shareScope) {
     case 'self':
       return false;
+    case 'all':
+      return true;
     case 'player':
       return obj.recipientMembershipId === actor.membershipId;
     case 'team':

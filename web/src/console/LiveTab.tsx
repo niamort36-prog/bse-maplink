@@ -83,6 +83,7 @@ export function LiveTab({ game }: { game: Game }) {
   const members = live.snapshot?.members ?? [];
   const teams = live.snapshot?.teams ?? [];
   const units = live.snapshot?.units ?? [];
+  const orgaTeams = useMemo(() => teams.map((tm) => ({ id: tm.id, name: tm.name })), [teams]);
 
   const locate = (lon: number, lat: number) => map?.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 17) });
 
@@ -121,7 +122,10 @@ export function LiveTab({ game }: { game: Game }) {
           update={objects.update}
           remove={objects.remove}
           canEdit={() => game.status !== 'archived' && game.status !== 'ended'}
-          canCreate={false}
+          // L'orga prépare sa carte (avant ou pendant la partie) : partage par équipe ou à tous.
+          canCreate={game.status !== 'archived' && game.status !== 'ended'}
+          orgaTeams={orgaTeams}
+          defaultScope="all"
           myPosition={null}
           teammates={[]}
           hasUnit={false}
