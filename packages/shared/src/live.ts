@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
+import type { Message, Order } from './chat.js';
 
 /* Temps réel (§7) : ce qui circule entre le serveur et les clients. */
 
@@ -62,6 +63,8 @@ export const liveSnapshotSchema = z.object({
   serverTime: z.string(),
   /** Seuil de zoom sous lequel les membres se replient en symboles d'unité (§4.4). */
   aggregationZoom: z.number(),
+  /** Messages rapides de la partie (§4.8), réglables par l'orga. */
+  quickMessages: z.array(z.string()),
   /** `omniscient` pour l'orga ; sinon l'équipe du joueur. */
   view: z.union([z.literal('omniscient'), z.object({ teamId: z.uuid().nullable() })]),
   teams: z.array(liveTeamSchema),
@@ -86,6 +89,11 @@ export interface ServerEvents {
   'object:upserted': (o: MapObject) => void;
   /** Objet supprimé, ou qui n'est plus visible pour ce destinataire. */
   'object:removed': (p: { id: string }) => void;
+  'message:new': (m: Message) => void;
+  'message:read': (p: { messageId: string; membershipId: string }) => void;
+  'order:new': (o: Order) => void;
+  /** Accusé de réception, envoyé à l'émetteur de l'ordre et aux orgas. */
+  'order:ack': (p: { orderId: string; membershipId: string; ackAt: string }) => void;
   'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;
 }
 

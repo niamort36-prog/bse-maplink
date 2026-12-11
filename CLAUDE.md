@@ -82,6 +82,8 @@ server/src
   live/               temps réel : rooms.ts (QUI voit quoi), service.ts (positions,
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
+  chat/               messages (canaux, privés, accusés de lecture) et ordres (destinataires figés, accusés)
+  access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
   perks/ integrations/  emplacements réservés (§5, §10)
 server/drizzle        migrations SQL versionnées
 web/src
@@ -94,8 +96,10 @@ web/src
                       (symboles à dessiner, BLUFOR/REDFOR, repli), symbolImage (milsymbol → canvas)
   objects/            marqueurs et dessins : MapObjectTools (roue, tracé, édition), outbox (file hors ligne),
                       useMapObjects (synchro), geometry (cercle, flèche, azimut), render (icône + heure)
+  chat/               chat et ordres : useChat (synchro + file hors ligne + notifications), model (pur, testé),
+                      ChatPanel, OrdersPanel, OrderAlert — partagés entre app joueur et console
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
-  platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock (future bascule Capacitor)
+  platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications (future bascule Capacitor)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
   api/                client HTTP unique
 assets/icons          catalogue PNG du propriétaire — source de vérité des marqueurs
@@ -169,4 +173,5 @@ sur un vrai téléphone.
 | 2. Partie & invitations | ✅ parties (statuts, emprise, fond par défaut, conservation), équipes, grades renommables, unités, QR hiérarchiques signés (expiration, quota, révocation, plein écran, planche imprimable), scan caméra + lien collé, adhésion sans compte, co-orga par QR, session joueur persistante et tolérante au hors-ligne |
 | 3. Temps réel | ✅ positions live filtrées par room (équipe / orga), historique replay, cadence GPS + mode économie, anomalies GPS, statuts joueurs, présence, symboles APP-6D milsymbol, BLUFOR/REDFOR, repli en escouades au dézoom (seuil réglable), vue live omnisciente orga, retrait d'un joueur |
 | 4. Marqueurs & dessin | ✅ appui long → roue, marqueurs du catalogue (faction selon les fichiers fournis, couleurs libres), lignes, flèches, polygones, rectangles, cercles (couleur, épaisseur, pointillé, remplissage, étiquette), heure de pose/modif, roue d'édition (modifier, déplacer, détails, distance + azimut en ° et mils, supprimer), partage moi/escouade/équipe/personne, droits hiérarchiques, historique, file hors ligne |
-| 5–12 | à faire |
+| 5. Chat & ordres | ✅ canaux équipe / escouade / commandement / orga / privés, écoute orga, annonces, messages rapides réglables, position jointe, accusés de lecture, badges + vibration + notification système, ordres à un nœud de l'arbre avec accusés de réception, file hors ligne |
+| 6–12 | à faire |

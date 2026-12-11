@@ -12,6 +12,11 @@ import { LiveBadge } from '../live/LiveBadge';
 import { errorMessage } from '../ui/errors';
 import { useMapObjects } from '../objects/useMapObjects';
 import { MapObjectTools } from '../objects/MapObjectTools';
+import { useChat } from '../chat/useChat';
+import { ChatPanel } from '../chat/ChatPanel';
+import { OrdersPanel } from '../chat/OrdersPanel';
+
+const ORGA_ACTOR = { kind: 'orga' as const };
 
 const ORGA_OWNER = { membershipId: null, name: 'Orga', teamId: null, unitId: null };
 
@@ -37,10 +42,16 @@ export function LiveTab({ game }: { game: Game }) {
   });
 
   const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
+  const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
+  const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
+  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders'>('players');
+  const writable = game.status !== 'archived';
   const now = Date.now() + live.clockSkew;
   const members = live.snapshot?.members ?? [];
   const teams = live.snapshot?.teams ?? [];
   const units = live.snapshot?.units ?? [];
+
+  const locate = (lon: number, lat: number) => map?.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 17) });
 
   const flyTo = (m: LiveMember) => {
     setSelected(m.membershipId);
@@ -100,7 +111,32 @@ export function LiveTab({ game }: { game: Game }) {
             <button className="btn" onClick={() => live.dismissAlert(a.id)}>{t('live.dismiss')}</button>
           </div>
         ))}
-        {teams.map((team) => {
+        <div className="chat-tabs" role="tablist">
+          {(['players', 'chat', 'orders'] as const).map((x) => (
+            <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
+              {t(x === 'players' ? 'live.players' : x === 'chat' ? 'chat.title' : 'orders.title')}
+              {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
+            </button>
+          ))}
+        </div>
+        {sideTab === 'chat' && (
+          <ChatPanel
+            embedded
+            chat={chat}
+            mode="orga"
+            me={{ membershipId: null, level: 0, hasUnit: false }}
+            teammates={members.map((m) => ({ id: m.membershipId, name: m.callsign || m.nickname }))}
+            teams={teams}
+            quickMessages={[]}
+            myPosition={null}
+            canWrite={writable}
+            onLocate={locate}
+          />
+        )}
+        {sideTab === 'orders' && (
+          <OrdersPanel embedded chat={chat} actor={ORGA_ACTOR} teams={teams} units={units} myPosition={null} canWrite={writable} onLocate={locate} />
+        )}
+        {sideTab === 'players' && teams.map((team) => {
           const list = members.filter((m) => m.teamId === team.id);
           return (
             <section key={team.id} className="panel">

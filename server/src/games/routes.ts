@@ -79,10 +79,11 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
       assertMutable(game);
-      const { startsAt, endsAt, aggregationZoom, ...rest } = req.body;
+      const { startsAt, endsAt, aggregationZoom, quickMessages, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
-      if (aggregationZoom !== undefined) {
-        patch.settings = sql`${games.settings} || ${JSON.stringify({ aggregationZoom })}::jsonb` as unknown as Record<string, unknown>;
+      const settings = { ...(aggregationZoom !== undefined ? { aggregationZoom } : {}), ...(quickMessages !== undefined ? { quickMessages } : {}) };
+      if (Object.keys(settings).length > 0) {
+        patch.settings = sql`${games.settings} || ${JSON.stringify(settings)}::jsonb` as unknown as Record<string, unknown>;
       }
       if (startsAt !== undefined) patch.startsAt = startsAt ? new Date(startsAt) : null;
       if (endsAt !== undefined) patch.endsAt = endsAt ? new Date(endsAt) : null;

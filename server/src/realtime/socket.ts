@@ -1,6 +1,6 @@
 import { Server, type Socket } from 'socket.io';
 import type { FastifyInstance } from 'fastify';
-import { playerStatusSchema, type Ack, type ClientEvents, type ServerEvents } from '@bse/shared';
+import { COMMAND_MAX_LEVEL, playerStatusSchema, type Ack, type ClientEvents, type ServerEvents } from '@bse/shared';
 import { resolveToken, type Principal } from '../auth/sessions.js';
 import { isGameOrga } from '../access/games.js';
 import { HttpError } from '../errors.js';
@@ -84,7 +84,13 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
       return chain;
     };
     void unitRooms()
-      .then((unitList) => socket.join([rooms.game(p.gameId), rooms.player(p.membershipId), ...(p.teamId ? [rooms.team(p.teamId)] : []), ...unitList]))
+      .then((unitList) => socket.join([
+          rooms.game(p.gameId),
+          rooms.player(p.membershipId),
+          ...(p.teamId ? [rooms.team(p.teamId)] : []),
+          ...(p.teamId && p.level <= COMMAND_MAX_LEVEL ? [rooms.command(p.teamId)] : []),
+          ...unitList,
+        ]))
       .then(sendSnapshot)
       .catch((err: unknown) => app.log.error(err));
   }

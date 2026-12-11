@@ -7,6 +7,7 @@
  *   team:<id>        membres d'une équipe
  *   unit:<id>        membres de l'unité ET de ses sous-unités (on rejoint la room
  *                    de son unité et de toutes ses unités parentes)
+ *   command:<team>   commandement d'une équipe (commandant et capitaines)
  *   player:<id>      un membre (alertes et messages ciblés)
  */
 export const rooms = {
@@ -14,6 +15,7 @@ export const rooms = {
   orga: (gameId: string) => `game:${gameId}:orga`,
   team: (teamId: string) => `team:${teamId}`,
   unit: (unitId: string) => `unit:${unitId}`,
+  command: (teamId: string) => `command:${teamId}`,
   player: (membershipId: string) => `player:${membershipId}`,
 };
 

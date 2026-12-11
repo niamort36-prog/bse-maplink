@@ -246,7 +246,8 @@
     "symbol": "Mon symbole",
     "revoked": "Vous n'êtes plus dans la partie : session révoquée par l'orga.",
     "lastSeenMin": "vu il y a {{m}} min",
-    "lastSeenHour": "vu il y a {{h}} h"
+    "lastSeenHour": "vu il y a {{h}} h",
+    "players": "Joueurs"
   },
   "objects": {
     "menu": "Menu de la carte",
@@ -316,5 +317,51 @@
     "pending": "En attente de réseau : sera envoyé à la reconnexion.",
     "pendingCount": "{{count}} en attente d'envoi",
     "objects": "Marqueurs"
+  },
+  "chat": {
+    "title": "Messages",
+    "channel": {
+      "team": "Équipe",
+      "unit": "Escouade",
+      "command": "Commandement",
+      "orga": "Orga",
+      "dm": "Privés",
+      "listen": "Écoute"
+    },
+    "pending": "En attente d'envoi",
+    "sent": "Envoyé",
+    "readBy_one": "Lu par {{count}} personne",
+    "readBy_other": "Lu par {{count}} personnes",
+    "enableNotifications": "Activer les notifications",
+    "noTeammates": "Personne d'autre dans l'équipe.",
+    "empty": "Aucun message.",
+    "allTeams": "Toutes les équipes",
+    "showPosition": "Voir la position",
+    "to": "Destinataires",
+    "attachPosition": "Joindre ma position",
+    "noPosition": "Position GPS indisponible",
+    "placeholder": "Message…",
+    "send": "Envoyer",
+    "open": "Ouvrir les messages",
+    "quickMessages": "Messages rapides",
+    "quickMessagesHint": "Un par ligne, 12 au plus. Proposés aux joueurs en un geste."
+  },
+  "orders": {
+    "title": "Ordres",
+    "team": "Équipe",
+    "target": "Destinataire",
+    "wholeTeam": "Toute l'équipe",
+    "placeholder": "Ordre…",
+    "give": "Ordonner",
+    "hint": "L'ordre descend à toutes les unités en dessous de celle choisie.",
+    "received": "Reçus",
+    "sent": "Donnés",
+    "all": "Tous les ordres",
+    "ack": "Bien reçu",
+    "ackedAt": "reçu à {{time}}",
+    "acks": "{{acked}}/{{total}} reçus",
+    "empty": "Aucun ordre.",
+    "incoming": "Ordre",
+    "open": "Ouvrir les ordres"
   }
 }

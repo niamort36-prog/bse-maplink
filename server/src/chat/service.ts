@@ -1,0 +1,282 @@
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import {
+  canReadMessage,
+  canSendMessage,
+  canSendOrder,
+  isInSubtree,
+  type ChatActor,
+  type Message,
+  type Order,
+  type SendMessage,
+  type SendOrder,
+} from '@bse/shared';
+import { memberships, messageReads, messages, orderRecipients, orders, players, units } from '../db/schema.js';
+import { conflict, forbidden, HttpError, notFound } from '../errors.js';
+import { rooms } from '../live/rooms.js';
+import { loadUnits } from '../objects/service.js';
+
+type Member = Extract<ChatActor, { kind: 'member' }>;
+
+const REASONS: Record<string, string> = {
+  NO_TEAM: 'Vous n\'êtes dans aucune équipe.',
+  NO_UNIT: 'Vous n\'êtes dans aucune escouade.',
+  NOT_COMMAND: 'Canal réservé au commandement.',
+  ORGA_CHANNEL_ONLY: 'L\'orga écrit dans le canal orga.',
+  RANK: 'Votre grade ne permet pas de donner des ordres.',
+  OTHER_TEAM: 'Vous ne commandez pas cette équipe.',
+  OUT_OF_BRANCH: 'Cette unité n\'est pas sous vos ordres.',
+};
+
+/** Les rooms autorisées à recevoir un message : jamais plus que ce que `canReadMessage` permet. */
+export function messageAudience(m: Message): string[] {
+  const list = [rooms.orga(m.gameId)];
+  if (m.senderMembershipId) list.push(rooms.player(m.senderMembershipId));
+  switch (m.channel) {
+    case 'team':
+      if (m.teamId) list.push(rooms.team(m.teamId));
+      break;
+    case 'unit':
+      if (m.unitId) list.push(rooms.unit(m.unitId));
+      break;
+    case 'command':
+      if (m.teamId) list.push(rooms.command(m.teamId));
+      break;
+    case 'orga':
+      list.push(m.teamId ? rooms.team(m.teamId) : rooms.game(m.gameId));
+      break;
+    case 'dm':
+      if (m.recipientMembershipId) list.push(rooms.player(m.recipientMembershipId));
+      break;
+  }
+  return list;
+}
+
+const lonLat = (lon: number | null, lat: number | null) => (lon !== null && lat !== null ? { lon, lat } : null);
+
+export class ChatService {
+  constructor(private readonly app: FastifyInstance) {}
+
+  private get db() {
+    return this.app.db;
+  }
+
+  private async nameOf(membershipId: string): Promise<string> {
+    const [row] = await this.db
+      .select({ name: sql<string>`coalesce(${players.callsign}, ${players.nickname})` })
+      .from(memberships)
+      .innerJoin(players, eq(players.id, memberships.playerId))
+      .where(eq(memberships.id, membershipId));
+    return row?.name ?? '?';
+  }
+
+  private async loadMessages(where: ReturnType<typeof eq>, limit: number): Promise<Message[]> {
+    const rows = await this.db.select().from(messages).where(where).orderBy(desc(messages.createdAt)).limit(limit);
+    if (rows.length === 0) return [];
+    const reads = await this.db
+      .select({ messageId: messageReads.messageId, membershipId: messageReads.membershipId })
+      .from(messageReads)
+      .where(inArray(messageReads.messageId, rows.map((r) => r.id)));
+    return rows.reverse().map((r) => ({
+      id: r.id,
+      gameId: r.gameId,
+      channel: r.channel as Message['channel'],
+      teamId: r.teamId,
+      unitId: r.unitId,
+      recipientMembershipId: r.recipientMembershipId,
+      senderMembershipId: r.senderMembershipId,
+      senderName: r.senderName,
+      body: r.body,
+      position: lonLat(r.lon, r.lat),
+      createdAt: r.createdAt.toISOString(),
+      readBy: reads.filter((x) => x.messageId === r.id).map((x) => x.membershipId),
+    }));
+  }
+
+  /** Derniers messages visibles par l'appelant, du plus ancien au plus récent. */
+  async list(gameId: string, actor: ChatActor, limit = 300): Promise<Message[]> {
+    const all = await this.loadMessages(eq(messages.gameId, gameId), 2000);
+    const unitList = await loadUnits(this.db, gameId);
+    return all.filter((m) => canReadMessage(actor, m, unitList)).slice(-limit);
+  }
+
+  async send(gameId: string, actor: ChatActor, input: SendMessage & { id: string }): Promise<Message> {
+    const [existing] = await this.loadMessages(eq(messages.id, input.id), 1);
+    if (existing) {
+      const mine = actor.kind === 'member' ? existing.senderMembershipId === actor.membershipId : existing.senderMembershipId === null;
+      if (existing.gameId === gameId && mine) return existing;
+      throw conflict('Identifiant déjà utilisé.');
+    }
+    const verdict = canSendMessage(actor, input.channel);
+    if (!verdict.ok) throw forbidden(REASONS[verdict.reason]);
+
+    let teamId: string | null;
+    let unitId: string | null = null;
+    let recipient: string | null = null;
+    if (actor.kind === 'orga') {
+      teamId = input.teamId ?? null;
+    } else {
+      teamId = actor.teamId;
+      if (input.channel === 'unit') unitId = actor.unitId;
+      if (input.channel === 'dm') {
+        recipient = input.recipientMembershipId ?? null;
+        const [r] = await this.db
+          .select({ teamId: memberships.teamId })
+          .from(memberships)
+          .where(and(eq(memberships.id, recipient!), eq(memberships.gameId, gameId), isNull(memberships.removedAt)));
+        if (!r || r.teamId !== actor.teamId || recipient === actor.membershipId) {
+          throw new HttpError(400, 'VALIDATION', 'Destinataire introuvable dans votre équipe.');
+        }
+      }
+    }
+    await this.db.insert(messages).values({
+      id: input.id,
+      gameId,
+      channel: input.channel,
+      teamId,
+      unitId,
+      recipientMembershipId: recipient,
+      senderMembershipId: actor.kind === 'member' ? actor.membershipId : null,
+      senderName: actor.kind === 'member' ? await this.nameOf(actor.membershipId) : 'Orga',
+      body: input.body,
+      lon: input.position?.lon ?? null,
+      lat: input.position?.lat ?? null,
+    });
+    const [msg] = await this.loadMessages(eq(messages.id, input.id), 1);
+    this.app.io.to(messageAudience(msg!)).emit('message:new', msg!);
+    return msg!;
+  }
+
+  /** Accusés de lecture : seulement sur des messages qu'on peut lire et qu'on n'a pas écrits. */
+  async markRead(gameId: string, actor: Member, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const rows = await this.db.select().from(messages).where(and(eq(messages.gameId, gameId), inArray(messages.id, ids)));
+    const unitList = await loadUnits(this.db, gameId);
+    for (const r of rows) {
+      if (r.senderMembershipId === actor.membershipId) continue;
+      if (!canReadMessage(actor, r as Parameters<typeof canReadMessage>[1], unitList)) continue;
+      const inserted = await this.db
+        .insert(messageReads)
+        .values({ messageId: r.id, membershipId: actor.membershipId })
+        .onConflictDoNothing()
+        .returning({ messageId: messageReads.messageId });
+      if (inserted.length === 0) continue;
+      const to = [rooms.orga(gameId), ...(r.senderMembershipId ? [rooms.player(r.senderMembershipId)] : [])];
+      this.app.io.to(to).emit('message:read', { messageId: r.id, membershipId: actor.membershipId });
+    }
+  }
+
+  /* ---------- Ordres ---------- */
+
+  private async loadOrders(where: ReturnType<typeof eq>): Promise<Order[]> {
+    const rows = await this.db
+      .select({ o: orders, unitName: units.name })
+      .from(orders)
+      .leftJoin(units, eq(units.id, orders.unitId))
+      .where(where)
+      .orderBy(orders.createdAt);
+    if (rows.length === 0) return [];
+    const recips = await this.db
+      .select({
+        orderId: orderRecipients.orderId,
+        membershipId: orderRecipients.membershipId,
+        ackAt: orderRecipients.ackAt,
+        name: sql<string>`coalesce(${players.callsign}, ${players.nickname})`,
+      })
+      .from(orderRecipients)
+      .innerJoin(memberships, eq(memberships.id, orderRecipients.membershipId))
+      .innerJoin(players, eq(players.id, memberships.playerId))
+      .where(inArray(orderRecipients.orderId, rows.map((r) => r.o.id)));
+    return rows.map(({ o, unitName }) => ({
+      id: o.id,
+      gameId: o.gameId,
+      teamId: o.teamId,
+      unitId: o.unitId,
+      unitName,
+      senderMembershipId: o.senderMembershipId,
+      senderName: o.senderName,
+      body: o.body,
+      position: lonLat(o.lon, o.lat),
+      createdAt: o.createdAt.toISOString(),
+      recipients: recips
+        .filter((r) => r.orderId === o.id)
+        .map((r) => ({ membershipId: r.membershipId, name: r.name, ackAt: r.ackAt?.toISOString() ?? null })),
+    }));
+  }
+
+  private orderAudience(o: Order): string[] {
+    return [
+      rooms.orga(o.gameId),
+      ...(o.senderMembershipId ? [rooms.player(o.senderMembershipId)] : []),
+      ...o.recipients.map((r) => rooms.player(r.membershipId)),
+    ];
+  }
+
+  async listOrders(gameId: string, actor: ChatActor): Promise<Order[]> {
+    const all = await this.loadOrders(eq(orders.gameId, gameId));
+    if (actor.kind === 'orga') return all;
+    return all.filter((o) => o.senderMembershipId === actor.membershipId || o.recipients.some((r) => r.membershipId === actor.membershipId));
+  }
+
+  async sendOrder(gameId: string, actor: ChatActor, input: SendOrder & { id: string }): Promise<Order> {
+    const [existing] = await this.loadOrders(eq(orders.id, input.id));
+    if (existing) {
+      const mine = actor.kind === 'member' ? existing.senderMembershipId === actor.membershipId : existing.senderMembershipId === null;
+      if (existing.gameId === gameId && mine) return existing;
+      throw conflict('Identifiant déjà utilisé.');
+    }
+    const teamId = actor.kind === 'orga' ? input.teamId : actor.teamId;
+    if (!teamId) throw new HttpError(400, 'VALIDATION', 'Équipe requise.');
+    const unitList = await loadUnits(this.db, gameId);
+    const unitId = input.unitId ?? null;
+    if (unitId) {
+      const [u] = await this.db.select({ teamId: units.teamId }).from(units).where(and(eq(units.id, unitId), eq(units.gameId, gameId)));
+      if (!u || u.teamId !== teamId) throw notFound('Unité introuvable.');
+    }
+    const verdict = canSendOrder(actor, { teamId, unitId }, unitList);
+    if (!verdict.ok) throw forbidden(REASONS[verdict.reason]);
+
+    // L'ordre descend à toute l'unité visée et à ses sous-unités (§4.9).
+    const team = await this.db
+      .select({ id: memberships.id, unitId: memberships.unitId })
+      .from(memberships)
+      .where(and(eq(memberships.gameId, gameId), eq(memberships.teamId, teamId), isNull(memberships.removedAt)));
+    const recipients = team
+      .filter((m) => (unitId === null ? true : m.unitId !== null && isInSubtree(unitList, unitId, m.unitId)))
+      .filter((m) => actor.kind === 'orga' || m.id !== actor.membershipId)
+      .map((m) => m.id);
+    if (recipients.length === 0) throw new HttpError(400, 'VALIDATION', 'Personne dans cette unité.');
+
+    await this.db.transaction(async (tx) => {
+      await tx.insert(orders).values({
+        id: input.id,
+        gameId,
+        teamId,
+        unitId,
+        senderMembershipId: actor.kind === 'member' ? actor.membershipId : null,
+        senderName: actor.kind === 'member' ? await this.nameOf(actor.membershipId) : 'Orga',
+        body: input.body,
+        lon: input.position?.lon ?? null,
+        lat: input.position?.lat ?? null,
+      });
+      await tx.insert(orderRecipients).values(recipients.map((membershipId) => ({ orderId: input.id, membershipId })));
+    });
+    const [order] = await this.loadOrders(eq(orders.id, input.id));
+    this.app.io.to(this.orderAudience(order!)).emit('order:new', order!);
+    return order!;
+  }
+
+  async ackOrder(gameId: string, actor: Member, orderId: string): Promise<void> {
+    const [order] = await this.loadOrders(eq(orders.id, orderId));
+    if (!order || order.gameId !== gameId || !order.recipients.some((r) => r.membershipId === actor.membershipId)) {
+      throw notFound('Ordre introuvable.');
+    }
+    const [row] = await this.db
+      .update(orderRecipients)
+      .set({ ackAt: new Date() })
+      .where(and(eq(orderRecipients.orderId, orderId), eq(orderRecipients.membershipId, actor.membershipId), isNull(orderRecipients.ackAt)))
+      .returning({ ackAt: orderRecipients.ackAt });
+    if (!row?.ackAt) return; // déjà reçu : rien à rediffuser
+    this.app.io.to(this.orderAudience(order)).emit('order:ack', { orderId, membershipId: actor.membershipId, ackAt: row.ackAt.toISOString() });
+  }
+}

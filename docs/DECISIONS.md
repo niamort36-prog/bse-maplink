@@ -284,3 +284,39 @@ arbitre. Les messages rejoindront cette file en phase 5.
 
 Génération de QR : 300 par minute (et non 60) — imprimer une planche de QR
 individuels pour 100 joueurs dépassait l'ancienne limite.
+
+## D29 — Canaux de chat
+
+- Cinq canaux (§4.8) : équipe, escouade (l'unité de l'émetteur et ses
+  sous-unités, comme pour les marqueurs), commandement (commandant et
+  capitaines, room `command:<équipe>`), orga, messages privés.
+- Canal orga : un fil par équipe, plus les annonces à toutes les équipes.
+  L'orga n'écrit que là ; il lit tous les canaux en « écoute ».
+- Message privé : seulement à un membre de sa propre équipe.
+- Règles pures `canReadMessage` / `canSendMessage` (shared). Le serveur
+  n'émet qu'aux rooms autorisées et filtre l'historique par la même règle.
+- Accusés de lecture simples : qui a lu, renvoyé à l'émetteur. L'orga n'en
+  produit pas (il lit tout, cela fausserait les accusés).
+- Position jointe : un simple point (lon/lat) ; la toucher centre la carte.
+- Messages rapides : réglés par l'orga dans les réglages de la partie
+  (6 par défaut, 12 au plus), un geste pour les envoyer.
+
+## D30 — Ordres
+
+- Un ordre vise un nœud de l'arbre (ou toute l'équipe) et descend à toutes
+  les unités en dessous (§4.9). Les destinataires sont **figés à l'émission** :
+  l'accusé « 3/5 reçus » reste juste même si quelqu'un change d'escouade.
+- Qui ordonne : l'orga partout ; le commandant à toute son équipe ;
+  capitaine et chef de groupe à leur unité et en dessous ; un joueur jamais.
+- Un ordre non acquitté s'affiche par-dessus la carte jusqu'à « Bien reçu ».
+- Messages et ordres passent par une file hors ligne persistée (même
+  principe que D27, id fourni par le client).
+
+## D31 — Notifications
+
+Vibration + badge toujours ; notification système seulement quand l'app
+n'est pas au premier plan, après accord explicite du joueur (bouton dans le
+chat : les navigateurs exigent un geste). Passage par le service worker
+quand il existe (seule voie sur Android). Sur iOS, une PWA ne reçoit de
+notification que si elle est installée sur l'écran d'accueil ; les
+notifications en arrière-plan fiables viendront avec Capacitor (D13).

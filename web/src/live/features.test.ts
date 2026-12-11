@@ -23,6 +23,7 @@ const snapshot = (members: LiveMember[]): LiveSnapshot => ({
   gameStatus: 'running',
   serverTime: '2026-01-01T00:01:00Z',
   aggregationZoom: 15,
+  quickMessages: [],
   view: 'omniscient',
   teams: [
     { id: T_BLUE, name: 'Bleus', color: '#123456' },

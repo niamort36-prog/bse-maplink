@@ -288,3 +288,63 @@ export const mapObjectHistory = pgTable(
   },
   (t) => [index('map_object_history_game_time_idx').on(t.gameId, t.at)],
 );
+
+/** Chat (§4.8). L'id vient du client (file hors ligne idempotente). */
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid('id').primaryKey(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    channel: text('channel').notNull(),
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id').references(() => units.id, { onDelete: 'set null' }),
+    recipientMembershipId: uuid('recipient_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    senderMembershipId: uuid('sender_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    senderAccountId: uuid('sender_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    senderName: text('sender_name').notNull(),
+    body: text('body').notNull(),
+    lon: doublePrecision('lon'),
+    lat: doublePrecision('lat'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('messages_game_time_idx').on(t.gameId, t.createdAt)],
+);
+
+export const messageReads = pgTable(
+  'message_reads',
+  {
+    messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').notNull().references(() => memberships.id, { onDelete: 'cascade' }),
+    readAt: timestamp('read_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.membershipId] })],
+);
+
+/** Ordres hiérarchiques (§4.9) ; destinataires figés à l'émission. */
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id').references(() => units.id, { onDelete: 'set null' }),
+    senderMembershipId: uuid('sender_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    senderAccountId: uuid('sender_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    senderName: text('sender_name').notNull(),
+    body: text('body').notNull(),
+    lon: doublePrecision('lon'),
+    lat: doublePrecision('lat'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('orders_game_time_idx').on(t.gameId, t.createdAt)],
+);
+
+export const orderRecipients = pgTable(
+  'order_recipients',
+  {
+    orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').notNull().references(() => memberships.id, { onDelete: 'cascade' }),
+    ackAt: timestamp('ack_at', { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.orderId, t.membershipId] })],
+);

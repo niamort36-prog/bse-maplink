@@ -3,7 +3,7 @@ import type { LiveMember, LiveSnapshot, LiveUnit } from '@bse/shared';
 import type { Db } from '../db/client.js';
 import { games, memberships, players, positions, teams, units } from '../db/schema.js';
 import type { Presence } from './presence.js';
-import { DEFAULT_AGGREGATION_ZOOM } from '../access/games.js';
+import { DEFAULT_AGGREGATION_ZOOM, quickMessagesOf } from '../access/games.js';
 
 /** Point de vue : l'orga voit tout ; un joueur voit son équipe (ou lui seul s'il n'en a pas). */
 export type Viewer = { kind: 'orga' } | { kind: 'player'; teamId: string | null; membershipId: string };
@@ -106,6 +106,7 @@ export async function buildSnapshot(db: Db, presence: Presence, gameId: string, 
     gameStatus: game?.status ?? 'draft',
     serverTime: new Date().toISOString(),
     aggregationZoom,
+    quickMessages: quickMessagesOf(game?.settings),
     view: viewer.kind === 'orga' ? 'omniscient' : { teamId: viewer.teamId },
     teams: teamRows,
     units: unitRows.map(

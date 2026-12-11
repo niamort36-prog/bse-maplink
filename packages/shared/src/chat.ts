@@ -1,0 +1,149 @@
+import { z } from 'zod';
+import { LEVEL } from './roles.js';
+import { isInSubtree, type UnitNode } from './orbat.js';
+
+/*
+ * Chat (§4.8) et ordres (§4.9). Toute la visibilité passe par les règles
+ * pures ci-dessous, appliquées par le serveur avant d'émettre.
+ */
+
+/**
+ * Canaux :
+ * - team    : toute l'équipe ;
+ * - unit    : l'escouade de l'émetteur et ses sous-unités ;
+ * - command : commandement de l'équipe (commandant et capitaines) ;
+ * - orga    : fil entre une équipe et l'orga (teamId null : annonce de l'orga à toutes les équipes) ;
+ * - dm      : message privé entre deux membres de la même équipe.
+ */
+export const CHANNEL_KINDS = ['team', 'unit', 'command', 'orga', 'dm'] as const;
+export type ChannelKind = (typeof CHANNEL_KINDS)[number];
+
+/** Niveau maximal (inclus) pour le canal commandement : commandant et capitaines. */
+export const COMMAND_MAX_LEVEL = LEVEL.captain;
+
+export const DEFAULT_QUICK_MESSAGES = ['Contact !', 'Besoin médic', 'En position', 'RAS', 'Je me replie', 'Bien reçu'];
+
+const lonLat = z.object({ lon: z.number().min(-180).max(180), lat: z.number().min(-90).max(90) });
+
+export const sendMessageSchema = z
+  .object({
+    /** Fourni par le client : un renvoi depuis la file hors ligne ne double pas le message. */
+    id: z.uuid(),
+    channel: z.enum(CHANNEL_KINDS),
+    body: z.string().trim().min(1).max(500),
+    /** Pour un message privé. */
+    recipientMembershipId: z.uuid().nullable().default(null),
+    /** Pour l'orga : l'équipe visée dans le canal orga (null = toutes). */
+    teamId: z.uuid().nullable().default(null),
+    position: lonLat.nullable().default(null),
+  })
+  .refine((m) => (m.channel === 'dm') === (m.recipientMembershipId !== null), {
+    message: 'Un destinataire est requis pour un message privé, et seulement dans ce cas.',
+    path: ['recipientMembershipId'],
+  });
+export type SendMessage = z.input<typeof sendMessageSchema>;
+
+export const messageSchema = z.object({
+  id: z.uuid(),
+  gameId: z.uuid(),
+  channel: z.enum(CHANNEL_KINDS),
+  teamId: z.uuid().nullable(),
+  unitId: z.uuid().nullable(),
+  recipientMembershipId: z.uuid().nullable(),
+  senderMembershipId: z.uuid().nullable(),
+  /** Nom affiché : indicatif ou pseudo ; « Orga » pour un orga. */
+  senderName: z.string(),
+  body: z.string(),
+  position: lonLat.nullable(),
+  /** Horodatage serveur. */
+  createdAt: z.string(),
+  /** Membres ayant lu (accusés de lecture simples). */
+  readBy: z.array(z.uuid()),
+});
+export type Message = z.infer<typeof messageSchema>;
+
+export type ChatActor =
+  | { kind: 'orga' }
+  | { kind: 'member'; membershipId: string; teamId: string | null; unitId: string | null; level: number };
+
+export interface MessageFacts {
+  channel: ChannelKind;
+  teamId: string | null;
+  unitId: string | null;
+  recipientMembershipId: string | null;
+  senderMembershipId: string | null;
+}
+
+/** Qui peut lire un message. L'orga lit tout (§3 : vue omnisciente). */
+export function canReadMessage(actor: ChatActor, m: MessageFacts, units: readonly UnitNode[]): boolean {
+  if (actor.kind === 'orga') return true;
+  if (m.senderMembershipId === actor.membershipId) return true;
+  switch (m.channel) {
+    case 'team':
+      return m.teamId !== null && m.teamId === actor.teamId;
+    case 'unit':
+      return m.teamId === actor.teamId && m.unitId !== null && actor.unitId !== null && isInSubtree(units, m.unitId, actor.unitId);
+    case 'command':
+      return m.teamId === actor.teamId && actor.level <= COMMAND_MAX_LEVEL;
+    case 'orga':
+      return m.teamId === null || m.teamId === actor.teamId;
+    case 'dm':
+      return m.recipientMembershipId === actor.membershipId;
+  }
+}
+
+export type SendVerdict = { ok: true } | { ok: false; reason: 'NO_TEAM' | 'NO_UNIT' | 'NOT_COMMAND' | 'ORGA_CHANNEL_ONLY' };
+
+/** Qui peut écrire où. L'orga n'écrit que dans le canal orga (ses annonces). */
+export function canSendMessage(actor: ChatActor, channel: ChannelKind): SendVerdict {
+  if (actor.kind === 'orga') return channel === 'orga' ? { ok: true } : { ok: false, reason: 'ORGA_CHANNEL_ONLY' };
+  if (actor.teamId === null) return { ok: false, reason: 'NO_TEAM' };
+  if (channel === 'unit' && actor.unitId === null) return { ok: false, reason: 'NO_UNIT' };
+  if (channel === 'command' && actor.level > COMMAND_MAX_LEVEL) return { ok: false, reason: 'NOT_COMMAND' };
+  return { ok: true };
+}
+
+/* ---------- Ordres (§4.9) ---------- */
+
+export const sendOrderSchema = z.object({
+  id: z.uuid(),
+  /** Équipe visée (obligatoire pour l'orga ; pour un membre, la sienne). */
+  teamId: z.uuid().nullable().default(null),
+  /** Nœud de l'arbre visé ; null = toute l'équipe. L'ordre descend à toutes les unités en dessous. */
+  unitId: z.uuid().nullable().default(null),
+  body: z.string().trim().min(1).max(500),
+  position: lonLat.nullable().default(null),
+});
+export type SendOrder = z.input<typeof sendOrderSchema>;
+
+export const orderSchema = z.object({
+  id: z.uuid(),
+  gameId: z.uuid(),
+  teamId: z.uuid(),
+  unitId: z.uuid().nullable(),
+  unitName: z.string().nullable(),
+  senderMembershipId: z.uuid().nullable(),
+  senderName: z.string(),
+  body: z.string(),
+  position: lonLat.nullable(),
+  createdAt: z.string(),
+  /** Destinataires figés à l'émission, avec leur accusé de réception. */
+  recipients: z.array(z.object({ membershipId: z.uuid(), name: z.string(), ackAt: z.string().nullable() })),
+});
+export type Order = z.infer<typeof orderSchema>;
+
+export type OrderVerdict = { ok: true } | { ok: false; reason: 'RANK' | 'OTHER_TEAM' | 'OUT_OF_BRANCH' };
+
+/**
+ * Qui peut donner un ordre à quel nœud : l'orga partout ; le commandant à
+ * toute son équipe ; capitaine et chef de groupe à leur unité et en dessous ;
+ * un joueur à personne.
+ */
+export function canSendOrder(actor: ChatActor, target: { teamId: string; unitId: string | null }, units: readonly UnitNode[]): OrderVerdict {
+  if (actor.kind === 'orga') return { ok: true };
+  if (actor.level >= LEVEL.player) return { ok: false, reason: 'RANK' };
+  if (actor.teamId !== target.teamId) return { ok: false, reason: 'OTHER_TEAM' };
+  if (actor.level <= LEVEL.commander) return { ok: true };
+  if (!actor.unitId || !target.unitId || !isInSubtree(units, actor.unitId, target.unitId)) return { ok: false, reason: 'OUT_OF_BRANCH' };
+  return { ok: true };
+}

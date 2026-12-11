@@ -116,6 +116,12 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
       defaultBasemap: String(f.get('defaultBasemap')) as Game['defaultBasemap'],
       retentionDays: Number(f.get('retentionDays')),
       aggregationZoom: Number(f.get('aggregationZoom')),
+      // Une ligne = un message rapide (§4.8).
+      quickMessages: String(f.get('quickMessages'))
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .slice(0, 12),
     });
   };
 
@@ -169,6 +175,11 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
               <label htmlFor="g-agg">{t('live.aggregationZoom')}</label>
               <input id="g-agg" name="aggregationZoom" type="number" min={10} max={20} step={0.5} defaultValue={game.aggregationZoom} />
               <span className="hint">{t('live.aggregationZoomHint')}</span>
+            </div>
+            <div className="field">
+              <label htmlFor="g-quick">{t('chat.quickMessages')}</label>
+              <textarea id="g-quick" name="quickMessages" rows={6} defaultValue={game.quickMessages.join('\n')} />
+              <span className="hint">{t('chat.quickMessagesHint')}</span>
             </div>
           </div>
           <button className="btn btn-primary" type="submit">{t('common.save')}</button>{' '}

@@ -20,6 +20,10 @@ import { canEditObject, LEVEL } from '@bse/shared';
 import { useMapObjects } from '../objects/useMapObjects';
 import { MapObjectTools } from '../objects/MapObjectTools';
 import type { ShownObject } from '../objects/outbox';
+import { useChat } from '../chat/useChat';
+import { ChatPanel } from '../chat/ChatPanel';
+import { OrdersPanel } from '../chat/OrdersPanel';
+import { OrderAlert } from '../chat/OrderAlert';
 
 /** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
 export function PlayerMapPage() {
@@ -30,6 +34,7 @@ export function PlayerMapPage() {
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [panel, setPanel] = useState<'chat' | 'orders' | null>(null);
   const { profile, offline } = usePlayerProfile();
   const token = usePlayerSession((st) => st.token);
   const endedReason = usePlayerSession((st) => st.endedReason);
@@ -57,6 +62,7 @@ export function PlayerMapPage() {
     [profile?.membershipId, profile?.callsign, profile?.nickname, profile?.team?.id, profile?.unit?.id],
   );
   const objects = useMapObjects({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', owner });
+  const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
   const members = live.snapshot?.members ?? [];
   const units = live.snapshot?.units ?? [];
   // Même règle que le serveur, pour ne proposer que ce qui sera accepté (le serveur tranche).
@@ -76,6 +82,21 @@ export function PlayerMapPage() {
   const gameStatus = live.snapshot?.gameStatus ?? profile?.game.status;
   const banner =
     gameStatus === 'paused' ? t('live.paused') : gameStatus === 'ended' || gameStatus === 'archived' ? t('live.ended') : gameStatus === 'open' || gameStatus === 'draft' ? t('live.notRunning') : null;
+
+  const locate = (lon: number, lat: number) => {
+    setPanel(null);
+    map?.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 17) });
+  };
+  const actor = useMemo(
+    () => ({ kind: 'member' as const, membershipId: profile?.membershipId ?? '', teamId: profile?.team?.id ?? null, unitId: profile?.unit?.id ?? null, level: profile?.level ?? 99 }),
+    [profile?.membershipId, profile?.team?.id, profile?.unit?.id, profile?.level],
+  );
+  const myTeam = live.snapshot?.teams.filter((x) => x.id === profile?.team?.id) ?? [];
+  const canWrite = gameStatus !== 'archived';
+  const toggle = (p: 'chat' | 'orders') => {
+    setMenuOpen(false);
+    setPanel((cur) => (cur === p ? null : p));
+  };
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -110,7 +131,10 @@ export function PlayerMapPage() {
       )}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
-      {profile && <StatusPicker
+      {profile && chat.toAck[0] && panel !== 'orders' && (
+        <OrderAlert order={chat.toAck[0]} more={chat.toAck.length - 1} onAck={() => void chat.ack(chat.toAck[0]!.id)} onLocate={locate} />
+      )}
+      {profile && !panel && !menuOpen && <StatusPicker
           status={me?.status ?? 'alive'}
           onChange={(status) => {
             live.sendStatus(status);
@@ -126,7 +150,9 @@ export function PlayerMapPage() {
             <strong style={{ color: 'var(--gold)' }}>{profile.callsign || profile.nickname}</strong>
             <span className="dim"> · {profile.rankLabel}{profile.unit ? ` · ${profile.unit.name}` : ''}</span>
             {offline && <div className="hint">{t('player.offlineProfile')}</div>}
-            {objects.pendingCount > 0 && <div className="hint">⟳ {t('objects.pendingCount', { count: objects.pendingCount })}</div>}
+            {objects.pendingCount + chat.pendingCount > 0 && (
+              <div className="hint">⟳ {t('objects.pendingCount', { count: objects.pendingCount + chat.pendingCount })}</div>
+            )}
           </div>
         )}
         <div className="data" style={{ marginTop: 6 }}>
@@ -146,9 +172,19 @@ export function PlayerMapPage() {
 
       <div className="map-controls">
         {profile ? (
-          <button className="btn btn-icon" aria-label={t('player.menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>☰</button>
+          <button className="btn btn-icon" aria-label={t('player.menu')} aria-expanded={menuOpen} onClick={() => { setPanel(null); setMenuOpen((o) => !o); }}>☰</button>
         ) : (
           <Link className="btn btn-icon" to="/" aria-label={t('common.back')}>←</Link>
+        )}
+        {profile && (
+          <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
+            💬{chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
+          </button>
+        )}
+        {profile && (
+          <button className="btn btn-icon" aria-label={t('orders.open')} aria-expanded={panel === 'orders'} onClick={() => toggle('orders')}>
+            ⚑{chat.toAck.length > 0 && <span className="count-badge">{chat.toAck.length}</span>}
+          </button>
         )}
         <button className="btn btn-icon" aria-label={t('map.layers')} aria-expanded={layersOpen} onClick={() => setLayersOpen((o) => !o)}>
           ▦
@@ -173,6 +209,32 @@ export function PlayerMapPage() {
       </div>
 
       {menuOpen && profile && <PlayerMenu profile={profile} onClose={() => setMenuOpen(false)} />}
+      {panel === 'chat' && profile && (
+        <ChatPanel
+          chat={chat}
+          mode="player"
+          me={{ membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null }}
+          teammates={teammates}
+          teams={myTeam}
+          quickMessages={live.snapshot?.quickMessages ?? []}
+          myPosition={fix ? [fix.lon, fix.lat] : null}
+          canWrite={canWrite}
+          onLocate={locate}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel === 'orders' && profile && (
+        <OrdersPanel
+          chat={chat}
+          actor={actor}
+          teams={myTeam}
+          units={units}
+          myPosition={fix ? [fix.lon, fix.lat] : null}
+          canWrite={canWrite}
+          onLocate={locate}
+          onClose={() => setPanel(null)}
+        />
+      )}
 
       {layersOpen && (
         <div className="layer-menu" role="menu" aria-label={t('map.layers')}>

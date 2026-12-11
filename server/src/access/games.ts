@@ -1,3 +1,4 @@
+import { DEFAULT_QUICK_MESSAGES } from '@bse/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Game } from '@bse/shared';
 import type { Db } from '../db/client.js';
@@ -12,6 +13,12 @@ import { HttpError, notFound } from '../errors.js';
 
 /** Zoom de repli en escouades par défaut : ~ un terrain entier à l'écran. */
 export const DEFAULT_AGGREGATION_ZOOM = 15;
+
+/** Messages rapides de la partie (§4.8) ; la liste par défaut tant que l'orga n'a rien réglé. */
+export function quickMessagesOf(settings: unknown): string[] {
+  const list = (settings as { quickMessages?: unknown } | null)?.quickMessages;
+  return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : DEFAULT_QUICK_MESSAGES;
+}
 
 const gameColumns = {
   id: games.id,
@@ -44,6 +51,7 @@ export function toGame(row: GameRow): Game {
     defaultBasemap: row.defaultBasemap as Game['defaultBasemap'],
     retentionDays: row.retentionDays as number,
     aggregationZoom: Number((row.settings as { aggregationZoom?: number } | null)?.aggregationZoom ?? DEFAULT_AGGREGATION_ZOOM),
+    quickMessages: quickMessagesOf(row.settings),
     createdAt: iso(row.createdAt)!,
   };
 }

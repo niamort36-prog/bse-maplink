@@ -246,7 +246,8 @@
     "symbol": "My symbol",
     "revoked": "You are no longer in the game: session revoked by the organiser.",
     "lastSeenMin": "seen {{m}} min ago",
-    "lastSeenHour": "seen {{h}} h ago"
+    "lastSeenHour": "seen {{h}} h ago",
+    "players": "Players"
   },
   "objects": {
     "menu": "Map menu",
@@ -316,5 +317,51 @@
     "pending": "Waiting for network: will be sent on reconnection.",
     "pendingCount": "{{count}} waiting to be sent",
     "objects": "Markers"
+  },
+  "chat": {
+    "title": "Messages",
+    "channel": {
+      "team": "Team",
+      "unit": "Squad",
+      "command": "Command",
+      "orga": "Orga",
+      "dm": "Direct",
+      "listen": "Monitor"
+    },
+    "pending": "Waiting to send",
+    "sent": "Sent",
+    "readBy_one": "Read by {{count}} person",
+    "readBy_other": "Read by {{count}} people",
+    "enableNotifications": "Enable notifications",
+    "noTeammates": "Nobody else in the team.",
+    "empty": "No messages.",
+    "allTeams": "All teams",
+    "showPosition": "Show position",
+    "to": "Recipients",
+    "attachPosition": "Attach my position",
+    "noPosition": "GPS position unavailable",
+    "placeholder": "Message…",
+    "send": "Send",
+    "open": "Open messages",
+    "quickMessages": "Quick messages",
+    "quickMessagesHint": "One per line, 12 max. Offered to players in one tap."
+  },
+  "orders": {
+    "title": "Orders",
+    "team": "Team",
+    "target": "Recipient",
+    "wholeTeam": "Whole team",
+    "placeholder": "Order…",
+    "give": "Order",
+    "hint": "The order goes down to every unit below the chosen one.",
+    "received": "Received",
+    "sent": "Given",
+    "all": "All orders",
+    "ack": "Roger",
+    "ackedAt": "acknowledged at {{time}}",
+    "acks": "{{acked}}/{{total}} acknowledged",
+    "empty": "No orders.",
+    "incoming": "Order",
+    "open": "Open orders"
   }
 }

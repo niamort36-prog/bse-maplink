@@ -23,6 +23,8 @@ import { LiveService } from './live/service.js';
 import { liveRoutes } from './live/routes.js';
 import { ObjectService } from './objects/service.js';
 import { objectRoutes } from './objects/routes.js';
+import { ChatService } from './chat/service.js';
+import { chatRoutes } from './chat/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -31,6 +33,7 @@ declare module 'fastify' {
     io: LiveServer;
     live: LiveService;
     objects: ObjectService;
+    chat: ChatService;
   }
 }
 
@@ -100,6 +103,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(playerRoutes);
       await v1.register(liveRoutes);
       await v1.register(objectRoutes);
+      await v1.register(chatRoutes);
     },
     { prefix: API_PREFIX },
   );
@@ -107,6 +111,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   const live = new LiveService(app);
   app.decorate('live', live);
   app.decorate('objects', new ObjectService(app));
+  app.decorate('chat', new ChatService(app));
   app.decorate('io', attachRealtime(app, corsOrigins, live));
   return app;
 }

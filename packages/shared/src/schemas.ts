@@ -24,6 +24,7 @@ export const gameSchema = z.object({
   retentionDays: z.number().int(),
   /** Sous ce zoom, les membres se replient en symboles d'escouade (§4.4). */
   aggregationZoom: z.number(),
+  quickMessages: z.array(z.string()),
   createdAt: z.string(),
 });
 export type Game = z.infer<typeof gameSchema>;
@@ -44,6 +45,7 @@ export const updateGameSchema = z
     defaultBasemap: z.enum(BASEMAP_IDS),
     retentionDays: z.number().int().min(1).max(3650),
     aggregationZoom: z.number().min(10).max(20),
+    quickMessages: z.array(z.string().trim().min(1).max(60)).max(12),
   })
   .partial();
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;

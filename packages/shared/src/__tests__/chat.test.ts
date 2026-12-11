@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { canReadMessage, canSendMessage, canSendOrder, sendMessageSchema, type ChatActor, type MessageFacts } from '../index.js';
+
+// Équipe A : section S > groupes G1, G2.
+const units = [
+  { id: 'S', parentId: null },
+  { id: 'G1', parentId: 'S' },
+  { id: 'G2', parentId: 'S' },
+];
+const m = (membershipId: string, level: number, unitId: string | null, teamId = 'A'): ChatActor => ({ kind: 'member', membershipId, teamId, unitId, level });
+const msg = (over: Partial<MessageFacts>): MessageFacts => ({ channel: 'team', teamId: 'A', unitId: null, recipientMembershipId: null, senderMembershipId: 'x', ...over });
+
+describe('lecture des canaux (§4.8)', () => {
+  it('équipe : jamais l\'adversaire', () => {
+    expect(canReadMessage(m('a', 5, 'G1'), msg({}), units)).toBe(true);
+    expect(canReadMessage(m('r', 5, null, 'B'), msg({}), units)).toBe(false);
+  });
+  it('escouade : son groupe, pas le voisin ; un message de section descend aux groupes', () => {
+    expect(canReadMessage(m('a', 5, 'G1'), msg({ channel: 'unit', unitId: 'G1' }), units)).toBe(true);
+    expect(canReadMessage(m('b', 5, 'G2'), msg({ channel: 'unit', unitId: 'G1' }), units)).toBe(false);
+    expect(canReadMessage(m('b', 5, 'G2'), msg({ channel: 'unit', unitId: 'S' }), units)).toBe(true);
+  });
+  it('commandement : commandant et capitaines seulement', () => {
+    expect(canReadMessage(m('cpt', 3, 'S'), msg({ channel: 'command' }), units)).toBe(true);
+    expect(canReadMessage(m('sl', 4, 'G1'), msg({ channel: 'command' }), units)).toBe(false);
+  });
+  it('orga : le fil de son équipe et les annonces générales', () => {
+    expect(canReadMessage(m('a', 5, 'G1'), msg({ channel: 'orga' }), units)).toBe(true);
+    expect(canReadMessage(m('a', 5, 'G1'), msg({ channel: 'orga', teamId: null }), units)).toBe(true);
+    expect(canReadMessage(m('r', 5, null, 'B'), msg({ channel: 'orga' }), units)).toBe(false);
+  });
+  it('message privé : l\'émetteur et le destinataire', () => {
+    const dm = msg({ channel: 'dm', recipientMembershipId: 'b', senderMembershipId: 'a' });
+    expect(canReadMessage(m('a', 5, 'G1'), dm, units)).toBe(true);
+    expect(canReadMessage(m('b', 5, 'G2'), dm, units)).toBe(true);
+    expect(canReadMessage(m('c', 5, 'G1'), dm, units)).toBe(false);
+  });
+  it('l\'orga lit tout', () => {
+    expect(canReadMessage({ kind: 'orga' }, msg({ channel: 'dm', recipientMembershipId: 'b' }), units)).toBe(true);
+  });
+});
+
+describe('écriture', () => {
+  it('un joueur sans escouade n\'écrit pas au canal escouade', () => {
+    expect(canSendMessage(m('a', 5, null), 'unit')).toEqual({ ok: false, reason: 'NO_UNIT' });
+  });
+  it('un chef de groupe n\'écrit pas au commandement', () => {
+    expect(canSendMessage(m('sl', 4, 'G1'), 'command').ok).toBe(false);
+  });
+  it('l\'orga n\'écrit que dans le canal orga', () => {
+    expect(canSendMessage({ kind: 'orga' }, 'orga').ok).toBe(true);
+    expect(canSendMessage({ kind: 'orga' }, 'team').ok).toBe(false);
+  });
+  it('message privé : destinataire obligatoire', () => {
+    expect(sendMessageSchema.safeParse({ id: '00000000-0000-4000-8000-000000000001', channel: 'dm', body: 'yo' }).success).toBe(false);
+  });
+});
+
+describe('ordres (§4.9)', () => {
+  it('le commandant ordonne à toute son équipe', () => {
+    expect(canSendOrder(m('cdt', 2, null), { teamId: 'A', unitId: null }, units).ok).toBe(true);
+  });
+  it('le capitaine ordonne à sa section et ses groupes, pas à toute l\'équipe', () => {
+    expect(canSendOrder(m('cpt', 3, 'S'), { teamId: 'A', unitId: 'G2' }, units).ok).toBe(true);
+    expect(canSendOrder(m('cpt', 3, 'S'), { teamId: 'A', unitId: null }, units).ok).toBe(false);
+  });
+  it('le chef de groupe ne commande pas le groupe voisin', () => {
+    expect(canSendOrder(m('sl', 4, 'G1'), { teamId: 'A', unitId: 'G2' }, units).ok).toBe(false);
+  });
+  it('un joueur ne donne pas d\'ordre ; personne ne commande l\'adversaire', () => {
+    expect(canSendOrder(m('a', 5, 'G1'), { teamId: 'A', unitId: 'G1' }, units)).toEqual({ ok: false, reason: 'RANK' });
+    expect(canSendOrder(m('cdt', 2, null), { teamId: 'B', unitId: null }, units)).toEqual({ ok: false, reason: 'OTHER_TEAM' });
+  });
+});
