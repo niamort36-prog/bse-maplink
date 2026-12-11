@@ -15,6 +15,13 @@ import { MapObjectTools } from '../objects/MapObjectTools';
 import { useChat } from '../chat/useChat';
 import { ChatPanel } from '../chat/ChatPanel';
 import { OrdersPanel } from '../chat/OrdersPanel';
+import type { ZoneShape } from '@bse/shared';
+import { useZones } from '../zones/useZones';
+import { useZonesLayer } from '../map/zonesLayer';
+import { ZoneDrawer } from '../zones/ZoneDrawer';
+import { ZoneForm } from '../zones/ZoneForm';
+import { ZonesPanel } from '../zones/ZonesPanel';
+import { JournalPanel } from '../zones/JournalPanel';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -44,7 +51,26 @@ export function LiveTab({ game }: { game: Game }) {
   const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
   const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
   const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
-  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders'>('players');
+  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'journal'>('players');
+  const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
+  const [zoneId, setZoneId] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState<ZoneShape | null>(null);
+  const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
+  const zonesFrozen = game.status === 'ended' || game.status === 'archived';
+  useZonesLayer(map, zones.zones, zoneId, (id) => {
+    if (drawing || !id) return;
+    setZoneId(id);
+    setSideTab('zones');
+  });
+  const guard = async <T,>(fn: () => Promise<T>) => {
+    setError(null);
+    try {
+      return await fn();
+    } catch (err) {
+      setError(errorMessage(err, t, i18n.language));
+      return undefined;
+    }
+  };
   const writable = game.status !== 'archived';
   const now = Date.now() + live.clockSkew;
   const members = live.snapshot?.members ?? [];
@@ -92,7 +118,29 @@ export function LiveTab({ game }: { game: Game }) {
           myPosition={null}
           teammates={[]}
           hasUnit={false}
+          paused={drawing !== null}
         />
+        {map && drawing && (
+          <ZoneDrawer
+            map={map}
+            shape={drawing}
+            onCancel={() => setDrawing(null)}
+            onDone={({ geometry, radius }) => {
+              const shape = drawing;
+              setDrawing(null);
+              void guard(() =>
+                zones.create({
+                  name: t('zones.defaultName', { n: zones.zones.length + 1 }),
+                  shape,
+                  geometry,
+                  style: { color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, iconKey: null, radius },
+                }),
+              ).then((z) => {
+                if (z) setZoneId(z.id);
+              });
+            }}
+          />
+        )}
         <div className="map-hud">
           <LiveBadge connection={live.connection} />
           <div className="dim" style={{ marginTop: 4 }}>
@@ -112,9 +160,9 @@ export function LiveTab({ game }: { game: Game }) {
           </div>
         ))}
         <div className="chat-tabs" role="tablist">
-          {(['players', 'chat', 'orders'] as const).map((x) => (
+          {(['players', 'chat', 'orders', 'zones', 'journal'] as const).map((x) => (
             <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
-              {t(x === 'players' ? 'live.players' : x === 'chat' ? 'chat.title' : 'orders.title')}
+              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', journal: 'journal.title' }[x])}
               {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
             </button>
           ))}
@@ -136,6 +184,31 @@ export function LiveTab({ game }: { game: Game }) {
         {sideTab === 'orders' && (
           <OrdersPanel embedded chat={chat} actor={ORGA_ACTOR} teams={teams} units={units} myPosition={null} canWrite={writable} onLocate={locate} />
         )}
+        {sideTab === 'zones' &&
+          (zone ? (
+            <ZoneForm
+              key={`${zone.id}-${zone.updatedAt}`}
+              zone={zone}
+              teams={teams}
+              members={members}
+              readOnly={zonesFrozen}
+              onSave={(patch) => guard(() => zones.update(zone.id, patch))}
+              onDelete={() => guard(() => zones.remove(zone.id)).then(() => setZoneId(null))}
+              onClose={() => setZoneId(null)}
+            />
+          ) : (
+            <ZonesPanel
+              zones={zones.zones}
+              selected={zoneId}
+              readOnly={zonesFrozen}
+              onDraw={(s) => {
+                setZoneId(null);
+                setDrawing(s);
+              }}
+              onSelect={(z) => setZoneId(z.id)}
+            />
+          ))}
+        {sideTab === 'journal' && <JournalPanel gameId={game.id} socket={live.socket} members={members} />}
         {sideTab === 'players' && teams.map((team) => {
           const list = members.filter((m) => m.teamId === team.id);
           return (

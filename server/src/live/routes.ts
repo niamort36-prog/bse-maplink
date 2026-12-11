@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { apiErrorSchema, liveSnapshotSchema, playerStatusSchema, positionInputSchema } from '@bse/shared';
 import { requireAccount, requireSession } from '../auth/guard.js';
 import { isGameOrga, requireGameOrga } from '../access/games.js';
-import { eventLog, memberships, sessions } from '../db/schema.js';
+import { memberships, sessions } from '../db/schema.js';
+import { logEvent } from './journal.js';
 import { forbidden, notFound } from '../errors.js';
 import type { Principal } from '../auth/sessions.js';
 import { rooms } from './rooms.js';
@@ -91,7 +92,7 @@ export const liveRoutes: FastifyPluginAsyncZod = async (app) => {
         .returning({ teamId: memberships.teamId });
       if (!m) throw notFound('Joueur introuvable.');
       await app.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.membershipId, membershipId));
-      await app.db.insert(eventLog).values({ gameId, type: 'player_removed', payload: { membershipId } });
+      await logEvent(app, { gameId, type: 'player_removed', payload: { membershipId } });
       app.live.forget(membershipId);
       app.io.to(rooms.orga(gameId)).to(m.teamId ? rooms.team(m.teamId) : rooms.player(membershipId)).emit('member:removed', { membershipId });
       app.io.in(rooms.player(membershipId)).disconnectSockets(true);

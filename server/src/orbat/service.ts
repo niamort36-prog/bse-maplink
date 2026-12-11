@@ -76,6 +76,7 @@ export class OrbatService {
 
   /** Après un changement de grade ou d'unité : diffusion, puis reconnexion forcée du joueur. */
   private async memberChanged(gameId: string, membershipIds: string[]) {
+    for (const id of membershipIds) this.app.zones.forgetMember(id);
     for (const id of new Set(membershipIds)) {
       const live = await loadLiveMember(this.db, this.app.live.presence, id);
       if (live) this.app.io.to(memberAudience(gameId, live.teamId, id)).emit('member:updated', live);

@@ -201,3 +201,21 @@
 .player-panel.measure-panel { right: auto; width: min(420px, calc(100vw - 24px)); max-height: 50vh; padding: 0.6rem 0.8rem; }
 .measure-panel .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .profile-chart svg { max-height: 130px; }
+
+/* Zones (§3.3) */
+.zone-form h4 { margin: 1rem 0 0.4rem; color: var(--gold); }
+.zone-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.field-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 6px 0; }
+.trigger-box { border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: var(--radius); padding: 6px 10px; margin-bottom: 8px; }
+.chip { min-height: 32px; padding: 0 10px; }
+.journal { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 4px; max-height: 60vh; overflow-y: auto; }
+.journal li { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.journal li.key { border-left: 3px solid var(--gold); }
+.zone-alerts { position: absolute; z-index: 30; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); display: grid; gap: 6px; }
+.zone-alert { display: flex; gap: 10px; align-items: flex-start; text-align: left; background: var(--bg-panel); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: 8px 10px; font: inherit; cursor: pointer; }
+.zone-alert > span:first-child { font-size: 1.4rem; color: var(--gold); }
+.zone-alert-exit { border-left-color: #4DA3FF; }
+.zone-alert-exit > span:first-child { color: #4DA3FF; }
+.draw-bar.zone-draw-bar { display: flex; flex-wrap: wrap; align-items: center; bottom: 12px; padding: 6px 8px; }
+.zone-draw-bar > span { flex: 1 1 100%; font-size: 0.9rem; }
+.zone-draw-bar .btn { flex: 1 1 auto; min-height: 40px; }

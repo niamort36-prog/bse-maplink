@@ -31,6 +31,10 @@ import { MeasureTool } from '../tools/MeasureTool';
 import { Bloodhound } from '../tools/Bloodhound';
 import { COORD_FORMATS, formatCoords } from '../tools/coords';
 import { anchorOf, type LonLat } from '../objects/geometry';
+import { useZones } from '../zones/useZones';
+import { useZonesLayer } from '../map/zonesLayer';
+import { useZoneAlerts } from '../zones/useZoneAlerts';
+import { ZoneAlerts } from '../zones/ZoneAlerts';
 
 /** Cible du suivi « bloodhound » : un allié (position live) ou un objet de la carte. */
 type Track = { kind: 'member' | 'object'; id: string; name: string };
@@ -85,6 +89,9 @@ export function PlayerMapPage() {
   );
   const objects = useMapObjects({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', owner });
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
+  const zoneAlerts = useZoneAlerts();
+  const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: zoneAlerts.push });
+  useZonesLayer(map, profile ? zones.zones : []);
   const members = live.snapshot?.members ?? [];
   const units = live.snapshot?.units ?? [];
   // Même règle que le serveur, pour ne proposer que ce qui sera accepté (le serveur tranche).
@@ -173,6 +180,7 @@ export function PlayerMapPage() {
       {settings.compass && <Compass map={map} />}
       {map && measureFrom && <MeasureTool key={measureFrom.join()} map={map} start={measureFrom} myPosition={myPosition} onClose={() => setMeasureFrom(null)} />}
       {track && !measureFrom && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
+      {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} />}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
       {profile && chat.toAck[0] && panel !== 'orders' && (

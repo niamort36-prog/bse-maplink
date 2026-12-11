@@ -413,5 +413,89 @@
     },
     "track": "Track",
     "coordsHint": "Tap the coordinates on the map to switch format."
+  },
+  "zones": {
+    "title": "Zones",
+    "none": "No zones.",
+    "newHint": "Draw a zone on the map:",
+    "drawing": "Drawing a zone",
+    "drawHint": "{{shape}}: click on the map (at least {{n}} points). Esc to cancel.",
+    "defaultName": "Zone {{n}}",
+    "name": "Name",
+    "type": "Type",
+    "opacity": "Fill: {{p}}%",
+    "radius": "Radius (m)",
+    "visibility": "Visible to",
+    "triggers": "Triggers",
+    "noTrigger": "None: visual zone, no alert.",
+    "when": "When",
+    "who": "Who triggers",
+    "alerted": "Alert",
+    "alertPerson": "Alert a person",
+    "message": "Message",
+    "messageVars": "Variables: {joueur} {equipe} {zone} {heure}",
+    "dwell": "Stay",
+    "cooldown": "Pause between alerts",
+    "addTrigger": "Add a trigger",
+    "deleteConfirm": "Delete zone “{{name}}”?",
+    "dismissAlert": "Dismiss alert",
+    "shape": {
+      "polygon": "Polygon",
+      "rectangle": "Rectangle",
+      "circle": "Circle",
+      "line": "Line"
+    },
+    "types": {
+      "visual": "Visual",
+      "playArea": "Play area",
+      "forbidden": "No-go zone",
+      "respawn": "Respawn",
+      "objective": "Objective",
+      "safe": "Neutral / safe zone"
+    },
+    "vis": {
+      "all": "All teams",
+      "teams": "Some teams",
+      "orga": "Orga only"
+    },
+    "on": {
+      "enter": "On entry",
+      "exit": "On exit"
+    },
+    "whoMode": {
+      "anyone": "Anyone",
+      "teams": "Chosen teams",
+      "levels": "Chosen ranks"
+    },
+    "level": {
+      "2": "Commander",
+      "3": "Captain",
+      "4": "Squad leader",
+      "5": "Player"
+    },
+    "alert": {
+      "orga": "Orga",
+      "self": "The player",
+      "ownTeam": "Their team",
+      "ownCommand": "Their command",
+      "enemyTeams": "Enemy teams",
+      "enemyCommand": "Enemy command"
+    }
+  },
+  "journal": {
+    "title": "Log",
+    "empty": "Nothing yet.",
+    "filter": "Filter the log",
+    "filters": {
+      "all": "All",
+      "zones": "Zones",
+      "players": "Players"
+    },
+    "zone_created": "Zone “{{name}}” created",
+    "zone_updated": "Zone “{{name}}” updated",
+    "zone_deleted": "Zone “{{name}}” deleted",
+    "player_status": "{{name}}: {{status}}",
+    "gps_anomaly": "{{name}}: GPS jump ignored",
+    "player_removed": "{{name}} removed from the game"
   }
 }

@@ -1,10 +1,11 @@
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { isTeleport, positionInputSchema, type PlayerStatus, type PositionInput } from '@bse/shared';
-import { eventLog, games, memberships, positionHistory, positions } from '../db/schema.js';
+import { games, memberships, positionHistory, positions } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { memberAudience, rooms } from './rooms.js';
 import { Presence } from './presence.js';
+import { logEvent } from './journal.js';
 
 /** Qui envoie : un membre d'une partie (session joueur). */
 export interface Sender {
@@ -69,7 +70,7 @@ export class LiveService {
       this.suspect.set(sender.membershipId, next);
       // Détection d'anomalie (§9) : on garde l'ancienne position et on prévient l'orga.
       const message = 'Saut de position GPS invraisemblable ignoré.';
-      await this.app.db.insert(eventLog).values({
+      await logEvent(this.app, {
         gameId: sender.gameId,
         type: 'gps_anomaly',
         payload: { membershipId: sender.membershipId, from: prev, to: next },
@@ -110,12 +111,16 @@ export class LiveService {
       membershipId: sender.membershipId,
       position: { lon: input.lon, lat: input.lat, accuracy: input.accuracy, heading: input.heading, recordedAt: recordedAt.toISOString() },
     });
+    // Géofences (§3.3) : seulement en jeu. Une erreur ici ne doit pas faire perdre la position.
+    if (status === 'running') {
+      await this.app.zones.evaluate(sender.gameId, sender.membershipId, input.lon, input.lat, now).catch((err: unknown) => this.app.log.error(err));
+    }
     return true;
   }
 
   async setStatus(sender: Sender, status: PlayerStatus): Promise<void> {
     await this.app.db.update(memberships).set({ status }).where(eq(memberships.id, sender.membershipId));
-    await this.app.db.insert(eventLog).values({
+    await logEvent(this.app, {
       gameId: sender.gameId,
       type: 'player_status',
       payload: { membershipId: sender.membershipId, status },

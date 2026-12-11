@@ -85,6 +85,9 @@ server/src
   chat/               messages (canaux, privés, accusés de lecture) et ordres (destinataires figés, accusés)
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
+  zones/              zones et géofences (§3.3) : service.ts (CRUD, diffusion sans déclencheurs aux joueurs,
+                      évaluation PostGIS à chaque position, alertes ciblées), routes.ts (+ journal)
+  live/journal.ts     logEvent : écrit event_log et pousse journal:new aux orgas
   perks/ integrations/  emplacements réservés (§5, §10)
 server/drizzle        migrations SQL versionnées
 web/src
@@ -103,6 +106,8 @@ web/src
                       OrbatPanel (téléphone, depuis la photo live) ; la console l'utilise dans l'onglet ORBAT
   tools/              outils (§4.7) : coords (UTM/MGRS, grille ; pur, testé), measure, profile (IGN elevationLine),
                       Compass, MeasureTool + ProfileChart, Bloodhound — locaux à l'appareil (D38)
+  zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
+                      ZonesPanel, JournalPanel, ZoneAlerts ; couche carte dans map/zonesLayer.ts
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
   platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications (future bascule Capacitor)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
@@ -162,6 +167,12 @@ assets/references     captures d'inspiration
   jamais par IP seule (tout un terrain partage une IP, D23).
 - **Altimétrie IGN** : ressource `ign_rge_alti_wld` (pas `ign_rgealti_world`,
   refusée). Limite ~1 requête/s : ne jamais appeler à chaque mouvement.
+- **Onglet ou panneau du navigateur en arrière-plan** : MapLibre ne dessine
+  plus (pas d'`idle`), les couches métier n'apparaissent pas. Ce n'est pas un
+  bug : mettre l'onglet au premier plan avant de conclure. En dev,
+  `window.__bseMap` donne la carte courante pour inspecter les couches.
+- **Mode strict React** : les fonctions passées à `setState` sont rejouées.
+  Jamais d'effet de bord dedans (créer, envoyer…), sinon doublons.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -186,4 +197,5 @@ sur un vrai téléphone.
 | 5. Chat & ordres | ✅ canaux équipe / escouade / commandement / orga / privés, écoute orga, annonces, messages rapides réglables, position jointe, accusés de lecture, badges + vibration + notification système, ordres à un nœud de l'arbre avec accusés de réception, file hors ligne |
 | 6. ORBAT | ✅ arbre éditable (console et téléphone), glisser-déposer au doigt + menu « placer dans », sections / groupes / équipes de feu, nomination des chefs (grade de la fonction), droits hiérarchiques, symbole APP-6D, fréquence et couleur d'escouade sur la carte, ORBAT diffusé en direct |
 | 7. Outils | ✅ boussole degrés + millièmes, mesure multi-segments (distances, azimuts, virages), profil altimétrique IGN réductible (D+/D−), coordonnées lat/long / MGRS / UTM, grille MGRS, bloodhound vers allié ou objet, mode nuit |
-| 8–12 | à faire |
+| 8. Zones & géofences | ✅ polygone / rectangle / cercle / ligne tracés par l'orga, types et couleurs, visibilité par équipe, déclencheurs entrée/sortie calculés en PostGIS (anti-rebond, cooldown, qui déclenche), alertes ciblées avec message à variables, journal d'événements en direct |
+| 9–12 | à faire |

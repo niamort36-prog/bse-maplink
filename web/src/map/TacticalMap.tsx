@@ -77,6 +77,8 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
       attributionControl: { compact: true },
       maxPitch: 0,
     });
+    // Aide au débogage en développement seulement (console du navigateur).
+    if (import.meta.env.DEV) (window as unknown as { __bseMap?: MlMap }).__bseMap = m;
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
     m.on('style.load', () => drawBounds(m, boundsRef.current));
     m.on('load', () => {

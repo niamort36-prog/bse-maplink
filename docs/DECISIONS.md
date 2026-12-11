@@ -396,3 +396,43 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   ajoutent des points ; la roue et la sélection d'objets sont suspendues.
 - Bloodhound : toucher un allié, ou « Suivre » sur un objet. Distance et
   azimut sont recalculés à chaque position reçue.
+
+## D39 — Zones : posées par l'orga, déclencheurs invisibles des joueurs
+
+- Formes : polygone, rectangle, cercle (centre + rayon), ligne (visuelle, sans
+  intérieur ni déclencheur). Types en registre (`ZONE_TYPES`), chacun avec
+  une couleur par défaut qui suit le type tant que l'orga n'en choisit pas
+  une autre.
+- Visibilité : toutes les équipes (room `game:`), certaines équipes (rooms
+  `team:`), ou orga seulement. Un joueur reçoit la zone **sans ses
+  déclencheurs** : savoir qui est alerté serait une information de jeu.
+- Tracé et édition dans la vue Direct de la console (onglet Zones) : la carte
+  live sert aussi à préparer la partie. La création est immédiate (nom par
+  défaut), puis l'éditeur s'ouvre.
+- Les joueurs gardent les zones en cache local (affichage hors ligne).
+
+## D40 — Géofences évaluées par le serveur, à chaque position
+
+- À chaque position acceptée, **et seulement si la partie est en cours**, une
+  requête PostGIS (`ST_Covers`, `ST_DWithin` en géographie pour les cercles,
+  index GiST) donne les zones à déclencheurs qui contiennent le point.
+- L'anti-rebond (`stepFence`, pur et testé) est tenu en mémoire, par membre
+  et par déclencheur : il faut rester `dwellSeconds` dans le nouvel état. Le
+  premier relevé apprend l'état sans déclencher : un joueur déjà dans la
+  zone au lancement, ou après un redémarrage du serveur, n'« entre » pas.
+- Cooldown par membre et par déclencheur. Infos du membre (grade, équipe,
+  nom) en cache 30 s, oubliées dès qu'un changement d'ORBAT le touche.
+- Alertes : orga, le joueur, son équipe ou son commandement, les équipes ou
+  commandements adverses, des personnes précises. Elles ne portent **aucune
+  coordonnée**, seulement le message composé par l'orga ({joueur}, {equipe},
+  {zone}, {heure} à l'heure de la partie).
+
+## D41 — Journal d'événements
+
+- Une seule table, `event_log` (pas de `zone_events` séparée) : entrées et
+  sorties de zone (événements clés), versions de zones (pour le replay),
+  statuts, anomalies GPS, retraits.
+- `logEvent` enregistre puis pousse `journal:new` aux orgas ; `GET
+  /games/:id/journal` relit l'historique (orga seulement).
+- Les objectifs (§3.4) ne font pas partie de cette phase : une zone de type
+  « Objectif » en tient lieu visuellement en attendant.

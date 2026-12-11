@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import type { JournalEntry, LiveMember } from '@bse/shared';
+import { api } from '../api/client';
+import type { LiveSocket } from '../live/useLiveGame';
+import { hhmm } from '../objects/render';
+
+type Filter = 'all' | 'zones' | 'players';
+const ZONE_TYPES = new Set(['zone_enter', 'zone_exit', 'zone_created', 'zone_updated', 'zone_deleted']);
+
+/** Phrase affichée pour une entrée du journal. Pur. */
+export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t: TFunction): string {
+  const p = e.payload as Record<string, unknown>;
+  const who = typeof p.membershipId === 'string' ? nameOf(p.membershipId) : '';
+  switch (e.type) {
+    case 'zone_enter':
+    case 'zone_exit':
+      return String(p.message ?? '');
+    case 'zone_created':
+    case 'zone_updated':
+      return t(`journal.${e.type}`, { name: (p.zone as { name?: string } | undefined)?.name ?? '' });
+    case 'zone_deleted':
+      return t('journal.zone_deleted', { name: String(p.name ?? '') });
+    case 'player_status':
+      return t('journal.player_status', { name: who, status: t(`playerStatus.${String(p.status)}`) });
+    case 'gps_anomaly':
+      return t('journal.gps_anomaly', { name: who });
+    case 'player_removed':
+      return t('journal.player_removed', { name: who });
+    default:
+      return e.type;
+  }
+}
+
+/** Journal d'événements de la partie (§3.7) : historique + nouvelles entrées en direct. */
+export function JournalPanel({ gameId, socket, members }: { gameId: string; socket: LiveSocket | null; members: LiveMember[] }) {
+  const { t } = useTranslation();
+  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [filter, setFilter] = useState<Filter>('all');
+
+  useEffect(() => {
+    let alive = true;
+    void api<JournalEntry[]>(`/games/${gameId}/journal?limit=200`).then((list) => alive && setEntries(list), () => {});
+    return () => {
+      alive = false;
+    };
+  }, [gameId]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const add = (e: JournalEntry) => setEntries((list) => (list.some((x) => x.id === e.id) ? list : [e, ...list].slice(0, 500)));
+    socket.on('journal:new', add);
+    return () => {
+      socket.off('journal:new', add);
+    };
+  }, [socket]);
+
+  const nameOf = (id: string) => {
+    const m = members.find((x) => x.membershipId === id);
+    return m ? m.callsign || m.nickname : '?';
+  };
+  const shown = entries.filter((e) => (filter === 'all' ? true : filter === 'zones' ? ZONE_TYPES.has(e.type) : !ZONE_TYPES.has(e.type)));
+
+  return (
+    <section className="panel">
+      <div className="field-row" role="radiogroup" aria-label={t('journal.filter')}>
+        {(['all', 'zones', 'players'] as const).map((f) => (
+          <button key={f} className="btn" role="radio" aria-checked={filter === f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            {t(`journal.filters.${f}`)}
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 ? (
+        <p className="dim">{t('journal.empty')}</p>
+      ) : (
+        <ol className="journal">
+          {shown.map((e) => (
+            <li key={e.id} className={e.isKeyEvent ? 'key' : undefined}>
+              <span className="data dim">{hhmm(e.occurredAt)}</span> {describeEntry(e, nameOf, t)}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

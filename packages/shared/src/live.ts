@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
 import type { Message, Order } from './chat.js';
+import type { JournalEntry, Zone, ZoneAlert } from './zones.js';
 
 /* Temps réel (§7) : ce qui circule entre le serveur et les clients. */
 
@@ -99,6 +100,13 @@ export interface ServerEvents {
   'order:new': (o: Order) => void;
   /** Accusé de réception, envoyé à l'émetteur de l'ordre et aux orgas. */
   'order:ack': (p: { orderId: string; membershipId: string; ackAt: string }) => void;
+  /** Zone créée, modifiée, ou devenue visible pour ce destinataire (§3.3). */
+  'zone:upserted': (z: Zone) => void;
+  'zone:removed': (p: { id: string }) => void;
+  /** Alerte d'entrée/sortie de zone, envoyée aux seuls destinataires choisis par l'orga. */
+  'zone:alert': (a: ZoneAlert) => void;
+  /** Nouvelle entrée du journal (orgas seulement). */
+  'journal:new': (e: JournalEntry) => void;
   'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;
 }
 

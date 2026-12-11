@@ -350,3 +350,27 @@ export const orderRecipients = pgTable(
   },
   (t) => [primaryKey({ columns: [t.orderId, t.membershipId] })],
 );
+
+/**
+ * Zones et géofences (§3.3), posées par l'orga. Style, visibilité et
+ * déclencheurs en JSON validé par @bse/shared/zones. Suppression douce
+ * (replay). Chaque version est aussi notée au journal (event_log).
+ */
+export const zones = pgTable(
+  'zones',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    shape: text('shape').notNull(),
+    type: text('type').notNull().default('visual'),
+    geometry: geometry('geometry', 'Geometry').notNull(),
+    style: jsonb('style').$type<Record<string, unknown>>().notNull().default({}),
+    visibility: jsonb('visibility').$type<Record<string, unknown>>().notNull().default({}),
+    triggers: jsonb('triggers').$type<Array<Record<string, unknown>>>().notNull().default([]),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [index('zones_game_idx').on(t.gameId)],
+);

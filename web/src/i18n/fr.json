@@ -413,5 +413,89 @@
     },
     "track": "Suivre",
     "coordsHint": "Touchez les coordonnées sur la carte pour changer de format."
+  },
+  "zones": {
+    "title": "Zones",
+    "none": "Aucune zone.",
+    "newHint": "Tracer une zone sur la carte :",
+    "drawing": "Tracé de zone",
+    "drawHint": "{{shape}} : cliquez sur la carte ({{n}} points minimum). Échap pour annuler.",
+    "defaultName": "Zone {{n}}",
+    "name": "Nom",
+    "type": "Type",
+    "opacity": "Remplissage : {{p}} %",
+    "radius": "Rayon (m)",
+    "visibility": "Visible par",
+    "triggers": "Déclencheurs",
+    "noTrigger": "Aucun : zone visuelle, sans alerte.",
+    "when": "Quand",
+    "who": "Qui déclenche",
+    "alerted": "Alerter",
+    "alertPerson": "Alerter une personne",
+    "message": "Message",
+    "messageVars": "Variables : {joueur} {equipe} {zone} {heure}",
+    "dwell": "Rester",
+    "cooldown": "Pause entre deux alertes",
+    "addTrigger": "Ajouter un déclencheur",
+    "deleteConfirm": "Supprimer la zone « {{name}} » ?",
+    "dismissAlert": "Fermer l'alerte",
+    "shape": {
+      "polygon": "Polygone",
+      "rectangle": "Rectangle",
+      "circle": "Cercle",
+      "line": "Ligne"
+    },
+    "types": {
+      "visual": "Visuelle",
+      "playArea": "Zone de jeu",
+      "forbidden": "Zone interdite",
+      "respawn": "Respawn",
+      "objective": "Objectif",
+      "safe": "Zone neutre / safe"
+    },
+    "vis": {
+      "all": "Toutes les équipes",
+      "teams": "Certaines équipes",
+      "orga": "Orga seulement"
+    },
+    "on": {
+      "enter": "À l'entrée",
+      "exit": "À la sortie"
+    },
+    "whoMode": {
+      "anyone": "N'importe qui",
+      "teams": "Équipes choisies",
+      "levels": "Grades choisis"
+    },
+    "level": {
+      "2": "Commandant",
+      "3": "Capitaine",
+      "4": "Chef de groupe",
+      "5": "Joueur"
+    },
+    "alert": {
+      "orga": "Orga",
+      "self": "Le joueur",
+      "ownTeam": "Son équipe",
+      "ownCommand": "Son commandement",
+      "enemyTeams": "Équipes adverses",
+      "enemyCommand": "Commandement adverse"
+    }
+  },
+  "journal": {
+    "title": "Journal",
+    "empty": "Rien pour l'instant.",
+    "filter": "Filtrer le journal",
+    "filters": {
+      "all": "Tout",
+      "zones": "Zones",
+      "players": "Joueurs"
+    },
+    "zone_created": "Zone « {{name}} » créée",
+    "zone_updated": "Zone « {{name}} » modifiée",
+    "zone_deleted": "Zone « {{name}} » supprimée",
+    "player_status": "{{name}} : {{status}}",
+    "gps_anomaly": "{{name}} : saut GPS ignoré",
+    "player_removed": "{{name}} retiré de la partie"
   }
 }
