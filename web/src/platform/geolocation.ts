@@ -11,7 +11,8 @@ export interface Fix {
 
 export type GeoState = { kind: 'locating' } | { kind: 'denied' } | { kind: 'unavailable' } | { kind: 'fix'; fix: Fix };
 
-export function useGeolocation(enabled = true): GeoState {
+/** `economy` : on accepte un relevé plus ancien, le GPS se réveille moins souvent. */
+export function useGeolocation(enabled = true, economy = false): GeoState {
   const [state, setState] = useState<GeoState>({ kind: 'locating' });
   useEffect(() => {
     if (!enabled) return;
@@ -32,9 +33,10 @@ export function useGeolocation(enabled = true): GeoState {
           },
         }),
       (err) => setState(err.code === err.PERMISSION_DENIED ? { kind: 'denied' } : { kind: 'unavailable' }),
-      { enableHighAccuracy: true, maximumAge: 2_000, timeout: 20_000 },
+      // La haute précision reste : un relevé par antenne (centaines de mètres) ne sert à rien sur un terrain.
+      { enableHighAccuracy: true, maximumAge: economy ? 10_000 : 2_000, timeout: 20_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [enabled]);
+  }, [enabled, economy]);
   return state;
 }

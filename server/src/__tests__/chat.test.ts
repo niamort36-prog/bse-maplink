@@ -216,3 +216,13 @@ describe('messages rapides', () => {
     expect(g2.quickMessages).toEqual(['Objectif pris']);
   });
 });
+
+describe('limites de débit (D47)', () => {
+  it('comptées par session : un bavard bloqué ne bloque pas le reste du terrain (même IP)', async () => {
+    const s = await scenario();
+    const codes: number[] = [];
+    for (let i = 0; i < 61; i++) codes.push((await send(s.gameId, s.a.headers, msg('team'))).statusCode);
+    expect(codes.at(-1)).toBe(429);
+    expect((await send(s.gameId, s.b.headers, msg('team'))).statusCode).toBe(200);
+  });
+});

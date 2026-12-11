@@ -11,6 +11,14 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Service worker écrit à la main (src/sw.ts) : tuiles de carte en cache pour le hors-ligne (§7).
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+      },
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
         name: 'BSE MapLink',
@@ -27,13 +35,6 @@ export default defineConfig({
           { src: 'app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'app-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
         ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        navigateFallback: `${base}index.html`,
-        // L'API et le temps réel ne passent jamais par le cache.
-        navigateFallbackDenylist: [/^\/api\//, /^\/realtime/],
       },
     }),
   ],

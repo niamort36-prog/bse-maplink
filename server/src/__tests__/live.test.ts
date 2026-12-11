@@ -132,6 +132,29 @@ describe('positions et historique (§3.8, §7)', () => {
     expect((await send(48.0001)).json().accepted).toBe(true);
   });
 
+  it('la trace hors ligne va à l\'historique, sans diffusion ni saut, et seulement pour la coupure', async () => {
+    const s = await scenario();
+    const cb = await client(s.b);
+    const now = Date.now();
+    await app.db.execute(
+      sql`insert into position_history (game_id, membership_id, lon, lat, recorded_at) values (${s.gameId}, ${s.aId}, 1.5, 47.1, ${new Date(now - 120_000).toISOString()})`,
+    );
+    const points = [
+      { lon: 1.5001, lat: 47.1, at: now - 100_000 },
+      { lon: 1.5002, lat: 47.1, at: now - 90_000 },
+      { lon: 9, lat: 47.1, at: now - 80_000 }, // saut impossible
+      { lon: 1.5003, lat: 47.1, at: now + 60_000 }, // futur
+    ];
+    const ws = await emit(cb.socket, 'position:backlog', { points });
+    expect(ws.ok).toBe(true); // b n'a pas d'ancre : ses points ne gênent personne
+    const res = await app.inject({ method: 'POST', url: '/api/v1/me/position/backlog', headers: s.a, payload: { points } });
+    expect(res.json()).toEqual({ accepted: 2 });
+    const rows = await app.db.execute(sql`select count(*)::int as n from position_history where membership_id = ${s.aId} and offline`);
+    expect(rows[0]?.n).toBe(2);
+    await settle();
+    expect(cb.of('member:position')).toEqual([]);
+  });
+
   it('pas de suivi tant que la partie n\'est qu\'en brouillon', async () => {
     const game = (await app.inject({ method: 'POST', url: '/api/v1/games', headers: orga, payload: { name: 'Brouillon' } })).json();
     const team = (await app.inject({ method: 'POST', url: `/api/v1/games/${game.id}/teams`, headers: orga, payload: { name: 'A' } })).json();

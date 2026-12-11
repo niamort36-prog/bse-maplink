@@ -44,3 +44,45 @@ export function isTeleport(prev: Fixed, next: Fixed): boolean {
 
 /** Une position plus vieille que cela s'affiche estompée (§2 : membre ≠ connecté). */
 export const STALE_AFTER_MS = 60_000;
+
+/* ---------- Trace hors ligne (§7 : rien n'est perdu pendant une coupure) ---------- */
+
+/** Points gardés au plus pendant une coupure (≈ 1 h en cadence normale, moins si immobile). */
+export const BACKLOG_MAX_POINTS = 1_200;
+/** Un point plus vieux que cela n'est plus accepté. */
+export const BACKLOG_MAX_AGE_MS = 6 * 3600_000;
+
+export interface BacklogPoint extends Fixed {
+  accuracy: number | null;
+  heading: number | null;
+}
+
+/**
+ * Ajoute un relevé à la trace hors ligne, à la même cadence que l'envoi en
+ * direct ; au-delà du plafond, les plus anciens partent. Pur.
+ */
+export function pushBacklog(backlog: readonly BacklogPoint[], point: BacklogPoint, policy: SendPolicy): BacklogPoint[] {
+  const last = backlog.at(-1) ?? null;
+  if (!shouldSendPosition(last, point, policy)) return backlog as BacklogPoint[];
+  const next = [...backlog, point];
+  return next.length > BACKLOG_MAX_POINTS ? next.slice(next.length - BACKLOG_MAX_POINTS) : next;
+}
+
+/**
+ * Ce que le serveur garde d'une trace reçue au retour du réseau : points
+ * datés entre `after` (dernière position connue) et `now`, triés, espacés
+ * d'au moins une seconde, sans saut invraisemblable. Pur.
+ */
+export function cleanBacklog(points: readonly BacklogPoint[], after: Fixed | null, now: number): BacklogPoint[] {
+  const floor = Math.max(after?.at ?? 0, now - BACKLOG_MAX_AGE_MS);
+  const sorted = points.filter((p) => p.at > floor && p.at <= now).sort((a, b) => a.at - b.at);
+  const out: BacklogPoint[] = [];
+  let prev: Fixed | null = after;
+  for (const p of sorted) {
+    if (prev && p.at - prev.at < 1_000) continue;
+    if (prev && isTeleport(prev, p)) continue;
+    out.push(p);
+    prev = p;
+  }
+  return out;
+}

@@ -1,0 +1,2 @@
+ALTER TABLE "position_history" ADD COLUMN "offline" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "position_history_member_time_idx" ON "position_history" USING btree ("membership_id","recorded_at");

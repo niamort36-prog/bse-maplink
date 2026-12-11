@@ -61,6 +61,9 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
     socket.on('position', (input, ack) => {
       live.recordPosition(sender, input).then(() => reply(ack), (err: unknown) => reply(ack, err));
     });
+    socket.on('position:backlog', (input, ack) => {
+      live.recordBacklog(sender, input).then(() => reply(ack), (err: unknown) => reply(ack, err));
+    });
     socket.on('status', (input, ack) => {
       const parsed = playerStatusSchema.safeParse(input?.status);
       if (!parsed.success) return reply(ack, new HttpError(400, 'VALIDATION', 'Statut inconnu.'));

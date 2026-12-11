@@ -27,6 +27,8 @@ export interface Basemap {
   /** Clé i18n du libellé. */
   labelKey: string;
   layers: RasterLayerDef[];
+  /** Téléchargeable pour le hors-ligne (§7). Faux pour OSM, dont les règles interdisent le téléchargement en masse. */
+  offline?: boolean;
 }
 
 export const BASEMAPS: readonly Basemap[] = [
@@ -58,6 +60,7 @@ export const BASEMAPS: readonly Basemap[] = [
   {
     id: 'osm',
     labelKey: 'basemap.osm',
+    offline: false,
     layers: [{ id: 'osm', tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxzoom: 19, attribution: OSM_ATTRIBUTION }],
   },
 ];

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../.env src/db/migrate.ts",
-    "openapi": "tsx --env-file-if-exists=../.env src/scripts/openapi.ts"
+    "openapi": "tsx --env-file-if-exists=../.env src/scripts/openapi.ts",
+    "loadtest": "tsx --env-file-if-exists=../.env src/scripts/loadtest.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

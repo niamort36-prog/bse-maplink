@@ -227,8 +227,13 @@ export const positionHistory = pgTable(
     accuracy: real('accuracy'),
     heading: real('heading'),
     recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Point relevé hors ligne et envoyé au retour du réseau : heure estimée par l'appareil (D45). */
+    offline: boolean('offline').notNull().default(false),
   },
-  (t) => [index('position_history_game_time_idx').on(t.gameId, t.recordedAt)],
+  (t) => [
+    index('position_history_game_time_idx').on(t.gameId, t.recordedAt),
+    index('position_history_member_time_idx').on(t.membershipId, t.recordedAt),
+  ],
 );
 
 /** Journal d'événements (§3.7, §3.8) : tout ce que le replay rejoue. */

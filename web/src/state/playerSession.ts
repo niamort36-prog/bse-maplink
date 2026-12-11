@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PlayerProfile } from '@bse/shared';
+import { purgeCache } from '../offline/localCache';
 
 interface PlayerSessionState {
   token: string | null;
@@ -21,7 +22,11 @@ export const usePlayerSession = create<PlayerSessionState>()(
       endedReason: null,
       join: (token, profile) => set({ token, profile, endedReason: null }),
       setProfile: (profile) => set({ profile }),
-      leave: (reason) => set({ token: null, profile: null, endedReason: reason ?? null }),
+      leave: (reason) => {
+        // Photo, marqueurs, zones et trace de la session : effacés avec elle.
+        purgeCache(['bse.live.', 'bse.objects.', 'bse.zones.', 'bse.chat.', 'bse.backlog']);
+        set({ token: null, profile: null, endedReason: reason ?? null });
+      },
     }),
     { name: 'bse.player' },
   ),

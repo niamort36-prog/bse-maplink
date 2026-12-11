@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { accountSchema, apiErrorSchema, loginSchema, registerSchema, sessionResponseSchema } from '@bse/shared';
 import { accounts } from '../db/schema.js';
@@ -16,7 +17,8 @@ const toAccount = (a: typeof accounts.$inferSelect) => ({
 });
 
 // Débit limité sur l'authentification : 10 essais par minute et par IP (§9).
-const authRateLimit = { rateLimit: { max: 10, timeWindow: '1 minute' } };
+// Par IP, quoi que dise l'en-tête Authorization : un jeton bidon ne doit pas ouvrir un nouveau compteur.
+const authRateLimit = { rateLimit: { max: 10, timeWindow: '1 minute', keyGenerator: (req: FastifyRequest) => `ip:${req.ip}` } };
 
 export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(

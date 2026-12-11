@@ -15,6 +15,8 @@ import { useLiveGame } from '../live/useLiveGame';
 import { usePositionSender } from '../live/usePositionSender';
 import { useLiveLayer } from '../map/liveLayer';
 import { LiveBadge } from '../live/LiveBadge';
+import { useBattery } from '../platform/battery';
+import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
 import { canEditObject, LEVEL } from '@bse/shared';
 import { useMapObjects } from '../objects/useMapObjects';
@@ -38,6 +40,8 @@ import { ZoneAlerts } from '../zones/ZoneAlerts';
 import { usePerks } from '../perks/usePerks';
 import { usePerksLayer } from '../map/perksLayer';
 import { PerkBar, mmss } from '../perks/PerkBar';
+import { OfflineMapPanel } from '../offline/OfflineMapPanel';
+import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
 import type { LiveSnapshot } from '@bse/shared';
 
@@ -48,12 +52,14 @@ type Track = { kind: 'member' | 'object'; id: string; name: string };
 export function PlayerMapPage() {
   const { t, i18n } = useTranslation();
   const settings = useSettings();
-  const geo = useGeolocation();
+  const battery = useBattery();
+  const economy = effectiveEconomy(settings, battery);
+  const geo = useGeolocation(true, economy.on);
   const [layersOpen, setLayersOpen] = useState(false);
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | null>(null);
   const { profile, offline, refresh: refreshProfile } = usePlayerProfile();
   const token = usePlayerSession((st) => st.token);
   const endedReason = usePlayerSession((st) => st.endedReason);
@@ -64,9 +70,19 @@ export function PlayerMapPage() {
   useGridLayer(map, settings.mgrsGrid);
 
   const fix = geo.kind === 'fix' ? geo.fix : null;
-  const live = useLiveGame({ token: profile ? token : null });
-  usePositionSender(profile ? fix : null, live.connection, settings.economy, live.sendPosition);
+  const live = useLiveGame({ token: profile ? token : null, cacheId: profile?.membershipId ?? null });
+  const liveStatus = live.snapshot?.gameStatus ?? profile?.game.status;
+  usePositionSender(profile ? fix : null, live.connection, economy.on, live.sendPosition, profile ? {
+    membershipId: profile.membershipId,
+    enabled: liveStatus === 'running' || liveStatus === 'paused',
+    clockSkew: live.clockSkew,
+    sendBacklog: live.sendBacklog,
+  } : undefined);
 
+  // Profil lu en cache faute de réseau : on le relit dès que le lien revient.
+  useEffect(() => {
+    if (offline && live.connection === 'online') refreshProfile();
+  }, [offline, live.connection, refreshProfile]);
   const me = live.snapshot?.members.find((m) => m.membershipId === profile?.membershipId);
   // L'ORBAT a changé mon unité ou mon grade : on recharge le profil (droits, HUD).
   useEffect(() => {
@@ -261,6 +277,7 @@ export function PlayerMapPage() {
             <strong style={{ color: 'var(--gold)' }}>{profile.callsign || profile.nickname}</strong>
             <span className="dim"> · {profile.rankLabel}{profile.unit ? ` · ${profile.unit.name}` : ''}</span>
             {offline && <div className="hint">{t('player.offlineProfile')}</div>}
+            {economy.auto && <div className="hint">🔋 {t('live.economyAuto')}</div>}
             {objects.pendingCount + chat.pendingCount > 0 && (
               <div className="hint">⟳ {t('objects.pendingCount', { count: objects.pendingCount + chat.pendingCount })}</div>
             )}
@@ -359,6 +376,18 @@ export function PlayerMapPage() {
         />
       )}
 
+      {panel === 'offline' && (
+        <OfflineMapPanel
+          basemap={settings.basemap}
+          gameBbox={profile?.game.bounds ? bboxOf(profile.game.bounds.coordinates[0]!) : null}
+          viewBbox={((): Bbox | null => {
+            const b = map?.getBounds();
+            return b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null;
+          })()}
+          onClose={() => setPanel(null)}
+        />
+      )}
+
       {layersOpen && (
         <div className="layer-menu" role="menu" aria-label={t('map.layers')}>
           {BASEMAPS.map((b) => (
@@ -382,6 +411,17 @@ export function PlayerMapPage() {
           </button>
           <button role="menuitemcheckbox" aria-checked={settings.mgrsGrid} aria-pressed={settings.mgrsGrid} className="btn" onClick={() => settings.set({ mgrsGrid: !settings.mgrsGrid })}>
             # {t('tools.grid')}
+          </button>
+          <hr className="layer-sep" />
+          <button
+            role="menuitem"
+            className="btn"
+            onClick={() => {
+              setPanel('offline');
+              setLayersOpen(false);
+            }}
+          >
+            ⤓ {t('offline.title')}
           </button>
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { ClientEvents, PlayerStatus, PositionInput, ServerEvents } from '@bse/shared';
+import type { ClientEvents, LiveSnapshot, PlayerStatus, PositionBacklog, PositionInput, ServerEvents } from '@bse/shared';
+import { readCache, writeCache } from '../offline/localCache';
 import { api, apiBase, ApiRequestError } from '../api/client';
 import { usePlayerSession } from '../state/playerSession';
 import { applyLiveEvent, type LiveEvent } from './reducer';
@@ -19,6 +20,8 @@ interface Options {
   token: string | null;
   /** Orga : partie à suivre en vue omnisciente. Joueur : laisser vide. */
   watchGameId?: string;
+  /** Clé du cache local de la photo (partie du joueur) : elle reste affichée après un rechargement hors ligne. */
+  cacheId?: string | null;
 }
 
 /**
@@ -26,8 +29,9 @@ interface Options {
  * une coupure ne fait que passer l'état à « offline », la photo locale reste
  * affichée, et le serveur renvoie une photo complète à la reconnexion.
  */
-export function useLiveGame({ token, watchGameId }: Options) {
-  const [snapshot, dispatch] = useReducer(applyLiveEvent, null);
+export function useLiveGame({ token, watchGameId, cacheId }: Options) {
+  const cacheKey = cacheId ? `bse.live.${cacheId}` : null;
+  const [snapshot, dispatch] = useReducer(applyLiveEvent, null, () => (cacheKey ? readCache<LiveSnapshot | null>(cacheKey, null) : null));
   const [connection, setConnection] = useState<Connection>('connecting');
   const [alerts, setAlerts] = useState<OrgaAlert[]>([]);
   /** Écart horloge serveur − horloge locale : l'horodatage serveur fait foi (§0.5). */
@@ -87,12 +91,57 @@ export function useLiveGame({ token, watchGameId }: Options) {
     socket.on('game:status', (p) => on({ type: 'gameStatus', status: p.status }));
     socket.on('units:changed', (p) => on({ type: 'units', ...p }));
     socket.on('orga:alert', (a) => setAlerts((list) => [{ ...a, id: Date.now() + Math.random(), at: Date.now() }, ...list].slice(0, 20)));
+    // Réseau revenu, ou écran rallumé : on n'attend pas le prochain essai (jusqu'à 10 s).
+    const retryNow = () => {
+      if (socket.connected || document.visibilityState === 'hidden' || !navigator.onLine) return;
+      socket.disconnect();
+      socket.connect();
+    };
+    window.addEventListener('online', retryNow);
+    document.addEventListener('visibilitychange', retryNow);
     return () => {
+      window.removeEventListener('online', retryNow);
+      document.removeEventListener('visibilitychange', retryNow);
       socket.close();
       socketRef.current = null;
       setSocketState(null);
     };
   }, [token, watchGameId]);
+
+  // Photo gardée localement, au plus toutes les 5 s (les positions arrivent souvent).
+  const latest = useRef(snapshot);
+  latest.current = snapshot;
+  useEffect(() => {
+    if (!cacheKey) return;
+    const save = () => latest.current && writeCache(cacheKey, latest.current);
+    const timer = window.setInterval(save, 5_000);
+    return () => {
+      window.clearInterval(timer);
+      save();
+    };
+  }, [cacheKey]);
+  useEffect(() => {
+    // La photo arrive plus tard que la session : on recharge le cache quand la clé apparaît.
+    if (cacheKey && !latest.current) {
+      const cached = readCache<LiveSnapshot | null>(cacheKey, null);
+      if (cached) dispatch({ type: 'snapshot', snapshot: cached });
+    }
+  }, [cacheKey]);
+
+  /** Trace hors ligne (§7) : vrai une fois reçue par le serveur, même s'il n'en garde rien. */
+  const sendBacklog = useCallback(
+    (b: PositionBacklog) =>
+      new Promise<boolean>((resolve) => {
+        const socket = socketRef.current;
+        if (!socket?.connected) return resolve(false);
+        const timer = window.setTimeout(() => resolve(false), 15_000);
+        socket.emit('position:backlog', b, () => {
+          window.clearTimeout(timer);
+          resolve(true);
+        });
+      }),
+    [],
+  );
 
   /** Renvoie vrai si la position est partie ; hors ligne on n'empile pas : seule la plus récente compte. */
   const sendPosition = useCallback((p: PositionInput): boolean => {
@@ -113,5 +162,5 @@ export function useLiveGame({ token, watchGameId }: Options) {
 
   const dismissAlert = useCallback((id: number) => setAlerts((list) => list.filter((a) => a.id !== id)), []);
 
-  return { snapshot, connection, clockSkew, alerts, dismissAlert, sendPosition, sendStatus, dispatch, socket: socketState };
+  return { snapshot, connection, clockSkew, alerts, dismissAlert, sendPosition, sendBacklog, sendStatus, dispatch, socket: socketState };
 }

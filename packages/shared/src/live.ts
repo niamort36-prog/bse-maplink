@@ -20,6 +20,22 @@ export const positionInputSchema = z.object({
 });
 export type PositionInput = z.input<typeof positionInputSchema>;
 
+/** Trace gardée pendant une coupure (§7) : `at` en ms, horloge serveur estimée par le client. */
+export const positionBacklogSchema = z.object({
+  points: z
+    .array(
+      z.object({
+        lon: z.number().min(-180).max(180),
+        lat: z.number().min(-90).max(90),
+        at: z.number().int().positive(),
+        accuracy: z.number().min(0).max(100_000).nullable().default(null),
+        heading: z.number().min(0).max(360).nullable().default(null),
+      }),
+    )
+    .max(1_200),
+});
+export type PositionBacklog = z.input<typeof positionBacklogSchema>;
+
 export const livePositionSchema = z.object({
   lon: z.number(),
   lat: z.number(),
@@ -124,6 +140,8 @@ export type Ack = (res: { ok: true } | { ok: false; code: string; message: strin
 /** Événements client → serveur. */
 export interface ClientEvents {
   position: (p: PositionInput, ack?: Ack) => void;
+  /** Trace gardée hors ligne, envoyée au retour du réseau : historique seulement (replay), jamais diffusée. */
+  'position:backlog': (p: PositionBacklog, ack?: Ack) => void;
   status: (p: { status: PlayerStatus }, ack?: Ack) => void;
   'orga:watch': (p: { gameId: string }, ack?: Ack) => void;
   sync: (p: Record<string, never>, ack?: Ack) => void;

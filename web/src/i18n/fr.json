@@ -253,7 +253,12 @@
     "revoked": "Vous n'êtes plus dans la partie : session révoquée par l'orga.",
     "lastSeenMin": "vu il y a {{m}} min",
     "lastSeenHour": "vu il y a {{h}} h",
-    "players": "Joueurs"
+    "players": "Joueurs",
+    "offlineFor": "{{count}} min",
+    "trace": "trace gardée ({{count}} pts)",
+    "economyAutoLabel": "Économie automatique sur batterie faible",
+    "economyAutoHint": "Sous 20 % de batterie, hors charge, le mode économie se met en route seul (si le navigateur donne le niveau).",
+    "economyAuto": "Batterie faible : mode économie"
   },
   "objects": {
     "menu": "Menu de la carte",
@@ -545,5 +550,27 @@
       "all": "Toutes les équipes",
       "teams": "Certaines équipes"
     }
+  },
+  "offline": {
+    "title": "Carte hors ligne",
+    "unsupported": "Ce navigateur ne permet pas de garder la carte hors ligne.",
+    "hint": "Téléchargez la zone de jeu avant de partir : la carte restera affichée sans réseau.",
+    "detail": "Détail",
+    "zoom": {
+      "15": "Moyen (zoom 15)",
+      "16": "Fin (zoom 16)",
+      "17": "Très fin (zoom 17)",
+      "18": "Maximum (zoom 18)"
+    },
+    "estimate": "{{count}} tuiles, environ {{mb}} Mo",
+    "tooBig": "Trop de tuiles (plus de {{max}}) : baissez le détail, ou cadrez la zone utile à l'écran.",
+    "download": "Télécharger",
+    "clear": "Vider",
+    "done": "Carte téléchargée.",
+    "doneFailed": "Carte téléchargée, {{failed}} tuiles en échec : relancez pour compléter.",
+    "stored": "{{count}} tuiles gardées sur cet appareil.",
+    "area": "Zone à télécharger",
+    "areaGame": "Emprise de la partie",
+    "areaView": "Zone affichée à l'écran"
   }
 }

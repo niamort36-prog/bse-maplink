@@ -1,6 +1,6 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, desc, eq, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { isTeleport, positionInputSchema, type PlayerStatus, type PositionInput } from '@bse/shared';
+import { cleanBacklog, isTeleport, positionBacklogSchema, positionInputSchema, type PlayerStatus, type PositionBacklog, type PositionInput } from '@bse/shared';
 import { games, memberships, positionHistory, positions } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { memberAudience, rooms } from './rooms.js';
@@ -136,6 +136,40 @@ export class LiveService {
   forget(membershipId: string): void {
     this.last.delete(membershipId);
     this.suspect.delete(membershipId);
+  }
+
+  /**
+   * Trace gardée pendant une coupure (§7) : versée à l'historique (replay),
+   * jamais diffusée ni comptée comme position courante. Seulement en jeu.
+   */
+  async recordBacklog(sender: Sender, raw: PositionBacklog): Promise<number> {
+    const { points } = positionBacklogSchema.parse(raw);
+    if (points.length === 0) return 0;
+    const status = await this.statusOf(sender.gameId);
+    if (!RECORDED.has(status)) return 0;
+    const first = Math.min(...points.map((p) => p.at));
+    // Point d'ancrage : la dernière position enregistrée avant la coupure.
+    const [anchor] = await this.app.db
+      .select({ lon: positionHistory.lon, lat: positionHistory.lat, at: positionHistory.recordedAt })
+      .from(positionHistory)
+      .where(and(eq(positionHistory.membershipId, sender.membershipId), lt(positionHistory.recordedAt, new Date(first))))
+      .orderBy(desc(positionHistory.recordedAt))
+      .limit(1);
+    const kept = cleanBacklog(points, anchor ? { lon: anchor.lon, lat: anchor.lat, at: anchor.at.getTime() } : null, Date.now());
+    if (kept.length === 0) return 0;
+    await this.app.db.insert(positionHistory).values(
+      kept.map((p) => ({
+        gameId: sender.gameId,
+        membershipId: sender.membershipId,
+        lon: p.lon,
+        lat: p.lat,
+        accuracy: p.accuracy,
+        heading: p.heading,
+        recordedAt: new Date(p.at),
+        offline: true,
+      })),
+    );
+    return kept.length;
   }
 
   private async loadLast(membershipId: string) {

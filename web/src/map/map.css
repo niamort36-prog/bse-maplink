@@ -226,3 +226,7 @@
 .perk-chip { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 0 12px; background: var(--bg-panel); color: var(--text); border: 1px solid #4DA3FF; border-radius: 20px; font: inherit; font-weight: 600; cursor: pointer; }
 .perk-chip.perk-inbound { border-style: dashed; }
 .perk-chip.perk-neutralized { border-color: #8A8F8F; color: var(--text-dim); }
+
+/* Carte hors ligne (§7) */
+.player-panel.offline-panel { max-width: 420px; }
+.offline-panel progress { accent-color: var(--accent, #C9A227); }

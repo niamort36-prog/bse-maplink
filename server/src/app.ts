@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
@@ -69,7 +70,16 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   // Méthodes explicites : @fastify/cors 11 n'autorise plus que GET/HEAD/POST par défaut.
   await app.register(cors, { origin: corsOrigins, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] });
   // global: false → seules les routes qui le demandent sont limitées.
-  await app.register(rateLimit, { global: false });
+  // Limites de débit par session, pas par IP : sur un terrain, tout le monde partage
+  // souvent la même adresse (D23, D47). Sans session, on retombe sur l'IP ; les routes
+  // publiques sensibles (connexion, invitations) fixent leur propre clé.
+  await app.register(rateLimit, {
+    global: false,
+    keyGenerator: (req) => {
+      const auth = req.headers.authorization;
+      return auth ? `s:${createHash('sha256').update(auth).digest('base64url').slice(0, 22)}` : `ip:${req.ip}`;
+    },
+  });
 
   await app.register(swagger, {
     openapi: {

@@ -3,6 +3,7 @@ import type { CreateMapObject, MapObject, UpdateMapObject } from '@bse/shared';
 import { api, ApiRequestError, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
 import { applyOutbox, newId, useOutbox, type ShownObject } from './outbox';
+import { readCache, writeCache } from '../offline/localCache';
 
 interface Options {
   socket: LiveSocket | null;
@@ -18,7 +19,19 @@ interface Options {
  * file : elles s'affichent aussitôt et partent dès que le réseau le permet.
  */
 export function useMapObjects({ socket, gameId, as, owner }: Options) {
-  const [server, setServer] = useState<Map<string, MapObject>>(new Map());
+  // Gardés localement : la carte rouverte sans réseau montre encore les marqueurs (§4.1).
+  const cacheKey = gameId ? `bse.objects.${as}.${gameId}` : null;
+  const [server, setServer] = useState<Map<string, MapObject>>(() => new Map(cacheKey ? readCache<MapObject[]>(cacheKey, []).map((o) => [o.id, o]) : []));
+  useEffect(() => {
+    if (cacheKey && server.size === 0) {
+      const cached = readCache<MapObject[]>(cacheKey, []);
+      if (cached.length) setServer(new Map(cached.map((o) => [o.id, o])));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cacheKey]);
+  useEffect(() => {
+    if (cacheKey) writeCache(cacheKey, [...server.values()]);
+  }, [cacheKey, server]);
   const ops = useOutbox((s) => s.ops);
   const flushing = useRef(false);
 

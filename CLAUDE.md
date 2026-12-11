@@ -41,6 +41,7 @@ npm run dev:web                   # front :5173
 npm test                          # tous les tests (PostGIS requis)
 npm run typecheck
 npm run openapi                   # régénère docs/openapi.yaml
+npm run loadtest --workspace server -- --players 200 --duration 120   # test de charge (docs/LOADTEST.md)
 ```
 
 Un seul test : `npx vitest run src/__tests__/auth.test.ts -t "nom"` depuis `server/`.
@@ -108,6 +109,9 @@ web/src
                       OrbatPanel (téléphone, depuis la photo live) ; la console l'utilise dans l'onglet ORBAT
   tools/              outils (§4.7) : coords (UTM/MGRS, grille ; pur, testé), measure, profile (IGN elevationLine),
                       Compass, MeasureTool + ProfileChart, Bloodhound — locaux à l'appareil (D38)
+  offline/            hors-ligne (§7) : tiles (calcul des tuiles, pur, testé), useOfflineTiles + OfflineMapPanel
+                      (télécharger l'emprise), backlog (trace GPS gardée pendant une coupure), localCache
+  sw.ts               service worker (injectManifest) : app en précache, tuiles cache d'abord
   perks/              usePerks (synchro, révélations), PerksTab (dotations console), PerkBar (comptes à rebours) ;
                       couche carte dans map/perksLayer.ts (cercles, drone UAV en orbite)
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
@@ -179,6 +183,13 @@ assets/references     captures d'inspiration
   Jamais d'effet de bord dedans (créer, envoyer…), sinon doublons.
 - **Perks** : les effets viennent de la boucle serveur (`PerkService.tick`, 1 s). Un nouveau perk s'ajoute au
   registre (`PERK_REGISTRY`) ; ses effets éventuels dans `tick`, jamais côté client.
+- **Service worker** : seulement dans le build (`npm run build` + `vite preview`, config `web-prod` de
+  launch.json), jamais en dev. Après un essai sur localhost:5173, le désinscrire (et vider les caches)
+  sinon il continue de servir l'ancien build au serveur de dev. Une nouvelle version s'active au
+  rechargement suivant.
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.chat.*`, `bse.backlog`) :
+  effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
+- **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -205,4 +216,5 @@ sur un vrai téléphone.
 | 7. Outils | ✅ boussole degrés + millièmes, mesure multi-segments (distances, azimuts, virages), profil altimétrique IGN réductible (D+/D−), coordonnées lat/long / MGRS / UTM, grille MGRS, bloodhound vers allié ou objet, mode nuit |
 | 8. Zones & géofences | ✅ polygone / rectangle / cercle / ligne tracés par l'orga, types et couleurs, visibilité par équipe, déclencheurs entrée/sortie calculés en PostGIS (anti-rebond, cooldown, qui déclenche), alertes ciblées avec message à variables, journal d'événements en direct |
 | 9. Perks | ✅ registre de perks, dotations par équipe (utilisations, grades, cooldown, réglages), lancement depuis la roue contrôlé par le serveur, drone (arrivée, durée, révélation des ennemis à la seule équipe lanceuse, icône UAV en orbite), brouilleur (neutralise les drones adverses, « signal perdu », coupure du chat en option), arrêt par l'orga, journal |
-| 10–12 | à faire |
+| 10. Hors-ligne & robustesse | ✅ cartes hors ligne (emprise ou zone affichée, service worker cache d'abord), photo live / marqueurs / zones / chat gardés sur l'appareil, trace GPS gardée pendant une coupure et versée à l'historique, reconnexion immédiate, badge réseau, économie automatique sur batterie faible, limites de débit par session, test de charge 200 joueurs (docs/LOADTEST.md) |
+| 11–12 | à faire |

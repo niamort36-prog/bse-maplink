@@ -13,6 +13,8 @@ interface SettingsState {
   keepAwake: boolean;
   /** Mode économie (§7) : GPS envoyé moins souvent. */
   economy: boolean;
+  /** Économie automatique sur batterie faible (§7). */
+  economyAuto: boolean;
   /** Outils de carte (§4.2, §4.7). */
   coordFormat: CoordFormat;
   mgrsGrid: boolean;
@@ -30,6 +32,7 @@ export const useSettings = create<SettingsState>()(
       nightMode: false,
       keepAwake: false,
       economy: false,
+      economyAuto: true,
       coordFormat: 'latlon',
       mgrsGrid: false,
       compass: false,

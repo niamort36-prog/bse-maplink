@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Zone, ZoneAlert, ZoneInput, ZonePatch } from '@bse/shared';
 import { api, type Identity } from '../api/client';
+import { writeCache } from '../offline/localCache';
 import type { LiveSocket } from '../live/useLiveGame';
 
-const cacheKey = (gameId: string) => `bse.zones.${gameId}`;
+const cacheKey = (as: Identity, gameId: string) => `bse.zones.${as}.${gameId}`;
 
-function readCache(gameId: string): Zone[] {
+function readCache(as: Identity, gameId: string): Zone[] {
   try {
-    return JSON.parse(localStorage.getItem(cacheKey(gameId)) ?? '[]') as Zone[];
+    return JSON.parse(localStorage.getItem(cacheKey(as, gameId)) ?? '[]') as Zone[];
   } catch {
     return [];
   }
@@ -19,16 +20,16 @@ function readCache(gameId: string): Zone[] {
  * ligne ; les alertes de géofence arrivent par `onAlert`.
  */
 export function useZones({ socket, gameId, as, onAlert }: { socket: LiveSocket | null; gameId: string | null; as: Identity; onAlert?: (a: ZoneAlert) => void }) {
-  const [zones, setZones] = useState<Zone[]>(() => (gameId ? readCache(gameId) : []));
+  const [zones, setZones] = useState<Zone[]>(() => (gameId ? readCache(as, gameId) : []));
   const onAlertRef = useRef(onAlert);
   onAlertRef.current = onAlert;
 
   const save = useCallback(
     (next: Zone[]) => {
-      if (gameId) localStorage.setItem(cacheKey(gameId), JSON.stringify(next));
+      if (gameId) writeCache(cacheKey(as, gameId), next);
       return next;
     },
-    [gameId],
+    [gameId, as],
   );
 
   const refresh = useCallback(async () => {
@@ -38,8 +39,8 @@ export function useZones({ socket, gameId, as, onAlert }: { socket: LiveSocket |
   }, [gameId, as, save]);
 
   useEffect(() => {
-    setZones(gameId ? readCache(gameId) : []);
-  }, [gameId]);
+    setZones(gameId ? readCache(as, gameId) : []);
+  }, [gameId, as]);
 
   useEffect(() => {
     if (!socket || !gameId) return;

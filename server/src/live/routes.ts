@@ -1,7 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, liveSnapshotSchema, playerStatusSchema, positionInputSchema } from '@bse/shared';
+import { apiErrorSchema, liveSnapshotSchema, playerStatusSchema, positionBacklogSchema, positionInputSchema } from '@bse/shared';
 import { requireAccount, requireSession } from '../auth/guard.js';
 import { isGameOrga, requireGameOrga } from '../access/games.js';
 import { memberships, sessions } from '../db/schema.js';
@@ -56,6 +56,23 @@ export const liveRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => ({ accepted: await app.live.recordPosition(sender(req.principal!), req.body) }),
+  );
+
+  app.post(
+    '/me/position/backlog',
+    {
+      preHandler: requireSession,
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['temps réel'],
+        summary: 'Verser la trace gardée pendant une coupure (équivalent REST de « position:backlog »)',
+        description: 'Points datés (ms, horloge serveur estimée). Seuls ceux de la coupure, sans saut invraisemblable, vont à l\'historique du replay ; rien n\'est diffusé.',
+        security,
+        body: positionBacklogSchema,
+        response: { 200: z.object({ accepted: z.number().int() }) },
+      },
+    },
+    async (req) => ({ accepted: await app.live.recordBacklog(sender(req.principal!), req.body) }),
   );
 
   app.post(

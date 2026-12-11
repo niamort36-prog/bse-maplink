@@ -52,6 +52,13 @@ export function SettingsPage() {
           <span className="hint">{t('live.economyHint')}</span>
         </div>
         <div className="field">
+          <label htmlFor="economyAuto">{t('live.economyAutoLabel')}</label>
+          <button id="economyAuto" className="btn" aria-pressed={settings.economyAuto} onClick={() => settings.set({ economyAuto: !settings.economyAuto })}>
+            {settings.economyAuto ? 'ON' : 'OFF'}
+          </button>
+          <span className="hint">{t('live.economyAutoHint')}</span>
+        </div>
+        <div className="field">
           <label htmlFor="coords">{t('tools.coords')}</label>
           <select id="coords" value={settings.coordFormat} onChange={(e) => settings.set({ coordFormat: e.target.value as CoordFormat })}>
             {COORD_FORMATS.map((f) => (

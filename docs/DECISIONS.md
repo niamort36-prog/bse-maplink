@@ -475,3 +475,55 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
 - Pas d'icône « brouilleur » dans le catalogue : la zone est un cercle
   teinté, sans symbole, en attendant une icône du propriétaire.
 - L'orga peut arrêter un perk en cours depuis la vue Direct.
+
+## D44 — Cartes hors ligne : téléchargement de l'emprise
+
+- Service worker écrit à la main (`web/src/sw.ts`, mode `injectManifest`) :
+  l'application en précache, et les tuiles servies **cache d'abord**.
+- Deux caches : `bse-tiles-offline` (tuiles téléchargées exprès, jamais
+  purgées automatiquement) et `bse-tiles` (tuiles vues en naviguant,
+  3 000 au plus, 30 jours).
+- Le joueur télécharge l'emprise de la partie (à défaut, la zone affichée),
+  zoom 10 jusqu'au détail choisi (15 à 18), pour un ou plusieurs fonds IGN.
+  Estimation affichée avant, plafond de 6 000 tuiles.
+- **OpenStreetMap n'est pas téléchargeable** : ses règles d'usage
+  interdisent le téléchargement en masse. Ses tuiles vues restent en cache.
+
+## D45 — Trace GPS gardée pendant une coupure
+
+- Hors ligne, en jeu, l'app garde la trace à la même cadence que l'envoi en
+  direct (1 200 points au plus, conservée si la page est rechargée) et la
+  verse au retour du réseau (`position:backlog`, ou
+  `POST /me/position/backlog`).
+- Le serveur ne garde que les points datés entre la dernière position
+  enregistrée avant la coupure et maintenant (6 h au plus), espacés d'une
+  seconde, sans saut invraisemblable. Ils vont **à l'historique seulement**
+  (replay, colonne `offline`) : jamais diffusés, jamais position courante.
+- Exception assumée à « l'horodatage serveur fait foi » : le serveur ne
+  peut pas dater ce qu'il n'a pas reçu. Les points sont datés par
+  l'appareil, corrigés de l'écart d'horloge mesuré à la connexion, et
+  marqués `offline`.
+
+## D46 — Caches locaux, reconnexion, économie automatique
+
+- La photo live, les marqueurs, les zones et l'historique du chat (300
+  messages, 100 ordres) sont gardés sur l'appareil, par identité : la carte
+  rouverte sans réseau montre ce qu'on savait. Tout est effacé quand la
+  session prend fin (départ, retrait par l'orga).
+- Retour du réseau ou écran rallumé : reconnexion immédiate, sans attendre
+  le prochain essai de Socket.IO (jusqu'à 10 s).
+- Économie automatique sous 20 % de batterie hors charge, si le navigateur
+  donne le niveau (Chrome Android oui, iPhone non). L'économie espace les
+  envois (10 s) et accepte un relevé GPS plus ancien, mais garde la haute
+  précision : un relevé par antenne ne sert à rien sur un terrain.
+
+## D47 — Limites de débit par session, test de charge
+
+- Le test de charge a montré que les limites des routes authentifiées
+  (chat, objets…) comptaient **par IP** : sur un terrain où tout le monde
+  partage une adresse, le chat entier aurait été plafonné à 60 messages par
+  minute. Elles comptent désormais par session (empreinte du jeton). Les
+  routes de connexion restent par IP (un faux jeton n'ouvre pas de nouveau
+  compteur) ; les invitations restent par IP et par jeton (D23).
+- `npm run loadtest --workspace server` simule N joueurs ; résultats dans
+  `docs/LOADTEST.md`.

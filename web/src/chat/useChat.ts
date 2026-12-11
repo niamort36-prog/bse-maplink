@@ -5,6 +5,7 @@ import type { Message, Order, SendMessage, SendOrder } from '@bse/shared';
 import { api, ApiRequestError, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
 import { newId } from '../objects/outbox';
+import { readCache, writeCache } from '../offline/localCache';
 import { notify, vibrate } from '../platform/notify';
 import { applyAck, applyRead, isUnread, mergeMessages, ordersToAck, threadOf, upsertMessage, upsertOrder, type PendingSend, type ThreadKey } from './model';
 
@@ -34,8 +35,21 @@ interface Options {
  * envois via la file hors ligne, accusés, notifications et vibration.
  */
 export function useChat({ socket, gameId, as, me, labels }: Options) {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
+  // Historique gardé localement : relisible sans réseau, même après un rechargement (§4.1).
+  const cacheKey = gameId ? `bse.chat.${as}.${gameId}` : null;
+  const [messages, setMessages] = useState<Message[]>(() => (cacheKey ? readCache<Message[]>(`${cacheKey}.m`, []) : []));
+  const [orders, setOrders] = useState<Order[]>(() => (cacheKey ? readCache<Order[]>(`${cacheKey}.o`, []) : []));
+  useEffect(() => {
+    if (!cacheKey) return;
+    setMessages((l) => (l.length ? l : readCache<Message[]>(`${cacheKey}.m`, [])));
+    setOrders((l) => (l.length ? l : readCache<Order[]>(`${cacheKey}.o`, [])));
+  }, [cacheKey]);
+  useEffect(() => {
+    if (cacheKey) writeCache(`${cacheKey}.m`, messages.slice(-300));
+  }, [cacheKey, messages]);
+  useEffect(() => {
+    if (cacheKey) writeCache(`${cacheKey}.o`, orders.slice(-100));
+  }, [cacheKey, orders]);
   const pending = usePending((s) => s.list);
   const flushing = useRef(false);
   const meId = me.membershipId;

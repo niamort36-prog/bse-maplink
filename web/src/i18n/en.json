@@ -253,7 +253,12 @@
     "revoked": "You are no longer in the game: session revoked by the organiser.",
     "lastSeenMin": "seen {{m}} min ago",
     "lastSeenHour": "seen {{h}} h ago",
-    "players": "Players"
+    "players": "Players",
+    "offlineFor": "{{count}} min",
+    "trace": "track kept ({{count}} pts)",
+    "economyAutoLabel": "Automatic saving on low battery",
+    "economyAutoHint": "Below 20% battery and not charging, saving mode turns on by itself (if the browser reports the level).",
+    "economyAuto": "Low battery: saving mode"
   },
   "objects": {
     "menu": "Map menu",
@@ -545,5 +550,27 @@
       "all": "All teams",
       "teams": "Some teams"
     }
+  },
+  "offline": {
+    "title": "Offline map",
+    "unsupported": "This browser cannot keep the map offline.",
+    "hint": "Download the play area before heading out: the map will stay visible without network.",
+    "detail": "Detail",
+    "zoom": {
+      "15": "Medium (zoom 15)",
+      "16": "Fine (zoom 16)",
+      "17": "Very fine (zoom 17)",
+      "18": "Maximum (zoom 18)"
+    },
+    "estimate": "{{count}} tiles, about {{mb}} MB",
+    "tooBig": "Too many tiles (over {{max}}): lower the detail, or frame the useful area on screen.",
+    "download": "Download",
+    "clear": "Clear",
+    "done": "Map downloaded.",
+    "doneFailed": "Map downloaded, {{failed}} tiles failed: run again to complete.",
+    "stored": "{{count}} tiles kept on this device.",
+    "area": "Area to download",
+    "areaGame": "Game area",
+    "areaView": "Area on screen"
   }
 }
