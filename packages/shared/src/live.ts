@@ -3,6 +3,7 @@ import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
 import type { Message, Order } from './chat.js';
 import type { JournalEntry, Zone, ZoneAlert } from './zones.js';
+import type { PerkActivation, RevealedMember } from './perks.js';
 
 /* Temps réel (§7) : ce qui circule entre le serveur et les clients. */
 
@@ -107,6 +108,14 @@ export interface ServerEvents {
   'zone:alert': (a: ZoneAlert) => void;
   /** Nouvelle entrée du journal (orgas seulement). */
   'journal:new': (e: JournalEntry) => void;
+  /** Perk lancé ou changé (neutralisé, annulé), envoyé aux équipes qui le voient (§5). */
+  'perk:upserted': (a: PerkActivation) => void;
+  /** Ennemis vus par un drone : liste complète à chaque rafraîchissement, à l'équipe lanceuse seulement. */
+  'perk:reveal': (p: { activationId: string; members: RevealedMember[] }) => void;
+  /** Les dotations de mon équipe ont changé (quota, cooldown, réglages) : à recharger. */
+  'perk:grants': (p: { teamId: string }) => void;
+  /** « Signal perdu » : mon drone vient d'être brouillé. */
+  'perk:jammed': (p: { activationId: string }) => void;
   'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;
 }
 

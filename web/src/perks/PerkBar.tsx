@@ -1,0 +1,32 @@
+import { useTranslation } from 'react-i18next';
+import { perkPhase, type PerkActivation } from '@bse/shared';
+
+export const mmss = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+/** Perks en cours de mon équipe (§5.1) : compte à rebours, état (en route, actif, brouillé). */
+export function PerkBar({ activations, teamId, now, onLocate }: { activations: PerkActivation[]; teamId: string | null; now: number; onLocate: (a: PerkActivation) => void }) {
+  const { t } = useTranslation();
+  const mine = activations.filter((a) => a.teamId === teamId);
+  if (mine.length === 0) return null;
+  return (
+    <div className="perk-bar" role="status">
+      {mine.map((a) => {
+        const phase = perkPhase(a, now);
+        const text =
+          phase === 'inbound'
+            ? t('perks.inbound', { t: mmss(Date.parse(a.startsAt) - now) })
+            : phase === 'neutralized'
+              ? t('perks.jammedShort')
+              : mmss(Date.parse(a.endsAt) - now);
+        return (
+          <button key={a.id} className={`perk-chip perk-${phase}`} onClick={() => onLocate(a)}>
+            <span aria-hidden>{a.perkId === 'drone' ? '✈' : '≋'}</span> {t(`perks.ids.${a.perkId}`)} <span className="data">{text}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -219,3 +219,10 @@
 .draw-bar.zone-draw-bar { display: flex; flex-wrap: wrap; align-items: center; bottom: 12px; padding: 6px 8px; }
 .zone-draw-bar > span { flex: 1 1 100%; font-size: 0.9rem; }
 .zone-draw-bar .btn { flex: 1 1 auto; min-height: 40px; }
+
+/* Perks (§5) */
+.perk-drone { width: 40px; height: 40px; background: center / contain no-repeat; filter: drop-shadow(0 0 3px #0A0F0F); pointer-events: none; transition: transform 0.15s linear; }
+.perk-bar { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); top: calc(80px + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: calc(100vw - 140px); }
+.perk-chip { display: inline-flex; gap: 6px; align-items: center; min-height: 40px; padding: 0 12px; background: var(--bg-panel); color: var(--text); border: 1px solid #4DA3FF; border-radius: 20px; font: inherit; font-weight: 600; cursor: pointer; }
+.perk-chip.perk-inbound { border-style: dashed; }
+.perk-chip.perk-neutralized { border-color: #8A8F8F; color: var(--text-dim); }

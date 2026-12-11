@@ -41,7 +41,8 @@
       "units": "ORBAT",
       "invites": "Invitations",
       "members": "Players",
-      "live": "Live"
+      "live": "Live",
+      "perks": "Perks"
     },
     "description": "Description",
     "startsAt": "Start",
@@ -160,7 +161,12 @@
     "INVITE_EXPIRED": "This invitation has expired.",
     "INVITE_REVOKED": "This invitation has been revoked.",
     "INVITE_EXHAUSTED": "This invitation has no uses left.",
-    "INVITE_FORBIDDEN": "Invitation not allowed for your rank."
+    "INVITE_FORBIDDEN": "Invitation not allowed for your rank.",
+    "GAME_NOT_RUNNING": "The game is not running.",
+    "PERK_LEVEL": "Your rank cannot launch this perk.",
+    "PERK_QUOTA": "No uses left for this perk.",
+    "PERK_COOLDOWN": "Perk recharging: try again later.",
+    "JAMMED": "Jammed: you cannot transmit from this area."
   },
   "privacy": "Minimal data: nickname and game positions, kept until the game is purged.",
   "invite": {
@@ -254,7 +260,6 @@
     "markers": "Markers",
     "lines": "Lines",
     "zones": "Areas",
-    "perksSoon": "Perks (phase 9)",
     "kind": {
       "marker": "Marker",
       "line": "Line",
@@ -496,6 +501,49 @@
     "zone_deleted": "Zone “{{name}}” deleted",
     "player_status": "{{name}}: {{status}}",
     "gps_anomaly": "{{name}}: GPS jump ignored",
-    "player_removed": "{{name}} removed from the game"
+    "player_removed": "{{name}} removed from the game",
+    "perk_activated": "{{name}} launches: {{perk}}",
+    "perk_neutralized": "Drone jammed: signal lost",
+    "perk_cancelled": "{{perk}} stopped by the organizer"
+  },
+  "perks": {
+    "title": "Perks",
+    "ids": {
+      "drone": "Drone",
+      "jammer": "Jammer"
+    },
+    "inbound": "arrives in {{t}}",
+    "jammedShort": "signal lost",
+    "signalLost": "Signal lost: your drone is jammed.",
+    "launched": "{{name}} launched.",
+    "running": "Running perks",
+    "stop": "Stop",
+    "phase": {
+      "inbound": "inbound",
+      "active": "active",
+      "neutralized": "jammed",
+      "over": "over"
+    },
+    "tabHint": "For each team: granted perks, number of uses (empty = unlimited), allowed ranks, cooldown and settings. Players launch them from the wheel (long press) while the game is running.",
+    "usedCount": "{{count}} used",
+    "uses": "Uses",
+    "cooldown": "Cooldown",
+    "allowed": "Allowed ranks",
+    "p": {
+      "diameter": "Diameter",
+      "duration": "Duration",
+      "refresh": "Refresh",
+      "arrival": "Arrival delay",
+      "iconVisibility": "Drone icon visible to",
+      "radius": "Radius",
+      "notifyDroneOwner": "Notify the jammed drone's launcher",
+      "disruptChat": "Cut enemy chat in the area"
+    },
+    "vis": {
+      "none": "Nobody",
+      "own": "The launching team",
+      "all": "All teams",
+      "teams": "Some teams"
+    }
   }
 }

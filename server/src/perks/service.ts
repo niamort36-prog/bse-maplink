@@ -1,0 +1,352 @@
+import { and, count, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import {
+  activationRefusal,
+  jammedBy,
+  perkAudienceTeams,
+  perkParams,
+  perkPhase,
+  perkRadius,
+  PERK_REGISTRY,
+  readyAt,
+  STALE_AFTER_MS,
+  type ActivationRefusal,
+  type ErrorCode,
+  type PerkActivation,
+  type PerkGrant,
+  type PerkGrantInput,
+  type PerkId,
+  type RevealedMember,
+} from '@bse/shared';
+import { games, memberships, perkActivations, perkGrants, players, positions, teams } from '../db/schema.js';
+import { HttpError, notFound } from '../errors.js';
+import { logEvent } from '../live/journal.js';
+import { rooms } from '../live/rooms.js';
+
+type ActivationRow = typeof perkActivations.$inferSelect;
+type Viewer = { kind: 'orga' } | { kind: 'member'; teamId: string | null };
+
+const REFUSALS: Record<ActivationRefusal, [number, ErrorCode, string]> = {
+  LEVEL: [403, 'PERK_LEVEL', 'Votre grade ne permet pas de lancer ce perk.'],
+  QUOTA: [409, 'PERK_QUOTA', 'Plus aucune utilisation disponible pour ce perk.'],
+  COOLDOWN: [409, 'PERK_COOLDOWN', 'Perk en rechargement : réessayez plus tard.'],
+};
+
+function toActivation(r: ActivationRow, showLauncher: boolean): PerkActivation {
+  return {
+    id: r.id,
+    gameId: r.gameId,
+    perkId: r.perkId as PerkId,
+    teamId: r.teamId,
+    launchedBy: showLauncher ? r.launchedBy : null,
+    center: [r.lon, r.lat],
+    radius: r.radius,
+    params: r.params,
+    createdAt: r.createdAt.toISOString(),
+    startsAt: r.startsAt.toISOString(),
+    endsAt: r.endsAt.toISOString(),
+    neutralizedAt: r.neutralizedAt?.toISOString() ?? null,
+    cancelledAt: r.cancelledAt?.toISOString() ?? null,
+  };
+}
+
+const TICK_MS = 1_000;
+
+/**
+ * Moteur de perks (§5). Lancement contrôlé ici (grade, quota, cooldown), puis
+ * une boucle d'une seconde applique les effets : brouillage des drones,
+ * révélation des ennemis dans le cercle d'un drone, envoyée à la seule
+ * équipe lanceuse.
+ */
+export class PerkService {
+  private timer: NodeJS.Timeout | null = null;
+  /** Activations en cours connues de la boucle, pour annoncer leur fin. */
+  private live = new Map<string, ActivationRow>();
+  private lastReveal = new Map<string, number>();
+  /** Un lancement à la fois par équipe et par perk : pas de double tap qui passerait le quota. */
+  private locks = new Set<string>();
+  private ticking = false;
+
+  constructor(private readonly app: FastifyInstance) {}
+
+  private get db() {
+    return this.app.db;
+  }
+
+  start(): void {
+    this.timer ??= setInterval(() => void this.tick().catch((err: unknown) => this.app.log.error(err)), TICK_MS);
+  }
+
+  stop(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  private async teamIds(gameId: string): Promise<string[]> {
+    return (await this.db.select({ id: teams.id }).from(teams).where(eq(teams.gameId, gameId))).map((t) => t.id);
+  }
+
+  /* ---------- Dotations ---------- */
+
+  async grants(gameId: string, viewer: Viewer, now = Date.now()): Promise<PerkGrant[]> {
+    if (viewer.kind === 'member' && !viewer.teamId) return [];
+    const rows = await this.db
+      .select()
+      .from(perkGrants)
+      .where(and(eq(perkGrants.gameId, gameId), viewer.kind === 'member' ? eq(perkGrants.teamId, viewer.teamId!) : undefined));
+    const out: PerkGrant[] = [];
+    for (const g of rows) {
+      const { used, lastAt } = await this.usage(g.teamId, g.perkId);
+      const ready = readyAt(g.cooldownSec, lastAt, now);
+      out.push({
+        id: g.id,
+        gameId: g.gameId,
+        teamId: g.teamId,
+        perkId: g.perkId as PerkId,
+        uses: g.uses,
+        allowedLevels: g.allowedLevels,
+        cooldownSec: g.cooldownSec,
+        params: perkParams(g.perkId as PerkId, g.params) as Record<string, unknown>,
+        used,
+        readyAt: ready ? new Date(ready).toISOString() : null,
+      });
+    }
+    return out.sort((a, b) => a.teamId.localeCompare(b.teamId) || a.perkId.localeCompare(b.perkId));
+  }
+
+  private async usage(teamId: string, perkId: string) {
+    const [c] = await this.db.select({ n: count() }).from(perkActivations).where(and(eq(perkActivations.teamId, teamId), eq(perkActivations.perkId, perkId)));
+    const [last] = await this.db
+      .select({ at: perkActivations.createdAt })
+      .from(perkActivations)
+      .where(and(eq(perkActivations.teamId, teamId), eq(perkActivations.perkId, perkId)))
+      .orderBy(desc(perkActivations.createdAt))
+      .limit(1);
+    return { used: Number(c?.n ?? 0), lastAt: last ? last.at.getTime() : null };
+  }
+
+  private grantsChanged(gameId: string, teamId: string) {
+    this.app.io.to([rooms.team(teamId), rooms.orga(gameId)]).emit('perk:grants', { teamId });
+  }
+
+  async putGrant(gameId: string, teamId: string, perkId: PerkId, input: Required<Omit<PerkGrantInput, 'params'>> & { params: Record<string, unknown> }): Promise<void> {
+    const [team] = await this.db.select({ id: teams.id }).from(teams).where(and(eq(teams.id, teamId), eq(teams.gameId, gameId)));
+    if (!team) throw notFound('Équipe introuvable.');
+    const parsed = PERK_REGISTRY[perkId].params.safeParse(input.params);
+    if (!parsed.success) throw new HttpError(400, 'VALIDATION', 'Réglages du perk invalides.');
+    const params = parsed.data as Record<string, unknown>;
+    if (perkId === 'drone') {
+      const known = new Set(await this.teamIds(gameId));
+      if (perkParams('drone', params).iconVisibility.teamIds.some((id) => !known.has(id))) throw new HttpError(400, 'VALIDATION', 'Équipe inconnue dans cette partie.');
+    }
+    const values = { uses: input.uses, allowedLevels: input.allowedLevels, cooldownSec: input.cooldownSec, params, updatedAt: new Date() };
+    await this.db
+      .insert(perkGrants)
+      .values({ gameId, teamId, perkId, ...values })
+      .onConflictDoUpdate({ target: [perkGrants.teamId, perkGrants.perkId], set: values });
+    this.grantsChanged(gameId, teamId);
+  }
+
+  async deleteGrant(gameId: string, teamId: string, perkId: PerkId): Promise<void> {
+    await this.db.delete(perkGrants).where(and(eq(perkGrants.gameId, gameId), eq(perkGrants.teamId, teamId), eq(perkGrants.perkId, perkId)));
+    this.grantsChanged(gameId, teamId);
+  }
+
+  /* ---------- Activations ---------- */
+
+  /** Perks en cours visibles par l'appelant. */
+  async activations(gameId: string, viewer: Viewer, now = Date.now()): Promise<PerkActivation[]> {
+    const rows = await this.db
+      .select()
+      .from(perkActivations)
+      .where(and(eq(perkActivations.gameId, gameId), gt(perkActivations.endsAt, new Date(now)), isNull(perkActivations.cancelledAt)))
+      .orderBy(perkActivations.createdAt);
+    if (viewer.kind === 'orga') return rows.map((r) => toActivation(r, true));
+    const all = await this.teamIds(gameId);
+    return rows
+      .filter((r) => viewer.teamId !== null && perkAudienceTeams({ perkId: r.perkId as PerkId, teamId: r.teamId, params: r.params }, all).includes(viewer.teamId))
+      .map((r) => toActivation(r, r.teamId === viewer.teamId));
+  }
+
+  /** Envoie l'état d'un perk à tous ceux qui le voient (le lanceur n'est nommé qu'à son équipe). */
+  private async broadcast(r: ActivationRow) {
+    const audience = perkAudienceTeams({ perkId: r.perkId as PerkId, teamId: r.teamId, params: r.params }, await this.teamIds(r.gameId));
+    this.app.io.to([rooms.orga(r.gameId), rooms.team(r.teamId)]).emit('perk:upserted', toActivation(r, true));
+    const others = audience.filter((t) => t !== r.teamId).map(rooms.team);
+    if (others.length) this.app.io.to(others).except(rooms.orga(r.gameId)).emit('perk:upserted', toActivation(r, false));
+  }
+
+  async activate(gameId: string, actor: { membershipId: string; teamId: string | null; level: number }, perkId: PerkId, center: [number, number], now = Date.now()): Promise<PerkActivation> {
+    const [game] = await this.db.select({ status: games.status }).from(games).where(eq(games.id, gameId));
+    if (game?.status !== 'running') throw new HttpError(409, 'GAME_NOT_RUNNING', 'La partie n\'est pas en cours.');
+    if (!actor.teamId) throw new HttpError(403, 'PERK_LEVEL', 'Vous n\'êtes dans aucune équipe.');
+    const key = `${actor.teamId}:${perkId}`;
+    if (this.locks.has(key)) throw new HttpError(409, 'PERK_COOLDOWN', 'Lancement déjà en cours.');
+    this.locks.add(key);
+    try {
+      const [grant] = await this.db.select().from(perkGrants).where(and(eq(perkGrants.teamId, actor.teamId), eq(perkGrants.perkId, perkId)));
+      if (!grant) throw notFound('Perk non accordé à votre équipe.');
+      const { used, lastAt } = await this.usage(actor.teamId, perkId);
+      const refusal = activationRefusal(grant, actor.level, used, lastAt, now);
+      if (refusal) throw new HttpError(...REFUSALS[refusal]);
+
+      const params = perkParams(perkId, grant.params) as Record<string, unknown>;
+      const arrival = perkId === 'drone' ? perkParams('drone', params).arrivalSec : 0;
+      const duration = perkId === 'drone' ? perkParams('drone', params).durationSec : perkParams('jammer', params).durationSec;
+      const startsAt = new Date(now + arrival * 1000);
+      const [who] = await this.db
+        .select({ name: sql<string>`coalesce(${players.callsign}, ${players.nickname})` })
+        .from(memberships)
+        .innerJoin(players, eq(players.id, memberships.playerId))
+        .where(eq(memberships.id, actor.membershipId));
+      const [row] = await this.db
+        .insert(perkActivations)
+        .values({
+          gameId,
+          perkId,
+          teamId: actor.teamId,
+          membershipId: actor.membershipId,
+          launchedBy: who?.name ?? '?',
+          lon: center[0],
+          lat: center[1],
+          radius: perkRadius(perkId, params),
+          params,
+          createdAt: new Date(now),
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + duration * 1000),
+        })
+        .returning();
+      await logEvent(this.app, {
+        gameId,
+        type: 'perk_activated',
+        payload: { activationId: row!.id, perkId, teamId: actor.teamId, membershipId: actor.membershipId, center },
+        visibleToTeamIds: [actor.teamId],
+        isKeyEvent: true,
+      });
+      this.live.set(row!.id, row!);
+      await this.broadcast(row!);
+      this.grantsChanged(gameId, actor.teamId);
+      return toActivation(row!, true);
+    } finally {
+      this.locks.delete(key);
+    }
+  }
+
+  async cancel(gameId: string, id: string): Promise<void> {
+    const [row] = await this.db
+      .update(perkActivations)
+      .set({ cancelledAt: new Date() })
+      .where(and(eq(perkActivations.id, id), eq(perkActivations.gameId, gameId), isNull(perkActivations.cancelledAt)))
+      .returning();
+    if (!row) throw notFound('Perk introuvable.');
+    await logEvent(this.app, { gameId, type: 'perk_cancelled', payload: { activationId: id, perkId: row.perkId, teamId: row.teamId } });
+    this.end(row);
+    await this.broadcast(row);
+  }
+
+  private end(row: ActivationRow) {
+    this.live.delete(row.id);
+    this.lastReveal.delete(row.id);
+    if (row.perkId === 'drone') this.app.io.to(rooms.team(row.teamId)).emit('perk:reveal', { activationId: row.id, members: [] });
+  }
+
+  /** Un membre est-il dans un brouillage adverse qui coupe le chat ? (§5.2, option orga) */
+  async chatJammed(gameId: string, membershipId: string, teamId: string | null, now = Date.now()): Promise<boolean> {
+    const jammers = [...this.live.values()].filter(
+      (r) => r.gameId === gameId && r.perkId === 'jammer' && r.teamId !== teamId && !r.cancelledAt && r.startsAt.getTime() <= now && r.endsAt.getTime() > now && perkParams('jammer', r.params).disruptChat,
+    );
+    if (jammers.length === 0) return false;
+    const [pos] = await this.db
+      .select({ lon: sql<number>`ST_X(${positions.point})`, lat: sql<number>`ST_Y(${positions.point})` })
+      .from(positions)
+      .where(eq(positions.membershipId, membershipId));
+    if (!pos) return false;
+    return jammers.some((j) => jammedBy({ teamId: teamId ?? '', center: [Number(pos.lon), Number(pos.lat)], radius: 0 }, [{ teamId: j.teamId, center: [j.lon, j.lat], radius: j.radius }]) !== null);
+  }
+
+  /* ---------- Boucle d'effets ---------- */
+
+  async tick(now = Date.now()): Promise<void> {
+    if (this.ticking) return;
+    this.ticking = true;
+    try {
+      const rows = await this.db
+        .select()
+        .from(perkActivations)
+        .where(and(gt(perkActivations.endsAt, new Date(now)), isNull(perkActivations.cancelledAt), lte(perkActivations.createdAt, new Date(now))));
+      const current = new Set(rows.map((r) => r.id));
+      for (const [id, old] of this.live) {
+        if (!current.has(id)) {
+          this.end(old);
+          // La fin se lit dans endsAt : un dernier envoi suffit aux clients pour retirer le perk.
+          await this.broadcast(old);
+        }
+      }
+      for (const r of rows) this.live.set(r.id, r);
+
+      const jammers = rows.filter((r) => r.perkId === 'jammer' && r.startsAt.getTime() <= now);
+      for (const drone of rows.filter((r) => r.perkId === 'drone')) {
+        const phase = perkPhase({ startsAt: drone.startsAt.toISOString(), endsAt: drone.endsAt.toISOString(), neutralizedAt: drone.neutralizedAt?.toISOString() ?? null, cancelledAt: null }, now);
+        if (phase !== 'active') continue;
+        const circle = (r: ActivationRow) => ({ teamId: r.teamId, center: [r.lon, r.lat] as [number, number], radius: r.radius, row: r });
+        const jam = jammedBy(circle(drone), jammers.filter((j) => j.gameId === drone.gameId).map(circle));
+        if (jam) {
+          await this.neutralize(drone, jam.row, now);
+          continue;
+        }
+        const last = this.lastReveal.get(drone.id);
+        if (last !== undefined && now - last < perkParams('drone', drone.params).refreshSec * 1000) continue;
+        this.lastReveal.set(drone.id, now);
+        await this.reveal(drone, now);
+      }
+    } finally {
+      this.ticking = false;
+    }
+  }
+
+  private async neutralize(drone: ActivationRow, jammer: ActivationRow, now: number) {
+    const [row] = await this.db.update(perkActivations).set({ neutralizedAt: new Date(now) }).where(eq(perkActivations.id, drone.id)).returning();
+    this.live.set(row!.id, row!);
+    this.app.io.to(rooms.team(drone.teamId)).emit('perk:reveal', { activationId: drone.id, members: [] });
+    await logEvent(this.app, { gameId: drone.gameId, type: 'perk_neutralized', payload: { activationId: drone.id, jammerId: jammer.id, teamId: drone.teamId }, isKeyEvent: true });
+    if (perkParams('jammer', jammer.params).notifyDroneOwner && drone.membershipId) {
+      this.app.io.to(rooms.player(drone.membershipId)).emit('perk:jammed', { activationId: drone.id });
+    }
+    await this.broadcast(row!);
+  }
+
+  /** Ennemis dans le cercle, position fraîche : envoyés à la seule équipe du drone (et aux orgas, qui voient tout). */
+  private async reveal(drone: ActivationRow, now: number) {
+    const center = sql`ST_SetSRID(ST_MakePoint(${drone.lon}, ${drone.lat}), 4326)::geography`;
+    const rows = await this.db
+      .select({
+        membershipId: memberships.id,
+        teamId: memberships.teamId,
+        individualRole: players.individualRole,
+        lon: sql<number>`ST_X(${positions.point})`,
+        lat: sql<number>`ST_Y(${positions.point})`,
+        recordedAt: positions.recordedAt,
+      })
+      .from(positions)
+      .innerJoin(memberships, eq(memberships.id, positions.membershipId))
+      .innerJoin(players, eq(players.id, memberships.playerId))
+      .where(
+        and(
+          eq(positions.gameId, drone.gameId),
+          isNull(memberships.removedAt),
+          sql`${memberships.teamId} is not null and ${memberships.teamId} <> ${drone.teamId}`,
+          gt(positions.recordedAt, new Date(now - STALE_AFTER_MS)),
+          sql`ST_DWithin(${positions.point}::geography, ${center}, ${drone.radius})`,
+        ),
+      );
+    const members: RevealedMember[] = rows.map((r) => ({
+      membershipId: r.membershipId,
+      teamId: r.teamId!,
+      individualRole: r.individualRole as RevealedMember['individualRole'],
+      lon: Number(r.lon),
+      lat: Number(r.lat),
+      recordedAt: r.recordedAt.toISOString(),
+    }));
+    this.app.io.to(rooms.team(drone.teamId)).emit('perk:reveal', { activationId: drone.id, members });
+  }
+}

@@ -374,3 +374,43 @@ export const zones = pgTable(
   },
   (t) => [index('zones_game_idx').on(t.gameId)],
 );
+
+/** Dotations de perks (§3.5) : une équipe, un perk, quota, grades, cooldown, réglages. */
+export const perkGrants = pgTable(
+  'perk_grants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+    perkId: text('perk_id').notNull(),
+    uses: integer('uses'),
+    allowedLevels: integer('allowed_levels').array().notNull(),
+    cooldownSec: integer('cooldown_sec').notNull().default(300),
+    params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('perk_grants_team_perk_idx').on(t.teamId, t.perkId)],
+);
+
+/** Perks lancés (§5) : réglages figés au lancement, horodatage serveur ; rejoués par le replay. */
+export const perkActivations = pgTable(
+  'perk_activations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    perkId: text('perk_id').notNull(),
+    teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    launchedBy: text('launched_by').notNull(),
+    lon: doublePrecision('lon').notNull(),
+    lat: doublePrecision('lat').notNull(),
+    radius: doublePrecision('radius').notNull(),
+    params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    neutralizedAt: timestamp('neutralized_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  },
+  (t) => [index('perk_activations_game_idx').on(t.gameId, t.endsAt), index('perk_activations_team_idx').on(t.teamId, t.perkId, t.createdAt)],
+);

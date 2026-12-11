@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PerkActivation, PerkGrant, RevealedMember } from '@bse/shared';
+import { api, type Identity } from '../api/client';
+import type { LiveSocket } from '../live/useLiveGame';
+
+/**
+ * Perks (§5) côté client : dotations de mon équipe (ou de toutes pour l'orga),
+ * perks en cours visibles, ennemis révélés par nos drones. Rien n'est décidé
+ * ici : le serveur envoie déjà ce qu'on a le droit de voir.
+ */
+export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket | null; gameId: string | null; as: Identity; onJammed?: (activationId: string) => void }) {
+  const [grants, setGrants] = useState<PerkGrant[]>([]);
+  const [activations, setActivations] = useState<PerkActivation[]>([]);
+  const [reveals, setReveals] = useState<Record<string, RevealedMember[]>>({});
+  const [now, setNow] = useState(() => Date.now());
+  const onJammedRef = useRef(onJammed);
+  onJammedRef.current = onJammed;
+
+  const refresh = useCallback(async () => {
+    if (!gameId) return;
+    const res = await api<{ grants: PerkGrant[]; activations: PerkActivation[] }>(`/games/${gameId}/perks`, { as }).catch(() => null);
+    if (!res) return;
+    setGrants(res.grants);
+    setActivations(res.activations);
+  }, [gameId, as]);
+
+  useEffect(() => {
+    if (!socket || !gameId) return;
+    const onConnect = () => void refresh();
+    const upsert = (a: PerkActivation) => a.gameId === gameId && setActivations((list) => (list.some((x) => x.id === a.id) ? list.map((x) => (x.id === a.id ? a : x)) : [...list, a]));
+    const reveal = ({ activationId, members }: { activationId: string; members: RevealedMember[] }) => setReveals((r) => ({ ...r, [activationId]: members }));
+    const jammed = ({ activationId }: { activationId: string }) => onJammedRef.current?.(activationId);
+    socket.on('connect', onConnect);
+    socket.on('perk:grants', onConnect);
+    socket.on('perk:upserted', upsert);
+    socket.on('perk:reveal', reveal);
+    socket.on('perk:jammed', jammed);
+    if (socket.connected) onConnect();
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('perk:grants', onConnect);
+      socket.off('perk:upserted', upsert);
+      socket.off('perk:reveal', reveal);
+      socket.off('perk:jammed', jammed);
+    };
+  }, [socket, gameId, refresh]);
+
+  // Comptes à rebours ; un perk terminé disparaît de lui-même (fin lue dans endsAt).
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const live = activations.filter((a) => !a.cancelledAt && Date.parse(a.endsAt) > now);
+  const liveIds = new Set(live.map((a) => a.id));
+  const revealed = Object.entries(reveals)
+    .filter(([id]) => liveIds.has(id) && !live.find((a) => a.id === id)?.neutralizedAt)
+    .flatMap(([, list]) => list);
+
+  const launch = useCallback(
+    (perkId: string, center: [number, number]) => api<PerkActivation>(`/games/${gameId}/perks/${perkId}/activate`, { as, method: 'POST', body: { center } }),
+    [gameId, as],
+  );
+
+  return { grants, activations: live, revealed, now, refresh, launch };
+}

@@ -35,13 +35,18 @@ import { useZones } from '../zones/useZones';
 import { useZonesLayer } from '../map/zonesLayer';
 import { useZoneAlerts } from '../zones/useZoneAlerts';
 import { ZoneAlerts } from '../zones/ZoneAlerts';
+import { usePerks } from '../perks/usePerks';
+import { usePerksLayer } from '../map/perksLayer';
+import { PerkBar, mmss } from '../perks/PerkBar';
+import { errorMessage } from '../ui/errors';
+import type { LiveSnapshot } from '@bse/shared';
 
 /** Cible du suivi « bloodhound » : un allié (position live) ou un objet de la carte. */
 type Track = { kind: 'member' | 'object'; id: string; name: string };
 
 /** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
 export function PlayerMapPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const settings = useSettings();
   const geo = useGeolocation();
   const [layersOpen, setLayersOpen] = useState(false);
@@ -71,7 +76,42 @@ export function PlayerMapPage() {
     () => ({ teamId: profile?.team?.id ?? null, omniscient: false, selfId: profile?.membershipId ?? null }),
     [profile?.team?.id, profile?.membershipId],
   );
-  useLiveLayer(map, live.snapshot, viewer, live.clockSkew, (sym) => {
+  const zoneAlerts = useZoneAlerts();
+  const [notice, setNotice] = useState<string | null>(null);
+  const flash = (text: string) => {
+    setNotice(text);
+    window.setTimeout(() => setNotice((cur) => (cur === text ? null : cur)), 5000);
+  };
+  const perks = usePerks({
+    socket: live.socket,
+    gameId: profile?.game.id ?? null,
+    as: 'player',
+    onJammed: (activationId) =>
+      zoneAlerts.push({ zoneId: activationId, zoneName: t('perks.ids.drone'), event: 'exit', message: t('perks.signalLost'), at: new Date().toISOString() }),
+  });
+  usePerksLayer(map, profile ? perks.activations : [], profile?.team?.id ?? null);
+  // Ennemis révélés par nos drones (§5.1) : ajoutés à la photo pour être dessinés en REDFOR.
+  const mapSnapshot = useMemo((): LiveSnapshot | null => {
+    const snap = live.snapshot;
+    if (!snap || perks.revealed.length === 0) return snap;
+    const known = new Set(snap.members.map((m) => m.membershipId));
+    const extra = perks.revealed
+      .filter((r) => !known.has(r.membershipId))
+      .map((r) => ({
+        membershipId: r.membershipId,
+        nickname: '',
+        callsign: null,
+        individualRole: r.individualRole,
+        level: 5,
+        teamId: r.teamId,
+        unitId: null,
+        status: 'alive' as const,
+        online: true,
+        position: { lon: r.lon, lat: r.lat, accuracy: null, heading: null, recordedAt: r.recordedAt },
+      }));
+    return { ...snap, members: [...snap.members, ...extra] };
+  }, [live.snapshot, perks.revealed]);
+  useLiveLayer(map, mapSnapshot, viewer, live.clockSkew, (sym) => {
     // Toucher un allié → suivi en direct (pas soi-même, pas pendant une mesure).
     if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom) return;
     const m = live.snapshot?.members.find((x) => x.membershipId === sym.id);
@@ -89,7 +129,6 @@ export function PlayerMapPage() {
   );
   const objects = useMapObjects({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', owner });
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
-  const zoneAlerts = useZoneAlerts();
   const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: zoneAlerts.push });
   useZonesLayer(map, profile ? zones.zones : []);
   const members = live.snapshot?.members ?? [];
@@ -174,12 +213,32 @@ export function PlayerMapPage() {
             setMenuOpen(false);
             setMeasureFrom(at);
           }}
+          perks={perks.grants.map((g) => {
+            const left = g.uses === null ? null : g.uses - g.used;
+            const wait = g.readyAt ? Date.parse(g.readyAt) - perks.now : 0;
+            const allowed = g.allowedLevels.includes(profile.level);
+            return {
+              id: g.perkId,
+              icon: g.perkId === 'drone' ? '✈' : '≋',
+              label: `${t(`perks.ids.${g.perkId}`)}${wait > 0 ? ` ${mmss(wait)}` : left !== null ? ` (${left})` : ''}`,
+              disabled: !allowed || left === 0 || wait > 0 || gameStatus !== 'running',
+              onLaunch: (at) =>
+                void perks.launch(g.perkId, at).then(
+                  () => flash(t('perks.launched', { name: t(`perks.ids.${g.perkId}`) })),
+                  (err: unknown) => flash(errorMessage(err, t, i18n.language)),
+                ),
+            };
+          })}
           onTrack={(o) => setTrack({ kind: 'object', id: o.id, name: o.label || t(`objects.kind.${o.kind}`) })}
         />
       )}
       {settings.compass && <Compass map={map} />}
       {map && measureFrom && <MeasureTool key={measureFrom.join()} map={map} start={measureFrom} myPosition={myPosition} onClose={() => setMeasureFrom(null)} />}
       {track && !measureFrom && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
+      {profile && (
+        <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])} />
+      )}
+      {notice && <div className="map-toast" role="status" onClick={() => setNotice(null)}>{notice}</div>}
       {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} />}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}

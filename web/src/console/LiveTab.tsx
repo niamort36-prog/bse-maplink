@@ -22,6 +22,10 @@ import { ZoneDrawer } from '../zones/ZoneDrawer';
 import { ZoneForm } from '../zones/ZoneForm';
 import { ZonesPanel } from '../zones/ZonesPanel';
 import { JournalPanel } from '../zones/JournalPanel';
+import { usePerks } from '../perks/usePerks';
+import { usePerksLayer } from '../map/perksLayer';
+import { mmss } from '../perks/PerkBar';
+import { perkPhase } from '@bse/shared';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -55,6 +59,9 @@ export function LiveTab({ game }: { game: Game }) {
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<ZoneShape | null>(null);
+  const perks = usePerks({ socket: live.socket, gameId: game.id, as: 'orga' });
+  const teamColors = useMemo(() => new Map((live.snapshot?.teams ?? []).map((tm) => [tm.id, tm.color])), [live.snapshot?.teams]);
+  usePerksLayer(map, perks.activations, null, teamColors);
   const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
   const zonesFrozen = game.status === 'ended' || game.status === 'archived';
   useZonesLayer(map, zones.zones, zoneId, (id) => {
@@ -209,6 +216,32 @@ export function LiveTab({ game }: { game: Game }) {
             />
           ))}
         {sideTab === 'journal' && <JournalPanel gameId={game.id} socket={live.socket} members={members} />}
+        {sideTab === 'players' && perks.activations.length > 0 && (
+          <section className="panel">
+            <h3 style={{ margin: '0 0 0.5rem' }}>{t('perks.running')}</h3>
+            <ul className="rows">
+              {perks.activations.map((a) => {
+                const phase = perkPhase(a, perks.now);
+                return (
+                  <li key={a.id} className="row">
+                    <button className="link-button" onClick={() => locate(a.center[0], a.center[1])}>
+                      <span className="swatch" style={{ background: teamColors.get(a.teamId) }} /> <strong>{t(`perks.ids.${a.perkId}`)}</strong>
+                      <span className="dim">
+                        {' · '}
+                        {a.launchedBy} · {t(`perks.phase.${phase}`)} · {mmss(Date.parse(phase === 'inbound' ? a.startsAt : a.endsAt) - perks.now)}
+                      </span>
+                    </button>
+                    {writable && (
+                      <button className="btn" onClick={() => void guard(() => api(`/games/${game.id}/perks/activations/${a.id}`, { method: 'DELETE' }))}>
+                        {t('perks.stop')}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         {sideTab === 'players' && teams.map((team) => {
           const list = members.filter((m) => m.teamId === team.id);
           return (

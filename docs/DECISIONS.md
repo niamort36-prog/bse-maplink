@@ -436,3 +436,42 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   /games/:id/journal` relit l'historique (orga seulement).
 - Les objectifs (§3.4) ne font pas partie de cette phase : une zone de type
   « Objectif » en tient lieu visuellement en attendant.
+
+## D42 — Moteur de perks : registre, dotations par équipe
+
+- Un perk = une entrée de `PERK_REGISTRY` (shared) : schéma zod de ses
+  réglages, valeurs par défaut, icône du catalogue. Ajouter un perk ne
+  touche ni aux routes ni au moteur de lancement.
+- Dotation par équipe (`perk_grants`, une ligne par équipe et par perk) :
+  utilisations (vide = illimité), grades autorisés (par défaut commandant,
+  capitaine, chef de groupe), cooldown d'équipe, réglages.
+- Le serveur seul décide d'un lancement : partie en cours, perk accordé,
+  grade, quota (lancements comptés en base), cooldown depuis le dernier
+  lancement de l'équipe. Verrou en mémoire par équipe et perk contre le
+  double appui. Codes d'erreur `PERK_LEVEL`, `PERK_QUOTA`, `PERK_COOLDOWN`,
+  `GAME_NOT_RUNNING`.
+- Lancement depuis la roue (appui long → Perks), sur le point touché.
+
+## D43 — Drone et brouilleur : effets calculés par une boucle serveur
+
+- Une boucle d'une seconde (`PerkService.tick`) lit les perks en cours.
+  Drone actif : toutes les `refreshSec`, requête PostGIS des ennemis à
+  position fraîche dans le cercle, envoyée en `perk:reveal` **à la seule
+  room de l'équipe lanceuse**. Les révélés sont dessinés en REDFOR, sans nom
+  ni unité (seulement rôle et position).
+- L'icône du drone (UAV.png du catalogue) n'est envoyée qu'aux équipes
+  prévues par l'orga (personne, l'équipe lanceuse, toutes, certaines). Le
+  nom du lanceur n'est donné qu'à son équipe et aux orgas.
+- Un brouilleur ennemi qui chevauche le cercle d'un drone le **neutralise
+  définitivement** (« signal perdu » au lanceur si l'option est cochée).
+  Arrêter le brouilleur ne ranime pas le drone.
+- Le brouilleur n'est visible que de son équipe (et des orgas).
+- Option « perturber le chat » : un joueur dont la dernière position est
+  dans un brouilleur adverse ne peut plus émettre (`JAMMED`).
+- Option « masquer les positions de l'équipe qui l'a posé » (§5.2) **non
+  faite** : la seule façon de voir l'ennemi étant le drone, et le drone
+  étant neutralisé par le brouilleur, elle n'ajouterait rien aujourd'hui.
+  À reprendre si un autre perk de détection arrive.
+- Pas d'icône « brouilleur » dans le catalogue : la zone est un cercle
+  teinté, sans symbole, en attendant une icône du propriétaire.
+- L'orga peut arrêter un perk en cours depuis la vue Direct.

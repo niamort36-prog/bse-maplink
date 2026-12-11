@@ -21,6 +21,11 @@ export const ERROR_CODES = [
   'INVITE_REVOKED',
   'INVITE_EXHAUSTED',
   'INVITE_FORBIDDEN',
+  'GAME_NOT_RUNNING',
+  'PERK_LEVEL',
+  'PERK_QUOTA',
+  'PERK_COOLDOWN',
+  'JAMMED',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

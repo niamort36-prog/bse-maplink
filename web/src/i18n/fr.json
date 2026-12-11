@@ -41,7 +41,8 @@
       "units": "ORBAT",
       "invites": "Invitations",
       "members": "Joueurs",
-      "live": "Direct"
+      "live": "Direct",
+      "perks": "Perks"
     },
     "description": "Description",
     "startsAt": "Début",
@@ -160,7 +161,12 @@
     "INVITE_EXPIRED": "Cette invitation a expiré.",
     "INVITE_REVOKED": "Cette invitation a été révoquée.",
     "INVITE_EXHAUSTED": "Cette invitation a atteint son nombre d'utilisations.",
-    "INVITE_FORBIDDEN": "Invitation non autorisée pour votre grade."
+    "INVITE_FORBIDDEN": "Invitation non autorisée pour votre grade.",
+    "GAME_NOT_RUNNING": "La partie n'est pas en cours.",
+    "PERK_LEVEL": "Votre grade ne permet pas de lancer ce perk.",
+    "PERK_QUOTA": "Plus aucune utilisation disponible pour ce perk.",
+    "PERK_COOLDOWN": "Perk en rechargement : réessayez plus tard.",
+    "JAMMED": "Brouillage : impossible d'émettre depuis cette zone."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, conservées jusqu'à la purge de la partie.",
   "invite": {
@@ -254,7 +260,6 @@
     "markers": "Marqueurs",
     "lines": "Traits",
     "zones": "Zones",
-    "perksSoon": "Perks (phase 9)",
     "kind": {
       "marker": "Marqueur",
       "line": "Ligne",
@@ -496,6 +501,49 @@
     "zone_deleted": "Zone « {{name}} » supprimée",
     "player_status": "{{name}} : {{status}}",
     "gps_anomaly": "{{name}} : saut GPS ignoré",
-    "player_removed": "{{name}} retiré de la partie"
+    "player_removed": "{{name}} retiré de la partie",
+    "perk_activated": "{{name}} lance : {{perk}}",
+    "perk_neutralized": "Drone brouillé : signal perdu",
+    "perk_cancelled": "{{perk}} arrêté par l'orga"
+  },
+  "perks": {
+    "title": "Perks",
+    "ids": {
+      "drone": "Drone",
+      "jammer": "Brouilleur"
+    },
+    "inbound": "arrive dans {{t}}",
+    "jammedShort": "signal perdu",
+    "signalLost": "Signal perdu : votre drone est brouillé.",
+    "launched": "{{name}} lancé.",
+    "running": "Perks en cours",
+    "stop": "Arrêter",
+    "phase": {
+      "inbound": "en route",
+      "active": "actif",
+      "neutralized": "brouillé",
+      "over": "terminé"
+    },
+    "tabHint": "Pour chaque équipe : perks accordés, nombre d'utilisations (vide = illimité), grades autorisés, recharge et réglages. Les joueurs les lancent depuis la roue (appui long), partie en cours.",
+    "usedCount": "{{count}} utilisé(s)",
+    "uses": "Utilisations",
+    "cooldown": "Recharge",
+    "allowed": "Grades autorisés",
+    "p": {
+      "diameter": "Diamètre",
+      "duration": "Durée",
+      "refresh": "Rafraîchissement",
+      "arrival": "Délai d'arrivée",
+      "iconVisibility": "Icône du drone visible par",
+      "radius": "Rayon",
+      "notifyDroneOwner": "Prévenir le lanceur du drone brouillé",
+      "disruptChat": "Couper le chat adverse dans la zone"
+    },
+    "vis": {
+      "none": "Personne",
+      "own": "L'équipe qui l'a lancé",
+      "all": "Toutes les équipes",
+      "teams": "Certaines équipes"
+    }
   }
 }

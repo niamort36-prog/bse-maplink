@@ -109,6 +109,10 @@ export class ChatService {
     }
     const verdict = canSendMessage(actor, input.channel);
     if (!verdict.ok) throw forbidden(REASONS[verdict.reason]);
+    // Brouilleur adverse qui coupe le chat (§5.2, option orga).
+    if (actor.kind === 'member' && (await this.app.perks.chatJammed(gameId, actor.membershipId, actor.teamId))) {
+      throw new HttpError(409, 'JAMMED', 'Brouillage : impossible d\'émettre depuis cette zone.');
+    }
 
     let teamId: string | null;
     let unitId: string | null = null;

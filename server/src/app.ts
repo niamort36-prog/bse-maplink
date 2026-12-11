@@ -29,6 +29,8 @@ import { OrbatService } from './orbat/service.js';
 import { orbatRoutes } from './orbat/routes.js';
 import { ZoneService } from './zones/service.js';
 import { zoneRoutes } from './zones/routes.js';
+import { PerkService } from './perks/service.js';
+import { perkRoutes } from './perks/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -40,6 +42,7 @@ declare module 'fastify' {
     chat: ChatService;
     orbat: OrbatService;
     zones: ZoneService;
+    perks: PerkService;
   }
 }
 
@@ -112,6 +115,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(chatRoutes);
       await v1.register(orbatRoutes);
       await v1.register(zoneRoutes);
+      await v1.register(perkRoutes);
     },
     { prefix: API_PREFIX },
   );
@@ -122,6 +126,11 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('chat', new ChatService(app));
   app.decorate('orbat', new OrbatService(app));
   app.decorate('zones', new ZoneService(app));
+  const perks = new PerkService(app);
+  app.decorate('perks', perks);
+  // Boucle d'effets des perks (§5) : démarrée avec le serveur, arrêtée à sa fermeture.
+  app.addHook('onReady', async () => perks.start());
+  app.addHook('onClose', async () => perks.stop());
   app.decorate('io', attachRealtime(app, corsOrigins, live));
   return app;
 }

@@ -139,6 +139,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -238,6 +243,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -311,6 +321,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -703,6 +718,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -1060,6 +1080,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -1579,6 +1604,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -1823,6 +1853,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -1862,6 +1897,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2114,6 +2154,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2153,6 +2198,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2192,6 +2242,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2379,6 +2434,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2587,6 +2647,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2854,6 +2919,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2948,6 +3018,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -2987,6 +3062,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -3317,6 +3397,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -3747,6 +3832,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -3786,6 +3876,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -3825,6 +3920,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -3864,6 +3964,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4283,6 +4388,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4322,6 +4432,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4361,6 +4476,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4400,6 +4520,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4469,6 +4594,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4508,6 +4638,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4547,6 +4682,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4586,6 +4726,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4728,6 +4873,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4921,6 +5071,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4960,6 +5115,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -4999,6 +5159,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5038,6 +5203,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5117,6 +5287,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5156,6 +5331,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5195,6 +5375,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5234,6 +5419,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5376,6 +5566,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5562,6 +5757,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5601,6 +5801,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5640,6 +5845,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5679,6 +5889,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5749,6 +5964,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5788,6 +6008,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5827,6 +6052,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5866,6 +6096,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -5971,6 +6206,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6125,6 +6365,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6164,6 +6409,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6203,6 +6453,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6242,6 +6497,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6400,6 +6660,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6439,6 +6704,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6478,6 +6748,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6517,6 +6792,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6587,6 +6867,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6626,6 +6911,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6665,6 +6955,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6704,6 +6999,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6788,6 +7088,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6827,6 +7132,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6866,6 +7176,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -6905,6 +7220,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -7273,6 +7593,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -7903,6 +8228,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -7942,6 +8272,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -7981,6 +8316,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8020,6 +8360,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8636,6 +8981,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8675,6 +9025,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8714,6 +9069,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8753,6 +9113,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8822,6 +9187,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8861,6 +9231,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8900,6 +9275,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -8939,6 +9319,11 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string
@@ -9039,6 +9424,1175 @@ paths:
                           - INVITE_REVOKED
                           - INVITE_EXHAUSTED
                           - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/perks:
+    get:
+      summary: Dotations et perks en cours visibles par l'appelant
+      tags:
+        - perks
+      description: Un joueur ne voit que les dotations de son équipe, et les perks
+        dont son équipe voit l'icône.
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a9
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  grants:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        gameId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        perkId:
+                          type: string
+                          enum:
+                            - drone
+                            - jammer
+                        uses:
+                          nullable: true
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        allowedLevels:
+                          type: array
+                          items:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                        cooldownSec:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        params:
+                          type: object
+                          additionalProperties: {}
+                        used:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        readyAt:
+                          nullable: true
+                          type: string
+                      required:
+                        - id
+                        - gameId
+                        - teamId
+                        - perkId
+                        - uses
+                        - allowedLevels
+                        - cooldownSec
+                        - params
+                        - used
+                        - readyAt
+                      additionalProperties: false
+                  activations:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        gameId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        perkId:
+                          type: string
+                          enum:
+                            - drone
+                            - jammer
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        launchedBy:
+                          nullable: true
+                          type: string
+                        center:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -90
+                                maximum: 90
+                          minItems: 2
+                          maxItems: 2
+                        radius:
+                          type: number
+                        params:
+                          type: object
+                          additionalProperties: {}
+                        createdAt:
+                          type: string
+                        startsAt:
+                          type: string
+                        endsAt:
+                          type: string
+                        neutralizedAt:
+                          nullable: true
+                          type: string
+                        cancelledAt:
+                          nullable: true
+                          type: string
+                      required:
+                        - id
+                        - gameId
+                        - perkId
+                        - teamId
+                        - launchedBy
+                        - center
+                        - radius
+                        - params
+                        - createdAt
+                        - startsAt
+                        - endsAt
+                        - neutralizedAt
+                        - cancelledAt
+                      additionalProperties: false
+                required:
+                  - grants
+                  - activations
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/teams/{teamId}/perks/{perkId}:
+    put:
+      summary: Accorder ou régler un perk pour une équipe (orga)
+      tags:
+        - perks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                uses:
+                  default: 1
+                  nullable: true
+                  type: integer
+                  minimum: 0
+                  maximum: 999
+                allowedLevels:
+                  default:
+                    - 2
+                    - 3
+                    - 4
+                  minItems: 1
+                  maxItems: 4
+                  type: array
+                  items:
+                    type: integer
+                    minimum: 2
+                    maximum: 5
+                cooldownSec:
+                  default: 300
+                  type: integer
+                  minimum: 0
+                  maximum: 7200
+                params:
+                  default: {}
+                  type: object
+                  additionalProperties: {}
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: teamId
+          required: true
+        - schema:
+            type: string
+            enum:
+              - drone
+              - jammer
+          in: path
+          name: perkId
+          required: true
+      security: *a9
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    delete:
+      summary: Retirer un perk à une équipe (orga)
+      tags:
+        - perks
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: teamId
+          required: true
+        - schema:
+            type: string
+            enum:
+              - drone
+              - jammer
+          in: path
+          name: perkId
+          required: true
+      security: *a9
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/perks/{perkId}/activate:
+    post:
+      summary: Lancer un perk sur un point (joueur autorisé)
+      tags:
+        - perks
+      description: "Vérifié par le serveur : partie en cours, perk accordé à l'équipe,
+        grade autorisé, quota, cooldown."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                center:
+                  type: array
+                  items:
+                    anyOf:
+                      - type: number
+                        minimum: -180
+                        maximum: 180
+                      - type: number
+                        minimum: -90
+                        maximum: 90
+                  minItems: 2
+                  maxItems: 2
+              required:
+                - center
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            enum:
+              - drone
+              - jammer
+          in: path
+          name: perkId
+          required: true
+      security: *a9
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  gameId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  perkId:
+                    type: string
+                    enum:
+                      - drone
+                      - jammer
+                  teamId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  launchedBy:
+                    nullable: true
+                    type: string
+                  center:
+                    type: array
+                    items:
+                      anyOf:
+                        - type: number
+                          minimum: -180
+                          maximum: 180
+                        - type: number
+                          minimum: -90
+                          maximum: 90
+                    minItems: 2
+                    maxItems: 2
+                  radius:
+                    type: number
+                  params:
+                    type: object
+                    additionalProperties: {}
+                  createdAt:
+                    type: string
+                  startsAt:
+                    type: string
+                  endsAt:
+                    type: string
+                  neutralizedAt:
+                    nullable: true
+                    type: string
+                  cancelledAt:
+                    nullable: true
+                    type: string
+                required:
+                  - id
+                  - gameId
+                  - perkId
+                  - teamId
+                  - launchedBy
+                  - center
+                  - radius
+                  - params
+                  - createdAt
+                  - startsAt
+                  - endsAt
+                  - neutralizedAt
+                  - cancelledAt
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/perks/activations/{activationId}:
+    delete:
+      summary: Arrêter un perk en cours (orga)
+      tags:
+        - perks
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: activationId
+          required: true
+      security: *a9
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
                           - INTERNAL
                       message:
                         type: string

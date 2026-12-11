@@ -88,7 +88,9 @@ server/src
   zones/              zones et géofences (§3.3) : service.ts (CRUD, diffusion sans déclencheurs aux joueurs,
                       évaluation PostGIS à chaque position, alertes ciblées), routes.ts (+ journal)
   live/journal.ts     logEvent : écrit event_log et pousse journal:new aux orgas
-  perks/ integrations/  emplacements réservés (§5, §10)
+  perks/              moteur de perks (§5) : service.ts (dotations, lancement contrôlé, boucle d'effets :
+                      révélation drone vers la seule équipe lanceuse, neutralisation par brouilleur, chat brouillé), routes.ts
+  integrations/       emplacement réservé (§10)
 server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil, réglages
@@ -106,6 +108,8 @@ web/src
                       OrbatPanel (téléphone, depuis la photo live) ; la console l'utilise dans l'onglet ORBAT
   tools/              outils (§4.7) : coords (UTM/MGRS, grille ; pur, testé), measure, profile (IGN elevationLine),
                       Compass, MeasureTool + ProfileChart, Bloodhound — locaux à l'appareil (D38)
+  perks/              usePerks (synchro, révélations), PerksTab (dotations console), PerkBar (comptes à rebours) ;
+                      couche carte dans map/perksLayer.ts (cercles, drone UAV en orbite)
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
                       ZonesPanel, JournalPanel, ZoneAlerts ; couche carte dans map/zonesLayer.ts
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
@@ -173,6 +177,8 @@ assets/references     captures d'inspiration
   `window.__bseMap` donne la carte courante pour inspecter les couches.
 - **Mode strict React** : les fonctions passées à `setState` sont rejouées.
   Jamais d'effet de bord dedans (créer, envoyer…), sinon doublons.
+- **Perks** : les effets viennent de la boucle serveur (`PerkService.tick`, 1 s). Un nouveau perk s'ajoute au
+  registre (`PERK_REGISTRY`) ; ses effets éventuels dans `tick`, jamais côté client.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -198,4 +204,5 @@ sur un vrai téléphone.
 | 6. ORBAT | ✅ arbre éditable (console et téléphone), glisser-déposer au doigt + menu « placer dans », sections / groupes / équipes de feu, nomination des chefs (grade de la fonction), droits hiérarchiques, symbole APP-6D, fréquence et couleur d'escouade sur la carte, ORBAT diffusé en direct |
 | 7. Outils | ✅ boussole degrés + millièmes, mesure multi-segments (distances, azimuts, virages), profil altimétrique IGN réductible (D+/D−), coordonnées lat/long / MGRS / UTM, grille MGRS, bloodhound vers allié ou objet, mode nuit |
 | 8. Zones & géofences | ✅ polygone / rectangle / cercle / ligne tracés par l'orga, types et couleurs, visibilité par équipe, déclencheurs entrée/sortie calculés en PostGIS (anti-rebond, cooldown, qui déclenche), alertes ciblées avec message à variables, journal d'événements en direct |
-| 9–12 | à faire |
+| 9. Perks | ✅ registre de perks, dotations par équipe (utilisations, grades, cooldown, réglages), lancement depuis la roue contrôlé par le serveur, drone (arrivée, durée, révélation des ennemis à la seule équipe lanceuse, icône UAV en orbite), brouilleur (neutralise les drones adverses, « signal perdu », coupure du chat en option), arrêt par l'orga, journal |
+| 10–12 | à faire |

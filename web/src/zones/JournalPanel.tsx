@@ -28,6 +28,12 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.gps_anomaly', { name: who });
     case 'player_removed':
       return t('journal.player_removed', { name: who });
+    case 'perk_activated':
+      return t('journal.perk_activated', { name: who, perk: t(`perks.ids.${String(p.perkId)}`) });
+    case 'perk_neutralized':
+      return t('journal.perk_neutralized');
+    case 'perk_cancelled':
+      return t('journal.perk_cancelled', { perk: t(`perks.ids.${String(p.perkId)}`) });
     default:
       return e.type;
   }

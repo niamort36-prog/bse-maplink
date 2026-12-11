@@ -14,7 +14,7 @@ import { RadialMenu, type WheelItem } from './RadialMenu';
 type LonLat = [number, number];
 type Mode =
   | { kind: 'idle' }
-  | { kind: 'wheel'; at: LonLat; x: number; y: number; sub?: 'lines' | 'zones' }
+  | { kind: 'wheel'; at: LonLat; x: number; y: number; sub?: 'lines' | 'zones' | 'perks' }
   | { kind: 'icons'; at: LonLat }
   | { kind: 'create'; objectKind: MapObjectKind; geometry: MapGeometry; style: FormValue['style'] }
   | { kind: 'draw'; objectKind: Exclude<MapObjectKind, 'marker'>; points: LonLat[] }
@@ -40,6 +40,8 @@ interface Props {
   /** Outils (§4.7) : mesure depuis la roue, suivi « bloodhound » d'un objet. */
   onMeasure?: (at: LonLat) => void;
   onTrack?: (o: ShownObject) => void;
+  /** Perks de l'équipe (§5), lancés depuis la roue sur le point touché. */
+  perks?: Array<{ id: string; label: string; icon: string; disabled: boolean; onLaunch: (at: LonLat) => void }>;
   /** Un autre outil occupe les touches sur la carte (mesure en cours). */
   paused?: boolean;
 }
@@ -238,7 +240,7 @@ export function MapObjectTools(props: Props) {
           close();
         },
       },
-      { id: 'perks', label: t('objects.perksSoon'), icon: '✦', disabled: true, onSelect: () => {} },
+      { id: 'perks', label: t('perks.title'), icon: '✦', disabled: !props.perks?.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) },
     ];
   } else if (mode.kind === 'wheel' && mode.sub === 'lines') {
     wheel = (['line', 'arrow'] as const).map((k) => ({
@@ -246,6 +248,17 @@ export function MapObjectTools(props: Props) {
       label: t(`objects.kind.${k}`),
       icon: k === 'line' ? '╱' : '↗',
       onSelect: () => setMode({ kind: 'draw', objectKind: k, points: [mode.at] }),
+    }));
+  } else if (mode.kind === 'wheel' && mode.sub === 'perks') {
+    wheel = (props.perks ?? []).map((p) => ({
+      id: p.id,
+      label: p.label,
+      icon: p.icon,
+      disabled: p.disabled,
+      onSelect: () => {
+        p.onLaunch(mode.at);
+        close();
+      },
     }));
   } else if (mode.kind === 'wheel' && mode.sub === 'zones') {
     wheel = (['polygon', 'rectangle', 'circle'] as const).map((k) => ({
