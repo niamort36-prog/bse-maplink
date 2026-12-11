@@ -8,6 +8,7 @@ import { NightFilter } from '../ui/NightFilter';
 const PlayerMapPage = lazy(() => import('../player/PlayerMapPage').then((m) => ({ default: m.PlayerMapPage })));
 const JoinPage = lazy(() => import('../player/JoinPage').then((m) => ({ default: m.JoinPage })));
 const ConsoleHome = lazy(() => import('../console/ConsoleHome').then((m) => ({ default: m.ConsoleHome })));
+const GamePage = lazy(() => import('../console/GamePage').then((m) => ({ default: m.GamePage })));
 const LoginPage = lazy(() => import('../console/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
           <Route path="/join" element={<JoinPage />} />
           <Route path="/join/:token" element={<JoinPage />} />
           <Route path="/console" element={<ConsoleHome />} />
+          <Route path="/console/games/:gameId" element={<GamePage />} />
           <Route path="/console/login" element={<LoginPage mode="login" />} />
           <Route path="/console/register" element={<LoginPage mode="register" />} />
           <Route path="*" element={<HomePage />} />

@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre 6 charge son worker relativement à son propre fichier, ce que le
 // pré-bundling de Vite casse : on lui donne l'URL explicitement.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import type { BasemapId } from '@bse/shared';
+import type { BasemapId, Polygon } from '@bse/shared';
 import { basemapStyle } from './basemaps';
 import type { Fix } from '../platform/geolocation';
 
@@ -20,14 +20,52 @@ interface Props {
   /** Quand vrai, la carte tourne avec le cap du joueur (§4.2). */
   followHeading?: boolean;
   recenterSignal?: number;
+  /** Emprise du terrain (§3.1), tracée en pointillés dorés. */
+  bounds?: Polygon | null;
+  /** Cadrer la carte sur l'emprise à l'ouverture, faute de position GPS. */
+  fitToBounds?: boolean;
   onReady?: (map: MlMap) => void;
 }
 
-export function TacticalMap({ basemap, fix, followHeading = false, recenterSignal = 0, onReady }: Props) {
+const BOUNDS_SOURCE = 'game-bounds';
+
+/** Les couches métier disparaissent à chaque changement de fond : on les remet. */
+function drawBounds(map: MlMap, bounds: Polygon | null | undefined) {
+  const data: maplibregl.GeoJSONSourceSpecification['data'] = {
+    type: 'FeatureCollection',
+    features: bounds ? [{ type: 'Feature', properties: {}, geometry: bounds }] : [],
+  };
+  const source = map.getSource(BOUNDS_SOURCE) as maplibregl.GeoJSONSource | undefined;
+  if (source) {
+    source.setData(data);
+    return;
+  }
+  map.addSource(BOUNDS_SOURCE, { type: 'geojson', data });
+  map.addLayer({
+    id: 'game-bounds-line',
+    type: 'line',
+    source: BOUNDS_SOURCE,
+    paint: { 'line-color': '#C9A23A', 'line-width': 3, 'line-dasharray': [2, 1.5] },
+  });
+}
+
+export function boundsBox(bounds: Polygon): [[number, number], [number, number]] {
+  const ring = bounds.coordinates[0] ?? [];
+  const lons = ring.map((c) => c[0]);
+  const lats = ring.map((c) => c[1]);
+  return [
+    [Math.min(...lons), Math.min(...lats)],
+    [Math.max(...lons), Math.max(...lats)],
+  ];
+}
+
+export function TacticalMap({ basemap, fix, followHeading = false, recenterSignal = 0, bounds, fitToBounds = false, onReady }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MlMap | null>(null);
   const meMarker = useRef<maplibregl.Marker | null>(null);
   const centeredOnce = useRef(false);
+  const boundsRef = useRef(bounds);
+  boundsRef.current = bounds;
 
   useEffect(() => {
     if (!container.current) return;
@@ -39,7 +77,9 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
       maxPitch: 0,
     });
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+    m.on('style.load', () => drawBounds(m, boundsRef.current));
     m.on('load', () => {
+      if (fitToBounds && boundsRef.current) m.fitBounds(boundsBox(boundsRef.current), { padding: 40, duration: 0 });
       setMap(m);
       onReady?.(m);
     });
@@ -49,8 +89,13 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
   }, []);
 
   useEffect(() => {
-    map?.setStyle(basemapStyle(basemap));
+    // diff:false garantit l'événement style.load, qui retrace les couches métier.
+    map?.setStyle(basemapStyle(basemap), { diff: false });
   }, [map, basemap]);
+
+  useEffect(() => {
+    if (map?.isStyleLoaded()) drawBounds(map, bounds);
+  }, [map, bounds]);
 
   // Marqueur « moi » : point doré + flèche de cap si disponible.
   useEffect(() => {

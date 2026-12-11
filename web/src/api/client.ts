@@ -1,8 +1,9 @@
 import type { ApiError, ErrorCode } from '@bse/shared';
 import { useSession } from '../state/session';
+import { usePlayerSession } from '../state/playerSession';
 import { useSettings } from '../state/settings';
 
-/** Adresse de l'API : réglage local, sinon variable de build, sinon même origine. */
+/** Adresse de l'API : réglage local, sinon variable de build, sinon localhost. */
 export function apiBase(): string {
   const override = useSettings.getState().apiUrl.trim();
   const base = override || import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -19,12 +20,22 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** Quelle session porte la requête : celle de l'orga (console) ou du joueur (app). */
+export type Identity = 'orga' | 'player' | 'none';
+
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  as?: Identity;
+}
+
 /**
  * Appel à l'API publique (§10) : l'app n'a aucun accès privilégié, elle passe
  * par les mêmes routes que n'importe quel client tiers.
  */
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const token = useSession.getState().token;
+export async function api<T>(path: string, init: RequestOptions = {}): Promise<T> {
+  const as = init.as ?? 'orga';
+  const token = as === 'orga' ? useSession.getState().token : as === 'player' ? usePlayerSession.getState().token : null;
   const headers: Record<string, string> = {};
   if (init.body !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
@@ -42,8 +53,23 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = (data as ApiError | null)?.error;
-    if (res.status === 401) useSession.getState().signOut();
+    // Session révoquée côté serveur : on l'oublie. Une coupure réseau, elle, ne déconnecte jamais.
+    if (res.status === 401 && token) {
+      if (as === 'orga') useSession.getState().signOut();
+      if (as === 'player') usePlayerSession.getState().leave();
+    }
     throw new ApiRequestError(res.status, err?.code ?? 'INTERNAL', err?.message ?? `HTTP ${res.status}`);
   }
   return data as T;
+}
+
+/** URL publique d'une invitation, celle que porte le QR (§3.6). */
+export function joinUrl(token: string): string {
+  return `${window.location.origin}${import.meta.env.BASE_URL}join/${token}`;
+}
+
+/** Extrait le jeton d'un lien d'invitation, d'où qu'il vienne. */
+export function tokenFromText(text: string): string | null {
+  const match = /join\/([\w-]+\.[\w-]+)/.exec(text.trim()) ?? /^([\w-]+\.[\w-]+)$/.exec(text.trim());
+  return match?.[1] ?? null;
 }

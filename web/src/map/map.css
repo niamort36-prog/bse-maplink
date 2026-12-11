@@ -24,6 +24,8 @@
   position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top));
   background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 0.5rem 0.75rem; z-index: 10; min-width: 180px;
+  /* Ne passe jamais sous la colonne de boutons de droite. */
+  max-width: calc(100% - var(--touch) - 48px);
 }
 .layer-menu {
   position: absolute; right: calc(var(--touch) + 20px); top: 12px; z-index: 11;

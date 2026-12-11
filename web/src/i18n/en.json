@@ -1,5 +1,8 @@
 {
-  "app": { "name": "BSE MapLink", "tagline": "Shared tactical map" },
+  "app": {
+    "name": "BSE MapLink",
+    "tagline": "Shared tactical map"
+  },
   "home": {
     "console": "Organiser console",
     "consoleHint": "Create and run a game",
@@ -26,13 +29,78 @@
     "welcome": "Welcome, {{name}}",
     "superadmin": "Super admin",
     "games": "My games",
-    "noGames": "No games yet. Game creation comes in phase 2.",
-    "preview": "Map preview"
+    "noGames": "No games yet.",
+    "preview": "Map preview",
+    "newGame": "New game",
+    "gameName": "Game name",
+    "create": "Create",
+    "tabs": {
+      "general": "General",
+      "teams": "Teams",
+      "ranks": "Ranks",
+      "units": "Units",
+      "invites": "Invitations",
+      "members": "Players"
+    },
+    "description": "Description",
+    "startsAt": "Start",
+    "endsAt": "End",
+    "timezone": "Time zone",
+    "defaultBasemap": "Default base map",
+    "retention": "History retention (days)",
+    "status": "Status",
+    "goTo": "Move to: {{status}}",
+    "bounds": "Playing area",
+    "boundsHint": "Frame the field on the map, then save the view as the playing area.",
+    "useView": "Use current view",
+    "clearBounds": "Clear area",
+    "noBounds": "No playing area set.",
+    "saved": "Saved.",
+    "archivedNotice": "Archived game: read only.",
+    "teamName": "Team name",
+    "teamColor": "Colour (console only)",
+    "addTeam": "Add team",
+    "delete": "Delete",
+    "confirmDelete": "Delete “{{name}}”?",
+    "noTeams": "No teams.",
+    "rankLevel": "Level {{level}}",
+    "unitName": "Unit name",
+    "unitKind": "Type",
+    "unitParent": "Attached to",
+    "noParent": "— none —",
+    "addUnit": "Add unit",
+    "noUnits": "No units.",
+    "kinds": {
+      "section": "Platoon",
+      "squad": "Squad",
+      "team": "Fire team"
+    },
+    "radio": "Radio frequency",
+    "noMembers": "No players yet.",
+    "joinedAt": "Joined"
   },
   "join": {
     "title": "Join a game",
-    "soon": "QR scanning and joining a game come in phase 2.",
-    "token": "Invitation received"
+    "scan": "Scan QR code",
+    "stopScan": "Stop",
+    "pasteLabel": "…or paste the invitation link",
+    "open": "Open",
+    "cameraError": "Camera unavailable. Paste the invitation link instead.",
+    "youJoin": "You are joining",
+    "asRank": "Rank",
+    "inTeam": "Team",
+    "inUnit": "Unit",
+    "nickname": "Nickname",
+    "callsign": "Radio callsign (optional)",
+    "role": "Role",
+    "submit": "Join the game",
+    "orgaInvite": "This invitation makes you an organiser of the game.",
+    "orgaLogin": "Sign in to the organiser console first.",
+    "orgaAccept": "Become organiser of this game",
+    "notOpen": "The game is not open yet. Try again once the organiser opens it.",
+    "resume": "Resume game",
+    "leave": "Leave on this device",
+    "leaveConfirm": "Leave the game on this device? You will need a new QR code to come back."
   },
   "map": {
     "layers": "Base map",
@@ -66,7 +134,12 @@
     "offline": "Server unreachable",
     "checking": "Connecting…"
   },
-  "common": { "back": "Back", "close": "Close", "save": "Save", "loading": "Loading…" },
+  "common": {
+    "back": "Back",
+    "close": "Close",
+    "save": "Save",
+    "loading": "Loading…"
+  },
   "errors": {
     "VALIDATION": "Invalid fields.",
     "UNAUTHENTICATED": "Missing or expired session.",
@@ -76,7 +149,66 @@
     "BAD_CREDENTIALS": "Wrong email or password.",
     "RATE_LIMITED": "Too many attempts, try again in a minute.",
     "INTERNAL": "Server error.",
-    "NETWORK": "Server unreachable. Check your connection."
+    "NETWORK": "Server unreachable. Check your connection.",
+    "CONFLICT": "Conflict.",
+    "GAME_ARCHIVED": "Archived game: cannot be changed.",
+    "BAD_TRANSITION": "Status change not allowed.",
+    "GAME_NOT_JOINABLE": "The game is not open for registration yet.",
+    "INVITE_INVALID": "Invalid invitation.",
+    "INVITE_EXPIRED": "This invitation has expired.",
+    "INVITE_REVOKED": "This invitation has been revoked.",
+    "INVITE_EXHAUSTED": "This invitation has no uses left.",
+    "INVITE_FORBIDDEN": "Invitation not allowed for your rank."
   },
-  "privacy": "Minimal data: nickname and game positions, kept until the game is purged."
+  "privacy": "Minimal data: nickname and game positions, kept until the game is purged.",
+  "invite": {
+    "title": "QR invitations",
+    "new": "New invitation",
+    "team": "Team",
+    "unit": "Unit (optional)",
+    "none": "— none —",
+    "level": "Rank",
+    "orgaLevel": "Organiser (co-organiser)",
+    "expiresAt": "Expires (optional)",
+    "maxUses": "Max uses (optional)",
+    "create": "Generate QR",
+    "show": "Show",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "revoke": "Revoke",
+    "print": "Print sheet",
+    "uses": "{{uses}} / {{max}} uses",
+    "usesUnlimited": "{{uses}} uses",
+    "revoked": "Revoked",
+    "expired": "Expired",
+    "active": "Active",
+    "none_yet": "No invitations.",
+    "scanHint": "Scan to join",
+    "fullscreenClose": "Tap to close"
+  },
+  "roles": {
+    "rifleman": "Rifleman",
+    "leader": "Leader",
+    "medic": "Medic",
+    "sniper": "Sniper",
+    "mg": "Machine gunner",
+    "radio": "Radio operator",
+    "engineer": "Engineer",
+    "recon": "Scout",
+    "drone": "Drone operator"
+  },
+  "status": {
+    "draft": "Draft",
+    "open": "Open for registration",
+    "running": "Running",
+    "paused": "Paused",
+    "ended": "Ended",
+    "archived": "Archived"
+  },
+  "player": {
+    "menu": "Menu",
+    "invite": "Invite",
+    "profile": "Profile",
+    "offlineProfile": "Offline: cached profile."
+  }
 }

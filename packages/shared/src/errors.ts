@@ -12,6 +12,15 @@ export const ERROR_CODES = [
   'EMAIL_TAKEN',
   'BAD_CREDENTIALS',
   'RATE_LIMITED',
+  'CONFLICT',
+  'GAME_ARCHIVED',
+  'BAD_TRANSITION',
+  'GAME_NOT_JOINABLE',
+  'INVITE_INVALID',
+  'INVITE_EXPIRED',
+  'INVITE_REVOKED',
+  'INVITE_EXHAUSTED',
+  'INVITE_FORBIDDEN',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

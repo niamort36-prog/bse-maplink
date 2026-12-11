@@ -151,3 +151,44 @@ visibilité et de droits ne se testent pas avec des mocks.
   pour pouvoir la remplacer par les plugins natifs.
 - `server/src/integrations/` : dossier des connecteurs tiers (§10).
 - `server/src/perks/` : registre de modules de perks (§5).
+
+## D14 — Jeton d'invitation (phase 2)
+
+`<128 bits aléatoires>.<HMAC-SHA256(INVITE_SECRET) tronqué à 128 bits>`, en
+base64url. La signature est vérifiée **avant** toute requête SQL : un jeton
+forgé ne coûte rien au serveur. En base : le SHA-256 du jeton (recherche) et
+le jeton chiffré en AES-256-GCM (clé dérivée d'`INVITE_SECRET`), pour pouvoir
+**réafficher** le QR à l'orga ou au gradé qui l'a créé. Changer
+`INVITE_SECRET` invalide toutes les invitations existantes.
+
+Le quota d'utilisations est consommé par un `UPDATE … WHERE uses < max_uses`
+atomique : deux scans simultanés ne le dépassent jamais (testé).
+
+## D15 — Règles d'invitation : pure fonction partagée
+
+`checkInvite()` (packages/shared) décide à partir de faits lus en base :
+- orga : tout grade, y compris « orga » (niveau 1, sans équipe) ;
+- commandant : grades inférieurs, dans toute sa faction ;
+- capitaine et chef de groupe : grades inférieurs, **dans le sous-arbre de
+  leur unité** (une unité est obligatoire) ;
+- joueur : personne.
+Le client l'utilise pour proposer des choix plausibles ; le serveur l'applique.
+
+## D16 — Deux sessions par appareil
+
+Un même navigateur peut porter une session orga (console) et une session
+joueur (app), stockées séparément. Chaque requête dit laquelle elle utilise.
+Une erreur réseau ne déconnecte jamais ; seul un 401 du serveur efface la
+session concernée.
+
+## D17 — Accès refusé = 404
+
+Un orga qui demande une partie dont il n'est pas orga reçoit 404, pas 403 :
+on ne révèle pas l'existence des parties des autres.
+
+## D18 — Reporté
+
+- Export / import JSON d'une partie (§3.1, « option ») : phase 12, avec l'API ouverte.
+- Dessin libre de l'emprise : l'emprise est pour l'instant le rectangle de la
+  vue ; le polygone libre arrive avec les outils de zone (phase 8).
+- Retrait d'un joueur par l'orga (§3.7) : phase 3, avec le pilotage en direct.

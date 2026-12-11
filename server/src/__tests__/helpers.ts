@@ -19,3 +19,36 @@ export async function testApp() {
 
 let counter = 0;
 export const uniqueEmail = () => `orga${Date.now()}-${counter++}@bse.test`;
+
+import type { FastifyInstance } from 'fastify';
+
+export type Headers = { authorization: string };
+
+/** Crée un orga et renvoie ses en-têtes d'authentification. */
+export async function newOrga(app: FastifyInstance): Promise<Headers> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/register',
+    payload: { email: uniqueEmail(), password: 'motdepasse-solide', displayName: 'Orga' },
+  });
+  return { authorization: `Bearer ${res.json().token}` };
+}
+
+/** Partie ouverte aux inscriptions, avec deux équipes. */
+export async function openGameWithTeams(app: FastifyInstance, orga: Headers) {
+  const game = (await app.inject({ method: 'POST', url: '/api/v1/games', headers: orga, payload: { name: 'Opération Test' } })).json();
+  const blue = (await app.inject({ method: 'POST', url: `/api/v1/games/${game.id}/teams`, headers: orga, payload: { name: 'Bleus', color: '#2255ff' } })).json();
+  const red = (await app.inject({ method: 'POST', url: `/api/v1/games/${game.id}/teams`, headers: orga, payload: { name: 'Rouges', color: '#ff2222' } })).json();
+  await app.inject({ method: 'POST', url: `/api/v1/games/${game.id}/status`, headers: orga, payload: { status: 'open' } });
+  return { gameId: game.id as string, blueId: blue.id as string, redId: red.id as string };
+}
+
+export async function createInvite(app: FastifyInstance, headers: Headers, gameId: string, body: Record<string, unknown>) {
+  return app.inject({ method: 'POST', url: `/api/v1/games/${gameId}/invites`, headers, payload: body });
+}
+
+/** Rejoint avec un jeton ; renvoie les en-têtes du joueur. */
+export async function join(app: FastifyInstance, token: string, nickname = 'Joueur') {
+  const res = await app.inject({ method: 'POST', url: `/api/v1/invites/${token}/accept`, payload: { nickname } });
+  return { res, headers: res.statusCode === 200 ? { authorization: `Bearer ${res.json().token}` } : null };
+}

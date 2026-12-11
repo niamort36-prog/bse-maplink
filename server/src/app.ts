@@ -16,6 +16,9 @@ import { createDb, type Db } from './db/client.js';
 import { HttpError } from './errors.js';
 import { authRoutes } from './auth/routes.js';
 import { healthRoutes } from './health.js';
+import { gameRoutes } from './games/routes.js';
+import { inviteRoutes } from './invites/routes.js';
+import { playerRoutes } from './players/routes.js';
 import { attachRealtime } from './realtime/socket.js';
 
 declare module 'fastify' {
@@ -46,7 +49,8 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   });
 
   const corsOrigins = config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
-  await app.register(cors, { origin: corsOrigins });
+  // Méthodes explicites : @fastify/cors 11 n'autorise plus que GET/HEAD/POST par défaut.
+  await app.register(cors, { origin: corsOrigins, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] });
   // global: false → seules les routes qui le demandent sont limitées.
   await app.register(rateLimit, { global: false });
 
@@ -86,6 +90,9 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
     async (v1) => {
       await v1.register(healthRoutes);
       await v1.register(authRoutes);
+      await v1.register(gameRoutes);
+      await v1.register(inviteRoutes);
+      await v1.register(playerRoutes);
     },
     { prefix: API_PREFIX },
   );

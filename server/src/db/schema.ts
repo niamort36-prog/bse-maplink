@@ -169,6 +169,8 @@ export const invites = pgTable(
     unitId: uuid('unit_id').references(() => units.id, { onDelete: 'cascade' }),
     level: integer('level').notNull(),
     tokenHash: text('token_hash').notNull(),
+    /** Jeton chiffré (AES-GCM) : permet de réafficher le QR, illisible sans INVITE_SECRET. */
+    tokenCiphertext: text('token_ciphertext').notNull(),
     createdByAccountId: uuid('created_by_account_id').references(() => accounts.id),
     createdByMembershipId: uuid('created_by_membership_id').references(() => memberships.id),
     expiresAt: timestamp('expires_at', { withTimezone: true }),

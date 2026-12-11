@@ -1,5 +1,8 @@
 {
-  "app": { "name": "BSE MapLink", "tagline": "Carte tactique partagée" },
+  "app": {
+    "name": "BSE MapLink",
+    "tagline": "Carte tactique partagée"
+  },
   "home": {
     "console": "Console orga",
     "consoleHint": "Créer et piloter une partie",
@@ -26,13 +29,78 @@
     "welcome": "Bienvenue, {{name}}",
     "superadmin": "Super-admin",
     "games": "Mes parties",
-    "noGames": "Aucune partie pour l'instant. La création de partie arrive en phase 2.",
-    "preview": "Aperçu carte"
+    "noGames": "Aucune partie pour l'instant.",
+    "preview": "Aperçu carte",
+    "newGame": "Nouvelle partie",
+    "gameName": "Nom de la partie",
+    "create": "Créer",
+    "tabs": {
+      "general": "Général",
+      "teams": "Équipes",
+      "ranks": "Grades",
+      "units": "Unités",
+      "invites": "Invitations",
+      "members": "Joueurs"
+    },
+    "description": "Description",
+    "startsAt": "Début",
+    "endsAt": "Fin",
+    "timezone": "Fuseau horaire",
+    "defaultBasemap": "Fond de carte par défaut",
+    "retention": "Conservation de l'historique (jours)",
+    "status": "Statut",
+    "goTo": "Passer à : {{status}}",
+    "bounds": "Emprise du terrain",
+    "boundsHint": "Cadrez le terrain sur la carte puis enregistrez la vue comme emprise.",
+    "useView": "Utiliser la vue actuelle",
+    "clearBounds": "Effacer l'emprise",
+    "noBounds": "Aucune emprise définie.",
+    "saved": "Enregistré.",
+    "archivedNotice": "Partie archivée : consultation seule.",
+    "teamName": "Nom de l'équipe",
+    "teamColor": "Couleur (console uniquement)",
+    "addTeam": "Ajouter l'équipe",
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer « {{name}} » ?",
+    "noTeams": "Aucune équipe.",
+    "rankLevel": "Niveau {{level}}",
+    "unitName": "Nom de l'unité",
+    "unitKind": "Type",
+    "unitParent": "Rattachée à",
+    "noParent": "— aucune —",
+    "addUnit": "Ajouter l'unité",
+    "noUnits": "Aucune unité.",
+    "kinds": {
+      "section": "Section",
+      "squad": "Groupe",
+      "team": "Équipe de feu"
+    },
+    "radio": "Fréquence radio",
+    "noMembers": "Aucun joueur inscrit.",
+    "joinedAt": "Arrivé à"
   },
   "join": {
     "title": "Rejoindre une partie",
-    "soon": "Le scan de QR et l'arrivée dans une partie arrivent en phase 2.",
-    "token": "Invitation reçue"
+    "scan": "Scanner le QR",
+    "stopScan": "Arrêter",
+    "pasteLabel": "…ou collez le lien d'invitation",
+    "open": "Ouvrir",
+    "cameraError": "Caméra indisponible. Collez le lien d'invitation à la place.",
+    "youJoin": "Vous rejoignez",
+    "asRank": "Grade",
+    "inTeam": "Équipe",
+    "inUnit": "Unité",
+    "nickname": "Pseudo",
+    "callsign": "Indicatif radio (facultatif)",
+    "role": "Rôle",
+    "submit": "Rejoindre la partie",
+    "orgaInvite": "Cette invitation fait de vous un orga de la partie.",
+    "orgaLogin": "Connectez-vous d'abord à la console orga.",
+    "orgaAccept": "Devenir orga de cette partie",
+    "notOpen": "La partie n'est pas encore ouverte. Réessayez quand l'orga l'aura ouverte.",
+    "resume": "Reprendre la partie",
+    "leave": "Quitter cet appareil",
+    "leaveConfirm": "Quitter la partie sur cet appareil ? Il faudra un nouveau QR pour revenir."
   },
   "map": {
     "layers": "Fond de carte",
@@ -66,7 +134,12 @@
     "offline": "Serveur injoignable",
     "checking": "Connexion…"
   },
-  "common": { "back": "Retour", "close": "Fermer", "save": "Enregistrer", "loading": "Chargement…" },
+  "common": {
+    "back": "Retour",
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "loading": "Chargement…"
+  },
   "errors": {
     "VALIDATION": "Champs invalides.",
     "UNAUTHENTICATED": "Session absente ou expirée.",
@@ -76,7 +149,66 @@
     "BAD_CREDENTIALS": "E-mail ou mot de passe incorrect.",
     "RATE_LIMITED": "Trop de tentatives, réessayez dans une minute.",
     "INTERNAL": "Erreur du serveur.",
-    "NETWORK": "Serveur injoignable. Vérifiez la connexion."
+    "NETWORK": "Serveur injoignable. Vérifiez la connexion.",
+    "CONFLICT": "Conflit.",
+    "GAME_ARCHIVED": "Partie archivée : modification impossible.",
+    "BAD_TRANSITION": "Changement de statut impossible.",
+    "GAME_NOT_JOINABLE": "La partie n'est pas encore ouverte aux inscriptions.",
+    "INVITE_INVALID": "Invitation invalide.",
+    "INVITE_EXPIRED": "Cette invitation a expiré.",
+    "INVITE_REVOKED": "Cette invitation a été révoquée.",
+    "INVITE_EXHAUSTED": "Cette invitation a atteint son nombre d'utilisations.",
+    "INVITE_FORBIDDEN": "Invitation non autorisée pour votre grade."
   },
-  "privacy": "Données minimales : pseudo et positions de jeu, conservées jusqu'à la purge de la partie."
+  "privacy": "Données minimales : pseudo et positions de jeu, conservées jusqu'à la purge de la partie.",
+  "invite": {
+    "title": "Invitations QR",
+    "new": "Nouvelle invitation",
+    "team": "Équipe",
+    "unit": "Unité (facultatif)",
+    "none": "— aucune —",
+    "level": "Grade",
+    "orgaLevel": "Orga (co-organisateur)",
+    "expiresAt": "Expire le (facultatif)",
+    "maxUses": "Utilisations max (facultatif)",
+    "create": "Générer le QR",
+    "show": "Afficher",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "revoke": "Révoquer",
+    "print": "Imprimer la planche",
+    "uses": "{{uses}} / {{max}} utilisations",
+    "usesUnlimited": "{{uses}} utilisations",
+    "revoked": "Révoquée",
+    "expired": "Expirée",
+    "active": "Active",
+    "none_yet": "Aucune invitation.",
+    "scanHint": "Scannez pour rejoindre",
+    "fullscreenClose": "Touchez pour fermer"
+  },
+  "roles": {
+    "rifleman": "Fusilier",
+    "leader": "Chef",
+    "medic": "Médic",
+    "sniper": "Tireur d'élite",
+    "mg": "Mitrailleur",
+    "radio": "Radio",
+    "engineer": "Génie",
+    "recon": "Éclaireur",
+    "drone": "Opérateur drone"
+  },
+  "status": {
+    "draft": "Brouillon",
+    "open": "Ouverte aux inscriptions",
+    "running": "En cours",
+    "paused": "En pause",
+    "ended": "Terminée",
+    "archived": "Archivée"
+  },
+  "player": {
+    "menu": "Menu",
+    "invite": "Inviter",
+    "profile": "Profil",
+    "offlineProfile": "Hors ligne : profil en cache."
+  }
 }

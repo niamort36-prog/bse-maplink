@@ -69,22 +69,26 @@ Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
 ## Structure
 
 ```
-packages/shared/src   règles pures testées (roles, affiliation, game) + schémas zod
+packages/shared/src   règles pures testées (roles, affiliation, game, orbat, invite-rules) + schémas zod
 server/src
   app.ts              assemblage Fastify : CORS, rate-limit, OpenAPI, erreurs, routes /api/v1
+  access/games.ts     qui est orga de quelle partie ; partie archivée = lecture seule
   auth/               comptes orga, sessions opaques (hachées), garde preHandler
+  games/              parties, statuts, équipes, grades, unités, membres
+  invites/            jetons signés (token.ts), émission hiérarchique, adhésion
+  players/            profil joueur (/me), déconnexion d'un appareil
   db/                 schema.ts (Drizzle), geometry.ts (PostGIS), migrate.ts
   realtime/socket.ts  Socket.IO : rooms = cloisonnement
-  access/             (à venir, phase 2) règles « qui voit quoi » communes REST + temps réel
   perks/ integrations/  emplacements réservés (§5, §10)
 server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil, réglages
-  console/            Console orga (§3)
+  console/            Console orga (§3) : liste des parties, page de partie à onglets
+  invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)
   player/             App joueur (§4)
   map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
-  platform/           SEUL endroit qui touche GPS / wake lock / vibration (future bascule Capacitor)
+  platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock (future bascule Capacitor)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
   api/                client HTTP unique
 assets/icons          catalogue PNG du propriétaire — source de vérité des marqueurs
@@ -117,6 +121,11 @@ assets/references     captures d'inspiration
   (hors ligne, les libellés disparaîtraient).
 - **Icônes** : ne jamais renommer les fichiers fournis ni inventer un symbole.
   Si une icône manque, le signaler au propriétaire.
+- **CORS** : `@fastify/cors` 11 n'autorise plus que GET/HEAD/POST par défaut.
+  Les méthodes sont listées explicitement dans `app.ts` (un test le vérifie).
+- **Changement de fond de carte** : `setStyle(…, { diff: false })` puis
+  retraçage des couches métier sur `style.load` (voir `drawBounds`). Toute
+  nouvelle couche métier doit suivre ce schéma, sinon elle disparaît.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -135,5 +144,5 @@ sur un vrai téléphone.
 | Phase | État |
 |---|---|
 | 1. Socle | ✅ monorepo, CI + Pages, API Fastify/PostGIS, schéma de base, auth orga, squelette console + PWA, carte IGN Plan/Satellite/Relief + OSM, i18n fr/en, mode nuit, wake lock |
-| 2. Partie & invitations | à faire |
+| 2. Partie & invitations | ✅ parties (statuts, emprise, fond par défaut, conservation), équipes, grades renommables, unités, QR hiérarchiques signés (expiration, quota, révocation, plein écran, planche imprimable), scan caméra + lien collé, adhésion sans compte, co-orga par QR, session joueur persistante et tolérante au hors-ligne |
 | 3–12 | à faire |

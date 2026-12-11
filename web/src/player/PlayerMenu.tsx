@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { LEVEL, type PlayerProfile, type Rank, type Team, type Unit } from '@bse/shared';
+import { api } from '../api/client';
+import { usePlayerSession } from '../state/playerSession';
+import { InvitePanel } from '../invites/InvitePanel';
+import { useAsync } from '../ui/useAsync';
+
+/** Panneau du joueur : profil, invitations de grade inférieur (§4.9), quitter. */
+export function PlayerMenu({ profile, onClose }: { profile: PlayerProfile; onClose: () => void }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const leave = usePlayerSession((s) => s.leave);
+  const [inviting, setInviting] = useState(false);
+  const canInvite = profile.level < LEVEL.player && profile.team !== null;
+  const gameId = profile.game.id;
+  const units = useAsync(() => (canInvite ? api<Unit[]>(`/games/${gameId}/units`, { as: 'player' }) : Promise.resolve([])), [gameId, canInvite]);
+  const ranks = useAsync(() => api<Rank[]>(`/games/${gameId}/ranks`, { as: 'player' }), [gameId]);
+
+  const quit = async () => {
+    if (!confirm(t('join.leaveConfirm'))) return;
+    await api('/me/logout', { as: 'player', method: 'POST' }).catch(() => {});
+    leave();
+    navigate('/', { replace: true });
+  };
+
+  const team: Team | null = profile.team ? { id: profile.team.id, gameId, name: profile.team.name, color: '', defaultSidc: null } : null;
+
+  return (
+    <div className="player-panel" role="dialog" aria-label={t('player.menu')}>
+      <div className="topbar" style={{ marginBottom: '0.5rem' }}>
+        <h2 style={{ margin: 0, color: 'var(--gold)' }}>{profile.game.name}</h2>
+        <button className="btn btn-icon" onClick={onClose} aria-label={t('common.close')}>✕</button>
+      </div>
+      <ul className="rows">
+        <li className="row"><span className="dim">{t('join.nickname')}</span><strong>{profile.nickname}{profile.callsign && <span className="data"> [{profile.callsign}]</span>}</strong></li>
+        <li className="row"><span className="dim">{t('join.asRank')}</span><strong>{profile.rankLabel}</strong></li>
+        {profile.team && <li className="row"><span className="dim">{t('join.inTeam')}</span><strong>{profile.team.name}</strong></li>}
+        {profile.unit && <li className="row"><span className="dim">{t('join.inUnit')}</span><strong>{profile.unit.name}</strong></li>}
+        <li className="row"><span className="dim">{t('join.role')}</span><strong>{t(`roles.${profile.individualRole}`)}</strong></li>
+      </ul>
+      <div className="row-actions" style={{ margin: '1rem 0' }}>
+        {canInvite && (
+          <button className="btn btn-primary" aria-pressed={inviting} onClick={() => setInviting((v) => !v)}>{t('player.invite')}</button>
+        )}
+        <button className="btn" onClick={() => void quit()}>{t('join.leave')}</button>
+      </div>
+      {inviting && team && units.data && ranks.data && (
+        <InvitePanel
+          gameId={gameId}
+          as="player"
+          viewerLevel={profile.level}
+          viewerUnitId={profile.level > LEVEL.commander ? (profile.unit?.id ?? null) : null}
+          teams={[team]}
+          units={units.data}
+          ranks={ranks.data}
+        />
+      )}
+    </div>
+  );
+}

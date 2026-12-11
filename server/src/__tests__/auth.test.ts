@@ -24,6 +24,19 @@ describe('santé', () => {
   });
 });
 
+describe('CORS', () => {
+  it('le navigateur peut envoyer PATCH, PUT et DELETE depuis le front', async () => {
+    for (const method of ['PATCH', 'PUT', 'DELETE']) {
+      const res = await app.inject({
+        method: 'OPTIONS',
+        url: '/api/v1/games/x',
+        headers: { origin: 'http://localhost:5173', 'access-control-request-method': method },
+      });
+      expect(res.headers['access-control-allow-methods']).toContain(method);
+    }
+  });
+});
+
 describe('authentification orga', () => {
   it('inscription ouverte : n\'importe quel orga crée son compte', async () => {
     const res = await register(uniqueEmail());

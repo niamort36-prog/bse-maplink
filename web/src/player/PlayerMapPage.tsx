@@ -7,8 +7,10 @@ import { useGeolocation } from '../platform/geolocation';
 import { useWakeLock } from '../platform/wakeLock';
 import { useSettings } from '../state/settings';
 import { ServerBadge } from '../ui/ServerBadge';
+import { usePlayerProfile } from './usePlayerProfile';
+import { PlayerMenu } from './PlayerMenu';
 
-/** Écran carte du joueur (§4.2). Phase 1 : fonds, position, contrôles. */
+/** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
 export function PlayerMapPage() {
   const { t } = useTranslation();
   const settings = useSettings();
@@ -16,6 +18,8 @@ export function PlayerMapPage() {
   const [layersOpen, setLayersOpen] = useState(false);
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { profile, offline } = usePlayerProfile();
   useWakeLock(settings.keepAwake);
 
   const fix = geo.kind === 'fix' ? geo.fix : null;
@@ -27,10 +31,24 @@ export function PlayerMapPage() {
 
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
-      <TacticalMap basemap={settings.basemap} fix={fix} followHeading={followHeading} recenterSignal={recenter} />
+      <TacticalMap
+        basemap={settings.basemap}
+        fix={fix}
+        followHeading={followHeading}
+        recenterSignal={recenter}
+        bounds={profile?.game.bounds ?? null}
+        fitToBounds
+      />
 
       <div className="map-hud">
         <ServerBadge />
+        {profile && (
+          <div style={{ marginTop: 6 }}>
+            <strong style={{ color: 'var(--gold)' }}>{profile.callsign || profile.nickname}</strong>
+            <span className="dim"> · {profile.rankLabel}{profile.unit ? ` · ${profile.unit.name}` : ''}</span>
+            {offline && <div className="hint">{t('player.offlineProfile')}</div>}
+          </div>
+        )}
         <div className="data" style={{ marginTop: 6 }}>
           {fix ? (
             <>
@@ -47,7 +65,11 @@ export function PlayerMapPage() {
       </div>
 
       <div className="map-controls">
-        <Link className="btn btn-icon" to="/" aria-label={t('common.back')}>←</Link>
+        {profile ? (
+          <button className="btn btn-icon" aria-label={t('player.menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>☰</button>
+        ) : (
+          <Link className="btn btn-icon" to="/" aria-label={t('common.back')}>←</Link>
+        )}
         <button className="btn btn-icon" aria-label={t('map.layers')} aria-expanded={layersOpen} onClick={() => setLayersOpen((o) => !o)}>
           ▦
         </button>
@@ -69,6 +91,8 @@ export function PlayerMapPage() {
           ⛶
         </button>
       </div>
+
+      {menuOpen && profile && <PlayerMenu profile={profile} onClose={() => setMenuOpen(false)} />}
 
       {layersOpen && (
         <div className="layer-menu" role="menu" aria-label={t('map.layers')}>

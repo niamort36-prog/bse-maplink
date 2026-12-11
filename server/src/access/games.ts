@@ -1,0 +1,86 @@
+import { and, eq, sql } from 'drizzle-orm';
+import type { Game } from '@bse/shared';
+import type { Db } from '../db/client.js';
+import { gameOrgas, games } from '../db/schema.js';
+import type { Principal } from '../auth/sessions.js';
+import { HttpError, notFound } from '../errors.js';
+
+/**
+ * Accès aux parties : point unique de vérification, partagé par toutes les
+ * routes (et, en phase 3, par la diffusion temps réel). DECISIONS D3.
+ */
+
+const gameColumns = {
+  id: games.id,
+  name: games.name,
+  description: games.description,
+  status: games.status,
+  timezone: games.timezone,
+  startsAt: games.startsAt,
+  endsAt: games.endsAt,
+  bounds: sql<Game['bounds']>`ST_AsGeoJSON(${games.bounds})::json`,
+  defaultBasemap: games.defaultBasemap,
+  retentionDays: games.retentionDays,
+  createdAt: games.createdAt,
+};
+
+type GameRow = { [K in keyof typeof gameColumns]: unknown } & Record<string, unknown>;
+
+export function toGame(row: GameRow): Game {
+  const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : null);
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    description: row.description as string,
+    status: row.status as Game['status'],
+    timezone: row.timezone as string,
+    startsAt: iso(row.startsAt),
+    endsAt: iso(row.endsAt),
+    bounds: (row.bounds as Game['bounds']) ?? null,
+    defaultBasemap: row.defaultBasemap as Game['defaultBasemap'],
+    retentionDays: row.retentionDays as number,
+    createdAt: iso(row.createdAt)!,
+  };
+}
+
+export async function loadGame(db: Db, gameId: string): Promise<Game> {
+  const [row] = await db.select(gameColumns).from(games).where(eq(games.id, gameId)).limit(1);
+  if (!row) throw notFound('Partie introuvable.');
+  return toGame(row);
+}
+
+export async function listGamesForAccount(db: Db, accountId: string, all: boolean): Promise<Game[]> {
+  const q = db.select(gameColumns).from(games);
+  const rows = all
+    ? await q.orderBy(sql`${games.createdAt} desc`)
+    : await q
+        .innerJoin(gameOrgas, and(eq(gameOrgas.gameId, games.id), eq(gameOrgas.accountId, accountId)))
+        .orderBy(sql`${games.createdAt} desc`);
+  return rows.map(toGame);
+}
+
+export async function isGameOrga(db: Db, principal: Principal | null, gameId: string): Promise<boolean> {
+  if (principal?.kind !== 'account') return false;
+  if (principal.role === 'superadmin') return true;
+  const [row] = await db
+    .select({ gameId: gameOrgas.gameId })
+    .from(gameOrgas)
+    .where(and(eq(gameOrgas.gameId, gameId), eq(gameOrgas.accountId, principal.accountId)))
+    .limit(1);
+  return Boolean(row);
+}
+
+/**
+ * Exige d'être orga de la partie. Un compte qui ne l'est pas reçoit 404 :
+ * on ne révèle pas l'existence des parties des autres.
+ */
+export async function requireGameOrga(db: Db, principal: Principal | null, gameId: string): Promise<Game> {
+  const game = await loadGame(db, gameId);
+  if (!(await isGameOrga(db, principal, gameId))) throw notFound('Partie introuvable.');
+  return game;
+}
+
+/** Une partie archivée est figée : consultable, plus modifiable (§3.1). */
+export function assertMutable(game: Game): void {
+  if (game.status === 'archived') throw new HttpError(409, 'GAME_ARCHIVED', 'Cette partie est archivée : elle ne peut plus être modifiée.');
+}
