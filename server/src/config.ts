@@ -8,6 +8,11 @@ const envSchema = z.object({
   SUPERADMIN_EMAIL: z.string().default('').transform((s) => s.trim().toLowerCase()),
   INVITE_SECRET: z.string().min(32, 'INVITE_SECRET doit faire au moins 32 caractères.'),
   LOG_LEVEL: z.string().default('info'),
+  /** Autoriser les webhooks vers des adresses internes et en HTTP (dev et tests seulement). */
+  WEBHOOK_ALLOW_PRIVATE: z
+    .string()
+    .default('false')
+    .transform((s) => s === 'true' || s === '1'),
 });
 
 export type Config = z.infer<typeof envSchema>;

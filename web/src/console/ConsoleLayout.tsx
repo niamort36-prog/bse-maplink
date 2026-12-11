@@ -32,6 +32,7 @@ export function ConsoleLayout({ children }: { children: ReactNode }) {
         <Link className="brand" to="/console">BSE <small>{t('console.title')}</small></Link>
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <ServerBadge />
+          {account.role === 'superadmin' && <Link className="btn" to="/console/api-keys">{t('console.apiKeys')}</Link>}
           {account.role === 'superadmin' && <span className="badge" data-status="online">{t('console.superadmin')}</span>}
           <span className="dim">{account.displayName}</span>
           <button className="btn" onClick={logout}>{t('auth.logout')}</button>

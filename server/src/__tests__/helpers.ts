@@ -11,6 +11,7 @@ export async function testApp() {
     SUPERADMIN_EMAIL: SUPERADMIN,
     INVITE_SECRET: 'x'.repeat(40),
     LOG_LEVEL: 'silent',
+    WEBHOOK_ALLOW_PRIVATE: 'true',
   });
   const app = await buildApp(config, { logger: false });
   await app.ready();

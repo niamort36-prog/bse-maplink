@@ -527,3 +527,53 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   compteur) ; les invitations restent par IP et par jeton (D23).
 - `npm run loadtest --workspace server` simule N joueurs ; résultats dans
   `docs/LOADTEST.md`.
+
+## D48 — Phase 11 repoussée
+
+- À la demande du propriétaire, la phase 12 (API ouverte) passe avant la
+  phase 11 (replay). Le replay reste à faire ; l'historique qu'il lira
+  (positions, trace hors ligne, journal) est déjà enregistré.
+
+## D49 — Clés API et droits déduits des routes
+
+- Une clé = une application tierce, créée et révoquée par le **super-admin
+  seul**, au nom d'un compte orga dont elle prend les parties (éventuellement
+  restreintes à certaines). Elle n'a jamais les pouvoirs du super-admin.
+- Format `bse_<jeton>` ; seule l'empreinte est stockée, la clé n'est montrée
+  qu'une fois. Pas d'expiration : révocation (invariant offline-first, les
+  sessions ne meurent pas seules).
+- Droits `<ressource>:<read|write>` sur six ressources. Le droit d'une route
+  est **déduit de son tag OpenAPI et de sa méthode** (`routeScope`) au
+  montage : une route ajoutée plus tard est couverte sans y penser, et une
+  route d'un tag inconnu est refusée aux clés (refus par défaut). Restent
+  fermés : `/auth`, `/me`, `/admin`.
+- Temps réel : droit `live:read`, vue orga via `orga:watch`.
+
+## D50 — Bus d'événements et webhooks
+
+- Le cœur publie sur un bus en mémoire (`app.bus`) ; les connecteurs
+  (`server/src/integrations/`) s'y abonnent. Les événements du journal
+  (zones, perks, retraits) sont publiés par `logEvent` ; les autres (statut,
+  arrivée, message, ordre) là où ils naissent.
+- Webhooks : POST JSON signé HMAC-SHA256 sur « timestamp.corps » (modèle
+  Stripe), retentés à 2 s / 15 s / 60 s sur erreur réseau, 5xx ou 429,
+  désactivés après 50 échecs consécutifs. Pas de file persistante : un
+  redémarrage du serveur perd les nouveaux essais en attente (acceptable à
+  cette échelle ; l'`id` de livraison permet au destinataire de dédoublonner).
+- Anti-SSRF : HTTPS obligatoire, adresses internes refusées après
+  résolution DNS, revérifiées à chaque envoi, pas de redirection suivie.
+  `WEBHOOK_ALLOW_PRIVATE=true` lève ces gardes, en dev et en test seulement.
+- `message.created` inclut les messages privés : le webhook appartient aux
+  orgas, qui ont déjà l'écoute de tous les canaux (phase 5).
+
+## D51 — Formats d'échange
+
+- GeoJSON est le format pivot (tout : zones, dessins, positions, traces) ;
+  GPX pour les traces ; KML pour zones et traces ; CoT pour ATAK (positions
+  et marqueurs, amis/hostiles selon l'équipe choisie). Les cercles sont
+  exportés en polygones de 48 côtés (GeoJSON n'a pas de cercle).
+- Import : GeoJSON → zones (polygones et lignes), 200 au plus. Pas d'import
+  CoT pour l'instant : un flux CoT entrant demande un connecteur ATAK
+  permanent (TAK Server), à ajouter sur le bus le jour venu.
+- `external_refs` exposés en lecture/écriture par entité (partie, équipe,
+  unité, joueur) : une application y range ses propres identifiants.

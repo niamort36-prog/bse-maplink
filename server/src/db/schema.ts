@@ -419,3 +419,48 @@ export const perkActivations = pgTable(
   },
   (t) => [index('perk_activations_game_idx').on(t.gameId, t.endsAt), index('perk_activations_team_idx').on(t.teamId, t.perkId, t.createdAt)],
 );
+
+/**
+ * Clés API des applications tierces (§10). Elles agissent au nom d'un compte
+ * orga, limitées à des droits (scopes) et éventuellement à des parties.
+ * Seul le hachage est gardé ; la clé n'est montrée qu'une fois.
+ */
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: id(),
+    name: text('name').notNull(),
+    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    createdBy: uuid('created_by').notNull().references(() => accounts.id),
+    prefix: text('prefix').notNull(),
+    keyHash: text('key_hash').notNull(),
+    scopes: text('scopes').array().notNull(),
+    gameIds: uuid('game_ids').array(),
+    createdAt: createdAt(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('api_keys_hash_uq').on(t.keyHash)],
+);
+
+/** Webhooks sortants d'une partie (§10) : événements choisis, corps signé HMAC. */
+export const webhooks = pgTable(
+  'webhooks',
+  {
+    id: id(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    url: text('url').notNull(),
+    events: text('events').array().notNull(),
+    /** Secret partagé de signature : il faut le clair pour signer, il n'est montré qu'à la création. */
+    secret: text('secret').notNull(),
+    active: boolean('active').notNull().default(true),
+    createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    lastStatus: integer('last_status'),
+    lastError: text('last_error'),
+    lastDeliveryAt: timestamp('last_delivery_at', { withTimezone: true }),
+    /** Échecs consécutifs ; au-delà d'un seuil le webhook se désactive. */
+    failures: integer('failures').notNull().default(0),
+  },
+  (t) => [index('webhooks_game_idx').on(t.gameId)],
+);

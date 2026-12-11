@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
+import { routeScope, type ApiScope } from '@bse/shared';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -32,6 +33,12 @@ import { ZoneService } from './zones/service.js';
 import { zoneRoutes } from './zones/routes.js';
 import { PerkService } from './perks/service.js';
 import { perkRoutes } from './perks/routes.js';
+import { adminRoutes } from './admin/routes.js';
+import { EventBus } from './integrations/bus.js';
+import { WebhookService } from './integrations/webhooks/service.js';
+import { webhookRoutes } from './integrations/webhooks/routes.js';
+import { exportRoutes } from './integrations/exports/routes.js';
+import { externalRefRoutes } from './integrations/refs/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -43,6 +50,8 @@ declare module 'fastify' {
     chat: ChatService;
     orbat: OrbatService;
     zones: ZoneService;
+    bus: EventBus;
+    webhooks: WebhookService;
     perks: PerkService;
   }
 }
@@ -66,9 +75,19 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
     await sql.end();
   });
 
+  // Droit exigé des clés API, déduit du tag OpenAPI et de la méthode (§10, D48).
+  app.addHook('onRoute', (route) => {
+    const config = ((route as { config?: object }).config ??= {}) as { apiScope?: ApiScope | null };
+    if (config.apiScope === undefined) {
+      const method = Array.isArray(route.method) ? route.method[0]! : route.method;
+      config.apiScope = routeScope((route.schema as { tags?: string[] } | undefined)?.tags, method);
+    }
+  });
+
   const corsOrigins = config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
   // Méthodes explicites : @fastify/cors 11 n'autorise plus que GET/HEAD/POST par défaut.
-  await app.register(cors, { origin: corsOrigins, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] });
+  // Content-Disposition exposé : la console lit le nom des fichiers d'export (§10).
+  await app.register(cors, { origin: corsOrigins, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], exposedHeaders: ['content-disposition'] });
   // global: false → seules les routes qui le demandent sont limitées.
   // Limites de débit par session, pas par IP : sur un terrain, tout le monde partage
   // souvent la même adresse (D23, D47). Sans session, on retombe sur l'IP ; les routes
@@ -126,6 +145,10 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(orbatRoutes);
       await v1.register(zoneRoutes);
       await v1.register(perkRoutes);
+      await v1.register(adminRoutes);
+      await v1.register(webhookRoutes);
+      await v1.register(exportRoutes);
+      await v1.register(externalRefRoutes);
     },
     { prefix: API_PREFIX },
   );
@@ -136,6 +159,13 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('chat', new ChatService(app));
   app.decorate('orbat', new OrbatService(app));
   app.decorate('zones', new ZoneService(app));
+  // Connecteurs (§10) : le cœur publie sur le bus, chaque connecteur s'y abonne.
+  const bus = new EventBus();
+  app.decorate('bus', bus);
+  const hooks = new WebhookService(app);
+  app.decorate('webhooks', hooks);
+  bus.subscribe(hooks.onEvent);
+  app.addHook('onClose', async () => hooks.close());
   const perks = new PerkService(app);
   app.decorate('perks', perks);
   // Boucle d'effets des perks (§5) : démarrée avec le serveur, arrêtée à sa fermeture.

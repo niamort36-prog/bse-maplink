@@ -48,6 +48,7 @@ export class LiveService {
   gameStatusChanged(gameId: string, status: string): void {
     this.gameStatus.set(gameId, { status, at: Date.now() });
     this.app.io.to(rooms.game(gameId)).to(rooms.orga(gameId)).emit('game:status', { gameId, status });
+    this.app.bus.publish(gameId, 'game.status', { status });
   }
 
   /** Renvoie `false` si la position est ignorée (trop rapprochée), lève une erreur si elle est rejetée. */

@@ -40,6 +40,8 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
     const token = typeof socket.handshake.auth.token === 'string' ? socket.handshake.auth.token : null;
     const principal = token ? await resolveToken(app.db, token) : null;
     if (!principal) return next(new Error('UNAUTHENTICATED'));
+    // Clé API : le temps réel demande le droit « live:read » (§10).
+    if (principal.kind === 'account' && principal.apiKey && !principal.apiKey.scopes.includes('live:read')) return next(new Error('API_SCOPE'));
     socket.data.principal = principal;
     next();
   });
@@ -103,7 +105,8 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
     socket.on('orga:watch', (input, ack) => {
       const gameId = typeof input?.gameId === 'string' ? input.gameId : '';
       void (async () => {
-        if (!gameId || !(await isGameOrga(app.db, p, gameId).catch(() => false))) {
+        const keyGames = p.kind === 'account' ? p.apiKey?.gameIds : null;
+        if (!gameId || (keyGames && !keyGames.includes(gameId)) || !(await isGameOrga(app.db, p, gameId).catch(() => false))) {
           return reply(ack, new HttpError(404, 'NOT_FOUND', 'Partie introuvable.'));
         }
         await socket.join([rooms.game(gameId), rooms.orga(gameId)]);

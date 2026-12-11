@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { JournalEntry } from '@bse/shared';
+import { JOURNAL_WEBHOOK_EVENT, type JournalEntry } from '@bse/shared';
 import { eventLog } from '../db/schema.js';
 import { rooms } from './rooms.js';
 
@@ -19,5 +19,7 @@ export async function logEvent(app: FastifyInstance, event: NewEvent): Promise<J
     isKeyEvent: row!.isKeyEvent,
   };
   app.io?.to(rooms.orga(event.gameId)).emit('journal:new', entry);
+  const pub = JOURNAL_WEBHOOK_EVENT[entry.type];
+  if (pub) app.bus?.publish(event.gameId, pub, entry.payload as Record<string, unknown>, entry.occurredAt);
   return entry;
 }

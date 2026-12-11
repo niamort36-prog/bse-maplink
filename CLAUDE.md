@@ -15,6 +15,7 @@ Documents de référence :
 - [docs/DECISIONS.md](docs/DECISIONS.md) : réponses du propriétaire et choix
   techniques (`D1`…). Toute nouvelle décision s'y ajoute.
 - [docs/openapi.yaml](docs/openapi.yaml) : API publique, générée (`npm run openapi`).
+- [docs/API.md](docs/API.md) : guide du développeur tiers (clés, droits, temps réel, webhooks, exports).
 
 ## Stack
 
@@ -91,7 +92,10 @@ server/src
   live/journal.ts     logEvent : écrit event_log et pousse journal:new aux orgas
   perks/              moteur de perks (§5) : service.ts (dotations, lancement contrôlé, boucle d'effets :
                       révélation drone vers la seule équipe lanceuse, neutralisation par brouilleur, chat brouillé), routes.ts
-  integrations/       emplacement réservé (§10)
+  integrations/       connecteurs (§10) : bus.ts (le cœur publie, les connecteurs s'abonnent),
+                      webhooks/ (signature HMAC, nouveaux essais, anti-SSRF), exports/ (GeoJSON, GPX, KML, CoT),
+                      refs/ (external_refs)
+  admin/              super-admin : clés API (création, révocation)
 server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil, réglages
@@ -190,6 +194,12 @@ assets/references     captures d'inspiration
 - **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.chat.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
+- **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
+  tag doit y être rangé, sinon ses routes sont refusées aux clés. Une route réservée aux comptes humains
+  passe par `requireAccount` / `requireSuperadmin`.
+- **Événements pour les connecteurs** : publier sur `app.bus` (ou via `logEvent`), jamais appeler un
+  connecteur directement depuis le cœur. Un nouvel événement public s'ajoute à `WEBHOOK_EVENTS`.
+- **Réponse non JSON** (XML…) : `reply.serializer(asIs)`, sinon le sérialiseur zod l'entoure de guillemets.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -217,4 +227,5 @@ sur un vrai téléphone.
 | 8. Zones & géofences | ✅ polygone / rectangle / cercle / ligne tracés par l'orga, types et couleurs, visibilité par équipe, déclencheurs entrée/sortie calculés en PostGIS (anti-rebond, cooldown, qui déclenche), alertes ciblées avec message à variables, journal d'événements en direct |
 | 9. Perks | ✅ registre de perks, dotations par équipe (utilisations, grades, cooldown, réglages), lancement depuis la roue contrôlé par le serveur, drone (arrivée, durée, révélation des ennemis à la seule équipe lanceuse, icône UAV en orbite), brouilleur (neutralise les drones adverses, « signal perdu », coupure du chat en option), arrêt par l'orga, journal |
 | 10. Hors-ligne & robustesse | ✅ cartes hors ligne (emprise ou zone affichée, service worker cache d'abord), photo live / marqueurs / zones / chat gardés sur l'appareil, trace GPS gardée pendant une coupure et versée à l'historique, reconnexion immédiate, badge réseau, économie automatique sur batterie faible, limites de débit par session, test de charge 200 joueurs (docs/LOADTEST.md) |
-| 11–12 | à faire |
+| 11. Replay | à faire (repoussée, D48) |
+| 12. API ouverte | ✅ clés API par application (droits par ressource déduits des tags, restriction par partie, révocation, console super-admin), webhooks signés HMAC (statut, arrivées, zones, perks, messages, ordres ; nouveaux essais, anti-SSRF), exports GeoJSON / GPX / KML / CoT, import GeoJSON de zones, external_refs, bus de connecteurs, docs/API.md |

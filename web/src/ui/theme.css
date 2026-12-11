@@ -173,3 +173,15 @@ a { color: var(--gold); }
 .link-button:disabled { cursor: default; }
 .row[aria-selected='true'] { outline: 1px solid var(--gold); }
 @media (max-width: 900px) { .live-console { grid-template-columns: 1fr; } .live-side { max-height: none; } }
+
+/* Intégrations (§10) : clés API, webhooks, exports */
+.small { font-size: 0.85rem; }
+.check { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.scope-table { border-collapse: collapse; width: 100%; }
+.scope-table th { text-align: left; font-weight: 600; padding: 0.3rem 0.5rem 0.3rem 0; }
+.scope-table td { padding: 0.3rem 0.5rem; }
+fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.75rem; }
+fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: uppercase; color: var(--text-dim); padding: 0 0.3rem; }
+.secret { display: block; font-family: var(--font-data); word-break: break-all; background: var(--bg); padding: 0.5rem; border: 1px dashed var(--gold); margin: 0.5rem 0; user-select: all; }
+.btn-danger { border-color: var(--danger); color: var(--danger); }
+.event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.25rem 1rem; }

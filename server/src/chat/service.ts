@@ -148,6 +148,7 @@ export class ChatService {
     });
     const [msg] = await this.loadMessages(eq(messages.id, input.id), 1);
     this.app.io.to(messageAudience(msg!)).emit('message:new', msg!);
+    this.app.bus.publish(gameId, 'message.created', { message: msg! });
     return msg!;
   }
 
@@ -267,6 +268,7 @@ export class ChatService {
     });
     const [order] = await this.loadOrders(eq(orders.id, input.id));
     this.app.io.to(this.orderAudience(order!)).emit('order:new', order!);
+    this.app.bus.publish(order!.gameId, 'order.created', { order: order! });
     return order!;
   }
 

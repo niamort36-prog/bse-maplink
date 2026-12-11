@@ -9,6 +9,7 @@ const PlayerMapPage = lazy(() => import('../player/PlayerMapPage').then((m) => (
 const JoinPage = lazy(() => import('../player/JoinPage').then((m) => ({ default: m.JoinPage })));
 const ConsoleHome = lazy(() => import('../console/ConsoleHome').then((m) => ({ default: m.ConsoleHome })));
 const GamePage = lazy(() => import('../console/GamePage').then((m) => ({ default: m.GamePage })));
+const ApiKeysPage = lazy(() => import('../console/ApiKeysPage').then((m) => ({ default: m.ApiKeysPage })));
 const LoginPage = lazy(() => import('../console/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 export function App() {
@@ -23,6 +24,7 @@ export function App() {
           <Route path="/join/:token" element={<JoinPage />} />
           <Route path="/console" element={<ConsoleHome />} />
           <Route path="/console/games/:gameId" element={<GamePage />} />
+          <Route path="/console/api-keys" element={<ApiKeysPage />} />
           <Route path="/console/login" element={<LoginPage mode="login" />} />
           <Route path="/console/register" element={<LoginPage mode="register" />} />
           <Route path="*" element={<HomePage />} />

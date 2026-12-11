@@ -286,7 +286,10 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
       const token = await createPlayerSession(app.db, membershipId);
       // Les coéquipiers et les orgas voient arriver le nouveau membre.
       const joined = await loadLiveMember(app.db, app.live.presence, membershipId);
-      if (joined) app.io.to(memberAudience(game.id, joined.teamId, membershipId)).emit('member:joined', joined);
+      if (joined) {
+        app.io.to(memberAudience(game.id, joined.teamId, membershipId)).emit('member:joined', joined);
+        app.bus.publish(game.id, 'member.joined', { member: joined });
+      }
       return { kind: 'player' as const, token, profile: await loadProfile(app.db, membershipId) };
     },
   );

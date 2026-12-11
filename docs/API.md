@@ -1,0 +1,203 @@
+# API ouverte — guide du développeur (§10)
+
+BSE MapLink est « API-first » : la console et l'app joueur passent par les
+mêmes routes publiques que n'importe quelle application tierce. Ce guide
+explique comment brancher la vôtre (outil de comms, tableau de bord, ATAK,
+passerelle Meshtastic…).
+
+- Référence complète des routes : [`openapi.yaml`](openapi.yaml), et
+  l'interface interactive `https://<serveur>/api/docs`.
+- Toutes les routes sont sous `/api/v1`. Les erreurs ont la forme
+  `{ "error": { "code": "…", "message": "…" } }` : `code` est stable,
+  `message` est en français et peut s'afficher tel quel.
+- Horodatages ISO 8601 en UTC, **ceux du serveur font foi**.
+- Coordonnées en WGS 84, ordre GeoJSON `[longitude, latitude]`.
+
+## 1. Authentification : clé API
+
+Une clé se demande au **super-admin**, qui la crée dans la console
+(Console → Clés API). Elle est rattachée à un compte orga, agit en son nom
+et ne voit que **les parties de ce compte**, éventuellement restreintes à
+certaines d'entre elles.
+
+```http
+GET /api/v1/games
+Authorization: Bearer bse_…
+```
+
+- La clé n'est affichée **qu'une fois**, à sa création. Ensuite la console
+  n'en montre que le début (`bse_xxxxxx…`), pour la reconnaître.
+- Elle n'expire pas : elle se **révoque** (Console → Clés API → Révoquer),
+  avec effet immédiat (`401`).
+- Une clé n'a jamais les pouvoirs du super-admin, même créée pour lui.
+
+### Droits (scopes)
+
+Chaque clé porte une liste de droits `<ressource>:<read|write>`. `read`
+couvre `GET`, `write` tout le reste. Une route hors de ses droits répond
+`403` avec le code `API_SCOPE`.
+
+| Ressource | Routes |
+|---|---|
+| `games` | parties, équipes, grades, membres, ORBAT, zones (et journal), perks, invitations |
+| `live` | photo live, historique, positions ; **connexion temps réel** (Socket.IO) |
+| `objects` | marqueurs et dessins de la carte |
+| `messages` | chat et ordres |
+| `webhooks` | webhooks de la partie |
+| `export` | exports GeoJSON / GPX / KML / CoT |
+
+Restent **fermés aux clés** : authentification des comptes (`/auth/*`),
+routes joueur (`/me/*`), administration (`/admin/*`). Une route nouvelle
+sans ressource connue est refusée par défaut.
+
+### Limites de débit
+
+Comptées **par clé** (comme par session), jamais par adresse IP : tout un
+terrain partage souvent la même IP. Au-delà : `429` avec `RATE_LIMITED` et
+l'en-tête `retry-after`.
+
+## 2. Temps réel (Socket.IO)
+
+```js
+import { io } from 'socket.io-client';
+
+const socket = io('https://<serveur>', {
+  path: '/realtime',
+  auth: { token: 'bse_…' }, // droit « live:read » obligatoire
+  transports: ['websocket'],
+});
+socket.on('hello', ({ serverTime }) => {
+  // Une clé (comme un orga) choisit la partie à suivre :
+  socket.emit('orga:watch', { gameId }, (res) => console.log(res)); // { ok: true } puis 'snapshot'
+});
+socket.on('snapshot', (s) => { /* photo complète : membres, unités, statut */ });
+socket.on('member:position', ({ membershipId, position }) => { /* … */ });
+```
+
+Une clé voit la partie **comme un orga** (vue omnisciente). Côté joueurs, le
+serveur filtre par équipe avant d'émettre (§0.5) : un joueur ne reçoit
+jamais ce qu'il n'a pas le droit de voir.
+
+### Événements serveur → client
+
+| Événement | Contenu |
+|---|---|
+| `hello` | `{ serverTime }`, dès la connexion |
+| `snapshot` | photo complète filtrée (après `orga:watch`, et sur `sync`) |
+| `member:position` | `{ membershipId, position }` |
+| `member:status` | `{ membershipId, status }` (vivant, blessé, mort…) |
+| `member:presence` | `{ membershipId, online }` |
+| `member:joined` / `member:updated` | membre complet |
+| `member:removed` | `{ membershipId }` |
+| `game:status` | `{ gameId, status }` |
+| `object:upserted` / `object:removed` | marqueur ou dessin / `{ id }` |
+| `units:changed` | `{ teamId, units }` (ORBAT) |
+| `message:new` / `message:read` | message / accusé de lecture |
+| `order:new` / `order:ack` | ordre / accusé de réception |
+| `zone:upserted` / `zone:removed` | zone / `{ id }` |
+| `zone:alert` | alerte de géofence ciblée |
+| `journal:new` | entrée du journal d'événements (orgas) |
+| `perk:upserted`, `perk:reveal`, `perk:grants`, `perk:jammed` | perks (§5) |
+| `orga:alert` | alerte pour les orgas (anomalie GPS…) |
+
+### Événements client → serveur
+
+Chacun accepte un accusé `(res) => …` : `{ ok: true }` ou
+`{ ok: false, code, message }`.
+
+| Événement | Rôle |
+|---|---|
+| `orga:watch` | `{ gameId }` : suivre une partie (orga ou clé) |
+| `sync` | redemander la photo complète |
+| `position`, `position:backlog`, `status` | réservés aux joueurs |
+
+Un changement d'unité ou de grade coupe les sockets du joueur concerné
+(`io server disconnect`) pour le reconnecter avec ses nouveaux droits.
+
+## 3. Webhooks sortants
+
+Réglés par partie (Console → partie → Intégrations, ou
+`POST /games/{gameId}/webhooks`). Le serveur envoie un `POST` JSON à chaque
+événement choisi :
+
+| Événement | `data` |
+|---|---|
+| `game.status` | `{ status }` |
+| `member.joined` | `{ member }` |
+| `member.removed` | entrée du journal (`membershipId`, pseudo…) |
+| `zone.enter` / `zone.exit` | zone, joueur, équipe |
+| `perk.activated` / `perk.neutralized` | perk, équipe, position |
+| `message.created` | `{ message }` (tous canaux, y compris privés) |
+| `order.created` | `{ order }` |
+
+```json
+{
+  "id": "0f8c…",
+  "event": "zone.enter",
+  "gameId": "d2f1…",
+  "occurredAt": "2026-12-11T14:03:12.418Z",
+  "data": { "…": "…" }
+}
+```
+
+En-têtes : `X-BSE-Event`, `X-BSE-Delivery` (= `id`, unique : servez-vous-en
+pour ignorer un doublon), `X-BSE-Timestamp` (secondes Unix),
+`X-BSE-Signature`.
+
+### Vérifier la signature
+
+`X-BSE-Signature = "sha256=" + HMAC-SHA256(secret, "<timestamp>.<corps brut>")`,
+en hexadécimal. Le secret (`whsec_…`) n'est donné qu'à la création du
+webhook. Refusez un horodatage trop ancien (5 min) : cela bloque le rejeu.
+
+```js
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+function verify(secret, req, rawBody) {
+  const ts = req.headers['x-bse-timestamp'];
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  const expected = Buffer.from('sha256=' + createHmac('sha256', secret).update(`${ts}.${rawBody}`).digest('hex'));
+  const given = Buffer.from(String(req.headers['x-bse-signature']));
+  return expected.length === given.length && timingSafeEqual(expected, given);
+}
+```
+
+### Livraison
+
+- Répondez vite (`2xx` en moins de 5 s) et traitez ensuite.
+- Un échec réseau, un `5xx` ou un `429` est retenté après 2 s, 15 s puis
+  60 s. Un autre `4xx` n'est pas retenté.
+- Après 50 échecs consécutifs, le webhook se désactive ; le réactiver remet
+  le compteur à zéro. La console montre le dernier statut et la dernière
+  erreur.
+- `POST /games/{gameId}/webhooks/{id}/ping` envoie un événement `ping`
+  d'essai.
+- HTTPS obligatoire ; les adresses internes (privées, boucle locale,
+  métadonnées cloud) sont refusées, y compris après résolution DNS.
+
+## 4. Exports et import (droit `export:read`)
+
+| Route | Format | Contenu |
+|---|---|---|
+| `GET /games/{id}/export/geojson?layers=zones,objects,members,tracks` | GeoJSON | au choix ; chaque élément porte `bse:layer`, couleurs en simplestyle (`stroke`, `fill`) ; les cercles deviennent des polygones |
+| `GET /games/{id}/export/gpx` | GPX 1.1 | une trace par joueur |
+| `GET /games/{id}/export/kml` | KML | zones et traces (Google Earth, ATAK) |
+| `GET /games/{id}/export/cot?perspective=<teamId>` | CoT (XML) | joueurs positionnés et marqueurs pour ATAK / WinTAK ; `perspective` = équipe amie (`a-f`), les autres hostiles (`a-h`) ; sans elle, tout est neutre (`a-n`) |
+
+Traces (`geojson` avec `tracks`, `gpx`, `kml`) filtrables par `teamId`,
+`membershipId`, `from`, `to` (ISO 8601). Les points enregistrés hors ligne
+portent `offline: true` en GeoJSON.
+
+**Import** (droit `games:write`) : `POST /games/{id}/zones/import` avec une
+`FeatureCollection` GeoJSON. Polygones → zones, lignes → lignes ; nom lu
+dans `name`, couleur dans `stroke`. Les points et géométries multiples sont
+ignorés et comptés : `{ "created": 3, "skipped": 1 }`.
+
+## 5. Connecteurs (pour les contributeurs)
+
+`server/src/integrations/` isole tout ce qui parle au monde extérieur. Le
+cœur **publie** sur un bus (`app.bus.publish(gameId, type, data)`) ; chaque
+connecteur **s'abonne** (`app.bus.subscribe`). Un connecteur qui plante ne
+gêne ni le jeu ni les autres. Les webhooks sont le premier ; une passerelle
+ATAK (CoT en flux) ou Meshtastic s'ajouterait à côté sans toucher au cœur.
+Les formats d'échange purs sont dans `packages/shared/src/formats.ts`.

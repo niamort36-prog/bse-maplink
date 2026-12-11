@@ -26,6 +26,7 @@ export const ERROR_CODES = [
   'PERK_QUOTA',
   'PERK_COOLDOWN',
   'JAMMED',
+  'API_SCOPE',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

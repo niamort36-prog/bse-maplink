@@ -42,7 +42,8 @@
       "invites": "Invitations",
       "members": "Joueurs",
       "live": "Direct",
-      "perks": "Perks"
+      "perks": "Perks",
+      "integrations": "Intégrations"
     },
     "description": "Description",
     "startsAt": "Début",
@@ -79,7 +80,8 @@
     },
     "radio": "Fréquence radio",
     "noMembers": "Aucun joueur inscrit.",
-    "joinedAt": "Arrivé à"
+    "joinedAt": "Arrivé à",
+    "apiKeys": "Clés API"
   },
   "join": {
     "title": "Rejoindre une partie",
@@ -166,7 +168,8 @@
     "PERK_LEVEL": "Votre grade ne permet pas de lancer ce perk.",
     "PERK_QUOTA": "Plus aucune utilisation disponible pour ce perk.",
     "PERK_COOLDOWN": "Perk en rechargement : réessayez plus tard.",
-    "JAMMED": "Brouillage : impossible d'émettre depuis cette zone."
+    "JAMMED": "Brouillage : impossible d'émettre depuis cette zone.",
+    "API_SCOPE": "Cette clé API n'a pas le droit nécessaire."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, conservées jusqu'à la purge de la partie.",
   "invite": {
@@ -572,5 +575,77 @@
     "area": "Zone à télécharger",
     "areaGame": "Emprise de la partie",
     "areaView": "Zone affichée à l'écran"
+  },
+  "apiKeys": {
+    "title": "Clés API",
+    "intro": "Une clé par application tierce (outil de comms, tableau de bord, ATAK…), au nom d'un compte orga, avec des droits choisis. Elle ne voit que les parties de ce compte.",
+    "docs": "Documentation de l'API",
+    "new": "Nouvelle clé",
+    "name": "Application",
+    "namePlaceholder": "Ex. : radio Meshtastic",
+    "owner": "Compte orga (e-mail)",
+    "ownerPlaceholder": "vide = mon compte",
+    "game": "Parties accessibles",
+    "allGames": "Toutes les parties du compte",
+    "scopes": "Droits",
+    "read": "lecture",
+    "write": "écriture",
+    "resource": {
+      "games": "Parties",
+      "live": "Temps réel",
+      "objects": "Carte",
+      "messages": "Chat et ordres",
+      "webhooks": "Webhooks",
+      "export": "Exports"
+    },
+    "create": "Créer la clé",
+    "list": "Clés existantes",
+    "none": "Aucune clé.",
+    "secretOnce": "Copiez cette clé maintenant : elle ne sera plus jamais affichée.",
+    "copy": "Copier la clé",
+    "hide": "Masquer",
+    "lastUsed": "Dernière utilisation :",
+    "revoked": "révoquée le",
+    "revoke": "Révoquer",
+    "confirmRevoke": "Révoquer la clé « {{name}} » ? L'application perdra l'accès immédiatement."
+  },
+  "integrations": {
+    "webhooks": "Webhooks",
+    "webhooksHint": "Le serveur envoie un POST JSON signé (HMAC-SHA256, en-tête X-BSE-Signature) à chaque événement choisi. HTTPS obligatoire.",
+    "secretOnce": "Secret de signature, affiché une seule fois : copiez-le dans l'application qui reçoit.",
+    "url": "Adresse (HTTPS)",
+    "events": "Événements",
+    "add": "Ajouter le webhook",
+    "active": "actif",
+    "inactive": "désactivé",
+    "last": "dernier envoi :",
+    "failures_one": "{{count}} échec",
+    "failures_other": "{{count}} échecs",
+    "test": "Essai",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "delete": "Supprimer",
+    "confirmDelete": "Supprimer le webhook {{url}} ?",
+    "event": {
+      "game.status": "Statut de la partie",
+      "member.joined": "Arrivée d'un joueur",
+      "member.removed": "Retrait d'un joueur",
+      "zone.enter": "Entrée de zone",
+      "zone.exit": "Sortie de zone",
+      "perk.activated": "Perk lancé",
+      "perk.neutralized": "Perk neutralisé",
+      "message.created": "Message de chat",
+      "order.created": "Ordre émis"
+    },
+    "exports": "Exports",
+    "exportsHint": "GeoJSON : zones, dessins, positions et traces. GPX : traces des joueurs. KML : zones et traces (Google Earth).",
+    "cot": "Exporter en CoT (ATAK)",
+    "cotPerspective": "Équipe amie pour le CoT",
+    "neutral": "Aucune (tout neutre)",
+    "import": "Importer des zones",
+    "importHint": "Fichier GeoJSON : chaque polygone devient une zone, chaque ligne une ligne. Nom et couleur lus dans « name » et « stroke ».",
+    "imported": "{{created}} zone(s) créée(s), {{skipped}} élément(s) ignoré(s).",
+    "api": "Accès par l'API",
+    "apiHint": "Les applications tierces passent par une clé API demandée au super-admin."
   }
 }

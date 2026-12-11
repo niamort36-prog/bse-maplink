@@ -73,3 +73,28 @@ export function tokenFromText(text: string): string | null {
   const match = /join\/([\w-]+\.[\w-]+)/.exec(text.trim()) ?? /^([\w-]+\.[\w-]+)$/.exec(text.trim());
   return match?.[1] ?? null;
 }
+
+/**
+ * Téléchargement d'un export (§10) : même route publique, mais le corps
+ * (GeoJSON, GPX, KML, CoT) part en fichier au lieu d'être lu comme JSON.
+ */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  const token = useSession.getState().token;
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase()}/api/v1${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new ApiRequestError(0, 'NETWORK', 'Serveur injoignable.');
+  }
+  if (!res.ok) {
+    const err = ((await res.json().catch(() => null)) as ApiError | null)?.error;
+    throw new ApiRequestError(res.status, err?.code ?? 'INTERNAL', err?.message ?? `HTTP ${res.status}`);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

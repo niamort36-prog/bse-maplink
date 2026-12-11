@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, journalEntrySchema, zoneInputSchema, zonePatchSchema, zoneSchema } from '@bse/shared';
+import { apiErrorSchema, journalEntrySchema, zoneInputSchema,
+  zonesFromGeoJson, zonePatchSchema, zoneSchema } from '@bse/shared';
 import { requireSession } from '../auth/guard.js';
 import { actorFor } from '../access/actor.js';
 import { requireGameOrga } from '../access/games.js';
@@ -43,6 +44,39 @@ export const zoneRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req, reply) => {
       await writableGame(req.principal, req.params.gameId);
       return reply.code(201).send(await app.zones.create(req.params.gameId, req.body));
+    },
+  );
+
+  app.post(
+    '/games/:gameId/zones/import',
+    {
+      preHandler: requireSession,
+      bodyLimit: 5 * 1024 * 1024,
+      schema: {
+        tags: ['zones'],
+        summary: 'Importer des zones depuis un GeoJSON (orga)',
+        description: 'Polygones → zones, lignes → lignes ; nom et couleur lus dans `name` et `stroke`. Points et géométries multiples ignorés. 200 zones au plus.',
+        security,
+        params: gameParams,
+        body: z.object({ type: z.literal('FeatureCollection'), features: z.array(z.record(z.string(), z.unknown())).max(5_000) }),
+        response: { 200: z.object({ created: z.number().int(), skipped: z.number().int() }), ...errors },
+      },
+    },
+    async (req) => {
+      await writableGame(req.principal, req.params.gameId);
+      const { zones: list, skipped } = zonesFromGeoJson(req.body as Parameters<typeof zonesFromGeoJson>[0]);
+      let created = 0;
+      let invalid = 0;
+      for (const input of list) {
+        const parsed = zoneInputSchema.safeParse(input);
+        if (!parsed.success) {
+          invalid++;
+          continue;
+        }
+        await app.zones.create(req.params.gameId, parsed.data);
+        created++;
+      }
+      return { created, skipped: skipped + invalid };
     },
   );
 

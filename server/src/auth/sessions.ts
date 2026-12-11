@@ -1,10 +1,19 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { accounts, memberships, sessions } from '../db/schema.js';
+import { API_KEY_PREFIX, type ApiScope } from '@bse/shared';
+import { accounts, apiKeys, memberships, sessions } from '../db/schema.js';
 import { hashToken, newToken } from './tokens.js';
 
+/** Clé API (§10) : agit comme son compte propriétaire, mais seulement avec ses droits. */
+export interface ApiKeyGrant {
+  id: string;
+  scopes: readonly ApiScope[];
+  /** null = toutes les parties du propriétaire. */
+  gameIds: readonly string[] | null;
+}
+
 export type Principal =
-  | { kind: 'account'; sessionId: string; accountId: string; role: 'superadmin' | 'orga' }
+  | { kind: 'account'; sessionId: string; accountId: string; role: 'superadmin' | 'orga'; apiKey?: ApiKeyGrant }
   | { kind: 'player'; sessionId: string; membershipId: string; gameId: string; teamId: string | null; unitId: string | null; level: number };
 
 export async function createAccountSession(db: Db, accountId: string): Promise<string> {
@@ -21,6 +30,7 @@ export async function createPlayerSession(db: Db, membershipId: string): Promise
 
 /** Résout un jeton en principal. Une session révoquée, ou un joueur retiré, ne résout rien. */
 export async function resolveToken(db: Db, token: string): Promise<Principal | null> {
+  if (token.startsWith(API_KEY_PREFIX)) return resolveApiKey(db, token);
   const rows = await db
     .select({
       sessionId: sessions.id,
@@ -55,6 +65,31 @@ export async function resolveToken(db: Db, token: string): Promise<Principal | n
     };
   }
   return null;
+}
+
+/** Dernière utilisation d'une clé : écrite au plus une fois par minute. */
+const lastTouched = new Map<string, number>();
+
+async function resolveApiKey(db: Db, token: string): Promise<Principal | null> {
+  const [row] = await db
+    .select({ id: apiKeys.id, accountId: apiKeys.accountId, scopes: apiKeys.scopes, gameIds: apiKeys.gameIds })
+    .from(apiKeys)
+    .where(and(eq(apiKeys.keyHash, hashToken(token)), isNull(apiKeys.revokedAt)))
+    .limit(1);
+  if (!row) return null;
+  const now = Date.now();
+  if (now - (lastTouched.get(row.id) ?? 0) > 60_000) {
+    lastTouched.set(row.id, now);
+    await db.update(apiKeys).set({ lastUsedAt: new Date(now) }).where(eq(apiKeys.id, row.id));
+  }
+  // Jamais les pouvoirs de super-admin par une clé, même créée pour ce compte.
+  return {
+    kind: 'account',
+    sessionId: row.id,
+    accountId: row.accountId,
+    role: 'orga',
+    apiKey: { id: row.id, scopes: row.scopes as ApiScope[], gameIds: row.gameIds },
+  };
 }
 
 export async function revokeSession(db: Db, sessionId: string): Promise<void> {

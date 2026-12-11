@@ -42,7 +42,8 @@
       "invites": "Invitations",
       "members": "Players",
       "live": "Live",
-      "perks": "Perks"
+      "perks": "Perks",
+      "integrations": "Integrations"
     },
     "description": "Description",
     "startsAt": "Start",
@@ -79,7 +80,8 @@
     },
     "radio": "Radio frequency",
     "noMembers": "No players yet.",
-    "joinedAt": "Joined"
+    "joinedAt": "Joined",
+    "apiKeys": "API keys"
   },
   "join": {
     "title": "Join a game",
@@ -166,7 +168,8 @@
     "PERK_LEVEL": "Your rank cannot launch this perk.",
     "PERK_QUOTA": "No uses left for this perk.",
     "PERK_COOLDOWN": "Perk recharging: try again later.",
-    "JAMMED": "Jammed: you cannot transmit from this area."
+    "JAMMED": "Jammed: you cannot transmit from this area.",
+    "API_SCOPE": "This API key lacks the required scope."
   },
   "privacy": "Minimal data: nickname and game positions, kept until the game is purged.",
   "invite": {
@@ -572,5 +575,77 @@
     "area": "Area to download",
     "areaGame": "Game area",
     "areaView": "Area on screen"
+  },
+  "apiKeys": {
+    "title": "API keys",
+    "intro": "One key per third-party application (comms tool, dashboard, ATAK…), on behalf of an organizer account, with chosen scopes. It only sees that account's games.",
+    "docs": "API documentation",
+    "new": "New key",
+    "name": "Application",
+    "namePlaceholder": "E.g. Meshtastic radio",
+    "owner": "Organizer account (email)",
+    "ownerPlaceholder": "empty = my account",
+    "game": "Accessible games",
+    "allGames": "All games of the account",
+    "scopes": "Scopes",
+    "read": "read",
+    "write": "write",
+    "resource": {
+      "games": "Games",
+      "live": "Real time",
+      "objects": "Map",
+      "messages": "Chat and orders",
+      "webhooks": "Webhooks",
+      "export": "Exports"
+    },
+    "create": "Create key",
+    "list": "Existing keys",
+    "none": "No key.",
+    "secretOnce": "Copy this key now: it will never be shown again.",
+    "copy": "Copy key",
+    "hide": "Hide",
+    "lastUsed": "Last used:",
+    "revoked": "revoked on",
+    "revoke": "Revoke",
+    "confirmRevoke": "Revoke key \"{{name}}\"? The application loses access immediately."
+  },
+  "integrations": {
+    "webhooks": "Webhooks",
+    "webhooksHint": "The server sends a signed JSON POST (HMAC-SHA256, X-BSE-Signature header) for each chosen event. HTTPS required.",
+    "secretOnce": "Signing secret, shown only once: copy it into the receiving application.",
+    "url": "URL (HTTPS)",
+    "events": "Events",
+    "add": "Add webhook",
+    "active": "active",
+    "inactive": "disabled",
+    "last": "last delivery:",
+    "failures_one": "{{count}} failure",
+    "failures_other": "{{count}} failures",
+    "test": "Test",
+    "enable": "Enable",
+    "disable": "Disable",
+    "delete": "Delete",
+    "confirmDelete": "Delete webhook {{url}}?",
+    "event": {
+      "game.status": "Game status",
+      "member.joined": "Player joined",
+      "member.removed": "Player removed",
+      "zone.enter": "Zone entry",
+      "zone.exit": "Zone exit",
+      "perk.activated": "Perk launched",
+      "perk.neutralized": "Perk neutralized",
+      "message.created": "Chat message",
+      "order.created": "Order issued"
+    },
+    "exports": "Exports",
+    "exportsHint": "GeoJSON: zones, drawings, positions and tracks. GPX: player tracks. KML: zones and tracks (Google Earth).",
+    "cot": "Export as CoT (ATAK)",
+    "cotPerspective": "Friendly team for CoT",
+    "neutral": "None (all neutral)",
+    "import": "Import zones",
+    "importHint": "GeoJSON file: each polygon becomes a zone, each line a line. Name and color read from \"name\" and \"stroke\".",
+    "imported": "{{created}} zone(s) created, {{skipped}} item(s) skipped.",
+    "api": "API access",
+    "apiHint": "Third-party applications use an API key requested from the super-admin."
   }
 }

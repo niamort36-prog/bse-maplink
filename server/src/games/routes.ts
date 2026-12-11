@@ -34,7 +34,10 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const p = req.principal!;
       if (p.kind !== 'account') return [];
-      return listGamesForAccount(app.db, p.accountId, p.role === 'superadmin');
+      const list = await listGamesForAccount(app.db, p.accountId, p.role === 'superadmin');
+      // Clé API limitée à certaines parties : on ne montre qu'elles.
+      const only = p.apiKey?.gameIds;
+      return only ? list.filter((g) => only.includes(g.id)) : list;
     },
   );
 
