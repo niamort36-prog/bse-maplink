@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
@@ -79,8 +79,11 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
       assertMutable(game);
-      const { startsAt, endsAt, ...rest } = req.body;
+      const { startsAt, endsAt, aggregationZoom, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
+      if (aggregationZoom !== undefined) {
+        patch.settings = sql`${games.settings} || ${JSON.stringify({ aggregationZoom })}::jsonb` as unknown as Record<string, unknown>;
+      }
       if (startsAt !== undefined) patch.startsAt = startsAt ? new Date(startsAt) : null;
       if (endsAt !== undefined) patch.endsAt = endsAt ? new Date(endsAt) : null;
       await app.db.update(games).set(patch).where(eq(games.id, game.id));
@@ -101,6 +104,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         throw new HttpError(409, 'BAD_TRANSITION', `Impossible de passer de « ${game.status} » à « ${to} ».`);
       }
       await app.db.update(games).set({ status: to, updatedAt: new Date() }).where(eq(games.id, game.id));
+      app.live.gameStatusChanged(game.id, to);
       return loadGame(app.db, game.id);
     },
   );

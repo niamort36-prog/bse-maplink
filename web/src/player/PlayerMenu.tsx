@@ -1,17 +1,29 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { LEVEL, type PlayerProfile, type Rank, type Team, type Unit } from '@bse/shared';
+import { INDIVIDUAL_ROLES, LEVEL, type PlayerProfile, type Rank, type Team, type Unit } from '@bse/shared';
 import { api } from '../api/client';
 import { usePlayerSession } from '../state/playerSession';
 import { InvitePanel } from '../invites/InvitePanel';
 import { useAsync } from '../ui/useAsync';
+import { errorMessage } from '../ui/errors';
 
 /** Panneau du joueur : profil, invitations de grade inférieur (§4.9), quitter. */
 export function PlayerMenu({ profile, onClose }: { profile: PlayerProfile; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const leave = usePlayerSession((s) => s.leave);
+  const setProfile = usePlayerSession((s) => s.setProfile);
+  const [roleError, setRoleError] = useState<string | null>(null);
+
+  const changeRole = async (individualRole: PlayerProfile['individualRole']) => {
+    setRoleError(null);
+    try {
+      setProfile(await api<PlayerProfile>('/me', { as: 'player', method: 'PATCH', body: { individualRole } }));
+    } catch (err) {
+      setRoleError(errorMessage(err, t, i18n.language));
+    }
+  };
   const [inviting, setInviting] = useState(false);
   const canInvite = profile.level < LEVEL.player && profile.team !== null;
   const gameId = profile.game.id;
@@ -38,7 +50,15 @@ export function PlayerMenu({ profile, onClose }: { profile: PlayerProfile; onClo
         <li className="row"><span className="dim">{t('join.asRank')}</span><strong>{profile.rankLabel}</strong></li>
         {profile.team && <li className="row"><span className="dim">{t('join.inTeam')}</span><strong>{profile.team.name}</strong></li>}
         {profile.unit && <li className="row"><span className="dim">{t('join.inUnit')}</span><strong>{profile.unit.name}</strong></li>}
-        <li className="row"><span className="dim">{t('join.role')}</span><strong>{t(`roles.${profile.individualRole}`)}</strong></li>
+        <li className="row">
+          <label className="dim" htmlFor="my-role">{t('live.symbol')}</label>
+          <select id="my-role" value={profile.individualRole} onChange={(e) => void changeRole(e.target.value as PlayerProfile['individualRole'])}>
+            {INDIVIDUAL_ROLES.map((r) => (
+              <option key={r} value={r}>{t(`roles.${r}`)}</option>
+            ))}
+          </select>
+        </li>
+        {roleError && <li className="error" role="alert">{roleError}</li>}
       </ul>
       <div className="row-actions" style={{ margin: '1rem 0' }}>
         {canInvite && (

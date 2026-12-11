@@ -40,7 +40,8 @@
       "ranks": "Grades",
       "units": "Unités",
       "invites": "Invitations",
-      "members": "Joueurs"
+      "members": "Joueurs",
+      "live": "Direct"
     },
     "description": "Description",
     "startsAt": "Début",
@@ -210,5 +211,38 @@
     "invite": "Inviter",
     "profile": "Profil",
     "offlineProfile": "Hors ligne : profil en cache."
+  },
+  "playerStatus": {
+    "alive": "Vivant",
+    "hit": "Touché",
+    "medic": "Médic demandé",
+    "out": "Hors jeu",
+    "change": "Mon statut"
+  },
+  "live": {
+    "online": "En direct",
+    "offline": "Hors ligne — reconnexion…",
+    "connecting": "Connexion…",
+    "paused": "Partie en pause",
+    "ended": "Partie terminée",
+    "notRunning": "La partie n'a pas encore commencé : positions non partagées.",
+    "members": "{{count}} membres",
+    "lastSeen": "vu il y a {{s}} s",
+    "never": "jamais positionné",
+    "unit": "Escouade",
+    "remove": "Retirer",
+    "removeConfirm": "Retirer {{name}} de la partie ? Sa session sera révoquée.",
+    "alert": "Alerte",
+    "gpsAnomaly": "Anomalie GPS",
+    "dismiss": "Fermer",
+    "frequency": "Fréq.",
+    "aggregationZoom": "Zoom de repli en escouades",
+    "aggregationZoomHint": "En dessous de ce niveau de zoom, les membres se replient sur le symbole de leur escouade.",
+    "connected": "connecté",
+    "disconnected": "déconnecté",
+    "economy": "Mode économie (GPS moins fréquent)",
+    "economyHint": "Position envoyée toutes les 10 s au lieu de 3 s.",
+    "symbol": "Mon symbole",
+    "revoked": "Vous n'êtes plus dans la partie : session révoquée par l'orga."
   }
 }

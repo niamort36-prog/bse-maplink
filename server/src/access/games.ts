@@ -10,6 +10,9 @@ import { HttpError, notFound } from '../errors.js';
  * routes (et, en phase 3, par la diffusion temps réel). DECISIONS D3.
  */
 
+/** Zoom de repli en escouades par défaut : ~ un terrain entier à l'écran. */
+export const DEFAULT_AGGREGATION_ZOOM = 15;
+
 const gameColumns = {
   id: games.id,
   name: games.name,
@@ -21,6 +24,7 @@ const gameColumns = {
   bounds: sql<Game['bounds']>`ST_AsGeoJSON(${games.bounds})::json`,
   defaultBasemap: games.defaultBasemap,
   retentionDays: games.retentionDays,
+  settings: games.settings,
   createdAt: games.createdAt,
 };
 
@@ -39,6 +43,7 @@ export function toGame(row: GameRow): Game {
     bounds: (row.bounds as Game['bounds']) ?? null,
     defaultBasemap: row.defaultBasemap as Game['defaultBasemap'],
     retentionDays: row.retentionDays as number,
+    aggregationZoom: Number((row.settings as { aggregationZoom?: number } | null)?.aggregationZoom ?? DEFAULT_AGGREGATION_ZOOM),
     createdAt: iso(row.createdAt)!,
   };
 }

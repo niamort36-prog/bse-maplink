@@ -70,3 +70,15 @@ describe('parties (§3.1)', () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+describe('zoom de repli en escouades (§4.4)', () => {
+  it('se règle par partie et apparaît dans la situation en direct', async () => {
+    const orga = await newOrga(app);
+    const game = (await app.inject({ method: 'POST', url: '/api/v1/games', headers: orga, payload: { name: 'Repli' } })).json();
+    expect(game.aggregationZoom).toBe(15);
+    const res = await app.inject({ method: 'PATCH', url: `/api/v1/games/${game.id}`, headers: orga, payload: { aggregationZoom: 13.5 } });
+    expect(res.json().aggregationZoom).toBe(13.5);
+    const live = await app.inject({ method: 'GET', url: `/api/v1/games/${game.id}/live`, headers: orga });
+    expect(live.json().aggregationZoom).toBe(13.5);
+  });
+});

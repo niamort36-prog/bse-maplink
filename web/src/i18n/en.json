@@ -40,7 +40,8 @@
       "ranks": "Ranks",
       "units": "Units",
       "invites": "Invitations",
-      "members": "Players"
+      "members": "Players",
+      "live": "Live"
     },
     "description": "Description",
     "startsAt": "Start",
@@ -210,5 +211,38 @@
     "invite": "Invite",
     "profile": "Profile",
     "offlineProfile": "Offline: cached profile."
+  },
+  "playerStatus": {
+    "alive": "Alive",
+    "hit": "Hit",
+    "medic": "Medic needed",
+    "out": "Out",
+    "change": "My status"
+  },
+  "live": {
+    "online": "Live",
+    "offline": "Offline — reconnecting…",
+    "connecting": "Connecting…",
+    "paused": "Game paused",
+    "ended": "Game over",
+    "notRunning": "The game has not started yet: positions are not shared.",
+    "members": "{{count}} members",
+    "lastSeen": "seen {{s}} s ago",
+    "never": "no position yet",
+    "unit": "Squad",
+    "remove": "Remove",
+    "removeConfirm": "Remove {{name}} from the game? Their session will be revoked.",
+    "alert": "Alert",
+    "gpsAnomaly": "GPS anomaly",
+    "dismiss": "Dismiss",
+    "frequency": "Freq.",
+    "aggregationZoom": "Squad roll-up zoom",
+    "aggregationZoomHint": "Below this zoom level, members collapse into their squad symbol.",
+    "connected": "connected",
+    "disconnected": "disconnected",
+    "economy": "Battery saver (less frequent GPS)",
+    "economyHint": "Position sent every 10 s instead of 3 s.",
+    "symbol": "My symbol",
+    "revoked": "You are no longer in the game: session revoked by the organiser."
   }
 }

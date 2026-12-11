@@ -56,7 +56,7 @@ export async function api<T>(path: string, init: RequestOptions = {}): Promise<T
     // Session révoquée côté serveur : on l'oublie. Une coupure réseau, elle, ne déconnecte jamais.
     if (res.status === 401 && token) {
       if (as === 'orga') useSession.getState().signOut();
-      if (as === 'player') usePlayerSession.getState().leave();
+      if (as === 'player') usePlayerSession.getState().leave('revoked');
     }
     throw new ApiRequestError(res.status, err?.code ?? 'INTERNAL', err?.message ?? `HTTP ${res.status}`);
   }

@@ -8,7 +8,9 @@ interface PlayerSessionState {
   profile: PlayerProfile | null;
   join: (token: string, profile: PlayerProfile) => void;
   setProfile: (profile: PlayerProfile) => void;
-  leave: () => void;
+  /** Pourquoi la session a pris fin, pour l'expliquer au joueur (retiré par l'orga…). */
+  endedReason: 'revoked' | null;
+  leave: (reason?: 'revoked') => void;
 }
 
 export const usePlayerSession = create<PlayerSessionState>()(
@@ -16,9 +18,10 @@ export const usePlayerSession = create<PlayerSessionState>()(
     (set) => ({
       token: null,
       profile: null,
-      join: (token, profile) => set({ token, profile }),
+      endedReason: null,
+      join: (token, profile) => set({ token, profile, endedReason: null }),
       setProfile: (profile) => set({ profile }),
-      leave: () => set({ token: null, profile: null }),
+      leave: (reason) => set({ token: null, profile: null, endedReason: reason ?? null }),
     }),
     { name: 'bse.player' },
   ),

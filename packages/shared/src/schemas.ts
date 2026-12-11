@@ -22,6 +22,8 @@ export const gameSchema = z.object({
   bounds: polygonSchema.nullable(),
   defaultBasemap: z.enum(BASEMAP_IDS),
   retentionDays: z.number().int(),
+  /** Sous ce zoom, les membres se replient en symboles d'escouade (§4.4). */
+  aggregationZoom: z.number(),
   createdAt: z.string(),
 });
 export type Game = z.infer<typeof gameSchema>;
@@ -41,6 +43,7 @@ export const updateGameSchema = z
     bounds: polygonSchema.nullable(),
     defaultBasemap: z.enum(BASEMAP_IDS),
     retentionDays: z.number().int().min(1).max(3650),
+    aggregationZoom: z.number().min(10).max(20),
   })
   .partial();
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;

@@ -1,6 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, playerProfileSchema } from '@bse/shared';
+import { eq } from 'drizzle-orm';
+import { apiErrorSchema, playerProfileSchema, updateMeSchema } from '@bse/shared';
+import { memberships, players } from '../db/schema.js';
+import { memberAudience } from '../live/rooms.js';
+import { loadLiveMember } from '../live/snapshot.js';
 import { requireSession } from '../auth/guard.js';
 import { revokeSession } from '../auth/sessions.js';
 import { forbidden } from '../errors.js';
@@ -18,6 +22,24 @@ export const playerRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const p = req.principal!;
       if (p.kind !== 'player') throw forbidden('Réservé aux joueurs.');
+      return loadProfile(app.db, p.membershipId);
+    },
+  );
+
+  app.patch(
+    '/me',
+    {
+      preHandler: requireSession,
+      schema: { tags: ['joueur'], summary: 'Changer son indicatif ou son rôle (et donc son symbole OTAN)', security, body: updateMeSchema, response: { 200: playerProfileSchema, 403: apiErrorSchema } },
+    },
+    async (req) => {
+      const p = req.principal!;
+      if (p.kind !== 'player') throw forbidden('Réservé aux joueurs.');
+      const [m] = await app.db.select({ playerId: memberships.playerId }).from(memberships).where(eq(memberships.id, p.membershipId));
+      const patch = { ...req.body, ...(req.body.callsign !== undefined ? { callsign: req.body.callsign || null } : {}) };
+      if (m && Object.keys(patch).length > 0) await app.db.update(players).set(patch).where(eq(players.id, m.playerId));
+      const live = await loadLiveMember(app.db, app.live.presence, p.membershipId);
+      if (live) app.io.to(memberAudience(p.gameId, p.teamId, p.membershipId)).emit('member:updated', live);
       return loadProfile(app.db, p.membershipId);
     },
   );

@@ -10,6 +10,8 @@ interface SettingsState {
   basemap: BasemapId;
   nightMode: boolean;
   keepAwake: boolean;
+  /** Mode économie (§7) : GPS envoyé moins souvent. */
+  economy: boolean;
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 
@@ -22,6 +24,7 @@ export const useSettings = create<SettingsState>()(
       basemap: 'ign-plan',
       nightMode: false,
       keepAwake: false,
+      economy: false,
       set: (patch) => set(patch),
     }),
     { name: 'bse.settings', partialize: ({ set: _set, ...rest }) => rest },

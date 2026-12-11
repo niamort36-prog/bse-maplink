@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { Map as MlMap } from 'maplibre-gl';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { BASEMAPS } from '../map/basemaps';
@@ -9,6 +10,12 @@ import { useSettings } from '../state/settings';
 import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerProfile } from './usePlayerProfile';
 import { PlayerMenu } from './PlayerMenu';
+import { usePlayerSession } from '../state/playerSession';
+import { useLiveGame } from '../live/useLiveGame';
+import { usePositionSender } from '../live/usePositionSender';
+import { useLiveLayer } from '../map/liveLayer';
+import { LiveBadge } from '../live/LiveBadge';
+import { StatusPicker } from '../live/StatusPicker';
 
 /** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
 export function PlayerMapPage() {
@@ -20,9 +27,24 @@ export function PlayerMapPage() {
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const { profile, offline } = usePlayerProfile();
+  const token = usePlayerSession((st) => st.token);
+  const endedReason = usePlayerSession((st) => st.endedReason);
+  const [map, setMap] = useState<MlMap | null>(null);
   useWakeLock(settings.keepAwake);
 
   const fix = geo.kind === 'fix' ? geo.fix : null;
+  const live = useLiveGame({ token: profile ? token : null });
+  usePositionSender(profile ? fix : null, live.connection, settings.economy, live.sendPosition);
+
+  const me = live.snapshot?.members.find((m) => m.membershipId === profile?.membershipId);
+  const viewer = useMemo(
+    () => ({ teamId: profile?.team?.id ?? null, omniscient: false, selfId: profile?.membershipId ?? null }),
+    [profile?.team?.id, profile?.membershipId],
+  );
+  useLiveLayer(map, live.snapshot, viewer, live.clockSkew);
+  const gameStatus = live.snapshot?.gameStatus ?? profile?.game.status;
+  const banner =
+    gameStatus === 'paused' ? t('live.paused') : gameStatus === 'ended' || gameStatus === 'archived' ? t('live.ended') : gameStatus === 'open' || gameStatus === 'draft' ? t('live.notRunning') : null;
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -38,10 +60,22 @@ export function PlayerMapPage() {
         recenterSignal={recenter}
         bounds={profile?.game.bounds ?? null}
         fitToBounds
+        onReady={setMap}
       />
 
+      {profile && banner && <div className="game-banner" role="status">{banner}</div>}
+      {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
+      {profile && <StatusPicker
+          status={me?.status ?? 'alive'}
+          onChange={(status) => {
+            live.sendStatus(status);
+            // Affichage immédiat, même hors ligne : le serveur confirmera (ou corrigera) à la reconnexion.
+            if (me) live.dispatch({ type: 'status', membershipId: me.membershipId, status });
+          }}
+        />}
+
       <div className="map-hud">
-        <ServerBadge />
+        {profile ? <LiveBadge connection={live.connection} /> : <ServerBadge />}
         {profile && (
           <div style={{ marginTop: 6 }}>
             <strong style={{ color: 'var(--gold)' }}>{profile.callsign || profile.nickname}</strong>

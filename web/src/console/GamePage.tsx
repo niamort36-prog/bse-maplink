@@ -18,8 +18,9 @@ import { InvitePanel } from '../invites/InvitePanel';
 import { useAsync } from '../ui/useAsync';
 import { errorMessage } from '../ui/errors';
 import { ConsoleLayout } from './ConsoleLayout';
+import { LiveTab } from './LiveTab';
 
-const TABS = ['general', 'teams', 'ranks', 'units', 'invites', 'members'] as const;
+const TABS = ['general', 'live', 'teams', 'ranks', 'units', 'invites', 'members'] as const;
 type Tab = (typeof TABS)[number];
 
 /** ISO → valeur d'un champ datetime-local (heure locale de l'appareil). */
@@ -74,6 +75,7 @@ export function GamePage() {
       {error && <p className="error" role="alert">{error}</p>}
 
       {tab === 'general' && <GeneralTab game={g} readOnly={readOnly} run={run} onSaved={(next) => game.setData(next)} />}
+      {tab === 'live' && <LiveTab game={g} />}
       {tab === 'teams' && <TeamsTab gameId={gameId} teams={teams.data ?? []} readOnly={readOnly} run={run} reload={teams.reload} />}
       {tab === 'ranks' && <RanksTab gameId={gameId} ranks={ranks.data ?? []} readOnly={readOnly} run={run} reload={ranks.reload} />}
       {tab === 'units' && (
@@ -113,6 +115,7 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
       endsAt: date('endsAt'),
       defaultBasemap: String(f.get('defaultBasemap')) as Game['defaultBasemap'],
       retentionDays: Number(f.get('retentionDays')),
+      aggregationZoom: Number(f.get('aggregationZoom')),
     });
   };
 
@@ -161,6 +164,11 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
             <div className="field">
               <label htmlFor="g-ret">{t('console.retention')}</label>
               <input id="g-ret" name="retentionDays" type="number" min={1} max={3650} defaultValue={game.retentionDays} />
+            </div>
+            <div className="field">
+              <label htmlFor="g-agg">{t('live.aggregationZoom')}</label>
+              <input id="g-agg" name="aggregationZoom" type="number" min={10} max={20} step={0.5} defaultValue={game.aggregationZoom} />
+              <span className="hint">{t('live.aggregationZoomHint')}</span>
             </div>
           </div>
           <button className="btn btn-primary" type="submit">{t('common.save')}</button>{' '}

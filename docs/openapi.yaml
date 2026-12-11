@@ -421,6 +421,8 @@ paths:
                       type: integer
                       minimum: -9007199254740991
                       maximum: 9007199254740991
+                    aggregationZoom:
+                      type: number
                     createdAt:
                       type: string
                   required:
@@ -434,6 +436,7 @@ paths:
                     - bounds
                     - defaultBasemap
                     - retentionDays
+                    - aggregationZoom
                     - createdAt
                   additionalProperties: false
     post:
@@ -532,6 +535,8 @@ paths:
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
+                  aggregationZoom:
+                    type: number
                   createdAt:
                     type: string
                 required:
@@ -545,6 +550,7 @@ paths:
                   - bounds
                   - defaultBasemap
                   - retentionDays
+                  - aggregationZoom
                   - createdAt
                 additionalProperties: false
   /api/v1/games/{gameId}:
@@ -635,6 +641,8 @@ paths:
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
+                  aggregationZoom:
+                    type: number
                   createdAt:
                     type: string
                 required:
@@ -648,6 +656,7 @@ paths:
                   - bounds
                   - defaultBasemap
                   - retentionDays
+                  - aggregationZoom
                   - createdAt
                 additionalProperties: false
         "404":
@@ -761,6 +770,10 @@ paths:
                   type: integer
                   minimum: 1
                   maximum: 3650
+                aggregationZoom:
+                  type: number
+                  minimum: 10
+                  maximum: 20
       parameters:
         - schema:
             type: string
@@ -844,6 +857,8 @@ paths:
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
+                  aggregationZoom:
+                    type: number
                   createdAt:
                     type: string
                 required:
@@ -857,6 +872,7 @@ paths:
                   - bounds
                   - defaultBasemap
                   - retentionDays
+                  - aggregationZoom
                   - createdAt
                 additionalProperties: false
   /api/v1/games/{gameId}/status:
@@ -965,6 +981,8 @@ paths:
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
+                  aggregationZoom:
+                    type: number
                   createdAt:
                     type: string
                 required:
@@ -978,6 +996,7 @@ paths:
                   - bounds
                   - defaultBasemap
                   - retentionDays
+                  - aggregationZoom
                   - createdAt
                 additionalProperties: false
         "409":
@@ -2506,12 +2525,655 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+    patch:
+      summary: Changer son indicatif ou son rôle (et donc son symbole OTAN)
+      tags:
+        - joueur
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                callsign:
+                  nullable: true
+                  type: string
+                  maxLength: 24
+                individualRole:
+                  type: string
+                  enum:
+                    - rifleman
+                    - leader
+                    - medic
+                    - sniper
+                    - mg
+                    - radio
+                    - engineer
+                    - recon
+                    - drone
+      security: *a3
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  membershipId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  playerId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  nickname:
+                    type: string
+                  callsign:
+                    nullable: true
+                    type: string
+                  individualRole:
+                    type: string
+                    enum:
+                      - rifleman
+                      - leader
+                      - medic
+                      - sniper
+                      - mg
+                      - radio
+                      - engineer
+                      - recon
+                      - drone
+                  level:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  rankLabel:
+                    type: string
+                  game:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - draft
+                          - open
+                          - running
+                          - paused
+                          - ended
+                          - archived
+                      bounds:
+                        nullable: true
+                        type: object
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                              - Polygon
+                          coordinates:
+                            minItems: 1
+                            type: array
+                            items:
+                              minItems: 4
+                              type: array
+                              items:
+                                type: array
+                                items:
+                                  anyOf:
+                                    - type: number
+                                      minimum: -180
+                                      maximum: 180
+                                    - type: number
+                                      minimum: -90
+                                      maximum: 90
+                                minItems: 2
+                                maxItems: 2
+                        required:
+                          - type
+                          - coordinates
+                        additionalProperties: false
+                      defaultBasemap:
+                        type: string
+                        enum:
+                          - ign-plan
+                          - ign-ortho
+                          - ign-relief
+                          - osm
+                    required:
+                      - id
+                      - name
+                      - status
+                      - bounds
+                      - defaultBasemap
+                    additionalProperties: false
+                  team:
+                    nullable: true
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        type: string
+                    required:
+                      - id
+                      - name
+                    additionalProperties: false
+                  unit:
+                    nullable: true
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        type: string
+                    required:
+                      - id
+                      - name
+                    additionalProperties: false
+                required:
+                  - membershipId
+                  - playerId
+                  - nickname
+                  - callsign
+                  - individualRole
+                  - level
+                  - rankLabel
+                  - game
+                  - team
+                  - unit
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/me/logout:
     post:
       summary: Révoquer la session de cet appareil
       tags:
         - joueur
       security: *a3
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+  /api/v1/games/{gameId}/live:
+    get:
+      summary: "Situation courante, filtrée selon l'appelant (orga : tout ; joueur :
+        son équipe)"
+      tags:
+        - temps réel
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a4
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  gameId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  gameStatus:
+                    type: string
+                  serverTime:
+                    type: string
+                  aggregationZoom:
+                    type: number
+                  view:
+                    anyOf:
+                      - type: string
+                        enum:
+                          - omniscient
+                      - type: object
+                        properties:
+                          teamId:
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        required:
+                          - teamId
+                        additionalProperties: false
+                  teams:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        name:
+                          type: string
+                        color:
+                          type: string
+                      required:
+                        - id
+                        - name
+                        - color
+                      additionalProperties: false
+                  units:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        parentId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        radioFrequency:
+                          nullable: true
+                          type: string
+                        leaderMembershipId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      required:
+                        - id
+                        - teamId
+                        - parentId
+                        - kind
+                        - name
+                        - radioFrequency
+                        - leaderMembershipId
+                      additionalProperties: false
+                  members:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        membershipId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        nickname:
+                          type: string
+                        callsign:
+                          nullable: true
+                          type: string
+                        individualRole:
+                          type: string
+                          enum:
+                            - rifleman
+                            - leader
+                            - medic
+                            - sniper
+                            - mg
+                            - radio
+                            - engineer
+                            - recon
+                            - drone
+                        level:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        unitId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        status:
+                          type: string
+                          enum:
+                            - alive
+                            - hit
+                            - medic
+                            - out
+                        online:
+                          type: boolean
+                        position:
+                          nullable: true
+                          type: object
+                          properties:
+                            lon:
+                              type: number
+                            lat:
+                              type: number
+                            accuracy:
+                              nullable: true
+                              type: number
+                            heading:
+                              nullable: true
+                              type: number
+                            recordedAt:
+                              type: string
+                          required:
+                            - lon
+                            - lat
+                            - accuracy
+                            - heading
+                            - recordedAt
+                          additionalProperties: false
+                      required:
+                        - membershipId
+                        - nickname
+                        - callsign
+                        - individualRole
+                        - level
+                        - teamId
+                        - unitId
+                        - status
+                        - online
+                        - position
+                      additionalProperties: false
+                required:
+                  - gameId
+                  - gameStatus
+                  - serverTime
+                  - aggregationZoom
+                  - view
+                  - teams
+                  - units
+                  - members
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/me/position:
+    post:
+      summary: Envoyer sa position (équivalent REST de l'événement « position »)
+      tags:
+        - temps réel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lon:
+                  type: number
+                  minimum: -180
+                  maximum: 180
+                lat:
+                  type: number
+                  minimum: -90
+                  maximum: 90
+                accuracy:
+                  default: null
+                  nullable: true
+                  type: number
+                  minimum: 0
+                  maximum: 100000
+                heading:
+                  default: null
+                  nullable: true
+                  type: number
+                  minimum: 0
+                  maximum: 360
+                speed:
+                  default: null
+                  nullable: true
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+              required:
+                - lon
+                - lat
+      security: *a4
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted:
+                    type: boolean
+                required:
+                  - accepted
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "422":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/me/status:
+    post:
+      summary: Changer son statut (vivant, touché, médic demandé, hors jeu)
+      tags:
+        - temps réel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - alive
+                    - hit
+                    - medic
+                    - out
+              required:
+                - status
+      security: *a4
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+  /api/v1/games/{gameId}/members/{membershipId}:
+    delete:
+      summary: "Retirer un joueur (§3.7) : sessions révoquées, historique conservé"
+      tags:
+        - membres
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: membershipId
+          required: true
+      security: *a4
       responses:
         "204":
           description: Default Response

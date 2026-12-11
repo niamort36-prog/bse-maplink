@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { io, type Socket } from 'socket.io-client';
+import type { ClientEvents, PlayerStatus, PositionInput, ServerEvents } from '@bse/shared';
+import { api, apiBase, ApiRequestError } from '../api/client';
+import { usePlayerSession } from '../state/playerSession';
+import { applyLiveEvent, type LiveEvent } from './reducer';
+
+type LiveSocket = Socket<ServerEvents, ClientEvents>;
+export type Connection = 'connecting' | 'online' | 'offline';
+export interface OrgaAlert {
+  id: number;
+  type: string;
+  message: string;
+  membershipId?: string;
+  at: number;
+}
+
+interface Options {
+  token: string | null;
+  /** Orga : partie à suivre en vue omnisciente. Joueur : laisser vide. */
+  watchGameId?: string;
+}
+
+/**
+ * Connexion temps réel (§7). Socket.IO se reconnecte tout seul, sans fin :
+ * une coupure ne fait que passer l'état à « offline », la photo locale reste
+ * affichée, et le serveur renvoie une photo complète à la reconnexion.
+ */
+export function useLiveGame({ token, watchGameId }: Options) {
+  const [snapshot, dispatch] = useReducer(applyLiveEvent, null);
+  const [connection, setConnection] = useState<Connection>('connecting');
+  const [alerts, setAlerts] = useState<OrgaAlert[]>([]);
+  /** Écart horloge serveur − horloge locale : l'horodatage serveur fait foi (§0.5). */
+  const [clockSkew, setClockSkew] = useState(0);
+  const socketRef = useRef<LiveSocket | null>(null);
+  /** Statut choisi hors ligne : envoyé dès le retour du réseau. */
+  const pendingStatus = useRef<PlayerStatus | null>(null);
+
+  useEffect(() => {
+    if (!token) {
+      // Session révoquée ou quittée : on efface ce qu'elle permettait de voir.
+      dispatch({ type: 'reset' });
+      return;
+    }
+    const socket: LiveSocket = io(apiBase(), { path: '/realtime', auth: { token }, reconnectionDelayMax: 10_000 });
+    socketRef.current = socket;
+    const on = (e: LiveEvent) => dispatch(e);
+
+    socket.on('connect', () => {
+      setConnection('online');
+      if (watchGameId) socket.emit('orga:watch', { gameId: watchGameId });
+      if (pendingStatus.current) {
+        const status = pendingStatus.current;
+        socket.emit('status', { status }, (res) => {
+          if (res.ok) pendingStatus.current = null;
+        });
+      }
+    });
+    socket.on('disconnect', (reason) => {
+      setConnection('offline');
+      // Coupure décidée par le serveur (joueur retiré) : Socket.IO ne se reconnecte pas
+      // de lui-même. On demande à l'API si la session vit encore : un 401 l'efface
+      // (voir api()), sinon on se reconnecte.
+      if (reason !== 'io server disconnect') return;
+      void api(watchGameId ? '/auth/me' : '/me', { as: watchGameId ? 'orga' : 'player' })
+        .then(() => socket.connect())
+        .catch((err: unknown) => {
+          if (!(err instanceof ApiRequestError) || err.status !== 401) socket.connect();
+        });
+    });
+    socket.on('connect_error', (err) => {
+      setConnection('offline');
+      // Session révoquée (joueur retiré par l'orga) : on l'oublie. Une simple coupure, jamais.
+      if (err.message === 'UNAUTHENTICATED' && !watchGameId) usePlayerSession.getState().leave('revoked');
+    });
+    socket.on('hello', ({ serverTime }) => setClockSkew(Date.parse(serverTime) - Date.now()));
+    socket.on('snapshot', (s) => on({ type: 'snapshot', snapshot: s }));
+    socket.on('member:position', (p) => on({ type: 'position', ...p }));
+    socket.on('member:status', (p) => on({ type: 'status', ...p }));
+    socket.on('member:presence', (p) => on({ type: 'presence', ...p }));
+    socket.on('member:joined', (m) => on({ type: 'upsert', member: m }));
+    socket.on('member:updated', (m) => on({ type: 'upsert', member: m }));
+    socket.on('member:removed', (p) => on({ type: 'removed', ...p }));
+    socket.on('game:status', (p) => on({ type: 'gameStatus', status: p.status }));
+    socket.on('orga:alert', (a) => setAlerts((list) => [{ ...a, id: Date.now() + Math.random(), at: Date.now() }, ...list].slice(0, 20)));
+    return () => {
+      socket.close();
+      socketRef.current = null;
+    };
+  }, [token, watchGameId]);
+
+  /** Renvoie vrai si la position est partie ; hors ligne on n'empile pas : seule la plus récente compte. */
+  const sendPosition = useCallback((p: PositionInput): boolean => {
+    const socket = socketRef.current;
+    if (!socket?.connected) return false;
+    socket.emit('position', p);
+    return true;
+  }, []);
+
+  const sendStatus = useCallback((status: PlayerStatus) => {
+    pendingStatus.current = status;
+    const socket = socketRef.current;
+    if (!socket?.connected) return;
+    socket.emit('status', { status }, (res) => {
+      if (res.ok) pendingStatus.current = null;
+    });
+  }, []);
+
+  const dismissAlert = useCallback((id: number) => setAlerts((list) => list.filter((a) => a.id !== id)), []);
+
+  return { snapshot, connection, clockSkew, alerts, dismissAlert, sendPosition, sendStatus, dispatch };
+}

@@ -192,3 +192,53 @@ on ne révèle pas l'existence des parties des autres.
 - Dessin libre de l'emprise : l'emprise est pour l'instant le rectangle de la
   vue ; le polygone libre arrive avec les outils de zone (phase 8).
 - Retrait d'un joueur par l'orga (§3.7) : phase 3, avec le pilotage en direct.
+
+## D19 — Symboles APP-6D en SIDC numérique
+
+Les symboles sont des SIDC APP-6D à 20 chiffres dessinés par milsymbol
+(`packages/shared/src/symbology.ts`). Les codes d'entité viennent des tables
+de milsymbol (infanterie 121100, reconnaissance 121300, tireur d'élite 121500,
+médical 161300, radio 110700, génie 140700, systèmes sans pilote 121900).
+Aucun code n'est inventé : APP-6D n'a pas d'unité « mitrailleur », le rôle MG
+garde donc le symbole infanterie. L'échelon (équipe 11, groupe 12, section 13)
+est porté par le symbole d'escouade.
+
+## D20 — Cadence GPS, anomalies, historique
+
+- Envoi (§7) : toutes les 3 s si déplacement ≥ 5 m, battement à 30 s ; mode
+  économie 10 s / 15 m / 60 s. Le serveur ignore tout ce qui arrive à moins
+  d'1 s d'intervalle.
+- Téléportation (§9) : déplacement > 100 m à plus de 55 m/s. La position est
+  rejetée et l'orga alerté (`orga:alert`, journal `gps_anomaly`). Si la
+  position suivante confirme le saut, il est accepté : un premier relevé faux
+  (position par antenne) ne bloque pas un joueur indéfiniment.
+- Positions suivies en `open`, `running`, `paused` ; l'historique du replay
+  n'est écrit qu'en `running` et `paused`.
+
+## D21 — Présence en mémoire, un seul processus
+
+Connecté / déconnecté se calcule en mémoire (nombre de sockets par membre).
+Suffisant pour 100–200 joueurs sur un processus. Plusieurs instances
+demanderont l'adaptateur Redis de Socket.IO et une présence partagée.
+
+## D22 — Repli en escouades côté client
+
+Le repli au dézoom (§4.4) est de l'affichage, pas une règle de jeu : le client
+le calcule (`aggregateByUnit`, pur et testé) à partir des données que le
+serveur lui a déjà filtrées. Seuil par partie (`aggregationZoom`, défaut 15),
+réglable par l'orga. Le symbole d'escouade se place sur le chef déclaré, sinon
+le plus gradé de l'unité, sinon le chef de l'unité parente.
+
+## D23 — Limite d'adhésion par IP et par invitation
+
+Au briefing, des dizaines de joueurs partagent une même IP (wifi du terrain,
+4G derrière le NAT de l'opérateur). Les routes d'aperçu et d'adhésion sont
+donc limitées par couple (IP, invitation) et non par IP seule. Le jeton étant
+signé, en essayer au hasard échoue sans toucher la base.
+
+## D24 — Retrait d'un joueur
+
+L'orga retire un membre : `removedAt` posé (l'historique reste pour le
+replay), sessions révoquées, sockets coupés, équipe et orgas prévenus. Le
+téléphone retiré constate la révocation, efface sa session et tout ce qu'elle
+affichait, et l'explique au joueur.

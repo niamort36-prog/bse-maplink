@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import type { LiveMember, LiveSnapshot } from '@bse/shared';
+import { buildMapSymbols } from './features';
+
+const NOW = Date.parse('2026-01-01T00:01:00Z');
+const T_BLUE = '00000000-0000-4000-8000-0000000000b1';
+const T_RED = '00000000-0000-4000-8000-0000000000e1';
+const member = (id: string, teamId: string, extra: Partial<LiveMember> = {}): LiveMember => ({
+  membershipId: id,
+  nickname: id,
+  callsign: null,
+  individualRole: 'rifleman',
+  level: 5,
+  teamId,
+  unitId: null,
+  status: 'alive',
+  online: true,
+  position: { lon: 2, lat: 47, accuracy: 5, heading: 92, recordedAt: '2026-01-01T00:00:50Z' },
+  ...extra,
+});
+const snapshot = (members: LiveMember[]): LiveSnapshot => ({
+  gameId: '00000000-0000-4000-8000-000000000001',
+  gameStatus: 'running',
+  serverTime: '2026-01-01T00:01:00Z',
+  aggregationZoom: 15,
+  view: 'omniscient',
+  teams: [
+    { id: T_BLUE, name: 'Bleus', color: '#123456' },
+    { id: T_RED, name: 'Rouges', color: '#654321' },
+  ],
+  units: [{ id: 'g1', teamId: T_BLUE, parentId: null, kind: 'squad', name: 'ALPHA', radioFrequency: '446.006', leaderMembershipId: null }],
+  members,
+});
+
+describe('symboles de la carte', () => {
+  it('côté joueur : ma propre équipe en ami (BLUFOR), l\'autre en hostile (REDFOR)', () => {
+    const symbols = buildMapSymbols(snapshot([member('a', T_BLUE), member('r', T_RED)]), 17, { teamId: T_RED, omniscient: false }, NOW);
+    expect(symbols.find((s) => s.id === 'r')?.spec.sidc[3]).toBe('3');
+    expect(symbols.find((s) => s.id === 'a')?.spec.sidc[3]).toBe('6');
+    expect(symbols.every((s) => s.spec.fill === null)).toBe(true);
+  });
+  it('côté orga : vraies couleurs d\'équipe', () => {
+    const symbols = buildMapSymbols(snapshot([member('a', T_BLUE)]), 17, { teamId: null, omniscient: true }, NOW);
+    expect(symbols[0]?.spec.fill).toBe('#123456');
+  });
+  it('ne dessine pas le joueur lui-même (marqueur « moi » à part)', () => {
+    const symbols = buildMapSymbols(snapshot([member('a', T_BLUE)]), 17, { teamId: T_BLUE, omniscient: false, selfId: 'a' }, NOW);
+    expect(symbols).toEqual([]);
+  });
+  it('au dézoom, l\'escouade se replie en un symbole avec nom et fréquence', () => {
+    const s = snapshot([member('a', T_BLUE, { unitId: 'g1' }), member('b', T_BLUE, { unitId: 'g1', level: 4 })]);
+    const symbols = buildMapSymbols(s, 13, { teamId: T_BLUE, omniscient: false }, NOW);
+    expect(symbols).toHaveLength(1);
+    expect(symbols[0]).toMatchObject({ kind: 'unit', spec: { topLeft: 'ALPHA', bottomLeft: '446.006' } });
+    expect(symbols[0]?.spec.sidc.slice(8, 10)).toBe('12');
+  });
+  it('l\'escouade se place sur moi si je suis son chef, même si je ne suis pas dessiné', () => {
+    const s = snapshot([
+      member('moi', T_BLUE, { unitId: 'g1', level: 4, position: { lon: 3, lat: 48, accuracy: 5, heading: null, recordedAt: '2026-01-01T00:00:50Z' } }),
+      member('b', T_BLUE, { unitId: 'g1' }),
+    ]);
+    const [unit] = buildMapSymbols(s, 13, { teamId: T_BLUE, omniscient: false, selfId: 'moi' }, NOW);
+    expect(unit).toMatchObject({ lon: 3, lat: 48 });
+  });
+  it('estompe un membre déconnecté ou silencieux depuis plus d\'une minute', () => {
+    const s = snapshot([
+      member('off', T_BLUE, { online: false }),
+      member('old', T_BLUE, { position: { lon: 2, lat: 47, accuracy: 5, heading: null, recordedAt: '2026-01-01T00:00:00Z' } }),
+      member('ok', T_BLUE),
+    ]);
+    const stale = Object.fromEntries(buildMapSymbols(s, 17, { teamId: T_BLUE, omniscient: false }, NOW + 1).map((x) => [x.id, x.stale]));
+    expect(stale).toEqual({ off: true, old: true, ok: false });
+  });
+  it('arrondit le cap au quart de quadrant pour limiter les images', () => {
+    expect(buildMapSymbols(snapshot([member('a', T_BLUE)]), 17, { teamId: T_BLUE, omniscient: false }, NOW)[0]?.spec.heading).toBe(90);
+  });
+});

@@ -1,0 +1,104 @@
+import { z } from 'zod';
+import { INDIVIDUAL_ROLES } from './schemas.js';
+
+/* Temps réel (§7) : ce qui circule entre le serveur et les clients. */
+
+export const PLAYER_STATUSES = ['alive', 'hit', 'medic', 'out'] as const;
+export const playerStatusSchema = z.enum(PLAYER_STATUSES);
+export type PlayerStatus = z.infer<typeof playerStatusSchema>;
+
+export const positionInputSchema = z.object({
+  lon: z.number().min(-180).max(180),
+  lat: z.number().min(-90).max(90),
+  accuracy: z.number().min(0).max(100_000).nullable().default(null),
+  heading: z.number().min(0).max(360).nullable().default(null),
+  speed: z.number().min(0).max(1_000).nullable().default(null),
+});
+export type PositionInput = z.input<typeof positionInputSchema>;
+
+export const livePositionSchema = z.object({
+  lon: z.number(),
+  lat: z.number(),
+  accuracy: z.number().nullable(),
+  heading: z.number().nullable(),
+  /** Horodatage serveur, ISO. */
+  recordedAt: z.string(),
+});
+export type LivePosition = z.infer<typeof livePositionSchema>;
+
+export const liveMemberSchema = z.object({
+  membershipId: z.uuid(),
+  nickname: z.string(),
+  callsign: z.string().nullable(),
+  individualRole: z.enum(INDIVIDUAL_ROLES),
+  level: z.number().int(),
+  teamId: z.uuid().nullable(),
+  unitId: z.uuid().nullable(),
+  status: playerStatusSchema,
+  online: z.boolean(),
+  position: livePositionSchema.nullable(),
+});
+export type LiveMember = z.infer<typeof liveMemberSchema>;
+
+export const liveUnitSchema = z.object({
+  id: z.uuid(),
+  teamId: z.uuid(),
+  parentId: z.uuid().nullable(),
+  kind: z.string(),
+  name: z.string(),
+  radioFrequency: z.string().nullable(),
+  leaderMembershipId: z.uuid().nullable(),
+});
+export type LiveUnit = z.infer<typeof liveUnitSchema>;
+
+export const liveTeamSchema = z.object({ id: z.uuid(), name: z.string(), color: z.string() });
+export type LiveTeam = z.infer<typeof liveTeamSchema>;
+
+/** Photo de ce que l'appelant a le droit de voir, à l'instant serveur. */
+export const liveSnapshotSchema = z.object({
+  gameId: z.uuid(),
+  gameStatus: z.string(),
+  serverTime: z.string(),
+  /** Seuil de zoom sous lequel les membres se replient en symboles d'unité (§4.4). */
+  aggregationZoom: z.number(),
+  /** `omniscient` pour l'orga ; sinon l'équipe du joueur. */
+  view: z.union([z.literal('omniscient'), z.object({ teamId: z.uuid().nullable() })]),
+  teams: z.array(liveTeamSchema),
+  units: z.array(liveUnitSchema),
+  members: z.array(liveMemberSchema),
+});
+export type LiveSnapshot = z.infer<typeof liveSnapshotSchema>;
+
+/** Événements serveur → client. */
+export interface ServerEvents {
+  hello: (p: { serverTime: string }) => void;
+  snapshot: (s: LiveSnapshot) => void;
+  'member:position': (p: { membershipId: string; position: LivePosition }) => void;
+  'member:status': (p: { membershipId: string; status: PlayerStatus }) => void;
+  'member:presence': (p: { membershipId: string; online: boolean }) => void;
+  'member:joined': (m: LiveMember) => void;
+  /** Profil modifié (rôle, indicatif) : le membre entier, déjà filtré par audience. */
+  'member:updated': (m: LiveMember) => void;
+  'member:removed': (p: { membershipId: string }) => void;
+  'game:status': (p: { gameId: string; status: string }) => void;
+  'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;
+}
+
+export type Ack = (res: { ok: true } | { ok: false; code: string; message: string }) => void;
+
+/** Événements client → serveur. */
+export interface ClientEvents {
+  position: (p: PositionInput, ack?: Ack) => void;
+  status: (p: { status: PlayerStatus }, ack?: Ack) => void;
+  'orga:watch': (p: { gameId: string }, ack?: Ack) => void;
+  sync: (p: Record<string, never>, ack?: Ack) => void;
+}
+
+/** Ce que le joueur peut changer lui-même (§4.4 : son symbole). */
+export const updateMeSchema = z
+  .object({
+    callsign: z.string().trim().max(24).nullable(),
+    individualRole: z.enum(INDIVIDUAL_ROLES),
+  })
+  .partial();
+export type UpdateMe = z.infer<typeof updateMeSchema>;

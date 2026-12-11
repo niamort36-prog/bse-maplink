@@ -1,3 +1,4 @@
+import type { FastifyRequest } from 'fastify';
 import { and, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -17,6 +18,8 @@ import { createPlayerSession, resolveToken } from '../auth/sessions.js';
 import { assertMutable, isGameOrga, loadGame } from '../access/games.js';
 import { HttpError, notFound, unauthenticated } from '../errors.js';
 import { loadProfile } from '../players/profile.js';
+import { loadLiveMember } from '../live/snapshot.js';
+import { memberAudience } from '../live/rooms.js';
 import { decryptToken, encryptToken, hashInviteToken, newInviteToken, verifyInviteSignature } from './token.js';
 
 const security = [{ bearer: [] }];
@@ -179,10 +182,22 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
     return invite;
   }
 
+  /**
+   * Limite par adresse ET par invitation : au briefing, des dizaines de joueurs
+   * partagent la même IP (wifi du terrain, 4G derrière le NAT de l'opérateur).
+   * Une limite par IP seule bloquerait le scan après quelques personnes. Le
+   * jeton étant signé, en essayer au hasard échoue sans toucher la base.
+   */
+  const perInvite = (max: number) => ({
+    max,
+    timeWindow: '1 minute',
+    keyGenerator: (req: FastifyRequest) => `${req.ip}|${(req.params as { token?: string }).token?.slice(0, 24) ?? ''}`,
+  });
+
   app.get(
     '/invites/:token/preview',
     {
-      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      config: { rateLimit: perInvite(60) },
       schema: { tags: ['invitations'], summary: 'Aperçu public d\'une invitation (avant de la rejoindre)', params: tokenParams, response: { 200: invitePreviewSchema, 404: apiErrorSchema, 410: apiErrorSchema } },
     },
     async (req) => {
@@ -209,7 +224,7 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/invites/:token/accept',
     {
-      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      config: { rateLimit: perInvite(40) },
       schema: {
         tags: ['invitations'],
         summary: 'Rejoindre une partie avec une invitation. Joueur : crée la session. Orga : exige d\'être connecté.',
@@ -269,6 +284,9 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
         return membership!.id;
       });
       const token = await createPlayerSession(app.db, membershipId);
+      // Les coéquipiers et les orgas voient arriver le nouveau membre.
+      const joined = await loadLiveMember(app.db, app.live.presence, membershipId);
+      if (joined) app.io.to(memberAudience(game.id, joined.teamId, membershipId)).emit('member:joined', joined);
       return { kind: 'player' as const, token, profile: await loadProfile(app.db, membershipId) };
     },
   );

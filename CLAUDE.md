@@ -78,7 +78,9 @@ server/src
   invites/            jetons signés (token.ts), émission hiérarchique, adhésion
   players/            profil joueur (/me), déconnexion d'un appareil
   db/                 schema.ts (Drizzle), geometry.ts (PostGIS), migrate.ts
-  realtime/socket.ts  Socket.IO : rooms = cloisonnement
+  realtime/socket.ts  Socket.IO : authentification, branchement des événements
+  live/               temps réel : rooms.ts (QUI voit quoi), service.ts (positions,
+                      statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   perks/ integrations/  emplacements réservés (§5, §10)
 server/drizzle        migrations SQL versionnées
 web/src
@@ -86,7 +88,9 @@ web/src
   console/            Console orga (§3) : liste des parties, page de partie à onglets
   invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)
   player/             App joueur (§4)
-  map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx
+  map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx, liveLayer.ts
+  live/               temps réel client : useLiveGame (socket), reducer (pur), features
+                      (symboles à dessiner, BLUFOR/REDFOR, repli), symbolImage (milsymbol → canvas)
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
   platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock (future bascule Capacitor)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
@@ -126,6 +130,18 @@ assets/references     captures d'inspiration
 - **Changement de fond de carte** : `setStyle(…, { diff: false })` puis
   retraçage des couches métier sur `style.load` (voir `drawBounds`). Toute
   nouvelle couche métier doit suivre ce schéma, sinon elle disparaît.
+- **Socket.IO côté serveur** : brancher tous les `socket.on(...)` **avant** le
+  premier `await` du gestionnaire de connexion, sinon les messages envoyés
+  juste après la connexion sont perdus.
+- **Coupure décidée par le serveur** (`io server disconnect`) : Socket.IO ne
+  se reconnecte pas de lui-même. Le client vérifie sa session (`/me`) puis se
+  reconnecte ou l'oublie (voir `useLiveGame`).
+- **Textes sur la carte** : les fonds sont raster, sans glyphes. Les libellés
+  (indicatif, nom et fréquence d'escouade) sont dessinés dans l'image du
+  symbole (`symbolImage.ts`) avec les polices embarquées, jamais via
+  `text-field` (il faudrait des glyphes distants).
+- **Limites de débit** des routes publiques d'invitation : par (IP, jeton),
+  jamais par IP seule (tout un terrain partage une IP, D23).
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -145,4 +161,5 @@ sur un vrai téléphone.
 |---|---|
 | 1. Socle | ✅ monorepo, CI + Pages, API Fastify/PostGIS, schéma de base, auth orga, squelette console + PWA, carte IGN Plan/Satellite/Relief + OSM, i18n fr/en, mode nuit, wake lock |
 | 2. Partie & invitations | ✅ parties (statuts, emprise, fond par défaut, conservation), équipes, grades renommables, unités, QR hiérarchiques signés (expiration, quota, révocation, plein écran, planche imprimable), scan caméra + lien collé, adhésion sans compte, co-orga par QR, session joueur persistante et tolérante au hors-ligne |
-| 3–12 | à faire |
+| 3. Temps réel | ✅ positions live filtrées par room (équipe / orga), historique replay, cadence GPS + mode économie, anomalies GPS, statuts joueurs, présence, symboles APP-6D milsymbol, BLUFOR/REDFOR, repli en escouades au dézoom (seuil réglable), vue live omnisciente orga, retrait d'un joueur |
+| 4–12 | à faire |

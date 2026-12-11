@@ -32,3 +32,28 @@
   display: flex; flex-direction: column; gap: 6px; background: var(--bg-panel);
   border: 1px solid var(--line); border-radius: var(--radius); padding: 8px;
 }
+
+/* Temps réel */
+.live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.game-banner {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3;
+  background: rgba(10, 15, 15, 0.9); border: 1px solid var(--gold); border-top: 0;
+  padding: 6px 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold-active, #C9A23A);
+  max-width: calc(100% - 2 * var(--touch) - 48px); text-align: center; font-size: 0.85rem;
+}
+.status-picker { position: absolute; left: 12px; bottom: calc(36px + env(safe-area-inset-bottom)); z-index: 3; }
+.status-current { min-height: var(--touch); min-width: 9rem; font-size: 1.05rem; }
+.status-menu { position: absolute; bottom: calc(100% + 8px); left: 0; display: grid; gap: 8px; min-width: 12rem; }
+.status-menu .btn { min-height: var(--touch); justify-content: flex-start; font-size: 1.05rem; }
+.status-alive span { color: #4DCC66; }
+.status-hit span { color: #FF9F1C; }
+.status-medic span { color: #FF4D4D; }
+.status-out span { color: #9a9a9a; }
+.status-current.status-hit { border-color: #FF9F1C; }
+.status-current.status-medic { border-color: #FF4D4D; box-shadow: 0 0 0 2px rgba(255, 77, 77, 0.35); }
+.status-current.status-out { opacity: 0.8; }
+/* Sur téléphone, le cadre d'infos occupe le haut : le bandeau passe au-dessus du bouton de statut. */
+@media (max-width: 600px) {
+  .game-banner { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); border-top: 1px solid var(--gold); max-width: calc(100% - 24px); }
+}

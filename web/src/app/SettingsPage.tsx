@@ -44,6 +44,13 @@ export function SettingsPage() {
           <span className="hint">{wakeLockSupported ? t('settings.keepAwakeHint') : t('settings.keepAwakeUnsupported')}</span>
         </div>
         <div className="field">
+          <label htmlFor="economy">{t('live.economy')}</label>
+          <button id="economy" className="btn" aria-pressed={settings.economy} onClick={() => settings.set({ economy: !settings.economy })}>
+            {settings.economy ? 'ON' : 'OFF'}
+          </button>
+          <span className="hint">{t('live.economyHint')}</span>
+        </div>
+        <div className="field">
           <label htmlFor="api">{t('settings.apiUrl')}</label>
           <input
             id="api"

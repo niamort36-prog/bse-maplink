@@ -1,32 +1,38 @@
-import { Server } from 'socket.io';
+import { Server, type Socket } from 'socket.io';
 import type { FastifyInstance } from 'fastify';
+import { playerStatusSchema, type Ack, type ClientEvents, type ServerEvents } from '@bse/shared';
 import { resolveToken, type Principal } from '../auth/sessions.js';
+import { isGameOrga } from '../access/games.js';
+import { HttpError } from '../errors.js';
+import { rooms } from '../live/rooms.js';
+import { buildSnapshot } from '../live/snapshot.js';
+import type { LiveService } from '../live/service.js';
 
 /**
- * Temps réel (§7, DECISIONS D3). Les rooms SONT le cloisonnement : une donnée
- * n'est émise que dans la room autorisée à la voir. Aucune donnée n'est
- * filtrée côté client.
- *
- *   game:<id>:orga   orgas de la partie (vue omnisciente)
- *   team:<id>        membres d'une équipe
- *   player:<id>      un joueur (messages privés, alertes ciblées)
+ * Temps réel (§7, DECISIONS D3). Les rooms SONT le cloisonnement : voir
+ * live/rooms.ts. Chaque événement entrant passe par LiveService, le même
+ * chemin que l'API REST.
  */
-export const rooms = {
-  orga: (gameId: string) => `game:${gameId}:orga`,
-  team: (teamId: string) => `team:${teamId}`,
-  player: (membershipId: string) => `player:${membershipId}`,
-};
+interface SocketData {
+  principal: Principal;
+}
+type LiveSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
+export type LiveServer = Server<ClientEvents, ServerEvents, Record<string, never>, SocketData>;
 
-declare module 'socket.io' {
-  interface SocketData {
-    principal: Principal;
-  }
+function reply(ack: Ack | undefined, err?: unknown) {
+  if (!ack) return;
+  if (!err) return ack({ ok: true });
+  if (err instanceof HttpError) return ack({ ok: false, code: err.code, message: err.message });
+  return ack({ ok: false, code: 'VALIDATION', message: 'Donnée invalide.' });
 }
 
-export function attachRealtime(app: FastifyInstance, corsOrigins: string[]): Server {
-  const io = new Server(app.server, {
+export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live: LiveService): LiveServer {
+  const io: LiveServer = new Server(app.server, {
     path: '/realtime',
     cors: { origin: corsOrigins },
+    // Réseau de terrain instable : on tolère des silences plus longs avant de déclarer la coupure.
+    pingInterval: 20_000,
+    pingTimeout: 25_000,
   });
 
   io.use(async (socket, next) => {
@@ -37,16 +43,59 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[]): Ser
     next();
   });
 
-  io.on('connection', async (socket) => {
+  io.on('connection', (socket: LiveSocket) => {
     const p = socket.data.principal;
-    if (p.kind === 'player') {
-      await socket.join(rooms.player(p.membershipId));
-      if (p.teamId) await socket.join(rooms.team(p.teamId));
-    }
-    // Les orgas rejoignent la room d'une partie explicitement (phase 3),
-    // après vérification qu'ils en sont bien orga.
+    // Tous les gestionnaires sont branchés AVANT le moindre await : un message
+    // envoyé par le client juste après sa connexion ne doit pas se perdre.
+    if (p.kind === 'player') onPlayer(socket, p);
+    else onOrga(socket, p);
     socket.emit('hello', { serverTime: new Date().toISOString() });
   });
+
+  function onPlayer(socket: LiveSocket, p: Extract<Principal, { kind: 'player' }>) {
+    const sender = { membershipId: p.membershipId, gameId: p.gameId, teamId: p.teamId };
+    const viewer = { kind: 'player' as const, teamId: p.teamId, membershipId: p.membershipId };
+    const sendSnapshot = async () => socket.emit('snapshot', await buildSnapshot(app.db, live.presence, p.gameId, viewer));
+
+    socket.on('position', (input, ack) => {
+      live.recordPosition(sender, input).then(() => reply(ack), (err: unknown) => reply(ack, err));
+    });
+    socket.on('status', (input, ack) => {
+      const parsed = playerStatusSchema.safeParse(input?.status);
+      if (!parsed.success) return reply(ack, new HttpError(400, 'VALIDATION', 'Statut inconnu.'));
+      live.setStatus(sender, parsed.data).then(() => reply(ack), (err: unknown) => reply(ack, err));
+    });
+    socket.on('sync', (_input, ack) => {
+      sendSnapshot().then(() => reply(ack), (err: unknown) => reply(ack, err));
+    });
+    socket.on('orga:watch', (_input, ack) => reply(ack, new HttpError(403, 'FORBIDDEN', 'Réservé aux organisateurs.')));
+    socket.on('disconnect', () => {
+      if (live.presence.disconnect(p.membershipId)) live.presenceChanged(sender, false);
+    });
+
+    if (live.presence.connect(p.membershipId)) live.presenceChanged(sender, true);
+    void Promise.resolve(socket.join([rooms.game(p.gameId), rooms.player(p.membershipId), ...(p.teamId ? [rooms.team(p.teamId)] : [])]))
+      .then(sendSnapshot)
+      .catch((err: unknown) => app.log.error(err));
+  }
+
+  function onOrga(socket: LiveSocket, p: Principal) {
+    // Rejoint explicitement la vue omnisciente d'une partie dont il est orga.
+    socket.on('orga:watch', (input, ack) => {
+      const gameId = typeof input?.gameId === 'string' ? input.gameId : '';
+      void (async () => {
+        if (!gameId || !(await isGameOrga(app.db, p, gameId).catch(() => false))) {
+          return reply(ack, new HttpError(404, 'NOT_FOUND', 'Partie introuvable.'));
+        }
+        await socket.join([rooms.game(gameId), rooms.orga(gameId)]);
+        socket.emit('snapshot', await buildSnapshot(app.db, live.presence, gameId, { kind: 'orga' }));
+        reply(ack);
+      })().catch((err: unknown) => reply(ack, err));
+    });
+    for (const event of ['position', 'status', 'sync'] as const) {
+      socket.on(event, (_input: unknown, ack?: Ack) => reply(ack, new HttpError(403, 'FORBIDDEN', 'Réservé aux joueurs.')));
+    }
+  }
 
   app.addHook('onClose', async () => {
     await new Promise<void>((resolve) => io.close(() => resolve()));

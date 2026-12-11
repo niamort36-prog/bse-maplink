@@ -136,3 +136,16 @@ describe('chaîne hiérarchique des QR (§2)', () => {
     expect(visible).toEqual([]);
   });
 });
+
+describe('briefing : tout le monde scanne en même temps', () => {
+  it('30 joueurs derrière la même adresse IP rejoignent avec le même QR', async () => {
+    const { gameId, blueId } = await openGameWithTeams(app, orga);
+    const token = (await createInvite(app, orga, gameId, { teamId: blueId, level: 5, maxUses: 100 })).json().token;
+    const results = [];
+    for (let i = 0; i < 30; i++) {
+      await app.inject({ method: 'GET', url: `/api/v1/invites/${token}/preview` });
+      results.push((await join(app, token, `Joueur ${i}`)).res.statusCode);
+    }
+    expect(results.every((code) => code === 200)).toBe(true);
+  });
+});

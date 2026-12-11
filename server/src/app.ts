@@ -10,7 +10,6 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
-import type { Server } from 'socket.io';
 import type { Config } from './config.js';
 import { createDb, type Db } from './db/client.js';
 import { HttpError } from './errors.js';
@@ -19,13 +18,16 @@ import { healthRoutes } from './health.js';
 import { gameRoutes } from './games/routes.js';
 import { inviteRoutes } from './invites/routes.js';
 import { playerRoutes } from './players/routes.js';
-import { attachRealtime } from './realtime/socket.js';
+import { attachRealtime, type LiveServer } from './realtime/socket.js';
+import { LiveService } from './live/service.js';
+import { liveRoutes } from './live/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     db: Db;
     config: Config;
-    io: Server;
+    io: LiveServer;
+    live: LiveService;
   }
 }
 
@@ -93,10 +95,13 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(gameRoutes);
       await v1.register(inviteRoutes);
       await v1.register(playerRoutes);
+      await v1.register(liveRoutes);
     },
     { prefix: API_PREFIX },
   );
 
-  app.decorate('io', attachRealtime(app, corsOrigins));
+  const live = new LiveService(app);
+  app.decorate('live', live);
+  app.decorate('io', attachRealtime(app, corsOrigins, live));
   return app;
 }
