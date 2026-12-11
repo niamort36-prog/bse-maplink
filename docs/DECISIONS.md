@@ -610,3 +610,19 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   purgée.
 - Disponible dès qu'une partie a commencé, y compris en cours (différé) :
   « Actualiser » recharge l'historique jusqu'à maintenant.
+
+## D53 — Hébergement de test : Freebox + Tailscale Funnel
+
+- L'API tourne dans la VM Debian (ARM64) d'une Freebox Delta / Ultra :
+  allumée en permanence, gratuite. Docker Compose, comme sur un futur
+  serveur : changer de machine = relancer `deploy/install.sh` et restaurer
+  une sauvegarde.
+- Accès public par Tailscale Funnel : HTTPS et adresse fixe sans nom de
+  domaine ni port ouvert sur la box. Écarté : le tunnel Cloudflare rapide
+  (adresse qui change à chaque redémarrage) ; Cloudflare Tunnel nommé
+  demande un domaine, à reprendre au passage sur un vrai serveur.
+- PostGIS : image `imresamu/postgis` (multi-architecture, même mainteneur),
+  l'officielle n'existant qu'en amd64.
+- Sauvegarde `pg_dump` quotidienne gardée 14 jours dans `backups/`, à copier
+  hors de la box. L'API n'écoute que sur 127.0.0.1 : le public passe
+  uniquement par le tunnel.

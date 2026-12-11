@@ -64,9 +64,11 @@ Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
 - **Front** : GitHub Pages, automatique à chaque poussée sur `main` après les
   tests (`.github/workflows/ci.yml`). L'adresse de l'API vient de la variable
   de dépôt `API_URL` ; chaque appareil peut aussi la changer dans Réglages.
-- **API** : `docker compose -f docker-compose.prod.yml up -d --build`, derrière
-  un proxy HTTPS (Cloudflare Tunnel prévu sur la Freebox). Le front étant en
-  HTTPS, une API en HTTP simple sera bloquée par le navigateur.
+- **API** : VM Debian de la Freebox Delta / Ultra + Tailscale Funnel (D53), guide pas à pas dans
+  [docs/DEPLOY.md](docs/DEPLOY.md). `deploy/install.sh` installe ou met à jour ;
+  `docker-compose.prod.yml` = API + PostGIS (image multi-architecture) + sauvegarde quotidienne,
+  profil `funnel` pour l'accès public. Le front étant en HTTPS, une API en HTTP simple est
+  bloquée par le navigateur.
 
 ## Structure
 

@@ -1,10 +1,14 @@
-# Production autonome : API + PostGIS. Exposer le port 3000 derrière un
-# reverse proxy HTTPS (Cloudflare Tunnel, Caddy…) : le front est servi en HTTPS.
-#   cp .env.example .env   # puis renseigner les secrets
-#   docker compose -f docker-compose.prod.yml up -d --build
+# Production autonome : API + PostGIS + sauvegardes, et en option l'accès
+# public HTTPS par Tailscale Funnel. Guide complet : docs/DEPLOY.md.
+#   cp .env.prod.example .env      # puis renseigner (deploy/install.sh le fait)
+#   docker compose -f docker-compose.prod.yml --profile funnel up -d --build
+# Images multi-architecture : tourne aussi bien sur un PC (amd64) que sur la
+# VM d'une Freebox Delta / Ultra ou un serveur ARM (arm64).
 services:
   db:
-    image: postgis/postgis:16-3.4
+    # L'image officielle postgis/postgis n'existe qu'en amd64 ; celle-ci, du même
+    # mainteneur, est multi-architecture.
+    image: imresamu/postgis:16-3.4
     restart: unless-stopped
     environment:
       POSTGRES_USER: bse
@@ -16,8 +20,10 @@ services:
       test: ["CMD-SHELL", "pg_isready -U bse"]
       interval: 5s
       retries: 10
+
   api:
     build: { context: ., dockerfile: server/Dockerfile }
+    image: bse-maplink-api
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
@@ -26,7 +32,54 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS manquant}
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:?SUPERADMIN_EMAIL manquant}
       INVITE_SECRET: ${INVITE_SECRET:?INVITE_SECRET manquant}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health >/dev/null || exit 1"]
+      interval: 15s
+      retries: 5
+      start_period: 20s
+    # Joignable seulement depuis la machine elle-même : le public passe par le tunnel.
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${API_LOCAL_PORT:-3000}:3000"
+
+  # Sauvegarde quotidienne de la base, gardée 14 jours, dans ./backups.
+  backup:
+    image: imresamu/postgis:16-3.4
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/backups/bse-$$(date +%F).sql.gz
+          pg_dump -h db -U bse bse | gzip > "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "sauvegarde $$f"
+          find /backups -name 'bse-*.sql.gz' -mtime +14 -delete
+          sleep 86400
+        done
+
+  # Accès public HTTPS sans ouvrir de port (profil « funnel ») : https://<TS_HOSTNAME>.<tailnet>.ts.net
+  tailscale:
+    profiles: [funnel]
+    image: tailscale/tailscale:stable
+    hostname: ${TS_HOSTNAME:-bse}
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?TS_AUTHKEY manquant (profil funnel)}
+      TS_HOSTNAME: ${TS_HOSTNAME:-bse}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "true"
+    volumes:
+      - bse-tailscale:/var/lib/tailscale
+      - ./deploy/tailscale:/config:ro
+
 volumes:
   bse-db-prod:
+  bse-tailscale:

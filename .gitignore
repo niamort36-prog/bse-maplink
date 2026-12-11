@@ -13,3 +13,4 @@ public/icons/
 # dans un dépôt public.
 assets/references/*
 !assets/references/README.md
+backups/
