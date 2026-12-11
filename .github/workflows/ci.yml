@@ -40,7 +40,8 @@ jobs:
   pages:
     name: Déploiement GitHub Pages
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Poussée sur main, ou lancement manuel (après un changement de API_URL).
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
