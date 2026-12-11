@@ -1,5 +1,5 @@
 /** Géométrie d'affichage et de mesure, sur la sphère. Pure et testée. */
-type LonLat = [number, number];
+export type LonLat = [number, number];
 const R = 6_371_008.8;
 const rad = Math.PI / 180;
 

@@ -254,7 +254,6 @@
     "markers": "Markers",
     "lines": "Lines",
     "zones": "Areas",
-    "measureSoon": "Measure (phase 7)",
     "perksSoon": "Perks (phase 9)",
     "kind": {
       "marker": "Marker",
@@ -389,5 +388,30 @@
       "engineer": "Engineers",
       "drone": "Drones"
     }
+  },
+  "tools": {
+    "measure": "Measure",
+    "measureHint": "Tap the map to add points.",
+    "turn": "turn {{deg}}°",
+    "fromMe": "From me",
+    "profile": "Profile",
+    "profileError": "Profile unavailable (network or IGN service).",
+    "profileNoData": "No elevation on this line.",
+    "minMax": "min {{min}} m · max {{max}} m",
+    "profileSource": "Elevations: IGN Géoplateforme (RGE ALTI).",
+    "profileAria": "Elevation profile, from {{min}} to {{max}} m",
+    "targetLost": "target lost",
+    "noFix": "GPS position unavailable",
+    "stopTracking": "Stop tracking",
+    "compass": "Compass",
+    "grid": "MGRS grid",
+    "coords": "Coordinates",
+    "formats": {
+      "latlon": "Lat/long",
+      "mgrs": "MGRS",
+      "utm": "UTM"
+    },
+    "track": "Track",
+    "coordsHint": "Tap the coordinates on the map to switch format."
   }
 }

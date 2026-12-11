@@ -37,6 +37,11 @@ interface Props {
   hasUnit: boolean;
   /** Défaut de partage des nouveaux objets. */
   defaultScope?: FormValue['shareScope'];
+  /** Outils (§4.7) : mesure depuis la roue, suivi « bloodhound » d'un objet. */
+  onMeasure?: (at: LonLat) => void;
+  onTrack?: (o: ShownObject) => void;
+  /** Un autre outil occupe les touches sur la carte (mesure en cours). */
+  paused?: boolean;
 }
 
 const LONG_PRESS_MS = 550;
@@ -64,6 +69,8 @@ export function MapObjectTools(props: Props) {
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const pausedRef = useRef(props.paused);
+  pausedRef.current = props.paused;
   const [toast, setToast] = useState<string | null>(null);
 
   const selectedId = mode.kind === 'selected' || mode.kind === 'info' || mode.kind === 'edit' || mode.kind === 'move' ? mode.id : null;
@@ -77,6 +84,7 @@ export function MapObjectTools(props: Props) {
 
   useObjectsLayer(map, objects, selectedId, (id, at) => {
     const m = modeRef.current.kind;
+    if (pausedRef.current) return;
     if (m === 'draw' || m === 'move' || m === 'wheel') return;
     setMode(id ? { kind: 'selected', id, ...toScreen(at) } : { kind: 'idle' });
   });
@@ -92,7 +100,7 @@ export function MapObjectTools(props: Props) {
     let timer = 0;
     let start: { x: number; y: number } | null = null;
     const open = (e: { lngLat: maplibregl.LngLat; point: maplibregl.Point }) => {
-      if (modeRef.current.kind !== 'idle' && modeRef.current.kind !== 'selected') return;
+      if (pausedRef.current || (modeRef.current.kind !== 'idle' && modeRef.current.kind !== 'selected')) return;
       navigator.vibrate?.(15);
       const rect = map.getContainer().getBoundingClientRect();
       setMode({ kind: 'wheel', at: [e.lngLat.lng, e.lngLat.lat], x: e.point.x + rect.left, y: e.point.y + rect.top });
@@ -220,7 +228,16 @@ export function MapObjectTools(props: Props) {
       { id: 'markers', label: t('objects.markers'), icon: '⌖', onSelect: () => setMode({ kind: 'icons', at: mode.at }) },
       { id: 'lines', label: t('objects.lines'), icon: '↗', onSelect: () => setMode({ ...mode, sub: 'lines' }) },
       { id: 'zones', label: t('objects.zones'), icon: '⬠', onSelect: () => setMode({ ...mode, sub: 'zones' }) },
-      { id: 'measure', label: t('objects.measureSoon'), icon: '⟷', disabled: true, onSelect: () => {} },
+      {
+        id: 'measure',
+        label: t('tools.measure'),
+        icon: '⟷',
+        disabled: !props.onMeasure,
+        onSelect: () => {
+          props.onMeasure?.(mode.at);
+          close();
+        },
+      },
       { id: 'perks', label: t('objects.perksSoon'), icon: '✦', disabled: true, onSelect: () => {} },
     ];
   } else if (mode.kind === 'wheel' && mode.sub === 'lines') {
@@ -268,6 +285,19 @@ export function MapObjectTools(props: Props) {
           close();
         },
       },
+      ...(props.onTrack
+        ? [
+            {
+              id: 'track',
+              label: t('tools.track'),
+              icon: '⟶',
+              onSelect: () => {
+                props.onTrack?.(selected);
+                close();
+              },
+            },
+          ]
+        : []),
       ...(editable
         ? [
             {

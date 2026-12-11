@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { LANGUAGES, type Language } from '../i18n';
+import { COORD_FORMATS, type CoordFormat } from '../tools/coords';
 import { useSettings } from '../state/settings';
 import { wakeLockSupported } from '../platform/wakeLock';
 
@@ -49,6 +50,15 @@ export function SettingsPage() {
             {settings.economy ? 'ON' : 'OFF'}
           </button>
           <span className="hint">{t('live.economyHint')}</span>
+        </div>
+        <div className="field">
+          <label htmlFor="coords">{t('tools.coords')}</label>
+          <select id="coords" value={settings.coordFormat} onChange={(e) => settings.set({ coordFormat: e.target.value as CoordFormat })}>
+            {COORD_FORMATS.map((f) => (
+              <option key={f} value={f}>{t(`tools.formats.${f}`)}</option>
+            ))}
+          </select>
+          <span className="hint">{t('tools.coordsHint')}</span>
         </div>
         <div className="field">
           <label htmlFor="api">{t('settings.apiUrl')}</label>

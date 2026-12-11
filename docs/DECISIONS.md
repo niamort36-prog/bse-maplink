@@ -362,3 +362,37 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
 - La couleur d'escouade colore le nom d'escouade et les indicatifs ; le
   symbole reste bleu ami (BLUFOR, §4.3) pour ne pas brouiller ami/ennemi.
 - En zoom proche, le chef porte le nom et la fréquence de son escouade.
+
+## D36 — Profil altimétrique : appel direct à la Géoplateforme IGN
+
+- Service `elevationLine` de `data.geopf.fr/altimetrie/1.0/calcul`, ressource
+  `ign_rge_alti_wld` (vérifié le 11/12/2026 : public, sans clé, CORS ouvert,
+  limité à quelques requêtes par seconde).
+- Appelé depuis l'appareil comme les tuiles, pas via notre API : aucune donnée
+  de jeu n'y transite. Requête seulement quand le panneau Profil est ouvert,
+  avec 400 ms d'attente après la dernière modification du tracé.
+- 20 à 200 échantillons (≈ 1 tous les 10 m). Valeurs −99999 (hors
+  couverture) ignorées. D+ et D− sont la somme brute des écarts entre
+  échantillons.
+
+## D37 — Coordonnées et grille MGRS
+
+- Libellés MGRS : librairie `mgrs` (spec), groupés « 31T DN 12345 67890 »
+  pour la lecture radio. L'UTM est calculé par une série de Krüger maison :
+  au mètre près face à `mgrs` (testé), ce qui permet de tracer la grille.
+- Grille : 1 km à partir du zoom 12, 10 km du zoom 9 au zoom 12, rien en
+  dessous. Au-delà de 120 lignes, rien n'est tracé. Numéros en images canvas
+  (pas de glyphes distants).
+- Format au choix dans les Réglages ; toucher les coordonnées du HUD passe au
+  format suivant.
+
+## D38 — Boussole, mesure, bloodhound : outils locaux
+
+- Ces outils restent sur l'appareil : rien n'est envoyé au serveur ni partagé.
+  Pour partager un tracé, on dessine une ligne (phase 4).
+- La boussole tourne avec la carte : son nord reste le nord vrai, l'index
+  rouge donne l'azimut du haut de l'écran.
+- Mesure : depuis la roue (appui long). Pendant une mesure, les touches
+  ajoutent des points ; la roue et la sélection d'objets sont suspendues.
+- Bloodhound : toucher un allié, ou « Suivre » sur un objet. Distance et
+  azimut sont recalculés à chaque position reçue.

@@ -25,6 +25,15 @@ import { ChatPanel } from '../chat/ChatPanel';
 import { OrdersPanel } from '../chat/OrdersPanel';
 import { OrderAlert } from '../chat/OrderAlert';
 import { OrbatPanel } from '../orbat/OrbatPanel';
+import { useGridLayer } from '../map/gridLayer';
+import { Compass } from '../tools/Compass';
+import { MeasureTool } from '../tools/MeasureTool';
+import { Bloodhound } from '../tools/Bloodhound';
+import { COORD_FORMATS, formatCoords } from '../tools/coords';
+import { anchorOf, type LonLat } from '../objects/geometry';
+
+/** Cible du suivi « bloodhound » : un allié (position live) ou un objet de la carte. */
+type Track = { kind: 'member' | 'object'; id: string; name: string };
 
 /** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
 export function PlayerMapPage() {
@@ -40,7 +49,10 @@ export function PlayerMapPage() {
   const token = usePlayerSession((st) => st.token);
   const endedReason = usePlayerSession((st) => st.endedReason);
   const [map, setMap] = useState<MlMap | null>(null);
+  const [measureFrom, setMeasureFrom] = useState<LonLat | null>(null);
+  const [track, setTrack] = useState<Track | null>(null);
   useWakeLock(settings.keepAwake);
+  useGridLayer(map, settings.mgrsGrid);
 
   const fix = geo.kind === 'fix' ? geo.fix : null;
   const live = useLiveGame({ token: profile ? token : null });
@@ -55,7 +67,12 @@ export function PlayerMapPage() {
     () => ({ teamId: profile?.team?.id ?? null, omniscient: false, selfId: profile?.membershipId ?? null }),
     [profile?.team?.id, profile?.membershipId],
   );
-  useLiveLayer(map, live.snapshot, viewer, live.clockSkew);
+  useLiveLayer(map, live.snapshot, viewer, live.clockSkew, (sym) => {
+    // Toucher un allié → suivi en direct (pas soi-même, pas pendant une mesure).
+    if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom) return;
+    const m = live.snapshot?.members.find((x) => x.membershipId === sym.id);
+    setTrack({ kind: 'member', id: sym.id, name: m?.callsign || m?.nickname || '?' });
+  });
 
   const owner = useMemo(
     () => ({
@@ -103,6 +120,18 @@ export function PlayerMapPage() {
     setPanel((cur) => (cur === p ? null : p));
   };
 
+  const myPosition: LonLat | null = fix ? [fix.lon, fix.lat] : null;
+  let trackTarget: LonLat | null = null;
+  if (track?.kind === 'member') {
+    const m = members.find((x) => x.membershipId === track.id);
+    trackTarget = m?.position ? [m.position.lon, m.position.lat] : null;
+  } else if (track) {
+    const o = objects.objects.find((x) => x.id === track.id);
+    const g = o?.geometry;
+    trackTarget = !g ? null : g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
+  }
+  const cycleCoords = () => settings.set({ coordFormat: COORD_FORMATS[(COORD_FORMATS.indexOf(settings.coordFormat) + 1) % COORD_FORMATS.length]! });
+
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -129,11 +158,21 @@ export function PlayerMapPage() {
           remove={objects.remove}
           canEdit={canEdit}
           canCreate={gameStatus !== 'ended' && gameStatus !== 'archived'}
-          myPosition={fix ? [fix.lon, fix.lat] : null}
+          myPosition={myPosition}
           teammates={teammates}
           hasUnit={profile.unit !== null}
+          paused={measureFrom !== null}
+          onMeasure={(at) => {
+            setPanel(null);
+            setMenuOpen(false);
+            setMeasureFrom(at);
+          }}
+          onTrack={(o) => setTrack({ kind: 'object', id: o.id, name: o.label || t(`objects.kind.${o.kind}`) })}
         />
       )}
+      {settings.compass && <Compass map={map} />}
+      {map && measureFrom && <MeasureTool key={measureFrom.join()} map={map} start={measureFrom} myPosition={myPosition} onClose={() => setMeasureFrom(null)} />}
+      {track && !measureFrom && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
       {profile && chat.toAck[0] && panel !== 'orders' && (
@@ -163,7 +202,9 @@ export function PlayerMapPage() {
         <div className="data" style={{ marginTop: 6 }}>
           {fix ? (
             <>
-              {fix.lat.toFixed(5)} {fix.lon.toFixed(5)}
+              <button className="link-button data coords-button" onClick={cycleCoords} aria-label={t('tools.coords')} title={t(`tools.formats.${settings.coordFormat}`)}>
+                {formatCoords(fix.lon, fix.lat, settings.coordFormat)}
+              </button>
               <br />
               <span className="dim">{t('map.accuracy', { m: Math.round(fix.accuracy) })}</span>
             </>
@@ -232,7 +273,7 @@ export function PlayerMapPage() {
           teammates={teammates}
           teams={myTeam}
           quickMessages={live.snapshot?.quickMessages ?? []}
-          myPosition={fix ? [fix.lon, fix.lat] : null}
+          myPosition={myPosition}
           canWrite={canWrite}
           onLocate={locate}
           onClose={() => setPanel(null)}
@@ -244,7 +285,7 @@ export function PlayerMapPage() {
           actor={actor}
           teams={myTeam}
           units={units}
-          myPosition={fix ? [fix.lon, fix.lat] : null}
+          myPosition={myPosition}
           canWrite={canWrite}
           onLocate={locate}
           onClose={() => setPanel(null)}
@@ -268,6 +309,13 @@ export function PlayerMapPage() {
               {t(b.labelKey)}
             </button>
           ))}
+          <hr className="layer-sep" />
+          <button role="menuitemcheckbox" aria-checked={settings.compass} aria-pressed={settings.compass} className="btn" onClick={() => settings.set({ compass: !settings.compass })}>
+            ✣ {t('tools.compass')}
+          </button>
+          <button role="menuitemcheckbox" aria-checked={settings.mgrsGrid} aria-pressed={settings.mgrsGrid} className="btn" onClick={() => settings.set({ mgrsGrid: !settings.mgrsGrid })}>
+            # {t('tools.grid')}
+          </button>
         </div>
       )}
     </div>

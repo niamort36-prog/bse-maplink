@@ -254,7 +254,6 @@
     "markers": "Marqueurs",
     "lines": "Traits",
     "zones": "Zones",
-    "measureSoon": "Mesure (phase 7)",
     "perksSoon": "Perks (phase 9)",
     "kind": {
       "marker": "Marqueur",
@@ -389,5 +388,30 @@
       "engineer": "Génie",
       "drone": "Drones"
     }
+  },
+  "tools": {
+    "measure": "Mesure",
+    "measureHint": "Touchez la carte pour ajouter des points.",
+    "turn": "virage {{deg}}°",
+    "fromMe": "Depuis moi",
+    "profile": "Profil",
+    "profileError": "Profil indisponible (réseau ou service IGN).",
+    "profileNoData": "Pas d'altitude sur ce tracé.",
+    "minMax": "min {{min}} m · max {{max}} m",
+    "profileSource": "Altitudes : Géoplateforme IGN (RGE ALTI).",
+    "profileAria": "Profil altimétrique, de {{min}} à {{max}} m",
+    "targetLost": "cible perdue",
+    "noFix": "position GPS indisponible",
+    "stopTracking": "Arrêter le suivi",
+    "compass": "Boussole",
+    "grid": "Grille MGRS",
+    "coords": "Coordonnées",
+    "formats": {
+      "latlon": "Lat/long",
+      "mgrs": "MGRS",
+      "utm": "UTM"
+    },
+    "track": "Suivre",
+    "coordsHint": "Touchez les coordonnées sur la carte pour changer de format."
   }
 }

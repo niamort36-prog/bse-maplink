@@ -101,6 +101,8 @@ web/src
                       ChatPanel, OrdersPanel, OrderAlert — partagés entre app joueur et console
   orbat/              OrbatEditor (arbre + glisser-déposer au doigt, useDrag), tree (pur, testé),
                       OrbatPanel (téléphone, depuis la photo live) ; la console l'utilise dans l'onglet ORBAT
+  tools/              outils (§4.7) : coords (UTM/MGRS, grille ; pur, testé), measure, profile (IGN elevationLine),
+                      Compass, MeasureTool + ProfileChart, Bloodhound — locaux à l'appareil (D38)
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
   platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications (future bascule Capacitor)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
@@ -158,6 +160,8 @@ assets/references     captures d'inspiration
   `text-field` (il faudrait des glyphes distants).
 - **Limites de débit** des routes publiques d'invitation : par (IP, jeton),
   jamais par IP seule (tout un terrain partage une IP, D23).
+- **Altimétrie IGN** : ressource `ign_rge_alti_wld` (pas `ign_rgealti_world`,
+  refusée). Limite ~1 requête/s : ne jamais appeler à chaque mouvement.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -181,4 +185,5 @@ sur un vrai téléphone.
 | 4. Marqueurs & dessin | ✅ appui long → roue, marqueurs du catalogue (faction selon les fichiers fournis, couleurs libres), lignes, flèches, polygones, rectangles, cercles (couleur, épaisseur, pointillé, remplissage, étiquette), heure de pose/modif, roue d'édition (modifier, déplacer, détails, distance + azimut en ° et mils, supprimer), partage moi/escouade/équipe/personne, droits hiérarchiques, historique, file hors ligne |
 | 5. Chat & ordres | ✅ canaux équipe / escouade / commandement / orga / privés, écoute orga, annonces, messages rapides réglables, position jointe, accusés de lecture, badges + vibration + notification système, ordres à un nœud de l'arbre avec accusés de réception, file hors ligne |
 | 6. ORBAT | ✅ arbre éditable (console et téléphone), glisser-déposer au doigt + menu « placer dans », sections / groupes / équipes de feu, nomination des chefs (grade de la fonction), droits hiérarchiques, symbole APP-6D, fréquence et couleur d'escouade sur la carte, ORBAT diffusé en direct |
-| 7–12 | à faire |
+| 7. Outils | ✅ boussole degrés + millièmes, mesure multi-segments (distances, azimuts, virages), profil altimétrique IGN réductible (D+/D−), coordonnées lat/long / MGRS / UTM, grille MGRS, bloodhound vers allié ou objet, mode nuit |
+| 8–12 | à faire |

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { BasemapId } from '@bse/shared';
 import type { Language } from '../i18n';
+import type { CoordFormat } from '../tools/coords';
 
 interface SettingsState {
   language: Language;
@@ -12,6 +13,10 @@ interface SettingsState {
   keepAwake: boolean;
   /** Mode économie (§7) : GPS envoyé moins souvent. */
   economy: boolean;
+  /** Outils de carte (§4.2, §4.7). */
+  coordFormat: CoordFormat;
+  mgrsGrid: boolean;
+  compass: boolean;
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 
@@ -25,6 +30,9 @@ export const useSettings = create<SettingsState>()(
       nightMode: false,
       keepAwake: false,
       economy: false,
+      coordFormat: 'latlon',
+      mgrsGrid: false,
+      compass: false,
       set: (patch) => set(patch),
     }),
     { name: 'bse.settings', partialize: ({ set: _set, ...rest }) => rest },
