@@ -1,0 +1,122 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CreateMapObject, MapObject, UpdateMapObject } from '@bse/shared';
+import { api, ApiRequestError, type Identity } from '../api/client';
+import type { LiveSocket } from '../live/useLiveGame';
+import { applyOutbox, newId, useOutbox, type ShownObject } from './outbox';
+
+interface Options {
+  socket: LiveSocket | null;
+  gameId: string | null;
+  as: Identity;
+  /** Qui pose (pour afficher tout de suite un objet posé hors ligne). */
+  owner: { membershipId: string | null; name: string; teamId: string | null; unitId: string | null };
+}
+
+/**
+ * Marqueurs et dessins visibles (§4.5) : liste serveur + événements temps
+ * réel + actions en attente rejouées par-dessus. Les actions passent par la
+ * file : elles s'affichent aussitôt et partent dès que le réseau le permet.
+ */
+export function useMapObjects({ socket, gameId, as, owner }: Options) {
+  const [server, setServer] = useState<Map<string, MapObject>>(new Map());
+  const ops = useOutbox((s) => s.ops);
+  const flushing = useRef(false);
+
+  const refresh = useCallback(async () => {
+    if (!gameId) return;
+    const list = await api<MapObject[]>(`/games/${gameId}/objects`, { as }).catch(() => null);
+    if (list) setServer(new Map(list.map((o) => [o.id, o])));
+  }, [gameId, as]);
+
+  /** Envoie la file dans l'ordre ; s'arrête à la première coupure réseau. */
+  const flush = useCallback(async () => {
+    if (flushing.current) return;
+    flushing.current = true;
+    try {
+      for (;;) {
+        const op = useOutbox.getState().ops[0];
+        if (!op) break;
+        try {
+          if (op.op === 'create') await api(`/games/${op.gameId}/objects`, { as, method: 'POST', body: op.body });
+          if (op.op === 'update') await api(`/games/${op.gameId}/objects/${op.id}`, { as, method: 'PATCH', body: op.body });
+          if (op.op === 'delete') await api(`/games/${op.gameId}/objects/${op.id}`, { as, method: 'DELETE' });
+        } catch (err) {
+          // Réseau absent : on garde tout pour plus tard. Refus du serveur : l'action
+          // est abandonnée (le serveur arbitre) et l'on recharge la vérité.
+          if (err instanceof ApiRequestError && err.code === 'NETWORK') break;
+          if (err instanceof ApiRequestError && err.status === 401) break;
+          void refresh();
+        }
+        useOutbox.getState().shift();
+      }
+    } finally {
+      flushing.current = false;
+    }
+  }, [as, refresh]);
+
+  useEffect(() => {
+    if (!socket || !gameId) return;
+    const onConnect = () => {
+      void flush().then(refresh);
+    };
+    const upsert = (o: MapObject) => setServer((m) => (o.gameId === gameId ? new Map(m).set(o.id, o) : m));
+    const removed = ({ id }: { id: string }) =>
+      setServer((m) => {
+        if (!m.has(id)) return m;
+        const next = new Map(m);
+        next.delete(id);
+        return next;
+      });
+    socket.on('connect', onConnect);
+    socket.on('object:upserted', upsert);
+    socket.on('object:removed', removed);
+    if (socket.connected) onConnect();
+    window.addEventListener('online', onConnect);
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('object:upserted', upsert);
+      socket.off('object:removed', removed);
+      window.removeEventListener('online', onConnect);
+    };
+  }, [socket, gameId, flush, refresh]);
+
+  // Sans socket (session terminée), on n'affiche plus rien.
+  useEffect(() => {
+    if (!gameId) setServer(new Map());
+  }, [gameId]);
+
+  const objects: ShownObject[] = useMemo(
+    () => (gameId ? applyOutbox(server, ops, gameId, owner) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [server, ops, gameId, owner.membershipId, owner.name, owner.teamId, owner.unitId],
+  );
+
+  const create = useCallback(
+    (body: Omit<CreateMapObject, 'id'>) => {
+      if (!gameId) return;
+      const id = newId();
+      useOutbox.getState().push({ op: 'create', gameId, id, body: { ...body, id }, at: Date.now() });
+      void flush();
+    },
+    [gameId, flush],
+  );
+  const update = useCallback(
+    (id: string, body: UpdateMapObject) => {
+      if (!gameId) return;
+      useOutbox.getState().push({ op: 'update', gameId, id, body, at: Date.now() });
+      void flush();
+    },
+    [gameId, flush],
+  );
+  const remove = useCallback(
+    (id: string) => {
+      if (!gameId) return;
+      useOutbox.getState().push({ op: 'delete', gameId, id, at: Date.now() });
+      void flush();
+    },
+    [gameId, flush],
+  );
+
+  const pendingCount = gameId ? ops.filter((o) => o.gameId === gameId).length : 0;
+  return { objects, create, update, remove, pendingCount };
+}

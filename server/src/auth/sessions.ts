@@ -5,7 +5,7 @@ import { hashToken, newToken } from './tokens.js';
 
 export type Principal =
   | { kind: 'account'; sessionId: string; accountId: string; role: 'superadmin' | 'orga' }
-  | { kind: 'player'; sessionId: string; membershipId: string; gameId: string; teamId: string | null; level: number };
+  | { kind: 'player'; sessionId: string; membershipId: string; gameId: string; teamId: string | null; unitId: string | null; level: number };
 
 export async function createAccountSession(db: Db, accountId: string): Promise<string> {
   const token = newToken();
@@ -29,6 +29,7 @@ export async function resolveToken(db: Db, token: string): Promise<Principal | n
       membershipId: memberships.id,
       gameId: memberships.gameId,
       teamId: memberships.teamId,
+      unitId: memberships.unitId,
       level: memberships.level,
       removedAt: memberships.removedAt,
     })
@@ -49,6 +50,7 @@ export async function resolveToken(db: Db, token: string): Promise<Principal | n
       membershipId: row.membershipId,
       gameId: row.gameId,
       teamId: row.teamId,
+      unitId: row.unitId,
       level: row.level,
     };
   }

@@ -6,6 +6,7 @@ import { isGameOrga } from '../access/games.js';
 import { HttpError } from '../errors.js';
 import { rooms } from '../live/rooms.js';
 import { buildSnapshot } from '../live/snapshot.js';
+import { loadUnits } from '../objects/service.js';
 import type { LiveService } from '../live/service.js';
 
 /**
@@ -74,7 +75,16 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
     });
 
     if (live.presence.connect(p.membershipId)) live.presenceChanged(sender, true);
-    void Promise.resolve(socket.join([rooms.game(p.gameId), rooms.player(p.membershipId), ...(p.teamId ? [rooms.team(p.teamId)] : [])]))
+    // Rooms d'unité : la sienne et toutes ses unités parentes (« mon escouade » d'un capitaine couvre ses groupes).
+    const unitRooms = async () => {
+      if (!p.unitId) return [];
+      const parentOf = new Map((await loadUnits(app.db, p.gameId)).map((u) => [u.id, u.parentId]));
+      const chain: string[] = [];
+      for (let id: string | null | undefined = p.unitId; id && !chain.includes(rooms.unit(id)); id = parentOf.get(id)) chain.push(rooms.unit(id));
+      return chain;
+    };
+    void unitRooms()
+      .then((unitList) => socket.join([rooms.game(p.gameId), rooms.player(p.membershipId), ...(p.teamId ? [rooms.team(p.teamId)] : []), ...unitList]))
       .then(sendSnapshot)
       .catch((err: unknown) => app.log.error(err));
   }

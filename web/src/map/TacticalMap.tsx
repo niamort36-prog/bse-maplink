@@ -7,6 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { BasemapId, Polygon } from '@bse/shared';
 import { basemapStyle } from './basemaps';
+import { whenStyleReady } from './whenReady';
 import type { Fix } from '../platform/geolocation';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -94,7 +95,9 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
   }, [map, basemap]);
 
   useEffect(() => {
-    if (map?.isStyleLoaded()) drawBounds(map, bounds);
+    if (!map) return;
+    const draw = () => drawBounds(map, boundsRef.current);
+    if (whenStyleReady(map, draw)) draw();
   }, [map, bounds]);
 
   // Marqueur « moi » : point doré + flèche de cap si disponible.

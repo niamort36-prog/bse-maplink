@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { whenStyleReady } from './whenReady';
 import type * as maplibregl from 'maplibre-gl';
 import type { LiveSnapshot } from '@bse/shared';
 import { buildMapSymbols, specKey, type MapSymbol, type Viewer } from '../live/features';
@@ -28,7 +29,7 @@ export function useLiveLayer(
 
     const redraw = () => {
       const { snapshot: s, viewer: v, clockSkew: skew } = state.current;
-      if (!map.isStyleLoaded()) return;
+      if (!whenStyleReady(map, redraw)) return;
       const symbols = s ? buildMapSymbols(s, map.getZoom(), v, Date.now() + skew) : [];
       state.current.symbols = symbols;
       for (const sym of symbols) {

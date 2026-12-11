@@ -21,6 +21,8 @@ import { playerRoutes } from './players/routes.js';
 import { attachRealtime, type LiveServer } from './realtime/socket.js';
 import { LiveService } from './live/service.js';
 import { liveRoutes } from './live/routes.js';
+import { ObjectService } from './objects/service.js';
+import { objectRoutes } from './objects/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -28,6 +30,7 @@ declare module 'fastify' {
     config: Config;
     io: LiveServer;
     live: LiveService;
+    objects: ObjectService;
   }
 }
 
@@ -96,12 +99,14 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(inviteRoutes);
       await v1.register(playerRoutes);
       await v1.register(liveRoutes);
+      await v1.register(objectRoutes);
     },
     { prefix: API_PREFIX },
   );
 
   const live = new LiveService(app);
   app.decorate('live', live);
+  app.decorate('objects', new ObjectService(app));
   app.decorate('io', attachRealtime(app, corsOrigins, live));
   return app;
 }

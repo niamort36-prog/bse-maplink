@@ -81,6 +81,7 @@ server/src
   realtime/socket.ts  Socket.IO : authentification, branchement des événements
   live/               temps réel : rooms.ts (QUI voit quoi), service.ts (positions,
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
+  objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
   perks/ integrations/  emplacements réservés (§5, §10)
 server/drizzle        migrations SQL versionnées
 web/src
@@ -91,6 +92,8 @@ web/src
   map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx, liveLayer.ts
   live/               temps réel client : useLiveGame (socket), reducer (pur), features
                       (symboles à dessiner, BLUFOR/REDFOR, repli), symbolImage (milsymbol → canvas)
+  objects/            marqueurs et dessins : MapObjectTools (roue, tracé, édition), outbox (file hors ligne),
+                      useMapObjects (synchro), geometry (cercle, flèche, azimut), render (icône + heure)
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
   platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock (future bascule Capacitor)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
@@ -127,6 +130,9 @@ assets/references     captures d'inspiration
   Si une icône manque, le signaler au propriétaire.
 - **CORS** : `@fastify/cors` 11 n'autorise plus que GET/HEAD/POST par défaut.
   Les méthodes sont listées explicitement dans `app.ts` (un test le vérifie).
+- **`isStyleLoaded()` reste faux tant que des tuiles chargent** : ne jamais
+  s'en servir pour sauter un dessin. Passer par `whenStyleReady` (map/whenReady.ts),
+  qui réessaie au prochain `idle`.
 - **Changement de fond de carte** : `setStyle(…, { diff: false })` puis
   retraçage des couches métier sur `style.load` (voir `drawBounds`). Toute
   nouvelle couche métier doit suivre ce schéma, sinon elle disparaît.
@@ -162,4 +168,5 @@ sur un vrai téléphone.
 | 1. Socle | ✅ monorepo, CI + Pages, API Fastify/PostGIS, schéma de base, auth orga, squelette console + PWA, carte IGN Plan/Satellite/Relief + OSM, i18n fr/en, mode nuit, wake lock |
 | 2. Partie & invitations | ✅ parties (statuts, emprise, fond par défaut, conservation), équipes, grades renommables, unités, QR hiérarchiques signés (expiration, quota, révocation, plein écran, planche imprimable), scan caméra + lien collé, adhésion sans compte, co-orga par QR, session joueur persistante et tolérante au hors-ligne |
 | 3. Temps réel | ✅ positions live filtrées par room (équipe / orga), historique replay, cadence GPS + mode économie, anomalies GPS, statuts joueurs, présence, symboles APP-6D milsymbol, BLUFOR/REDFOR, repli en escouades au dézoom (seuil réglable), vue live omnisciente orga, retrait d'un joueur |
-| 4–12 | à faire |
+| 4. Marqueurs & dessin | ✅ appui long → roue, marqueurs du catalogue (faction selon les fichiers fournis, couleurs libres), lignes, flèches, polygones, rectangles, cercles (couleur, épaisseur, pointillé, remplissage, étiquette), heure de pose/modif, roue d'édition (modifier, déplacer, détails, distance + azimut en ° et mils, supprimer), partage moi/escouade/équipe/personne, droits hiérarchiques, historique, file hors ligne |
+| 5–12 | à faire |

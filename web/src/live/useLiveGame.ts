@@ -5,7 +5,7 @@ import { api, apiBase, ApiRequestError } from '../api/client';
 import { usePlayerSession } from '../state/playerSession';
 import { applyLiveEvent, type LiveEvent } from './reducer';
 
-type LiveSocket = Socket<ServerEvents, ClientEvents>;
+export type LiveSocket = Socket<ServerEvents, ClientEvents>;
 export type Connection = 'connecting' | 'online' | 'offline';
 export interface OrgaAlert {
   id: number;
@@ -33,6 +33,8 @@ export function useLiveGame({ token, watchGameId }: Options) {
   /** Écart horloge serveur − horloge locale : l'horodatage serveur fait foi (§0.5). */
   const [clockSkew, setClockSkew] = useState(0);
   const socketRef = useRef<LiveSocket | null>(null);
+  /** Exposé pour les autres flux temps réel (marqueurs…), qui s'y abonnent eux-mêmes. */
+  const [socketState, setSocketState] = useState<LiveSocket | null>(null);
   /** Statut choisi hors ligne : envoyé dès le retour du réseau. */
   const pendingStatus = useRef<PlayerStatus | null>(null);
 
@@ -44,6 +46,7 @@ export function useLiveGame({ token, watchGameId }: Options) {
     }
     const socket: LiveSocket = io(apiBase(), { path: '/realtime', auth: { token }, reconnectionDelayMax: 10_000 });
     socketRef.current = socket;
+    setSocketState(socket);
     const on = (e: LiveEvent) => dispatch(e);
 
     socket.on('connect', () => {
@@ -86,6 +89,7 @@ export function useLiveGame({ token, watchGameId }: Options) {
     return () => {
       socket.close();
       socketRef.current = null;
+      setSocketState(null);
     };
   }, [token, watchGameId]);
 
@@ -108,5 +112,5 @@ export function useLiveGame({ token, watchGameId }: Options) {
 
   const dismissAlert = useCallback((id: number) => setAlerts((list) => list.filter((a) => a.id !== id)), []);
 
-  return { snapshot, connection, clockSkew, alerts, dismissAlert, sendPosition, sendStatus, dispatch };
+  return { snapshot, connection, clockSkew, alerts, dismissAlert, sendPosition, sendStatus, dispatch, socket: socketState };
 }

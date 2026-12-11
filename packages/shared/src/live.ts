@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
+import type { MapObject } from './map-objects.js';
 
 /* Temps réel (§7) : ce qui circule entre le serveur et les clients. */
 
@@ -81,6 +82,10 @@ export interface ServerEvents {
   'member:updated': (m: LiveMember) => void;
   'member:removed': (p: { membershipId: string }) => void;
   'game:status': (p: { gameId: string; status: string }) => void;
+  /** Marqueur ou dessin posé ou modifié, envoyé seulement à qui peut le voir. */
+  'object:upserted': (o: MapObject) => void;
+  /** Objet supprimé, ou qui n'est plus visible pour ce destinataire. */
+  'object:removed': (p: { id: string }) => void;
   'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;
 }
 

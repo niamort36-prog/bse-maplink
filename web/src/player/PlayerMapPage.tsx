@@ -16,6 +16,10 @@ import { usePositionSender } from '../live/usePositionSender';
 import { useLiveLayer } from '../map/liveLayer';
 import { LiveBadge } from '../live/LiveBadge';
 import { StatusPicker } from '../live/StatusPicker';
+import { canEditObject, LEVEL } from '@bse/shared';
+import { useMapObjects } from '../objects/useMapObjects';
+import { MapObjectTools } from '../objects/MapObjectTools';
+import type { ShownObject } from '../objects/outbox';
 
 /** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
 export function PlayerMapPage() {
@@ -42,6 +46,33 @@ export function PlayerMapPage() {
     [profile?.team?.id, profile?.membershipId],
   );
   useLiveLayer(map, live.snapshot, viewer, live.clockSkew);
+
+  const owner = useMemo(
+    () => ({
+      membershipId: profile?.membershipId ?? null,
+      name: profile?.callsign || profile?.nickname || '',
+      teamId: profile?.team?.id ?? null,
+      unitId: profile?.unit?.id ?? null,
+    }),
+    [profile?.membershipId, profile?.callsign, profile?.nickname, profile?.team?.id, profile?.unit?.id],
+  );
+  const objects = useMapObjects({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', owner });
+  const members = live.snapshot?.members ?? [];
+  const units = live.snapshot?.units ?? [];
+  // Même règle que le serveur, pour ne proposer que ce qui sera accepté (le serveur tranche).
+  const canEdit = (o: ShownObject) => {
+    if (!profile) return false;
+    const ownerMember = members.find((m) => m.membershipId === o.ownerMembershipId);
+    return canEditObject(
+      { kind: 'member', membershipId: profile.membershipId, teamId: profile.team?.id ?? null, unitId: profile.unit?.id ?? null, level: profile.level },
+      { ...o, ownerLevel: ownerMember?.level ?? (o.ownerMembershipId ? LEVEL.player : null) },
+      ownerMember?.unitId ?? o.unitId,
+      units,
+    );
+  };
+  const teammates = members
+    .filter((m) => m.membershipId !== profile?.membershipId)
+    .map((m) => ({ id: m.membershipId, name: m.callsign || m.nickname }));
   const gameStatus = live.snapshot?.gameStatus ?? profile?.game.status;
   const banner =
     gameStatus === 'paused' ? t('live.paused') : gameStatus === 'ended' || gameStatus === 'archived' ? t('live.ended') : gameStatus === 'open' || gameStatus === 'draft' ? t('live.notRunning') : null;
@@ -63,6 +94,20 @@ export function PlayerMapPage() {
         onReady={setMap}
       />
 
+      {profile && (
+        <MapObjectTools
+          map={map}
+          objects={objects.objects}
+          create={objects.create}
+          update={objects.update}
+          remove={objects.remove}
+          canEdit={canEdit}
+          canCreate={gameStatus !== 'ended' && gameStatus !== 'archived'}
+          myPosition={fix ? [fix.lon, fix.lat] : null}
+          teammates={teammates}
+          hasUnit={profile.unit !== null}
+        />
+      )}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
       {profile && <StatusPicker
@@ -81,6 +126,7 @@ export function PlayerMapPage() {
             <strong style={{ color: 'var(--gold)' }}>{profile.callsign || profile.nickname}</strong>
             <span className="dim"> · {profile.rankLabel}{profile.unit ? ` · ${profile.unit.name}` : ''}</span>
             {offline && <div className="hint">{t('player.offlineProfile')}</div>}
+            {objects.pendingCount > 0 && <div className="hint">⟳ {t('objects.pendingCount', { count: objects.pendingCount })}</div>}
           </div>
         )}
         <div className="data" style={{ marginTop: 6 }}>

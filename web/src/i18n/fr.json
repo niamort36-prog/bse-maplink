@@ -139,7 +139,8 @@
     "back": "Retour",
     "close": "Fermer",
     "save": "Enregistrer",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "cancel": "Annuler"
   },
   "errors": {
     "VALIDATION": "Champs invalides.",
@@ -243,6 +244,77 @@
     "economy": "Mode économie (GPS moins fréquent)",
     "economyHint": "Position envoyée toutes les 10 s au lieu de 3 s.",
     "symbol": "Mon symbole",
-    "revoked": "Vous n'êtes plus dans la partie : session révoquée par l'orga."
+    "revoked": "Vous n'êtes plus dans la partie : session révoquée par l'orga.",
+    "lastSeenMin": "vu il y a {{m}} min",
+    "lastSeenHour": "vu il y a {{h}} h"
+  },
+  "objects": {
+    "menu": "Menu de la carte",
+    "markers": "Marqueurs",
+    "lines": "Traits",
+    "zones": "Zones",
+    "measureSoon": "Mesure (phase 7)",
+    "perksSoon": "Perks (phase 9)",
+    "kind": {
+      "marker": "Marqueur",
+      "line": "Ligne",
+      "arrow": "Flèche",
+      "polygon": "Polygone",
+      "rectangle": "Rectangle",
+      "circle": "Cercle"
+    },
+    "drawHint": {
+      "line": "Touchez la carte pour ajouter des points.",
+      "arrow": "Touchez la carte pour ajouter des points ; la pointe est au dernier.",
+      "polygon": "Touchez la carte pour ajouter les sommets (3 minimum).",
+      "rectangle": "Touchez le coin opposé.",
+      "circle": "Touchez le bord du cercle."
+    },
+    "undo": "Retirer le point",
+    "finish": "Terminer",
+    "place": "Poser",
+    "edit": "Modifier",
+    "move": "Déplacer",
+    "moveHint": "Touchez le nouvel emplacement.",
+    "info": "Détails",
+    "distance": "Distance",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer cet objet pour tous ceux qui le voient ?",
+    "distanceResult": "{{d}} · {{deg}}° · {{mils}} mils",
+    "faction": "Faction",
+    "affiliation": {
+      "friend": "Ami",
+      "hostile": "Ennemi",
+      "neutral": "Neutre",
+      "unknown": "Inconnu"
+    },
+    "color": "Couleur",
+    "width": "Épaisseur",
+    "lineStyle": "Trait",
+    "dashed": "Pointillé",
+    "solid": "Plein",
+    "fill": "Remplissage",
+    "opacity": "Opacité",
+    "label": "Étiquette",
+    "comment": "Commentaire",
+    "share": "Partage",
+    "recipient": "Destinataire",
+    "scope": {
+      "team": "Mon équipe",
+      "unit": "Mon escouade",
+      "player": "Une personne",
+      "self": "Moi seul"
+    },
+    "pickIcon": "Choisir une icône",
+    "search": "Rechercher",
+    "noIcons": "Aucune icône fournie : ajoutez des fichiers dans assets/icons.",
+    "controlMeasures": "Mesures de coordination",
+    "units": "Unités et structures",
+    "author": "Posé par",
+    "placedAt": "Posé à",
+    "updatedAt": "Modifié à",
+    "pending": "En attente de réseau : sera envoyé à la reconnexion.",
+    "pendingCount": "{{count}} en attente d'envoi",
+    "objects": "Marqueurs"
   }
 }

@@ -11,3 +11,4 @@ export * from './geo.js';
 export * from './positions.js';
 export * from './live.js';
 export * from './aggregation.js';
+export * from './map-objects.js';

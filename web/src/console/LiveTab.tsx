@@ -10,6 +10,10 @@ import { useLiveLayer } from '../map/liveLayer';
 import { useLiveGame } from '../live/useLiveGame';
 import { LiveBadge } from '../live/LiveBadge';
 import { errorMessage } from '../ui/errors';
+import { useMapObjects } from '../objects/useMapObjects';
+import { MapObjectTools } from '../objects/MapObjectTools';
+
+const ORGA_OWNER = { membershipId: null, name: 'Orga', teamId: null, unitId: null };
 
 const STATUS_ICON = { alive: '●', hit: '✕', medic: '✚', out: '–' } as const;
 
@@ -32,6 +36,7 @@ export function LiveTab({ game }: { game: Game }) {
     else map?.easeTo({ center: [sym.lon, sym.lat], zoom: (live.snapshot?.aggregationZoom ?? 15) + 1 });
   });
 
+  const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
   const now = Date.now() + live.clockSkew;
   const members = live.snapshot?.members ?? [];
   const teams = live.snapshot?.teams ?? [];
@@ -53,17 +58,34 @@ export function LiveTab({ game }: { game: Game }) {
     }
   };
 
-  const seen = (m: LiveMember) =>
-    m.position ? t('live.lastSeen', { s: Math.max(0, Math.round((now - Date.parse(m.position.recordedAt)) / 1000)) }) : t('live.never');
+  const seen = (m: LiveMember) => {
+    if (!m.position) return t('live.never');
+    const s = Math.max(0, Math.round((now - Date.parse(m.position.recordedAt)) / 1000));
+    if (s < 60) return t('live.lastSeen', { s });
+    if (s < 3600) return t('live.lastSeenMin', { m: Math.floor(s / 60) });
+    return t('live.lastSeenHour', { h: Math.floor(s / 3600) });
+  };
 
   return (
     <div className="live-console">
       <div className="live-map panel" style={{ padding: 0 }}>
         <TacticalMap basemap={basemap} bounds={game.bounds} fitToBounds onReady={setMap} />
+        <MapObjectTools
+          map={map}
+          objects={objects.objects}
+          create={objects.create}
+          update={objects.update}
+          remove={objects.remove}
+          canEdit={() => game.status !== 'archived' && game.status !== 'ended'}
+          canCreate={false}
+          myPosition={null}
+          teammates={[]}
+          hasUnit={false}
+        />
         <div className="map-hud">
           <LiveBadge connection={live.connection} />
           <div className="dim" style={{ marginTop: 4 }}>
-            {t(`status.${live.snapshot?.gameStatus ?? game.status}`)} · {t('live.members', { count: members.length })}
+            {t(`status.${live.snapshot?.gameStatus ?? game.status}`)} · {t('live.members', { count: members.length })} · {objects.objects.length} {t('objects.objects').toLowerCase()}
           </div>
         </div>
       </div>

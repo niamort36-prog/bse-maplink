@@ -242,3 +242,45 @@ L'orga retire un membre : `removedAt` posé (l'historique reste pour le
 replay), sessions révoquées, sockets coupés, équipe et orgas prévenus. Le
 téléphone retiré constate la révocation, efface sa session et tout ce qu'elle
 affichait, et l'explique au joueur.
+
+## D25 — Dessin maison plutôt que Terra Draw
+
+La spec suggère Terra Draw. Le tracé est fait maison (touches successives,
+`MapObjectTools.tsx`) : il est conçu pour le doigt (gros boutons « retirer le
+point / terminer »), n'ajoute pas de dépendance, et se limite aux 5 formes
+demandées (ligne, flèche, polygone, rectangle, cercle). Un cercle est stocké
+en centre + rayon et dessiné en polygone. Terra Draw reste une option si l'on
+veut un jour éditer les sommets un à un.
+
+## D26 — Objets de carte : portée, droits, id client
+
+- Portées (§4.5) : moi seul, mon escouade, mon équipe, une personne de mon
+  équipe (jamais un ennemi). « Mon escouade » = l'unité du poseur **et ses
+  sous-unités** : un marqueur posé par un capitaine au niveau section est vu
+  de ses groupes. Pour cela, chaque membre rejoint la room de son unité et
+  de toutes ses unités parentes.
+- Droits : le poseur ; un supérieur de la même équipe (le commandant partout,
+  en dessous dans sa branche), à condition de voir l'objet ; l'orga tout.
+  Règles pures `canSeeObject` / `canEditObject`, appliquées par le serveur et
+  reprises par le client pour ne proposer que ce qui passera.
+- Un objet invisible et un objet inexistant donnent la même 404.
+- Restreindre la portée envoie `object:removed` à ceux qui ne le voient plus.
+- L'id est fourni par le client : la file hors ligne peut renvoyer une pose
+  sans créer de doublon. Suppression douce, chaque version dans
+  `map_object_history` (replay).
+- L'orga voit, modifie et supprime tout ; il ne pose pas encore d'objets
+  (ils viendront avec les zones, phase 8).
+- Partie terminée ou archivée : carte en lecture seule.
+
+## D27 — File hors ligne (MVP §13)
+
+Les poses, modifications et suppressions passent par une file persistée sur
+l'appareil (`bse.outbox`). Elles s'affichent tout de suite (⟳ et heure
+locale), puis partent dans l'ordre à la reconnexion. Si le serveur refuse une
+action, elle est abandonnée et la vérité serveur rechargée : le serveur
+arbitre. Les messages rejoindront cette file en phase 5.
+
+## D28 — Limites de débit relevées
+
+Génération de QR : 300 par minute (et non 60) — imprimer une planche de QR
+individuels pour 100 joueurs dépassait l'ancienne limite.

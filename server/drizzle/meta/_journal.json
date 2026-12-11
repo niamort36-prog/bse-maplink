@@ -15,6 +15,13 @@
       "when": 1796999345377,
       "tag": "0001_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797002516774,
+      "tag": "0002_objets_carte",
+      "breakpoints": true
     }
   ]
 }

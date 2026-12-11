@@ -1,0 +1,375 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type * as maplibregl from 'maplibre-gl';
+import type { CreateMapObject, MapGeometry, MapObjectKind, UpdateMapObject } from '@bse/shared';
+import { useObjectsLayer } from '../map/objectsLayer';
+import { whenStyleReady } from '../map/whenReady';
+import { anchorOf, bearing, circlePolygon, distance, formatDistance, rectangle, toMils, translate } from './geometry';
+import type { ShownObject } from './outbox';
+import { hhmm } from './render';
+import { IconPicker } from './IconPicker';
+import { ObjectForm, type FormValue } from './ObjectForm';
+import { RadialMenu, type WheelItem } from './RadialMenu';
+
+type LonLat = [number, number];
+type Mode =
+  | { kind: 'idle' }
+  | { kind: 'wheel'; at: LonLat; x: number; y: number; sub?: 'lines' | 'zones' }
+  | { kind: 'icons'; at: LonLat }
+  | { kind: 'create'; objectKind: MapObjectKind; geometry: MapGeometry; style: FormValue['style'] }
+  | { kind: 'draw'; objectKind: Exclude<MapObjectKind, 'marker'>; points: LonLat[] }
+  | { kind: 'selected'; id: string; x: number; y: number }
+  | { kind: 'info'; id: string }
+  | { kind: 'edit'; id: string }
+  | { kind: 'move'; id: string };
+
+interface Props {
+  map: maplibregl.Map | null;
+  objects: ShownObject[];
+  create: (body: Omit<CreateMapObject, 'id'>) => void;
+  update: (id: string, body: UpdateMapObject) => void;
+  remove: (id: string) => void;
+  canEdit: (o: ShownObject) => boolean;
+  /** Faux pour l'orga : il modifie et supprime, mais ne pose pas encore (phase 8). */
+  canCreate: boolean;
+  myPosition: LonLat | null;
+  teammates: Array<{ id: string; name: string }>;
+  hasUnit: boolean;
+  /** Défaut de partage des nouveaux objets. */
+  defaultScope?: FormValue['shareScope'];
+}
+
+const LONG_PRESS_MS = 550;
+const DRAFT = 'draw-draft';
+const DEFAULT_STYLE = { color: '#FFD24D', width: 3, dashed: false, fill: false, fillOpacity: 0.2 };
+
+function draftGeometry(kind: Exclude<MapObjectKind, 'marker'>, pts: LonLat[]): MapGeometry | null {
+  if (kind === 'line' || kind === 'arrow') return pts.length >= 2 ? { type: 'LineString', coordinates: pts } : null;
+  if (kind === 'rectangle') return pts.length >= 2 ? { type: 'Polygon', coordinates: [rectangle(pts[0]!, pts[1]!)] } : null;
+  if (kind === 'circle') return pts.length >= 2 ? { type: 'Point', coordinates: pts[0]! } : null;
+  return pts.length >= 3 ? { type: 'Polygon', coordinates: [[...pts, pts[0]!]] } : null;
+}
+
+/** Nombre de points qui termine le tracé de lui-même (rectangle, cercle). */
+const AUTO_FINISH: Partial<Record<MapObjectKind, number>> = { rectangle: 2, circle: 2 };
+
+/**
+ * Outils de carte (§4.5, §4.6) : appui long → roue ; Marqueurs → icône →
+ * faction et partage ; Traits / Zones → tracé par touches successives ; tap
+ * sur un objet → roue d'édition.
+ */
+export function MapObjectTools(props: Props) {
+  const { map, objects, canEdit, canCreate, myPosition } = props;
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<Mode>({ kind: 'idle' });
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const [toast, setToast] = useState<string | null>(null);
+
+  const selectedId = mode.kind === 'selected' || mode.kind === 'info' || mode.kind === 'edit' || mode.kind === 'move' ? mode.id : null;
+  const selected = selectedId ? objects.find((o) => o.id === selectedId) : undefined;
+
+  /** Point de la carte → coordonnées écran (la roue est en position fixe ; la carte peut ne pas remplir l'écran). */
+  const toScreen = (p: { x: number; y: number }) => {
+    const rect = map?.getContainer().getBoundingClientRect();
+    return { x: p.x + (rect?.left ?? 0), y: p.y + (rect?.top ?? 0) };
+  };
+
+  useObjectsLayer(map, objects, selectedId, (id, at) => {
+    const m = modeRef.current.kind;
+    if (m === 'draw' || m === 'move' || m === 'wheel') return;
+    setMode(id ? { kind: 'selected', id, ...toScreen(at) } : { kind: 'idle' });
+  });
+
+  // Un objet sélectionné qui disparaît (supprimé, plus partagé) ferme la roue.
+  useEffect(() => {
+    if (selectedId && !selected) setMode({ kind: 'idle' });
+  }, [selectedId, selected]);
+
+  // Appui long (doigt) ou clic droit (souris) → roue.
+  useEffect(() => {
+    if (!map || !canCreate) return;
+    let timer = 0;
+    let start: { x: number; y: number } | null = null;
+    const open = (e: { lngLat: maplibregl.LngLat; point: maplibregl.Point }) => {
+      if (modeRef.current.kind !== 'idle' && modeRef.current.kind !== 'selected') return;
+      navigator.vibrate?.(15);
+      const rect = map.getContainer().getBoundingClientRect();
+      setMode({ kind: 'wheel', at: [e.lngLat.lng, e.lngLat.lat], x: e.point.x + rect.left, y: e.point.y + rect.top });
+    };
+    const touchStart = (e: maplibregl.MapTouchEvent) => {
+      if (e.points.length !== 1) return;
+      start = { x: e.point.x, y: e.point.y };
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => open(e), LONG_PRESS_MS);
+    };
+    const touchMove = (e: maplibregl.MapTouchEvent) => {
+      if (start && Math.hypot(e.point.x - start.x, e.point.y - start.y) > 10) window.clearTimeout(timer);
+    };
+    const cancel = () => window.clearTimeout(timer);
+    const context = (e: maplibregl.MapMouseEvent) => {
+      e.preventDefault();
+      // Sur mobile, l'appui long déclenche aussi contextmenu : la minuterie a déjà ouvert la roue.
+      if (modeRef.current.kind === 'wheel') return;
+      window.clearTimeout(timer);
+      open(e);
+    };
+    map.on('touchstart', touchStart);
+    map.on('touchmove', touchMove);
+    map.on('touchend', cancel);
+    map.on('touchcancel', cancel);
+    map.on('dragstart', cancel);
+    map.on('contextmenu', context);
+    return () => {
+      window.clearTimeout(timer);
+      map.off('touchstart', touchStart);
+      map.off('touchmove', touchMove);
+      map.off('touchend', cancel);
+      map.off('touchcancel', cancel);
+      map.off('dragstart', cancel);
+      map.off('contextmenu', context);
+    };
+  }, [map, canCreate]);
+
+  // Touches sur la carte pendant un tracé ou un déplacement.
+  useEffect(() => {
+    if (!map) return;
+    const click = (e: maplibregl.MapMouseEvent) => {
+      const m = modeRef.current;
+      const p: LonLat = [e.lngLat.lng, e.lngLat.lat];
+      if (m.kind === 'draw') {
+        const points = [...m.points, p];
+        const auto = AUTO_FINISH[m.objectKind];
+        if (auto && points.length >= auto) finishDraw({ ...m, points });
+        else setMode({ ...m, points });
+      } else if (m.kind === 'move') {
+        const o = objects.find((x) => x.id === m.id);
+        if (o) props.update(o.id, { geometry: moved(o, p) });
+        setMode({ kind: 'idle' });
+      }
+    };
+    map.on('click', click);
+    return () => {
+      map.off('click', click);
+    };
+  });
+
+  // Aperçu du tracé en cours.
+  useEffect(() => {
+    if (!map) return;
+    const pts = mode.kind === 'draw' ? mode.points : [];
+    const features: Array<Record<string, unknown>> = pts.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } }));
+    if (mode.kind === 'draw' && pts.length >= 2) {
+      const line: LonLat[] =
+        mode.objectKind === 'rectangle'
+          ? rectangle(pts[0]!, pts[1]!)
+          : mode.objectKind === 'circle'
+            ? circlePolygon(pts[0]!, distance(pts[0]!, pts[1]!))
+            : mode.objectKind === 'polygon'
+              ? [...pts, pts[0]!]
+              : pts;
+      features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } });
+    }
+    const data = { type: 'FeatureCollection', features } as maplibregl.GeoJSONSourceSpecification['data'];
+    const draw = () => {
+      if (!whenStyleReady(map, draw)) return;
+      const src = map.getSource(DRAFT) as maplibregl.GeoJSONSource | undefined;
+      if (src) return src.setData(data);
+      map.addSource(DRAFT, { type: 'geojson', data });
+      map.addLayer({ id: `${DRAFT}-line`, type: 'line', source: DRAFT, paint: { 'line-color': '#FFFFFF', 'line-width': 2, 'line-dasharray': [1, 1] } });
+      map.addLayer({ id: `${DRAFT}-pts`, type: 'circle', source: DRAFT, filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#C9A23A', 'circle-stroke-color': '#0A0F0F', 'circle-stroke-width': 2 } });
+    };
+    draw();
+    map.on('style.load', draw);
+    return () => {
+      map.off('style.load', draw);
+    };
+  }, [map, mode]);
+
+  function finishDraw(m: Extract<Mode, { kind: 'draw' }>) {
+    const geometry = draftGeometry(m.objectKind, m.points);
+    if (!geometry) return;
+    const style = m.objectKind === 'circle' ? { ...DEFAULT_STYLE, radius: Math.max(1, Math.round(distance(m.points[0]!, m.points[1]!))) } : DEFAULT_STYLE;
+    setMode({ kind: 'create', objectKind: m.objectKind, geometry, style });
+  }
+
+  function moved(o: ShownObject, to: LonLat): MapGeometry {
+    const g = o.geometry;
+    if (g.type === 'Point') return { type: 'Point', coordinates: to };
+    const from = g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
+    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+    return g.type === 'LineString' ? { type: 'LineString', coordinates: translate(g.coordinates, dx, dy) } : { type: 'Polygon', coordinates: [translate(g.coordinates[0]!, dx, dy)] };
+  }
+
+  const anchor = (o: ShownObject): LonLat => {
+    const g = o.geometry;
+    return g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
+  };
+
+  const flash = (text: string) => {
+    setToast(text);
+    window.setTimeout(() => setToast((cur) => (cur === text ? null : cur)), 6000);
+  };
+
+  const close = () => setMode({ kind: 'idle' });
+  const defaults: FormValue = { style: {}, label: '', comment: '', shareScope: props.defaultScope ?? 'team', recipientMembershipId: null };
+
+  let wheel: WheelItem[] = [];
+  if (mode.kind === 'wheel' && !mode.sub) {
+    wheel = [
+      { id: 'markers', label: t('objects.markers'), icon: '⌖', onSelect: () => setMode({ kind: 'icons', at: mode.at }) },
+      { id: 'lines', label: t('objects.lines'), icon: '↗', onSelect: () => setMode({ ...mode, sub: 'lines' }) },
+      { id: 'zones', label: t('objects.zones'), icon: '⬠', onSelect: () => setMode({ ...mode, sub: 'zones' }) },
+      { id: 'measure', label: t('objects.measureSoon'), icon: '⟷', disabled: true, onSelect: () => {} },
+      { id: 'perks', label: t('objects.perksSoon'), icon: '✦', disabled: true, onSelect: () => {} },
+    ];
+  } else if (mode.kind === 'wheel' && mode.sub === 'lines') {
+    wheel = (['line', 'arrow'] as const).map((k) => ({
+      id: k,
+      label: t(`objects.kind.${k}`),
+      icon: k === 'line' ? '╱' : '↗',
+      onSelect: () => setMode({ kind: 'draw', objectKind: k, points: [mode.at] }),
+    }));
+  } else if (mode.kind === 'wheel' && mode.sub === 'zones') {
+    wheel = (['polygon', 'rectangle', 'circle'] as const).map((k) => ({
+      id: k,
+      label: t(`objects.kind.${k}`),
+      icon: k === 'polygon' ? '⬠' : k === 'rectangle' ? '▭' : '◯',
+      onSelect: () => setMode({ kind: 'draw', objectKind: k, points: [mode.at] }),
+    }));
+  } else if (mode.kind === 'selected' && selected) {
+    const editable = canEdit(selected);
+    wheel = [
+      ...(editable
+        ? [
+            { id: 'edit', label: t('objects.edit'), icon: '✎', onSelect: () => setMode({ kind: 'edit', id: selected.id }) },
+            {
+              id: 'move',
+              label: t('objects.move'),
+              icon: '✥',
+              onSelect: () => {
+                setMode({ kind: 'move', id: selected.id });
+                flash(t('objects.moveHint'));
+              },
+            },
+          ]
+        : []),
+      { id: 'info', label: t('objects.info'), icon: 'ℹ', onSelect: () => setMode({ kind: 'info', id: selected.id }) },
+      {
+        id: 'distance',
+        label: t('objects.distance'),
+        icon: '⟷',
+        disabled: !myPosition,
+        onSelect: () => {
+          if (!myPosition) return;
+          const target = anchor(selected);
+          const b = bearing(myPosition, target);
+          flash(t('objects.distanceResult', { d: formatDistance(distance(myPosition, target)), deg: Math.round(b), mils: toMils(b) }));
+          close();
+        },
+      },
+      ...(editable
+        ? [
+            {
+              id: 'delete',
+              label: t('objects.delete'),
+              icon: '🗑',
+              danger: true,
+              onSelect: () => {
+                if (!confirm(t('objects.deleteConfirm'))) return;
+                props.remove(selected.id);
+                close();
+              },
+            },
+          ]
+        : []),
+    ];
+  }
+
+  return (
+    <>
+      {wheel.length > 0 && (mode.kind === 'wheel' || mode.kind === 'selected') && <RadialMenu x={mode.x} y={mode.y} items={wheel} onClose={close} />}
+
+      {mode.kind === 'icons' && (
+        <IconPicker
+          onCancel={close}
+          onPick={(iconKey) =>
+            setMode({ kind: 'create', objectKind: 'marker', geometry: { type: 'Point', coordinates: mode.at }, style: { iconKey, affiliation: 'hostile', color: '#FFD24D' } })
+          }
+        />
+      )}
+
+      {mode.kind === 'create' && (
+        <ObjectForm
+          kind={mode.objectKind}
+          initial={{ ...defaults, style: mode.style }}
+          teammates={props.teammates}
+          hasUnit={props.hasUnit}
+          submitLabel={t('objects.place')}
+          onCancel={close}
+          onSubmit={(v) => {
+            props.create({ kind: mode.objectKind, geometry: mode.geometry, style: v.style, label: v.label, comment: v.comment, shareScope: v.shareScope, recipientMembershipId: v.recipientMembershipId });
+            close();
+          }}
+        />
+      )}
+
+      {mode.kind === 'edit' && selected && (
+        <ObjectForm
+          kind={selected.kind}
+          initial={{ style: selected.style, label: selected.label, comment: selected.comment, shareScope: selected.shareScope, recipientMembershipId: selected.recipientMembershipId }}
+          teammates={props.teammates}
+          hasUnit={props.hasUnit || selected.unitId !== null}
+          showShare={canCreate}
+          submitLabel={t('common.save')}
+          onCancel={close}
+          onSubmit={(v) => {
+            const body: UpdateMapObject = { style: v.style, label: v.label, comment: v.comment };
+            if (canCreate) Object.assign(body, { shareScope: v.shareScope, recipientMembershipId: v.recipientMembershipId });
+            props.update(selected.id, body);
+            close();
+          }}
+        />
+      )}
+
+      {mode.kind === 'info' && selected && (
+        <div className="player-panel" role="dialog" aria-label={t('objects.info')}>
+          <div className="topbar" style={{ marginBottom: '0.5rem' }}>
+            <h2 style={{ margin: 0, color: 'var(--gold)' }}>{selected.label || t(`objects.kind.${selected.kind}`)}</h2>
+            <button className="btn btn-icon" onClick={close} aria-label={t('common.close')}>✕</button>
+          </div>
+          <ul className="rows">
+            <li className="row"><span className="dim">{t('objects.author')}</span><strong>{selected.ownerName}</strong></li>
+            <li className="row"><span className="dim">{t('objects.placedAt')}</span><strong className="data">{hhmm(selected.createdAt)}</strong></li>
+            {selected.updatedAt !== selected.createdAt && <li className="row"><span className="dim">{t('objects.updatedAt')}</span><strong className="data">{hhmm(selected.updatedAt)}</strong></li>}
+            <li className="row"><span className="dim">{t('objects.share')}</span><strong>{t(`objects.scope.${selected.shareScope}`)}</strong></li>
+            {selected.comment && <li className="row"><span>{selected.comment}</span></li>}
+            {selected.pending && <li className="row hint">{t('objects.pending')}</li>}
+          </ul>
+        </div>
+      )}
+
+      {mode.kind === 'draw' && (
+        <div className="draw-bar" role="toolbar" aria-label={t(`objects.kind.${mode.objectKind}`)}>
+          <span className="hint">{t(`objects.drawHint.${mode.objectKind}`)}</span>
+          <div className="row-actions">
+            <button className="btn" disabled={mode.points.length <= 1} onClick={() => setMode({ ...mode, points: mode.points.slice(0, -1) })}>{t('objects.undo')}</button>
+            {!AUTO_FINISH[mode.objectKind] && (
+              <button className="btn btn-primary" disabled={!draftGeometry(mode.objectKind, mode.points)} onClick={() => finishDraw(mode)}>{t('objects.finish')}</button>
+            )}
+            <button className="btn" onClick={close}>{t('common.cancel')}</button>
+          </div>
+        </div>
+      )}
+
+      {mode.kind === 'move' && (
+        <div className="draw-bar" role="status">
+          <span className="hint">{t('objects.moveHint')}</span>
+          <button className="btn" onClick={close}>{t('common.cancel')}</button>
+        </div>
+      )}
+
+      {toast && <div className="map-toast" role="status" onClick={() => setToast(null)}>{toast}</div>}
+    </>
+  );
+}

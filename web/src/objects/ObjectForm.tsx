@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { MARKER_AFFILIATIONS, type MapObjectKind, type MapObjectStyle, type ShareScope } from '@bse/shared';
+import { iconEntry, iconFile } from './render';
+import { iconUrl } from '../icons';
+
+/** Couleurs proposées : les 4 affiliations OTAN, puis des couleurs libres (§4.5). */
+export const PALETTE = ['#4DA3FF', '#FF4D4D', '#4DCC66', '#FFD24D', '#FFFFFF', '#FF9F1C', '#B07CFF', '#0A0F0F'];
+const AFFILIATION_COLOR: Record<string, string> = { friend: '#4DA3FF', hostile: '#FF4D4D', neutral: '#4DCC66', unknown: '#FFD24D' };
+
+export interface FormValue {
+  style: Partial<MapObjectStyle>;
+  label: string;
+  comment: string;
+  shareScope: ShareScope;
+  recipientMembershipId: string | null;
+}
+
+interface Props {
+  kind: MapObjectKind;
+  initial: FormValue;
+  /** Coéquipiers à qui l'on peut envoyer l'objet (§4.5 : un destinataire). */
+  teammates: Array<{ id: string; name: string }>;
+  hasUnit: boolean;
+  /** L'orga modifie mais ne choisit pas la portée à la place du joueur. */
+  showShare?: boolean;
+  submitLabel: string;
+  onSubmit: (v: FormValue) => void;
+  onCancel: () => void;
+}
+
+/** Formulaire commun pose / modification : faction ou couleur, trait, étiquette, partage. */
+export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true, submitLabel, onSubmit, onCancel }: Props) {
+  const { t } = useTranslation();
+  const [v, setV] = useState<FormValue>(initial);
+  const set = (patch: Partial<FormValue>) => setV((cur) => ({ ...cur, ...patch }));
+  const setStyle = (patch: Partial<MapObjectStyle>) => setV((cur) => ({ ...cur, style: { ...cur.style, ...patch } }));
+  const entry = kind === 'marker' ? iconEntry(v.style.iconKey ?? null) : undefined;
+  const variants = entry ? MARKER_AFFILIATIONS.filter((a) => (entry.files as Record<string, string | undefined>)[a]) : [];
+  const isShape = kind !== 'marker';
+  const isZone = kind === 'polygon' || kind === 'rectangle' || kind === 'circle';
+
+  return (
+    <form
+      className="player-panel object-form"
+      aria-label={submitLabel}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (v.shareScope === 'player' && !v.recipientMembershipId) return;
+        onSubmit(v);
+      }}
+    >
+      {entry && (
+        <div className="object-form-head">
+          <img src={iconUrl(iconFile(entry, v.style.affiliation ?? 'friend') ?? '')} alt="" />
+          <strong>{entry.label}</strong>
+        </div>
+      )}
+
+      {/* Faction : seulement si le fichier existe pour cette affiliation (on n'invente pas d'icône). */}
+      {variants.length > 1 && (
+        <div className="field">
+          <span className="field-label">{t('objects.faction')}</span>
+          <div className="choice-row" role="radiogroup">
+            {variants.map((a) => (
+              <button
+                key={a}
+                type="button"
+                role="radio"
+                aria-checked={v.style.affiliation === a}
+                className="btn choice"
+                style={{ borderColor: AFFILIATION_COLOR[a] }}
+                onClick={() => setStyle({ affiliation: a })}
+              >
+                {t(`objects.affiliation.${a}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {(isShape || entry?.kind === 'control') && (
+        <div className="field">
+          <span className="field-label">{t('objects.color')}</span>
+          <div className="choice-row" role="radiogroup">
+            {PALETTE.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-label={c}
+                aria-checked={v.style.color?.toUpperCase() === c}
+                className="color-dot"
+                style={{ background: c }}
+                onClick={() => setStyle({ color: c })}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {isShape && (
+        <div className="field-grid">
+          <div className="field">
+            <label htmlFor="o-width">{t('objects.width')}</label>
+            <input id="o-width" type="range" min={1} max={10} value={v.style.width ?? 3} onChange={(e) => setStyle({ width: Number(e.target.value) })} />
+          </div>
+          <div className="field">
+            <span className="field-label">{t('objects.lineStyle')}</span>
+            <button type="button" className="btn" aria-pressed={v.style.dashed ?? false} onClick={() => setStyle({ dashed: !v.style.dashed })}>
+              {v.style.dashed ? t('objects.dashed') : t('objects.solid')}
+            </button>
+          </div>
+          {isZone && (
+            <div className="field">
+              <span className="field-label">{t('objects.fill')}</span>
+              <button type="button" className="btn" aria-pressed={v.style.fill ?? false} onClick={() => setStyle({ fill: !v.style.fill })}>
+                {v.style.fill ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          )}
+          {isZone && v.style.fill && (
+            <div className="field">
+              <label htmlFor="o-opacity">{t('objects.opacity')}</label>
+              <input id="o-opacity" type="range" min={0.05} max={0.8} step={0.05} value={v.style.fillOpacity ?? 0.2} onChange={(e) => setStyle({ fillOpacity: Number(e.target.value) })} />
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="field">
+        <label htmlFor="o-label">{t('objects.label')}</label>
+        <input id="o-label" maxLength={60} value={v.label} onChange={(e) => set({ label: e.target.value })} />
+      </div>
+      <div className="field">
+        <label htmlFor="o-comment">{t('objects.comment')}</label>
+        <input id="o-comment" maxLength={500} value={v.comment} onChange={(e) => set({ comment: e.target.value })} />
+      </div>
+
+      {showShare && (
+        <div className="field">
+          <label htmlFor="o-share">{t('objects.share')}</label>
+          <select id="o-share" value={v.shareScope} onChange={(e) => set({ shareScope: e.target.value as ShareScope, recipientMembershipId: null })}>
+            <option value="team">{t('objects.scope.team')}</option>
+            {hasUnit && <option value="unit">{t('objects.scope.unit')}</option>}
+            <option value="player">{t('objects.scope.player')}</option>
+            <option value="self">{t('objects.scope.self')}</option>
+          </select>
+          {v.shareScope === 'player' && (
+            <select aria-label={t('objects.recipient')} value={v.recipientMembershipId ?? ''} required onChange={(e) => set({ recipientMembershipId: e.target.value || null })}>
+              <option value="">{t('objects.recipient')}</option>
+              {teammates.map((m) => (
+                <option key={m.id} value={m.id}>{m.name}</option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+
+      <div className="row-actions">
+        <button type="submit" className="btn btn-primary">{submitLabel}</button>
+        <button type="button" className="btn" onClick={onCancel}>{t('common.cancel')}</button>
+      </div>
+    </form>
+  );
+}

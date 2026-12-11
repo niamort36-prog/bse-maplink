@@ -244,3 +244,47 @@ export const eventLog = pgTable(
   },
   (t) => [index('event_log_game_time_idx').on(t.gameId, t.occurredAt)],
 );
+
+/**
+ * Marqueurs et dessins (§4.5, §4.6). L'id vient du client (file hors ligne
+ * idempotente). Suppression douce : le replay doit revoir l'objet disparaître.
+ */
+export const mapObjects = pgTable(
+  'map_objects',
+  {
+    id: uuid('id').primaryKey(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    geometry: geometry('geometry', 'Geometry').notNull(),
+    style: jsonb('style').$type<Record<string, unknown>>().notNull().default({}),
+    label: text('label').notNull().default(''),
+    comment: text('comment').notNull().default(''),
+    shareScope: text('share_scope').notNull().default('team'),
+    /** Équipe et unité du propriétaire au moment de la pose. */
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id').references(() => units.id, { onDelete: 'set null' }),
+    recipientMembershipId: uuid('recipient_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    ownerMembershipId: uuid('owner_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    ownerAccountId: uuid('owner_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [index('map_objects_game_idx').on(t.gameId)],
+);
+
+/** Chaque version d'un objet (§4.5 : garder l'historique ; §3.8 : replay). */
+export const mapObjectHistory = pgTable(
+  'map_object_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    objectId: uuid('object_id').notNull(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    action: text('action').notNull(),
+    actorMembershipId: uuid('actor_membership_id'),
+    actorAccountId: uuid('actor_account_id'),
+    snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('map_object_history_game_time_idx').on(t.gameId, t.at)],
+);

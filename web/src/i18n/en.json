@@ -139,7 +139,8 @@
     "back": "Back",
     "close": "Close",
     "save": "Save",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "cancel": "Cancel"
   },
   "errors": {
     "VALIDATION": "Invalid fields.",
@@ -243,6 +244,77 @@
     "economy": "Battery saver (less frequent GPS)",
     "economyHint": "Position sent every 10 s instead of 3 s.",
     "symbol": "My symbol",
-    "revoked": "You are no longer in the game: session revoked by the organiser."
+    "revoked": "You are no longer in the game: session revoked by the organiser.",
+    "lastSeenMin": "seen {{m}} min ago",
+    "lastSeenHour": "seen {{h}} h ago"
+  },
+  "objects": {
+    "menu": "Map menu",
+    "markers": "Markers",
+    "lines": "Lines",
+    "zones": "Areas",
+    "measureSoon": "Measure (phase 7)",
+    "perksSoon": "Perks (phase 9)",
+    "kind": {
+      "marker": "Marker",
+      "line": "Line",
+      "arrow": "Arrow",
+      "polygon": "Polygon",
+      "rectangle": "Rectangle",
+      "circle": "Circle"
+    },
+    "drawHint": {
+      "line": "Tap the map to add points.",
+      "arrow": "Tap the map to add points; the head is on the last one.",
+      "polygon": "Tap the map to add corners (at least 3).",
+      "rectangle": "Tap the opposite corner.",
+      "circle": "Tap the edge of the circle."
+    },
+    "undo": "Remove point",
+    "finish": "Finish",
+    "place": "Place",
+    "edit": "Edit",
+    "move": "Move",
+    "moveHint": "Tap the new location.",
+    "info": "Details",
+    "distance": "Distance",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this object for everyone who can see it?",
+    "distanceResult": "{{d}} · {{deg}}° · {{mils}} mils",
+    "faction": "Faction",
+    "affiliation": {
+      "friend": "Friend",
+      "hostile": "Enemy",
+      "neutral": "Neutral",
+      "unknown": "Unknown"
+    },
+    "color": "Colour",
+    "width": "Width",
+    "lineStyle": "Line",
+    "dashed": "Dashed",
+    "solid": "Solid",
+    "fill": "Fill",
+    "opacity": "Opacity",
+    "label": "Label",
+    "comment": "Comment",
+    "share": "Share with",
+    "recipient": "Recipient",
+    "scope": {
+      "team": "My team",
+      "unit": "My squad",
+      "player": "One person",
+      "self": "Only me"
+    },
+    "pickIcon": "Pick an icon",
+    "search": "Search",
+    "noIcons": "No icons provided: add files to assets/icons.",
+    "controlMeasures": "Control measures",
+    "units": "Units and structures",
+    "author": "Placed by",
+    "placedAt": "Placed at",
+    "updatedAt": "Edited at",
+    "pending": "Waiting for network: will be sent on reconnection.",
+    "pendingCount": "{{count}} waiting to be sent",
+    "objects": "Markers"
   }
 }

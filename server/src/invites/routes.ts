@@ -60,7 +60,7 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
     '/games/:gameId/invites',
     {
       preHandler: requireSession,
-      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: 300, timeWindow: '1 minute' } },
       schema: {
         tags: ['invitations'],
         summary: 'Créer une invitation QR (orga, ou gradé pour un grade inférieur dans sa branche)',
