@@ -1,4 +1,4 @@
-import type { LiveMember, LivePosition, LiveSnapshot, PlayerStatus } from '@bse/shared';
+import type { LiveMember, LivePosition, LiveSnapshot, LiveUnit, PlayerStatus } from '@bse/shared';
 
 /**
  * Applique les événements temps réel à la photo locale. Pur et testé : le
@@ -13,6 +13,8 @@ export type LiveEvent =
   | { type: 'upsert'; member: LiveMember }
   | { type: 'removed'; membershipId: string }
   | { type: 'gameStatus'; status: string }
+  /** ORBAT d'une équipe remplacé en entier. */
+  | { type: 'units'; teamId: string; units: LiveUnit[] }
   /** Session terminée : plus rien ne doit rester affiché. */
   | { type: 'reset' };
 
@@ -49,5 +51,10 @@ export function applyLiveEvent(state: LiveSnapshot | null, e: LiveEvent): LiveSn
       return { ...state, members: state.members.filter((m) => m.membershipId !== e.membershipId) };
     case 'gameStatus':
       return { ...state, gameStatus: e.status };
+    case 'units': {
+      // Garder l'ordre de création : les unités des autres équipes d'abord, puis celles-ci.
+      const others = state.units.filter((u) => u.teamId !== e.teamId);
+      return { ...state, units: [...others, ...e.units] };
+    }
   }
 }

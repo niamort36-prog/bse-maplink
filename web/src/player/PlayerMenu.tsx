@@ -9,7 +9,7 @@ import { useAsync } from '../ui/useAsync';
 import { errorMessage } from '../ui/errors';
 
 /** Panneau du joueur : profil, invitations de grade inférieur (§4.9), quitter. */
-export function PlayerMenu({ profile, onClose }: { profile: PlayerProfile; onClose: () => void }) {
+export function PlayerMenu({ profile, onClose, onOpenOrbat }: { profile: PlayerProfile; onClose: () => void; onOpenOrbat: () => void }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const leave = usePlayerSession((s) => s.leave);
@@ -61,6 +61,7 @@ export function PlayerMenu({ profile, onClose }: { profile: PlayerProfile; onClo
         {roleError && <li className="error" role="alert">{roleError}</li>}
       </ul>
       <div className="row-actions" style={{ margin: '1rem 0' }}>
+        {profile.team && <button className="btn" onClick={onOpenOrbat}>{t('orbat.open')}</button>}
         {canInvite && (
           <button className="btn btn-primary" aria-pressed={inviting} onClick={() => setInviting((v) => !v)}>{t('player.invite')}</button>
         )}

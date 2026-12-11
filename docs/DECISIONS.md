@@ -320,3 +320,45 @@ chat : les navigateurs exigent un geste). Passage par le service worker
 quand il existe (seule voie sur Android). Sur iOS, une PWA ne reçoit de
 notification que si elle est installée sur l'écran d'accueil ; les
 notifications en arrière-plan fiables viendront avec Capacitor (D13).
+
+## D32 — Droits sur l'ORBAT
+
+- L'orga gère tout ; le commandant toute son équipe ; un capitaine ou un chef
+  de groupe son unité et ce qu'il y a dessous (règles pures `canManageUnit`,
+  `canCreateUnit`, `canRestructureUnit`, `canPlaceMember` dans shared/orbat.ts,
+  reprises par le client pour n'afficher que les gestes possibles).
+- On ne déplace ni ne supprime sa propre unité, et on ne déplace jamais un
+  supérieur ni un égal.
+- Prendre un joueur « sans unité » demande d'être capitaine ou plus ; le
+  rendre « sans unité », commandant ou orga.
+- Supprimer une unité fait remonter ses sous-unités d'un cran ; ses joueurs
+  restent dans la partie, sans unité.
+- ORBAT figé quand la partie est terminée ou archivée.
+
+## D33 — Nommer un chef change le grade
+
+Nommer le chef d'une unité lui donne le grade de la fonction : capitaine pour
+une section, chef de groupe pour un groupe ou une équipe de feu. Il faut donc
+être au-dessus de ce grade pour le nommer (le capitaine nomme les chefs de
+groupe, le commandant les capitaines). L'ancien chef redevient joueur s'il
+n'avait que ce grade et ne commande rien d'autre ; un chef qui change d'unité
+quitte sa fonction. Le grade ne se modifie pas autrement pour l'instant.
+
+## D34 — Changement d'unité ou de grade : reconnexion forcée
+
+Les rooms d'un joueur (unité, unités parentes, commandement) et ses droits
+sont fixés à la connexion. Quand l'ORBAT change son unité ou son grade, le
+serveur coupe ses connexions (`disconnectSockets`) : le client vérifie sa
+session et se reconnecte aussitôt, avec les bonnes rooms et une photo
+fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
+
+## D35 — ORBAT : glisser-déposer maison, symbole et couleur
+
+- Le glisser-déposer HTML5 ne marche pas au doigt : poignée ⠿ en Pointer
+  Events, cible trouvée sous le doigt. Un menu « Placer dans… » fait la même
+  chose sans glisser (accessibilité, gants).
+- Symbole d'unité choisi parmi 7 entités APP-6D déjà vérifiées
+  (infanterie, reco, tireurs, médical, transmissions, génie, drones).
+- La couleur d'escouade colore le nom d'escouade et les indicatifs ; le
+  symbole reste bleu ami (BLUFOR, §4.3) pour ne pas brouiller ami/ennemi.
+- En zoom proche, le chef porte le nom et la fréquence de son escouade.

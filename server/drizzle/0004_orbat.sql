@@ -1,0 +1,1 @@
+ALTER TABLE "units" ADD COLUMN "symbol" text DEFAULT 'infantry' NOT NULL;

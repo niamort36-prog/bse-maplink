@@ -4,7 +4,9 @@ import {
   roleSidc,
   sidcFor,
   STALE_AFTER_MS,
+  UNIT_SYMBOL_ENTITY,
   type LiveMember,
+  type UnitSymbol,
   type LiveSnapshot,
   type PlayerStatus,
 } from '@bse/shared';
@@ -22,6 +24,8 @@ export interface SymbolSpec {
   /** Escouade (§4.4) : nom en haut à gauche, fréquence en bas à gauche. */
   topLeft: string | null;
   bottomLeft: string | null;
+  /** Couleur d'escouade (§4.9) : nom d'escouade et indicatif écrits dans cette couleur. */
+  accent: string | null;
   status: PlayerStatus;
   /** Cap arrondi (on évite une image par degré). */
   heading: number | null;
@@ -38,7 +42,7 @@ export interface MapSymbol {
 }
 
 export const specKey = (s: SymbolSpec) =>
-  ['bse', s.sidc, s.fill ?? '', s.label ?? '', s.topLeft ?? '', s.bottomLeft ?? '', s.status, s.heading ?? ''].join('|');
+  ['bse', s.sidc, s.fill ?? '', s.label ?? '', s.topLeft ?? '', s.bottomLeft ?? '', s.accent ?? '', s.status, s.heading ?? ''].join('|');
 
 const roundHeading = (h: number | null) => (h === null ? null : (Math.round(h / 15) * 15) % 360);
 
@@ -58,22 +62,29 @@ export function buildMapSymbols(snapshot: LiveSnapshot, zoom: number, viewer: Vi
   const isStale = (m: LiveMember) =>
     !m.online || !m.position || now - Date.parse(m.position.recordedAt) > STALE_AFTER_MS;
 
-  const memberSymbol = (m: LiveMember): MapSymbol => ({
-    id: m.membershipId,
-    kind: 'member',
-    lon: m.position!.lon,
-    lat: m.position!.lat,
-    stale: isStale(m),
-    spec: {
-      sidc: roleSidc(m.individualRole, affiliation(m.teamId)),
-      fill: fill(m.teamId),
-      label: m.callsign || m.nickname,
-      topLeft: null,
-      bottomLeft: null,
-      status: m.status,
-      heading: roundHeading(m.position!.heading),
-    },
-  });
+  const unitById = new Map(snapshot.units.map((u) => [u.id, u]));
+  const memberSymbol = (m: LiveMember): MapSymbol => {
+    const unit = m.unitId ? unitById.get(m.unitId) : undefined;
+    // Le chef porte le nom et la fréquence de son escouade, même en zoom proche.
+    const leads = unit?.leaderMembershipId === m.membershipId;
+    return {
+      id: m.membershipId,
+      kind: 'member',
+      lon: m.position!.lon,
+      lat: m.position!.lat,
+      stale: isStale(m),
+      spec: {
+        sidc: roleSidc(m.individualRole, affiliation(m.teamId)),
+        fill: fill(m.teamId),
+        label: m.callsign || m.nickname,
+        topLeft: leads ? unit!.name : null,
+        bottomLeft: leads ? unit!.radioFrequency : null,
+        accent: unit?.color ?? null,
+        status: m.status,
+        heading: roundHeading(m.position!.heading),
+      },
+    };
+  };
 
   const members = snapshot.members.filter((m) => m.position && m.membershipId !== viewer.selfId);
 
@@ -92,11 +103,12 @@ export function buildMapSymbols(snapshot: LiveSnapshot, zoom: number, viewer: Vi
       lat: g.anchor.position!.lat,
       stale: g.members.every(isStale),
       spec: {
-        sidc: sidcFor({ affiliation: affiliation(g.unit.teamId), echelon: g.unit.kind }),
+        sidc: sidcFor({ affiliation: affiliation(g.unit.teamId), echelon: g.unit.kind, entity: UNIT_SYMBOL_ENTITY[g.unit.symbol as UnitSymbol] }),
         fill: fill(g.unit.teamId),
         label: null,
         topLeft: g.unit.name,
         bottomLeft: g.unit.radioFrequency,
+        accent: g.unit.color,
         status: 'alive',
         heading: null,
       },

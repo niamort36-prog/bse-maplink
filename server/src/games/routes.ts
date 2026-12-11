@@ -13,8 +13,6 @@ import {
   statusChangeSchema,
   teamInputSchema,
   teamSchema,
-  unitInputSchema,
-  unitSchema,
   updateGameSchema,
 } from '@bse/shared';
 import { gameOrgas, games, memberships, players, ranks, teams, units } from '../db/schema.js';
@@ -26,14 +24,6 @@ const gameParams = z.object({ gameId: z.uuid() });
 const security = [{ bearer: [] }];
 
 const toTeam = (t: typeof teams.$inferSelect) => ({ id: t.id, gameId: t.gameId, name: t.name, color: t.color, defaultSidc: t.defaultSidc });
-const toUnit = (u: typeof units.$inferSelect) => ({
-  id: u.id,
-  teamId: u.teamId,
-  parentId: u.parentId,
-  kind: u.kind,
-  name: u.name,
-  radioFrequency: u.radioFrequency,
-});
 
 export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
   /* ---------- Parties (§3.1) ---------- */
@@ -191,57 +181,6 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
           .onConflictDoUpdate({ target: [ranks.gameId, ranks.level], set: { label: r.label } });
       }
       return app.db.select({ level: ranks.level, label: ranks.label }).from(ranks).where(eq(ranks.gameId, req.params.gameId)).orderBy(asc(ranks.level));
-    },
-  );
-
-  /* ---------- Unités (base de l'ORBAT, complété en phase 6) ---------- */
-
-  app.get(
-    '/games/:gameId/units',
-    { preHandler: requireSession, schema: { tags: ['unités'], summary: 'Unités visibles (toutes pour l\'orga, celles de mon équipe pour un joueur)', security, params: gameParams, response: { 200: z.array(unitSchema) } } },
-    async (req) => {
-      const p = req.principal!;
-      if (p.kind === 'player') {
-        if (p.gameId !== req.params.gameId || !p.teamId) return [];
-        const rows = await app.db.select().from(units).where(eq(units.teamId, p.teamId)).orderBy(asc(units.createdAt));
-        return rows.map(toUnit);
-      }
-      await requireGameOrga(app.db, p, req.params.gameId);
-      const rows = await app.db.select().from(units).where(eq(units.gameId, req.params.gameId)).orderBy(asc(units.createdAt));
-      return rows.map(toUnit);
-    },
-  );
-
-  app.post(
-    '/games/:gameId/units',
-    { preHandler: requireAccount, schema: { tags: ['unités'], summary: 'Créer une unité', security, params: gameParams, body: unitInputSchema, response: { 201: unitSchema } } },
-    async (req, reply) => {
-      assertMutable(await requireGameOrga(app.db, req.principal, req.params.gameId));
-      const [team] = await app.db
-        .select({ id: teams.id })
-        .from(teams)
-        .where(and(eq(teams.id, req.body.teamId), eq(teams.gameId, req.params.gameId)));
-      if (!team) throw notFound('Équipe introuvable.');
-      if (req.body.parentId) {
-        const [parent] = await app.db.select({ teamId: units.teamId }).from(units).where(eq(units.id, req.body.parentId));
-        if (parent?.teamId !== req.body.teamId) throw new HttpError(400, 'VALIDATION', "L'unité parente doit appartenir à la même équipe.");
-      }
-      const [unit] = await app.db.insert(units).values({ ...req.body, gameId: req.params.gameId }).returning();
-      return reply.code(201).send(toUnit(unit!));
-    },
-  );
-
-  app.delete(
-    '/games/:gameId/units/:unitId',
-    { preHandler: requireAccount, schema: { tags: ['unités'], summary: 'Supprimer une unité', security, params: gameParams.extend({ unitId: z.uuid() }), response: { 204: z.null() } } },
-    async (req, reply) => {
-      assertMutable(await requireGameOrga(app.db, req.principal, req.params.gameId));
-      const deleted = await app.db
-        .delete(units)
-        .where(and(eq(units.id, req.params.unitId), eq(units.gameId, req.params.gameId)))
-        .returning({ id: units.id });
-      if (deleted.length === 0) throw notFound('Unité introuvable.');
-      return reply.code(204).send(null);
     },
   );
 

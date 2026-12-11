@@ -38,7 +38,7 @@
       "general": "Général",
       "teams": "Équipes",
       "ranks": "Grades",
-      "units": "Unités",
+      "units": "ORBAT",
       "invites": "Invitations",
       "members": "Joueurs",
       "live": "Direct"
@@ -363,5 +363,31 @@
     "empty": "Aucun ordre.",
     "incoming": "Ordre",
     "open": "Ouvrir les ordres"
+  },
+  "orbat": {
+    "title": "ORBAT",
+    "open": "ORBAT de l'équipe",
+    "drag": "Déplacer {{name}}",
+    "leader": "Chef",
+    "noLeader": "Aucun chef",
+    "placeIn": "Placer dans…",
+    "noUnit": "Sans unité",
+    "command": "Commandement / sans unité",
+    "addSubunit": "Sous-unité",
+    "create": "Créer",
+    "symbol": "Symbole",
+    "color": "Couleur",
+    "noColor": "Aucune",
+    "deleteConfirm": "Supprimer {{name}} ? Ses sous-unités remontent d'un cran, ses joueurs restent sans unité.",
+    "hint": "Glissez la poignée ⠿ d'un joueur ou d'une unité sur l'unité voulue. Touchez une unité pour la régler ; touchez un joueur pour le placer sans glisser.",
+    "symbols": {
+      "infantry": "Infanterie",
+      "recon": "Reco",
+      "sniper": "Tireurs",
+      "medic": "Médical",
+      "radio": "Transmissions",
+      "engineer": "Génie",
+      "drone": "Drones"
+    }
   }
 }

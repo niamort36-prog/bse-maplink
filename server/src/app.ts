@@ -25,6 +25,8 @@ import { ObjectService } from './objects/service.js';
 import { objectRoutes } from './objects/routes.js';
 import { ChatService } from './chat/service.js';
 import { chatRoutes } from './chat/routes.js';
+import { OrbatService } from './orbat/service.js';
+import { orbatRoutes } from './orbat/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -34,6 +36,7 @@ declare module 'fastify' {
     live: LiveService;
     objects: ObjectService;
     chat: ChatService;
+    orbat: OrbatService;
   }
 }
 
@@ -104,6 +107,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(liveRoutes);
       await v1.register(objectRoutes);
       await v1.register(chatRoutes);
+      await v1.register(orbatRoutes);
     },
     { prefix: API_PREFIX },
   );
@@ -112,6 +116,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('live', live);
   app.decorate('objects', new ObjectService(app));
   app.decorate('chat', new ChatService(app));
+  app.decorate('orbat', new OrbatService(app));
   app.decorate('io', attachRealtime(app, corsOrigins, live));
   return app;
 }

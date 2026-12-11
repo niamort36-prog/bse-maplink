@@ -19,6 +19,9 @@ import { useAsync } from '../ui/useAsync';
 import { errorMessage } from '../ui/errors';
 import { ConsoleLayout } from './ConsoleLayout';
 import { LiveTab } from './LiveTab';
+import { OrbatEditor, type OrbatActions } from '../orbat/OrbatEditor';
+
+const ORGA_ACTOR = { kind: 'orga' as const };
 
 const TABS = ['general', 'live', 'teams', 'ranks', 'units', 'invites', 'members'] as const;
 type Tab = (typeof TABS)[number];
@@ -79,7 +82,7 @@ export function GamePage() {
       {tab === 'teams' && <TeamsTab gameId={gameId} teams={teams.data ?? []} readOnly={readOnly} run={run} reload={teams.reload} />}
       {tab === 'ranks' && <RanksTab gameId={gameId} ranks={ranks.data ?? []} readOnly={readOnly} run={run} reload={ranks.reload} />}
       {tab === 'units' && (
-        <UnitsTab gameId={gameId} teams={teams.data ?? []} units={units.data ?? []} readOnly={readOnly} run={run} reload={units.reload} />
+        <UnitsTab gameId={gameId} teams={teams.data ?? []} units={units.data ?? []} ranks={ranks.data ?? []} readOnly={readOnly} run={run} reload={units.reload} />
       )}
       {tab === 'invites' && teams.data && units.data && ranks.data && (
         <InvitePanel gameId={gameId} as="orga" viewerLevel={1} teams={teams.data} units={units.data} ranks={ranks.data} readOnly={readOnly} />
@@ -294,96 +297,44 @@ function RanksTab({ gameId, ranks, readOnly, run, reload }: { gameId: string; ra
   );
 }
 
-function UnitsTab(props: { gameId: string; teams: Team[]; units: Unit[]; readOnly: boolean; run: Run; reload: () => void }) {
-  const { gameId, teams, units, readOnly, run, reload } = props;
-  const { t } = useTranslation();
-  const [picked, setTeamId] = useState('');
-  // Les équipes peuvent arriver après l'ouverture de l'onglet : on retombe sur la première.
-  const teamId = picked || teams[0]?.id || '';
-  const add = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const f = new FormData(form);
-    void run(async () => {
-      await api(`/games/${gameId}/units`, {
-        method: 'POST',
-        body: {
-          teamId,
-          name: f.get('name'),
-          kind: f.get('kind'),
-          parentId: f.get('parentId') || null,
-          radioFrequency: f.get('radioFrequency') || null,
-        },
-      });
-      form.reset();
-      reload();
-    });
+function UnitsTab(props: { gameId: string; teams: Team[]; units: Unit[]; ranks: Rank[]; readOnly: boolean; run: Run; reload: () => void }) {
+  const { gameId, teams, units, ranks, readOnly, run, reload } = props;
+  const members = useAsync(() => api<Member[]>(`/games/${gameId}/members`), [gameId]);
+  const refresh = () => {
+    reload();
+    members.reload();
   };
-  const remove = (u: Unit) => {
-    if (!confirm(t('console.confirmDelete', { name: u.name }))) return;
-    void run(async () => {
-      await api(`/games/${gameId}/units/${u.id}`, { method: 'DELETE' });
-      reload();
-    });
+  const actions: OrbatActions = {
+    createUnit: async (body) => {
+      await api(`/games/${gameId}/units`, { method: 'POST', body });
+      refresh();
+    },
+    patchUnit: async (unitId, patch) => {
+      await api(`/games/${gameId}/units/${unitId}`, { method: 'PATCH', body: patch });
+      refresh();
+    },
+    deleteUnit: async (unitId) => {
+      await api(`/games/${gameId}/units/${unitId}`, { method: 'DELETE' });
+      refresh();
+    },
+    placeMember: async (membershipId, unitId) => {
+      await api(`/games/${gameId}/members/${membershipId}/unit`, { method: 'PUT', body: { unitId } });
+      refresh();
+    },
   };
-  const nameOf = (id: string | null) => units.find((u) => u.id === id)?.name;
   return (
-    <div className="stack">
-      {teams.map((team) => (
-        <section key={team.id} className="panel">
-          <h2><span className="swatch" style={{ background: team.color }} />{team.name}</h2>
-          {units.filter((u) => u.teamId === team.id).length === 0 && <p className="dim">{t('console.noUnits')}</p>}
-          <ul className="rows">
-            {units
-              .filter((u) => u.teamId === team.id)
-              .map((u) => (
-                <li key={u.id} className="row">
-                  <span>
-                    <strong>{u.name}</strong> <span className="dim">{t(`console.kinds.${u.kind}`)}</span>
-                    {u.parentId && <span className="dim"> · {nameOf(u.parentId)}</span>}
-                    {u.radioFrequency && <span className="data dim"> · {u.radioFrequency}</span>}
-                  </span>
-                  {!readOnly && <button className="btn" onClick={() => remove(u)}>{t('console.delete')}</button>}
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
-      {!readOnly && teams.length > 0 && (
-        <form className="panel grid-form" onSubmit={add}>
-          <div className="field">
-            <label htmlFor="u-team">{t('invite.team')}</label>
-            <select id="u-team" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-              {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="u-name">{t('console.unitName')}</label>
-            <input id="u-name" name="name" required maxLength={60} />
-          </div>
-          <div className="field">
-            <label htmlFor="u-kind">{t('console.unitKind')}</label>
-            <select id="u-kind" name="kind" defaultValue="squad">
-              {(['section', 'squad', 'team'] as const).map((k) => <option key={k} value={k}>{t(`console.kinds.${k}`)}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="u-parent">{t('console.unitParent')}</label>
-            <select id="u-parent" name="parentId" defaultValue="">
-              <option value="">{t('console.noParent')}</option>
-              {units.filter((u) => u.teamId === teamId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="u-radio">{t('console.radio')}</label>
-            <input id="u-radio" name="radioFrequency" className="data" maxLength={20} placeholder="146.500" />
-          </div>
-          <div className="field" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn btn-primary" type="submit">{t('console.addUnit')}</button>
-          </div>
-        </form>
-      )}
-    </div>
+    <section className="panel">
+      <OrbatEditor
+        teams={teams}
+        units={units}
+        members={(members.data ?? []).map((m) => ({ ...m, name: m.callsign || m.nickname }))}
+        actor={ORGA_ACTOR}
+        rankLabel={(level) => ranks.find((r) => r.level === level)?.label ?? String(level)}
+        actions={actions}
+        readOnly={readOnly}
+        run={run}
+      />
+    </section>
   );
 }
 

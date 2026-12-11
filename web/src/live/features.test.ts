@@ -29,7 +29,7 @@ const snapshot = (members: LiveMember[]): LiveSnapshot => ({
     { id: T_BLUE, name: 'Bleus', color: '#123456' },
     { id: T_RED, name: 'Rouges', color: '#654321' },
   ],
-  units: [{ id: 'g1', teamId: T_BLUE, parentId: null, kind: 'squad', name: 'ALPHA', radioFrequency: '446.006', leaderMembershipId: null }],
+  units: [{ id: 'g1', teamId: T_BLUE, parentId: null, kind: 'squad', name: 'ALPHA', radioFrequency: '446.006', leaderMembershipId: null, symbol: 'recon', color: '#FF0000' }],
   members,
 });
 
@@ -74,5 +74,21 @@ describe('symboles de la carte', () => {
   });
   it('arrondit le cap au quart de quadrant pour limiter les images', () => {
     expect(buildMapSymbols(snapshot([member('a', T_BLUE)]), 17, { teamId: T_BLUE, omniscient: false }, NOW)[0]?.spec.heading).toBe(90);
+  });
+});
+
+describe('ORBAT sur la carte (§4.9)', () => {
+  it('au dézoom, le symbole d\'escouade porte son symbole, son nom, sa fréquence et sa couleur', () => {
+    const symbols = buildMapSymbols(snapshot([member('a', T_BLUE, { unitId: 'g1' })]), 12, { teamId: T_BLUE, omniscient: false }, NOW);
+    const unit = symbols.find((s) => s.kind === 'unit')!;
+    expect(unit.spec.sidc.slice(10, 16)).toBe('121300');
+    expect(unit.spec).toMatchObject({ topLeft: 'ALPHA', bottomLeft: '446.006', accent: '#FF0000' });
+  });
+  it('en zoom proche, le chef affiche le nom et la fréquence de son escouade', () => {
+    const snap = snapshot([member('sl', T_BLUE, { unitId: 'g1' }), member('a', T_BLUE, { unitId: 'g1' })]);
+    snap.units[0]!.leaderMembershipId = 'sl';
+    const symbols = buildMapSymbols(snap, 17, { teamId: T_BLUE, omniscient: false }, NOW);
+    expect(symbols.find((s) => s.id === 'sl')!.spec).toMatchObject({ topLeft: 'ALPHA', bottomLeft: '446.006' });
+    expect(symbols.find((s) => s.id === 'a')!.spec).toMatchObject({ topLeft: null, accent: '#FF0000' });
   });
 });

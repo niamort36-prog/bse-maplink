@@ -136,3 +136,35 @@
 .live-console .chat-embedded h2 { font-size: 1.1rem; }
 .live-side > .chat-tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
 .chat-input-row .btn-primary { padding: 0 12px; flex-shrink: 0; }
+
+/* ORBAT (§4.9) */
+.orbat { display: grid; gap: 1rem; user-select: none; }
+.orbat-team { display: grid; gap: 6px; }
+.orbat-team-head { margin: 0; padding: 6px 8px; border-radius: var(--radius); }
+.orbat-children, .orbat-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.orbat-children .orbat-children { padding-left: 14px; }
+.orbat-unit { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--radius); padding: 6px 8px; display: grid; gap: 6px; background: rgba(255,255,255,0.02); }
+.orbat-unit-head { display: flex; align-items: center; gap: 8px; }
+.orbat-unit-head img { height: 28px; }
+.orbat-unit-name { text-align: left; flex: 1; }
+.orbat-member { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 4px; }
+.orbat-member select { max-width: 100%; }
+.orbat-grip {
+  display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0;
+  border: 1px solid var(--line); border-radius: 6px; cursor: grab; touch-action: none; color: var(--text-dim); font-size: 1.2rem;
+}
+.orbat.dragging .orbat-grip { cursor: grabbing; }
+.drop-ok { outline: 2px dashed rgba(201, 162, 58, 0.6); outline-offset: 2px; }
+.drop-over { outline: 3px solid var(--gold); outline-offset: 2px; background: rgba(201, 162, 58, 0.12); }
+.drop-no { opacity: 0.55; }
+.orbat-ghost {
+  position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -130%);
+  background: var(--gold); color: #0A0F0F; padding: 4px 10px; border-radius: var(--radius); font-weight: 700; box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+}
+.orbat-loose { padding: 6px 8px; border: 1px dashed var(--line); border-radius: var(--radius); }
+.orbat-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.orbat-unit-form { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-panel); }
+.orbat-symbol { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; min-width: 72px; }
+.orbat-symbol img { height: 26px; }
+.orbat-symbol span { font-size: 0.75rem; }
+.orbat-add { justify-self: start; }

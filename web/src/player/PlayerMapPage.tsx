@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -24,6 +24,7 @@ import { useChat } from '../chat/useChat';
 import { ChatPanel } from '../chat/ChatPanel';
 import { OrdersPanel } from '../chat/OrdersPanel';
 import { OrderAlert } from '../chat/OrderAlert';
+import { OrbatPanel } from '../orbat/OrbatPanel';
 
 /** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
 export function PlayerMapPage() {
@@ -34,8 +35,8 @@ export function PlayerMapPage() {
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | null>(null);
-  const { profile, offline } = usePlayerProfile();
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | null>(null);
+  const { profile, offline, refresh: refreshProfile } = usePlayerProfile();
   const token = usePlayerSession((st) => st.token);
   const endedReason = usePlayerSession((st) => st.endedReason);
   const [map, setMap] = useState<MlMap | null>(null);
@@ -46,6 +47,10 @@ export function PlayerMapPage() {
   usePositionSender(profile ? fix : null, live.connection, settings.economy, live.sendPosition);
 
   const me = live.snapshot?.members.find((m) => m.membershipId === profile?.membershipId);
+  // L'ORBAT a changé mon unité ou mon grade : on recharge le profil (droits, HUD).
+  useEffect(() => {
+    if (me && profile && (me.unitId !== (profile.unit?.id ?? null) || me.level !== profile.level)) refreshProfile();
+  }, [me?.unitId, me?.level, profile?.unit?.id, profile?.level, refreshProfile]); // eslint-disable-line react-hooks/exhaustive-deps
   const viewer = useMemo(
     () => ({ teamId: profile?.team?.id ?? null, omniscient: false, selfId: profile?.membershipId ?? null }),
     [profile?.team?.id, profile?.membershipId],
@@ -208,7 +213,17 @@ export function PlayerMapPage() {
         </button>
       </div>
 
-      {menuOpen && profile && <PlayerMenu profile={profile} onClose={() => setMenuOpen(false)} />}
+      {menuOpen && profile && (
+        <PlayerMenu
+          profile={profile}
+          onClose={() => setMenuOpen(false)}
+          onOpenOrbat={() => {
+            setMenuOpen(false);
+            setPanel('orbat');
+          }}
+        />
+      )}
+      {panel === 'orbat' && profile && <OrbatPanel profile={profile} snapshot={live.snapshot} onClose={() => setPanel(null)} />}
       {panel === 'chat' && profile && (
         <ChatPanel
           chat={chat}

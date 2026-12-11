@@ -38,7 +38,7 @@
       "general": "General",
       "teams": "Teams",
       "ranks": "Ranks",
-      "units": "Units",
+      "units": "ORBAT",
       "invites": "Invitations",
       "members": "Players",
       "live": "Live"
@@ -363,5 +363,31 @@
     "empty": "No orders.",
     "incoming": "Order",
     "open": "Open orders"
+  },
+  "orbat": {
+    "title": "ORBAT",
+    "open": "Team ORBAT",
+    "drag": "Move {{name}}",
+    "leader": "Leader",
+    "noLeader": "No leader",
+    "placeIn": "Move to…",
+    "noUnit": "No unit",
+    "command": "Command / no unit",
+    "addSubunit": "Sub-unit",
+    "create": "Create",
+    "symbol": "Symbol",
+    "color": "Colour",
+    "noColor": "None",
+    "deleteConfirm": "Delete {{name}}? Its sub-units move up one level, its players are left without a unit.",
+    "hint": "Drag the ⠿ handle of a player or unit onto the target unit. Tap a unit to edit it; tap a player to move them without dragging.",
+    "symbols": {
+      "infantry": "Infantry",
+      "recon": "Recon",
+      "sniper": "Snipers",
+      "medic": "Medical",
+      "radio": "Signals",
+      "engineer": "Engineers",
+      "drone": "Drones"
+    }
   }
 }

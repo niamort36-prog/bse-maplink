@@ -50,6 +50,9 @@ export const liveUnitSchema = z.object({
   name: z.string(),
   radioFrequency: z.string().nullable(),
   leaderMembershipId: z.uuid().nullable(),
+  /** Symbole APP-6D de l'unité (UNIT_SYMBOLS) et couleur d'escouade. */
+  symbol: z.string(),
+  color: z.string().nullable(),
 });
 export type LiveUnit = z.infer<typeof liveUnitSchema>;
 
@@ -89,6 +92,8 @@ export interface ServerEvents {
   'object:upserted': (o: MapObject) => void;
   /** Objet supprimé, ou qui n'est plus visible pour ce destinataire. */
   'object:removed': (p: { id: string }) => void;
+  /** L'ORBAT d'une équipe a changé : liste complète de ses unités. */
+  'units:changed': (p: { teamId: string; units: LiveUnit[] }) => void;
   'message:new': (m: Message) => void;
   'message:read': (p: { messageId: string; membershipId: string }) => void;
   'order:new': (o: Order) => void;

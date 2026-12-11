@@ -1,3 +1,4 @@
+import { UNIT_SYMBOLS } from './orbat.js';
 import { z } from 'zod';
 import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
 
@@ -78,6 +79,9 @@ export const unitSchema = z.object({
   kind: z.string(),
   name: z.string(),
   radioFrequency: z.string().nullable(),
+  leaderMembershipId: z.uuid().nullable(),
+  symbol: z.string(),
+  color: z.string().nullable(),
 });
 export type Unit = z.infer<typeof unitSchema>;
 
@@ -87,6 +91,8 @@ export const unitInputSchema = z.object({
   kind: z.enum(['section', 'squad', 'team']).default('squad'),
   name: z.string().trim().min(1).max(60),
   radioFrequency: z.string().trim().max(20).nullable().default(null),
+  symbol: z.enum(UNIT_SYMBOLS).default('infantry'),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().default(null),
 });
 
 export const inviteSchema = z.object({

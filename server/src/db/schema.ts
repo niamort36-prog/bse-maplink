@@ -116,6 +116,8 @@ export const units = pgTable('units', {
   kind: text('kind').notNull().default('squad'),
   name: text('name').notNull(),
   sidc: text('sidc'),
+  /** Symbole APP-6D choisi dans UNIT_SYMBOLS (§4.9). */
+  symbol: text('symbol').notNull().default('infantry'),
   radioFrequency: text('radio_frequency'),
   color: text('color'),
   leaderMembershipId: uuid('leader_membership_id'),

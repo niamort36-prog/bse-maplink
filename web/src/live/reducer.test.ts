@@ -61,3 +61,12 @@ describe('photo temps réel', () => {
     expect(applyLiveEvent(snap([member('a')]), { type: 'reset' })).toBeNull();
   });
 });
+
+describe('ORBAT', () => {
+  it('remplace les unités d\'une équipe, sans toucher aux autres', () => {
+    const unit = (id: string, teamId: string) => ({ id, teamId, parentId: null, kind: 'squad', name: id, radioFrequency: null, leaderMembershipId: null, symbol: 'infantry', color: null });
+    const base = { ...snap([]), units: [unit('a1', 'A'), unit('b1', 'B')] };
+    const next = applyLiveEvent(base, { type: 'units', teamId: 'A', units: [unit('a2', 'A')] })!;
+    expect(next.units.map((u) => u.id).sort()).toEqual(['a2', 'b1']);
+  });
+});

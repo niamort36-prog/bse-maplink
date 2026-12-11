@@ -97,6 +97,7 @@ export async function buildSnapshot(db: Db, presence: Presence, gameId: string, 
           .select()
           .from(units)
           .where(viewer.kind === 'orga' ? eq(units.gameId, gameId) : eq(units.teamId, viewer.teamId!))
+          .orderBy(asc(units.createdAt))
       : [];
 
   const aggregationZoom = Number((game?.settings as { aggregationZoom?: number } | undefined)?.aggregationZoom ?? DEFAULT_AGGREGATION_ZOOM);
@@ -118,6 +119,8 @@ export async function buildSnapshot(db: Db, presence: Presence, gameId: string, 
         name: u.name,
         radioFrequency: u.radioFrequency,
         leaderMembershipId: u.leaderMembershipId,
+        symbol: u.symbol,
+        color: u.color,
       }),
     ),
     members: rows.map((r) => toLiveMember(r, presence)),

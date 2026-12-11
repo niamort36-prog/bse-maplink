@@ -83,6 +83,7 @@ server/src
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
   chat/               messages (canaux, privés, accusés de lecture) et ordres (destinataires figés, accusés)
+  orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
   perks/ integrations/  emplacements réservés (§5, §10)
 server/drizzle        migrations SQL versionnées
@@ -98,6 +99,8 @@ web/src
                       useMapObjects (synchro), geometry (cercle, flèche, azimut), render (icône + heure)
   chat/               chat et ordres : useChat (synchro + file hors ligne + notifications), model (pur, testé),
                       ChatPanel, OrdersPanel, OrderAlert — partagés entre app joueur et console
+  orbat/              OrbatEditor (arbre + glisser-déposer au doigt, useDrag), tree (pur, testé),
+                      OrbatPanel (téléphone, depuis la photo live) ; la console l'utilise dans l'onglet ORBAT
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
   platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications (future bascule Capacitor)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
@@ -143,6 +146,9 @@ assets/references     captures d'inspiration
 - **Socket.IO côté serveur** : brancher tous les `socket.on(...)` **avant** le
   premier `await` du gestionnaire de connexion, sinon les messages envoyés
   juste après la connexion sont perdus.
+- **Changement d'unité ou de grade** : le serveur coupe les sockets du joueur
+  pour qu'il se reconnecte avec ses nouvelles rooms (D34). Ne pas tenter de
+  recalculer les rooms à chaud ailleurs.
 - **Coupure décidée par le serveur** (`io server disconnect`) : Socket.IO ne
   se reconnecte pas de lui-même. Le client vérifie sa session (`/me`) puis se
   reconnecte ou l'oublie (voir `useLiveGame`).
@@ -174,4 +180,5 @@ sur un vrai téléphone.
 | 3. Temps réel | ✅ positions live filtrées par room (équipe / orga), historique replay, cadence GPS + mode économie, anomalies GPS, statuts joueurs, présence, symboles APP-6D milsymbol, BLUFOR/REDFOR, repli en escouades au dézoom (seuil réglable), vue live omnisciente orga, retrait d'un joueur |
 | 4. Marqueurs & dessin | ✅ appui long → roue, marqueurs du catalogue (faction selon les fichiers fournis, couleurs libres), lignes, flèches, polygones, rectangles, cercles (couleur, épaisseur, pointillé, remplissage, étiquette), heure de pose/modif, roue d'édition (modifier, déplacer, détails, distance + azimut en ° et mils, supprimer), partage moi/escouade/équipe/personne, droits hiérarchiques, historique, file hors ligne |
 | 5. Chat & ordres | ✅ canaux équipe / escouade / commandement / orga / privés, écoute orga, annonces, messages rapides réglables, position jointe, accusés de lecture, badges + vibration + notification système, ordres à un nœud de l'arbre avec accusés de réception, file hors ligne |
-| 6–12 | à faire |
+| 6. ORBAT | ✅ arbre éditable (console et téléphone), glisser-déposer au doigt + menu « placer dans », sections / groupes / équipes de feu, nomination des chefs (grade de la fonction), droits hiérarchiques, symbole APP-6D, fréquence et couleur d'escouade sur la carte, ORBAT diffusé en direct |
+| 7–12 | à faire |

@@ -68,15 +68,18 @@ export function renderSymbol(spec: SymbolSpec, pixelRatio: number): { image: Ima
   ctx.lineWidth = 3 * r;
   ctx.strokeStyle = 'rgba(10,15,15,0.9)';
   ctx.fillStyle = '#F2F2F2';
-  const text = (t: string, x: number, y: number, align: CanvasTextAlign, baseline: CanvasTextBaseline) => {
+  const text = (t: string, x: number, y: number, align: CanvasTextAlign, baseline: CanvasTextBaseline, color = '#F2F2F2') => {
     ctx.textAlign = align;
     ctx.textBaseline = baseline;
+    ctx.fillStyle = color;
     ctx.strokeText(t, x, y);
     ctx.fillText(t, x, y);
   };
-  if (spec.topLeft) text(spec.topLeft, ox - 2 * r, oy + 2 * r, 'right', 'top');
+  // Couleur d'escouade : nom d'escouade et indicatif, sur un contour sombre pour rester lisibles.
+  const accent = spec.accent ?? '#F2F2F2';
+  if (spec.topLeft) text(spec.topLeft, ox - 2 * r, oy + 2 * r, 'right', 'top', accent);
   if (spec.bottomLeft) text(spec.bottomLeft, ox - 2 * r, oy + h - 2 * r, 'right', 'bottom');
-  if (spec.label) text(spec.label, halfW, oy + h + 2 * r, 'center', 'top');
+  if (spec.label) text(spec.label, halfW, oy + h + 2 * r, 'center', 'top', accent);
 
   const badge = STATUS_BADGE[spec.status];
   if (badge) {
