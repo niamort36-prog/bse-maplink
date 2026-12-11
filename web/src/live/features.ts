@@ -52,13 +52,16 @@ export interface Viewer {
   omniscient: boolean;
   /** Le joueur lui-même est dessiné à part (marqueur « moi »). */
   selfId?: string | null;
+  /** Replay (§4.3) : couleur imposée par équipe (BLUFOR bleu, nuances de rouge). */
+  fills?: ReadonlyMap<string, string>;
 }
 
 export function buildMapSymbols(snapshot: LiveSnapshot, zoom: number, viewer: Viewer, now: number): MapSymbol[] {
   const teamColor = new Map(snapshot.teams.map((t) => [t.id, t.color]));
   const affiliation = (teamId: string | null) =>
     viewer.omniscient ? 'friend' : affiliationFor(viewer.teamId, teamId);
-  const fill = (teamId: string | null) => (viewer.omniscient && teamId ? (teamColor.get(teamId) ?? null) : null);
+  const fill = (teamId: string | null) =>
+    teamId && viewer.fills?.has(teamId) ? viewer.fills.get(teamId)! : viewer.omniscient && teamId ? (teamColor.get(teamId) ?? null) : null;
   const isStale = (m: LiveMember) =>
     !m.online || !m.position || now - Date.parse(m.position.recordedAt) > STALE_AFTER_MS;
 

@@ -577,3 +577,36 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   permanent (TAK Server), à ajouter sur le bus le jour venu.
 - `external_refs` exposés en lecture/écriture par entité (partie, équipe,
   unité, joueur) : une application y range ses propres identifiants.
+
+## D52 — Replay
+
+- Le replay est **reconstitué dans le navigateur** à partir de l'historique
+  brut (positions, journal, versions des objets, perks) : le serveur ne
+  « rejoue » rien. Les règles de reconstitution sont pures et testées
+  (`packages/shared/src/replay.ts`), et la carte réutilise les couches de la
+  vue live : une évolution de l'affichage profite aux deux.
+- Chargement : les métadonnées d'un coup, les positions par créneaux de
+  20 min autour du curseur (le courant et le suivant), chacun précédé du
+  dernier point d'avant pour interpoler dès le début.
+- Interpolation linéaire entre deux points espacés de moins de 2 min ; au-delà
+  le joueur reste sur place, puis disparaît après 10 min sans point.
+- Ce qui **n'est pas historisé** et prend donc son état final : l'ORBAT
+  (unités, chefs) et l'équipe ou le grade d'un joueur. Un joueur déplacé en
+  cours de partie apparaît dans sa dernière équipe pendant tout le replay.
+- Vue « comme l'équipe X la voyait » : ses joueurs, les ennemis sous un de
+  ses drones arrivés et non brouillés, ses objets, les zones et perks qui lui
+  étaient visibles, les événements qui lui étaient adressés. Approximation
+  assumée pour les objets : on montre tous ceux de l'équipe, même ceux qu'un
+  seul de ses membres voyait.
+- Couleurs : BLUFOR tiré au sort à l'ouverture, REDFOR en nuances de rouge
+  distinctes ; l'orga peut retirer, choisir, ou revenir aux vraies couleurs.
+  En vue d'équipe, l'équipe X est BLUFOR.
+- Le statut de la partie (ouverte, en cours, en pause, terminée) entre
+  désormais au journal (`game_status`, événement clé) : repères « début /
+  fin de phase » de la frise. Les parties plus anciennes n'en ont pas.
+- Export : un fichier `.replay.json` (métadonnées + toutes les positions),
+  24 h de partie au plus. Il se rouvre dans la console (Console → Ouvrir un
+  fichier) sans rien envoyer au serveur : c'est l'archive d'une partie
+  purgée.
+- Disponible dès qu'une partie a commencé, y compris en cours (différé) :
+  « Actualiser » recharge l'historique jusqu'à maintenant.

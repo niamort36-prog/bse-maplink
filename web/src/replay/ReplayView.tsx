@@ -1,0 +1,369 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Map as MlMap } from 'maplibre-gl';
+import {
+  drawBlufor,
+  eventVisibleTo,
+  frameAt,
+  markerKind,
+  objectsAt,
+  objectVisibleTo,
+  perksAt,
+  perkVisibleTo,
+  positionAt,
+  replayTeamColors,
+  trailAt,
+  zonesAt,
+  zoneVisibleTo,
+  type ReplayEvent,
+  type ReplayMarkerKind,
+  type ReplayMeta,
+  type TrackPoint,
+} from '@bse/shared';
+import { TacticalMap } from '../map/TacticalMap';
+import { useLiveLayer } from '../map/liveLayer';
+import { useZonesLayer } from '../map/zonesLayer';
+import { usePerksLayer } from '../map/perksLayer';
+import { useObjectsLayer } from '../map/objectsLayer';
+import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
+import { useSettings } from '../state/settings';
+import { describeEntry } from '../zones/JournalPanel';
+import type { Viewer } from '../live/features';
+import { MARKER_COLORS, Timeline, type TimelineMarker } from './Timeline';
+
+/** Cadence d'affichage pendant la lecture (≈ 10 images/s : assez fluide, léger pour la carte). */
+const FRAME_MS = 100;
+const TRAIL_CHOICES = [0, 1, 5, 15] as const;
+const NO_SELECT = () => {};
+
+interface Props {
+  meta: ReplayMeta;
+  tracks: ReadonlyMap<string, readonly TrackPoint[]>;
+  /** Change quand de nouvelles positions arrivent. */
+  version: number;
+  loading: boolean;
+  ensure: (t: number) => void;
+}
+
+/**
+ * Lecteur de replay (§3.8) : la carte reconstituée à l'instant du curseur,
+ * avec les mêmes couches que la vue live. Tout est calculé ici à partir de
+ * l'historique : rien n'est rejoué côté serveur.
+ */
+export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
+  const { t: tr, i18n } = useTranslation();
+  const hms = (iso: string) => new Date(iso).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const basemap = useSettings((s) => s.basemap);
+  const from = Date.parse(meta.from);
+  const to = Date.parse(meta.to);
+  const [map, setMap] = useState<MlMap | null>(null);
+  const [t, setT] = useState(from);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(10);
+  const [view, setView] = useState<string | null>(null);
+  const [blufor, setBlufor] = useState<string | null>(() => drawBlufor(meta.teams.map((x) => x.id), Math.random()));
+  const [realColors, setRealColors] = useState(false);
+  const [trailMin, setTrailMin] = useState<(typeof TRAIL_CHOICES)[number]>(5);
+  const [hiddenKinds, setHiddenKinds] = useState<Set<ReplayMarkerKind>>(new Set(['status']));
+  const [hiddenTeams, setHiddenTeams] = useState<Set<string>>(new Set());
+  const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
+  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, perks: true });
+  const [side, setSide] = useState<'journal' | 'chat' | 'filters'>('journal');
+
+  // Lecture : le curseur avance de FRAME_MS × vitesse à chaque image.
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => setT((cur) => Math.min(to, cur + FRAME_MS * speed)), FRAME_MS);
+    return () => window.clearInterval(id);
+  }, [playing, speed, to]);
+  useEffect(() => {
+    if (t >= to) setPlaying(false);
+    ensure(t);
+  }, [t, to, ensure]);
+
+  const seek = useCallback((next: number) => setT(Math.min(to, Math.max(from, next))), [from, to]);
+
+  // Raccourcis : espace = lecture/pause, flèches = ±10 s (±1 min avec Maj).
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement | null)?.closest('input, select, textarea')) return;
+      if (e.key === ' ') {
+        e.preventDefault();
+        setPlaying((p) => !p);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const ms = (e.shiftKey ? 60_000 : 10_000) * (e.key === 'ArrowLeft' ? -1 : 1);
+        setT((cur) => Math.min(to, Math.max(from, cur + ms)));
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [from, to]);
+
+  const teamIds = useMemo(() => meta.teams.map((x) => x.id), [meta.teams]);
+  // Vue d'une équipe : c'est elle qui est BLUFOR (§4.3).
+  const effectiveBlufor = view ?? blufor;
+  const colors = useMemo(() => replayTeamColors(meta.teams, effectiveBlufor, realColors && view === null), [meta.teams, effectiveBlufor, realColors, view]);
+  const viewer = useMemo<Viewer>(
+    () => (realColors && view === null ? { teamId: null, omniscient: true } : { teamId: effectiveBlufor, omniscient: false, fills: colors }),
+    [realColors, view, effectiveBlufor, colors],
+  );
+
+  const activePerks = useMemo(() => perksAt(meta.perks, t), [meta.perks, t]);
+  const snapshot = useMemo(
+    () => frameAt({ meta, tracks, t, view, perks: activePerks, hiddenTeams, hiddenUnits }),
+    // `version` : de nouvelles positions sont arrivées dans `tracks` (même objet, contenu enrichi).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [meta, tracks, t, view, activePerks, hiddenTeams, hiddenUnits, version],
+  );
+  useLiveLayer(map, snapshot, viewer, t - Date.now(), (sym) => {
+    if (sym.kind === 'unit') map?.easeTo({ center: [sym.lon, sym.lat], zoom: meta.game.aggregationZoom + 1 });
+  });
+
+  const zones = useMemo(() => (layers.zones ? zonesAt(meta.zones, t).filter((z) => zoneVisibleTo(view, z)) : []), [meta.zones, t, view, layers.zones]);
+  useZonesLayer(map, zones);
+
+  const objects = useMemo(
+    () =>
+      objectsAt(meta.objects, t).filter(
+        (o) => objectVisibleTo(view, o) && (o.teamId === null || !hiddenTeams.has(o.teamId)) && (o.kind === 'marker' ? layers.markers : layers.drawings),
+      ),
+    [meta.objects, t, view, hiddenTeams, layers.markers, layers.drawings],
+  );
+  useObjectsLayer(map, objects, null, NO_SELECT);
+
+  const shownPerks = useMemo(
+    () => (layers.perks ? activePerks.filter((a) => perkVisibleTo(view, a, teamIds) && !hiddenTeams.has(a.teamId)) : []),
+    [activePerks, view, teamIds, hiddenTeams, layers.perks],
+  );
+  const clock = useRef(t);
+  clock.current = t;
+  const replayClock = useCallback(() => clock.current, []);
+  usePerksLayer(map, shownPerks, effectiveBlufor, colors, replayClock);
+
+  // Traînées des joueurs affichés.
+  const trails = useMemo<Trail[]>(() => {
+    if (trailMin === 0) return [];
+    return snapshot.members.map((m) => ({
+      id: m.membershipId,
+      color: (m.teamId && colors.get(m.teamId)) || '#FFD24D',
+      coords: trailAt(tracks.get(m.membershipId) ?? [], t, trailMin * 60_000),
+    }));
+  }, [snapshot.members, tracks, t, trailMin, colors]);
+
+  const nameOf = useCallback(
+    (id: string) => {
+      const m = meta.members.find((x) => x.membershipId === id);
+      return m ? m.callsign || m.nickname : '?';
+    },
+    [meta.members],
+  );
+
+  // Événements visibles dans cette vue, et repères de la frise.
+  const events = useMemo(() => meta.events.filter((e) => eventVisibleTo(view, e)), [meta.events, view]);
+  const markers = useMemo<TimelineMarker[]>(
+    () =>
+      events.flatMap((e) => {
+        const kind = markerKind(e);
+        return kind ? [{ id: e.id, at: Date.parse(e.occurredAt), kind, label: describeEntry(e, nameOf, tr) }] : [];
+      }),
+    [events, nameOf, tr],
+  );
+
+  // Éclairs : les événements des dernières secondes (au moins 3 s réelles, quelle que soit la vitesse).
+  const flashes = useMemo<Flash[]>(() => {
+    const window = Math.max(20_000, 3_000 * speed);
+    const out: Flash[] = [];
+    for (const e of events) {
+      const at = Date.parse(e.occurredAt);
+      if (at > t) break;
+      if (t - at > window) continue;
+      const kind = markerKind(e);
+      if (!kind || hiddenKinds.has(kind)) continue;
+      const where = eventPlace(e, tracks, meta);
+      if (where) out.push({ id: e.id, lon: where[0], lat: where[1], color: MARKER_COLORS[kind], fade: 1 - (t - at) / window });
+    }
+    return out;
+  }, [events, t, speed, hiddenKinds, tracks, meta]);
+  useReplayLayer(map, trails, flashes);
+
+  const toggle = <T,>(set: Set<T>, value: T) => {
+    const next = new Set(set);
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+    return next;
+  };
+
+  const past = useMemo(
+    () =>
+      events
+        .filter((e) => Date.parse(e.occurredAt) <= t && !hiddenKinds.has(markerKind(e) ?? 'alert'))
+        .slice(-150)
+        .reverse(),
+    [events, t, hiddenKinds],
+  );
+  const chat = useMemo(
+    () => meta.messages.filter((m) => Date.parse(m.createdAt) <= t && (view === null || m.teamId === view)).slice(-150).reverse(),
+    [meta.messages, t, view],
+  );
+
+  return (
+    <div className="stack">
+      <div className="replay-bar">
+        <label className="field-inline">
+          {tr('replay.view')}
+          <select value={view ?? ''} onChange={(e) => setView(e.target.value || null)}>
+            <option value="">{tr('replay.viewAll')}</option>
+            {meta.teams.map((x) => (
+              <option key={x.id} value={x.id}>{tr('replay.viewTeam', { name: x.name })}</option>
+            ))}
+          </select>
+        </label>
+        {view === null && (
+          <label className="field-inline">
+            {tr('replay.colors')}
+            <select
+              value={realColors ? '__real' : (blufor ?? '')}
+              onChange={(e) => {
+                if (e.target.value === '__real') setRealColors(true);
+                else {
+                  setRealColors(false);
+                  setBlufor(e.target.value);
+                }
+              }}
+            >
+              {meta.teams.map((x) => (
+                <option key={x.id} value={x.id}>{tr('replay.bluforIs', { name: x.name })}</option>
+              ))}
+              <option value="__real">{tr('replay.realColors')}</option>
+            </select>
+          </label>
+        )}
+        {view === null && !realColors && meta.teams.length > 1 && (
+          <button className="btn" onClick={() => setBlufor(drawBlufor(teamIds, Math.random()))}>{tr('replay.redraw')}</button>
+        )}
+        <label className="field-inline">
+          {tr('replay.trails')}
+          <select value={trailMin} onChange={(e) => setTrailMin(Number(e.target.value) as (typeof TRAIL_CHOICES)[number])}>
+            {TRAIL_CHOICES.map((m) => (
+              <option key={m} value={m}>{m === 0 ? tr('replay.trailsOff') : tr('replay.trailsMin', { count: m })}</option>
+            ))}
+          </select>
+        </label>
+        <span className="replay-legend">
+          {meta.teams.map((x) => (
+            <span key={x.id} className="small">
+              <span className="swatch" style={{ background: colors.get(x.id) }} />
+              {x.name}
+            </span>
+          ))}
+        </span>
+        {loading && <span className="dim small">{tr('replay.loading')}</span>}
+      </div>
+
+      <div className="live-console">
+        <div className="panel live-map">
+          <TacticalMap basemap={basemap} bounds={meta.game.bounds} fitToBounds onReady={setMap} />
+        </div>
+        <div className="live-side">
+          <div className="tabs" role="tablist">
+            {(['journal', 'chat', 'filters'] as const).map((id) => (
+              <button key={id} role="tab" className="btn" aria-selected={side === id} onClick={() => setSide(id)}>
+                {tr(`replay.side.${id}`)}
+              </button>
+            ))}
+          </div>
+          {side === 'journal' && (
+            <ul className="rows replay-journal">
+              {past.length === 0 && <li className="dim">{tr('journal.empty')}</li>}
+              {past.map((e) => {
+                const kind = markerKind(e);
+                return (
+                  <li key={e.id} className="row">
+                    <button className="link-button" onClick={() => seek(Date.parse(e.occurredAt))}>
+                      <span className="data dim">{hms(e.occurredAt)}</span>{' '}
+                      {kind && <span className="replay-dot" style={{ background: MARKER_COLORS[kind] }} />} {describeEntry(e, nameOf, tr)}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {side === 'chat' && (
+            <ul className="rows replay-journal">
+              {chat.length === 0 && <li className="dim">{tr('journal.empty')}</li>}
+              {chat.map((m) => (
+                <li key={m.id} className="row">
+                  <button className="link-button" onClick={() => seek(Date.parse(m.createdAt))}>
+                    <span className="data dim">{hms(m.createdAt)}</span> <span className="dim small">[{tr(`chat.channel.${m.channel}`)}]</span>{' '}
+                    <strong>{m.senderName}</strong> : {m.body}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {side === 'filters' && (
+            <div className="panel stack">
+              <fieldset className="field">
+                <legend>{tr('replay.layers')}</legend>
+                {(['markers', 'drawings', 'zones', 'perks'] as const).map((k) => (
+                  <label key={k} className="check">
+                    <input type="checkbox" checked={layers[k]} onChange={() => setLayers((l) => ({ ...l, [k]: !l[k] }))} /> {tr(`replay.layer.${k}`)}
+                  </label>
+                ))}
+              </fieldset>
+              {meta.teams.map((team) => (
+                <fieldset key={team.id} className="field">
+                  <legend>
+                    <label className="check">
+                      <input type="checkbox" checked={!hiddenTeams.has(team.id)} onChange={() => setHiddenTeams((s) => toggle(s, team.id))} />
+                      <span className="swatch" style={{ background: colors.get(team.id) }} /> {team.name}
+                    </label>
+                  </legend>
+                  {meta.units
+                    .filter((u) => u.teamId === team.id)
+                    .map((u) => (
+                      <label key={u.id} className="check small" style={{ marginRight: '0.75rem' }}>
+                        <input type="checkbox" disabled={hiddenTeams.has(team.id)} checked={!hiddenUnits.has(u.id)} onChange={() => setHiddenUnits((s) => toggle(s, u.id))} /> {u.name}
+                      </label>
+                    ))}
+                </fieldset>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Timeline
+        from={from}
+        to={to}
+        t={t}
+        playing={playing}
+        speed={speed}
+        markers={markers}
+        hiddenKinds={hiddenKinds}
+        onSeek={seek}
+        onPlay={(p) => {
+          if (p && t >= to) setT(from);
+          setPlaying(p);
+        }}
+        onSpeed={setSpeed}
+        onToggleKind={(k) => setHiddenKinds((s) => toggle(s, k))}
+      />
+    </div>
+  );
+}
+
+/** Où dessiner l'éclair d'un événement : position du joueur à cet instant, ou centre du perk. */
+function eventPlace(e: ReplayEvent, tracks: ReadonlyMap<string, readonly TrackPoint[]>, meta: ReplayMeta): [number, number] | null {
+  const p = e.payload;
+  if (Array.isArray(p.center)) return p.center as [number, number];
+  if (typeof p.activationId === 'string') {
+    const a = meta.perks.find((x) => x.id === p.activationId);
+    if (a) return a.center as [number, number];
+  }
+  if (typeof p.membershipId === 'string') {
+    const pos = positionAt(tracks.get(p.membershipId) ?? [], Date.parse(e.occurredAt));
+    if (pos) return [pos.lon, pos.lat];
+  }
+  return null;
+}

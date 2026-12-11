@@ -22,9 +22,16 @@ export function perkColor(a: PerkActivation, viewerTeamId: string | null, teamCo
  * Perks sur la carte (§5) : cercle du drone (pointillé, grisé s'il est
  * brouillé) et icône UAV en orbite ; zone teintée du brouilleur.
  */
-export function usePerksLayer(map: maplibregl.Map | null, activations: readonly PerkActivation[], viewerTeamId: string | null, teamColors?: Map<string, string>) {
-  const state = useRef({ activations, viewerTeamId, teamColors });
-  state.current = { activations, viewerTeamId, teamColors };
+export function usePerksLayer(
+  map: maplibregl.Map | null,
+  activations: readonly PerkActivation[],
+  viewerTeamId: string | null,
+  teamColors?: Map<string, string>,
+  /** Horloge du replay (§3.8) ; par défaut l'heure de l'appareil. */
+  clock?: () => number,
+) {
+  const state = useRef({ activations, viewerTeamId, teamColors, clock });
+  state.current = { activations, viewerTeamId, teamColors, clock };
   const redrawRef = useRef<() => void>(() => {});
   const drones = useRef(new Map<string, maplibregl.Marker>());
 
@@ -32,7 +39,7 @@ export function usePerksLayer(map: maplibregl.Map | null, activations: readonly 
     if (!map) return;
     const redraw = () => {
       if (!whenStyleReady(map, redraw)) return;
-      const now = Date.now();
+      const now = state.current.clock?.() ?? Date.now();
       const { activations: list, viewerTeamId: team, teamColors: colors } = state.current;
       const features = list.map((a) => {
         const phase = perkPhase(a, now);
@@ -80,7 +87,7 @@ export function usePerksLayer(map: maplibregl.Map | null, activations: readonly 
 
     // Orbite : la position de l'icône avance doucement sur le cercle.
     const orbit = window.setInterval(() => {
-      const t = (Date.now() % ORBIT_MS) / ORBIT_MS;
+      const t = ((state.current.clock?.() ?? Date.now()) % ORBIT_MS) / ORBIT_MS;
       for (const [id, marker] of drones.current) {
         const a = state.current.activations.find((x) => x.id === id);
         if (a) marker.setLngLat(destination(a.center, t * 360, a.radius * 0.85));

@@ -25,6 +25,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   perks: 'games',
   invitations: 'games',
   'temps réel': 'live',
+  replay: 'live',
   carte: 'objects',
   chat: 'messages',
   ordres: 'messages',

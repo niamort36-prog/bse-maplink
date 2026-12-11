@@ -23,7 +23,7 @@ import { HttpError, notFound } from '../errors.js';
 import { logEvent } from '../live/journal.js';
 import { rooms } from '../live/rooms.js';
 
-const columns = {
+export const zoneColumns = {
   id: zones.id,
   gameId: zones.gameId,
   name: zones.name,
@@ -37,7 +37,7 @@ const columns = {
   updatedAt: zones.updatedAt,
 };
 
-function toZone(r: { [K in keyof typeof columns]: unknown }): Zone {
+export function toZone(r: { [K in keyof typeof zoneColumns]: unknown }): Zone {
   return {
     id: r.id as string,
     gameId: r.gameId as string,
@@ -101,12 +101,12 @@ export class ZoneService {
   }
 
   async list(gameId: string, viewer: ZoneViewer): Promise<Zone[]> {
-    const rows = await this.db.select(columns).from(zones).where(and(eq(zones.gameId, gameId), isNull(zones.deletedAt))).orderBy(zones.createdAt);
+    const rows = await this.db.select(zoneColumns).from(zones).where(and(eq(zones.gameId, gameId), isNull(zones.deletedAt))).orderBy(zones.createdAt);
     return rows.map(toZone).filter((z) => canSeeZone(viewer, z.visibility)).map((z) => zoneForViewer(z, viewer));
   }
 
   private async find(gameId: string, id: string): Promise<Zone> {
-    const [row] = await this.db.select(columns).from(zones).where(and(eq(zones.id, id), eq(zones.gameId, gameId), isNull(zones.deletedAt)));
+    const [row] = await this.db.select(zoneColumns).from(zones).where(and(eq(zones.id, id), eq(zones.gameId, gameId), isNull(zones.deletedAt)));
     if (!row) throw notFound('Zone introuvable.');
     return toZone(row);
   }
@@ -208,7 +208,7 @@ export class ZoneService {
   private async armedZones(gameId: string) {
     const cached = this.armed.get(gameId);
     if (cached && Date.now() - cached.at < CACHE_MS) return cached;
-    const list = (await this.db.select(columns).from(zones).where(and(eq(zones.gameId, gameId), isNull(zones.deletedAt), sql`jsonb_array_length(${zones.triggers}) > 0`))).map(toZone);
+    const list = (await this.db.select(zoneColumns).from(zones).where(and(eq(zones.gameId, gameId), isNull(zones.deletedAt), sql`jsonb_array_length(${zones.triggers}) > 0`))).map(toZone);
     const teamRows = await this.db.select({ id: teams.id }).from(teams).where(eq(teams.gameId, gameId));
     const [game] = await this.db.select({ timezone: games.timezone }).from(games).where(eq(games.id, gameId));
     const entry = { zones: list, teamIds: teamRows.map((t) => t.id), timezone: game?.timezone ?? 'Europe/Paris', at: Date.now() };

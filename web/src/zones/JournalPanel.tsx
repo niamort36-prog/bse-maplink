@@ -32,6 +32,8 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.perk_activated', { name: who, perk: t(`perks.ids.${String(p.perkId)}`) });
     case 'perk_neutralized':
       return t('journal.perk_neutralized');
+    case 'game_status':
+      return t('journal.game_status', { status: t(`status.${String(p.status)}`) });
     case 'perk_cancelled':
       return t('journal.perk_cancelled', { perk: t(`perks.ids.${String(p.perkId)}`) });
     default:

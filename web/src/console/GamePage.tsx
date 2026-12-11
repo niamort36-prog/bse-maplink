@@ -67,6 +67,7 @@ export function GamePage() {
       <div className="topbar">
         <h1 style={{ margin: 0 }}>{g.name}</h1>
         <span className="status-pill">{t(`status.${g.status}`)}</span>
+        {g.status !== 'draft' && g.status !== 'open' && <Link className="btn" to={`/console/games/${g.id}/replay`}>{t('replay.open')}</Link>}
       </div>
       {readOnly && <p className="notice">{t('console.archivedNotice')}</p>}
 

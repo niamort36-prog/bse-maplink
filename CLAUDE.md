@@ -71,7 +71,7 @@ Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
 ## Structure
 
 ```
-packages/shared/src   règles pures testées (roles, affiliation, game, orbat, invite-rules) + schémas zod
+packages/shared/src   règles pures testées (roles, affiliation, game, orbat, invite-rules, replay, formats) + schémas zod
 server/src
   app.ts              assemblage Fastify : CORS, rate-limit, OpenAPI, erreurs, routes /api/v1
   access/games.ts     qui est orga de quelle partie ; partie archivée = lecture seule
@@ -96,6 +96,8 @@ server/src
                       webhooks/ (signature HMAC, nouveaux essais, anti-SSRF), exports/ (GeoJSON, GPX, KML, CoT),
                       refs/ (external_refs)
   admin/              super-admin : clés API (création, révocation)
+  replay/             replay (§3.8) : métadonnées (journal, versions d'objets et de zones, perks, chat),
+                      positions par tranches, export JSON
 server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil, réglages
@@ -116,6 +118,8 @@ web/src
   offline/            hors-ligne (§7) : tiles (calcul des tuiles, pur, testé), useOfflineTiles + OfflineMapPanel
                       (télécharger l'emprise), backlog (trace GPS gardée pendant une coupure), localCache
   sw.ts               service worker (injectManifest) : app en précache, tuiles cache d'abord
+  replay/             lecteur (§3.8) : useReplay (tranches ou fichier), ReplayView (carte reconstituée avec les
+                      couches live, vue d'équipe, couleurs, traînées, filtres), Timeline ; couche map/replayLayer.ts
   perks/              usePerks (synchro, révélations), PerksTab (dotations console), PerkBar (comptes à rebours) ;
                       couche carte dans map/perksLayer.ts (cercles, drone UAV en orbite)
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
@@ -185,6 +189,10 @@ assets/references     captures d'inspiration
   `window.__bseMap` donne la carte courante pour inspecter les couches.
 - **Mode strict React** : les fonctions passées à `setState` sont rejouées.
   Jamais d'effet de bord dedans (créer, envoyer…), sinon doublons.
+- **Replay** : reconstitué côté client depuis l'historique (`shared/replay.ts`, pur). Toute donnée de jeu qui
+  doit se revoir doit être **historisée** (journal, `map_object_history`, `position_history`) ; un état seulement
+  « courant » (ORBAT, équipe d'un joueur) apparaît dans sa version finale (D52). Les couches carte prennent
+  une horloge (`clock`) et des couleurs imposées (`Viewer.fills`) pour servir aussi au replay.
 - **Perks** : les effets viennent de la boucle serveur (`PerkService.tick`, 1 s). Un nouveau perk s'ajoute au
   registre (`PERK_REGISTRY`) ; ses effets éventuels dans `tick`, jamais côté client.
 - **Service worker** : seulement dans le build (`npm run build` + `vite preview`, config `web-prod` de
@@ -227,5 +235,5 @@ sur un vrai téléphone.
 | 8. Zones & géofences | ✅ polygone / rectangle / cercle / ligne tracés par l'orga, types et couleurs, visibilité par équipe, déclencheurs entrée/sortie calculés en PostGIS (anti-rebond, cooldown, qui déclenche), alertes ciblées avec message à variables, journal d'événements en direct |
 | 9. Perks | ✅ registre de perks, dotations par équipe (utilisations, grades, cooldown, réglages), lancement depuis la roue contrôlé par le serveur, drone (arrivée, durée, révélation des ennemis à la seule équipe lanceuse, icône UAV en orbite), brouilleur (neutralise les drones adverses, « signal perdu », coupure du chat en option), arrêt par l'orga, journal |
 | 10. Hors-ligne & robustesse | ✅ cartes hors ligne (emprise ou zone affichée, service worker cache d'abord), photo live / marqueurs / zones / chat gardés sur l'appareil, trace GPS gardée pendant une coupure et versée à l'historique, reconnexion immédiate, badge réseau, économie automatique sur batterie faible, limites de débit par session, test de charge 200 joueurs (docs/LOADTEST.md) |
-| 11. Replay | à faire (repoussée, D48) |
+| 11. Replay | ✅ carte reconstituée à tout instant (joueurs interpolés, escouades, marqueurs, dessins, zones, perks avec leur durée réelle, éclairs d'événements), frise (curseur, lecture/pause, ±10 s / ±1 min, ×1 à ×60, repères filtrables, horloge), traînées, filtres équipe / escouade / couches, vue globale ou « comme l'équipe X », tirage BLUFOR/REDFOR ou vraies couleurs, journal et chat synchronisés, chargement par tranches, export JSON rouvrable, partie en cours en différé |
 | 12. API ouverte | ✅ clés API par application (droits par ressource déduits des tags, restriction par partie, révocation, console super-admin), webhooks signés HMAC (statut, arrivées, zones, perks, messages, ordres ; nouveaux essais, anti-SSRF), exports GeoJSON / GPX / KML / CoT, import GeoJSON de zones, external_refs, bus de connecteurs, docs/API.md |

@@ -193,7 +193,19 @@ portent `offline: true` en GeoJSON.
 dans `name`, couleur dans `stroke`. Les points et géométries multiples sont
 ignorés et comptés : `{ "created": 3, "skipped": 1 }`.
 
-## 5. Connecteurs (pour les contributeurs)
+## 5. Replay (droit `live:read`)
+
+| Route | Contenu |
+|---|---|
+| `GET /games/{id}/replay` | métadonnées : joueurs, équipes, unités, journal (avec `visibleToTeamIds`), versions des objets et des zones, perks, chat, bornes `from` / `to` |
+| `GET /games/{id}/replay/positions?from=…&to=…` | positions d'une tranche (2 h au plus) : par joueur, `[instant ms, lon, lat, cap]`, précédées du dernier point d'avant |
+| `GET /games/{id}/replay/export` | fichier complet `{ format: "bse-replay", version: 1, meta, tracks }` |
+
+Les règles de reconstitution (interpolation, état à l'instant t, vue
+d'équipe, couleurs) sont des fonctions pures de `packages/shared/src/replay.ts`,
+réutilisables telles quelles.
+
+## 6. Connecteurs (pour les contributeurs)
 
 `server/src/integrations/` isole tout ce qui parle au monde extérieur. Le
 cœur **publie** sur un bus (`app.bus.publish(gameId, type, data)`) ; chaque

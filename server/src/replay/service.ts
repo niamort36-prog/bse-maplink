@@ -1,0 +1,153 @@
+import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import type { Game, MapObject, ReplayChunk, ReplayEvent, ReplayMember, ReplayMeta, ReplayObjectVersion, ReplayZoneVersion, TrackPoint, Zone } from '@bse/shared';
+import { REPLAY_HIDE_AFTER_MS } from '@bse/shared';
+import { eventLog, mapObjectHistory, memberships, perkActivations, players, positionHistory, zones } from '../db/schema.js';
+import { buildSnapshot } from '../live/snapshot.js';
+import { toActivation } from '../perks/service.js';
+import { toZone, zoneColumns } from '../zones/service.js';
+
+/**
+ * Replay (§3.8) : tout l'historique d'une partie, vu par l'orga. Les
+ * métadonnées (objets, zones, perks, journal, chat) partent d'un coup ; les
+ * positions, volumineuses, par tranches de temps.
+ */
+export class ReplayService {
+  constructor(private readonly app: FastifyInstance) {}
+
+  private get db() {
+    return this.app.db;
+  }
+
+  async meta(game: Game): Promise<ReplayMeta> {
+    const gameId = game.id;
+    const snapshot = await buildSnapshot(this.db, this.app.live.presence, gameId, { kind: 'orga' });
+
+    const memberRows = await this.db
+      .select({
+        membershipId: memberships.id,
+        nickname: players.nickname,
+        callsign: players.callsign,
+        individualRole: players.individualRole,
+        level: memberships.level,
+        teamId: memberships.teamId,
+        unitId: memberships.unitId,
+        removedAt: memberships.removedAt,
+      })
+      .from(memberships)
+      .innerJoin(players, eq(players.id, memberships.playerId))
+      .where(eq(memberships.gameId, gameId))
+      .orderBy(asc(memberships.level));
+    const members: ReplayMember[] = memberRows.map((r) => ({
+      ...r,
+      individualRole: r.individualRole as ReplayMember['individualRole'],
+      removedAt: r.removedAt?.toISOString() ?? null,
+    }));
+
+    const events: ReplayEvent[] = (await this.db.select().from(eventLog).where(eq(eventLog.gameId, gameId)).orderBy(asc(eventLog.occurredAt))).map((e) => ({
+      id: e.id,
+      type: e.type,
+      payload: e.payload,
+      occurredAt: e.occurredAt.toISOString(),
+      isKeyEvent: e.isKeyEvent,
+      visibleToTeamIds: e.visibleToTeamIds,
+    }));
+
+    const objects: ReplayObjectVersion[] = (
+      await this.db.select().from(mapObjectHistory).where(eq(mapObjectHistory.gameId, gameId)).orderBy(asc(mapObjectHistory.at))
+    ).map((h) => ({ objectId: h.objectId, action: h.action as ReplayObjectVersion['action'], at: h.at.toISOString(), object: h.snapshot as unknown as MapObject }));
+
+    const perks = (await this.db.select().from(perkActivations).where(eq(perkActivations.gameId, gameId)).orderBy(asc(perkActivations.createdAt))).map((r) => toActivation(r, true));
+    const messages = await this.app.chat.list(gameId, { kind: 'orga' }, 2000);
+
+    // Bornes : du premier au dernier enregistrement (positions, journal, objets).
+    const [span] = await this.db.execute<{ from: string | null; to: string | null }>(sql`
+      select min(t) as "from", max(t) as "to" from (
+        select min(recorded_at) as t from position_history where game_id = ${gameId}
+        union all select max(recorded_at) from position_history where game_id = ${gameId}
+        union all select min(occurred_at) from event_log where game_id = ${gameId}
+        union all select max(occurred_at) from event_log where game_id = ${gameId}
+        union all select min(at) from map_object_history where game_id = ${gameId}
+        union all select max(at) from map_object_history where game_id = ${gameId}
+      ) s`);
+    const now = new Date().toISOString();
+    const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : null);
+
+    // Un perk encore en cours à la fin des enregistrements prolonge le replay jusqu'à sa fin (pas au-delà de maintenant).
+    let to = iso(span?.to) ?? game.endsAt ?? now;
+    for (const p of perks) {
+      const end = Math.min(Date.parse(p.cancelledAt ?? p.endsAt), Date.parse(p.endsAt), Date.now());
+      if (end > Date.parse(to)) to = new Date(end).toISOString();
+    }
+
+    return {
+      game: { id: game.id, name: game.name, status: game.status, bounds: game.bounds, defaultBasemap: game.defaultBasemap, aggregationZoom: snapshot.aggregationZoom },
+      from: iso(span?.from) ?? game.startsAt ?? now,
+      to,
+      teams: snapshot.teams,
+      units: snapshot.units,
+      members,
+      events,
+      objects,
+      zones: await this.zoneVersions(gameId, events),
+      perks,
+      messages,
+    };
+  }
+
+  /**
+   * Versions des zones : le journal garde chaque création, modification et
+   * suppression avec la zone entière. Une zone sans trace au journal (créée
+   * avant qu'il n'existe) apparaît à sa création.
+   */
+  private async zoneVersions(gameId: string, events: readonly ReplayEvent[]): Promise<ReplayZoneVersion[]> {
+    const versions: ReplayZoneVersion[] = [];
+    const seen = new Set<string>();
+    for (const e of events) {
+      if (e.type === 'zone_created' || e.type === 'zone_updated') {
+        const zone = e.payload.zone as Zone;
+        seen.add(zone.id);
+        versions.push({ zoneId: zone.id, at: e.occurredAt, zone });
+      } else if (e.type === 'zone_deleted') {
+        const zoneId = String(e.payload.zoneId);
+        seen.add(zoneId);
+        versions.push({ zoneId, at: e.occurredAt, zone: null });
+      }
+    }
+    const rows = await this.db.select({ ...zoneColumns, deletedAt: zones.deletedAt }).from(zones).where(eq(zones.gameId, gameId));
+    for (const r of rows) {
+      if (seen.has(r.id)) continue;
+      const zone = toZone(r);
+      versions.push({ zoneId: zone.id, at: zone.createdAt, zone });
+      if (r.deletedAt) versions.push({ zoneId: zone.id, at: r.deletedAt.toISOString(), zone: null });
+    }
+    return versions.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  }
+
+  /**
+   * Positions de [from, to[, plus pour chaque joueur son dernier point
+   * d'avant (s'il est assez récent) : la lecture interpole dès le début de
+   * la tranche.
+   */
+  async chunk(gameId: string, from: Date, to: Date): Promise<ReplayChunk> {
+    const rows = await this.db
+      .select({ m: positionHistory.membershipId, t: positionHistory.recordedAt, lon: positionHistory.lon, lat: positionHistory.lat, h: positionHistory.heading })
+      .from(positionHistory)
+      .where(and(eq(positionHistory.gameId, gameId), gte(positionHistory.recordedAt, from), lt(positionHistory.recordedAt, to)))
+      .orderBy(asc(positionHistory.membershipId), asc(positionHistory.recordedAt));
+    const anchors = await this.db.execute<{ m: string; t: string; lon: number; lat: number; h: number | null }>(sql`
+      select distinct on (membership_id) membership_id as m, recorded_at as t, lon, lat, heading as h
+      from position_history
+      where game_id = ${gameId} and recorded_at < ${from.toISOString()} and recorded_at >= ${new Date(from.getTime() - REPLAY_HIDE_AFTER_MS).toISOString()}
+      order by membership_id, recorded_at desc`);
+    const tracks: Record<string, TrackPoint[]> = {};
+    const push = (m: string, t: Date | string, lon: number, lat: number, h: number | null) =>
+      (tracks[m] ??= []).push([new Date(t).getTime(), round(lon), round(lat), h === null ? null : Math.round(h)]);
+    for (const a of anchors) push(a.m, a.t, Number(a.lon), Number(a.lat), a.h === null ? null : Number(a.h));
+    for (const r of rows) push(r.m, r.t, r.lon, r.lat, r.h);
+    return { from: from.toISOString(), to: to.toISOString(), tracks };
+  }
+}
+
+/** 7 décimales ≈ 1 cm : inutile d'envoyer plus. */
+const round = (v: number) => Math.round(v * 1e7) / 1e7;

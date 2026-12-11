@@ -9,6 +9,8 @@ const PlayerMapPage = lazy(() => import('../player/PlayerMapPage').then((m) => (
 const JoinPage = lazy(() => import('../player/JoinPage').then((m) => ({ default: m.JoinPage })));
 const ConsoleHome = lazy(() => import('../console/ConsoleHome').then((m) => ({ default: m.ConsoleHome })));
 const GamePage = lazy(() => import('../console/GamePage').then((m) => ({ default: m.GamePage })));
+const ReplayPage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayPage })));
+const ReplayFilePage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayFilePage })));
 const ApiKeysPage = lazy(() => import('../console/ApiKeysPage').then((m) => ({ default: m.ApiKeysPage })));
 const LoginPage = lazy(() => import('../console/LoginPage').then((m) => ({ default: m.LoginPage })));
 
@@ -25,6 +27,8 @@ export function App() {
           <Route path="/console" element={<ConsoleHome />} />
           <Route path="/console/games/:gameId" element={<GamePage />} />
           <Route path="/console/api-keys" element={<ApiKeysPage />} />
+          <Route path="/console/games/:gameId/replay" element={<ReplayPage />} />
+          <Route path="/console/replay" element={<ReplayFilePage />} />
           <Route path="/console/login" element={<LoginPage mode="login" />} />
           <Route path="/console/register" element={<LoginPage mode="register" />} />
           <Route path="*" element={<HomePage />} />

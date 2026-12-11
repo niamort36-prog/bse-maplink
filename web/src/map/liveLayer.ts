@@ -103,5 +103,5 @@ export function useLiveLayer(
   // Nouvelle photo ou nouvel événement : on redessine.
   useEffect(() => {
     redrawRef.current();
-  }, [map, snapshot, viewer.teamId, viewer.selfId, viewer.omniscient]);
+  }, [map, snapshot, viewer.teamId, viewer.selfId, viewer.omniscient, viewer.fills]);
 }

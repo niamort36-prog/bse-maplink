@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { REPLAY_FILE_FORMAT, type ReplayFile } from '@bse/shared';
+import { apiDownload } from '../api/client';
+import { ConsoleLayout } from '../console/ConsoleLayout';
+import { errorMessage } from '../ui/errors';
+import { useReplay, type ReplaySource } from './useReplay';
+import { ReplayView } from './ReplayView';
+
+/** Charge la source puis affiche le lecteur. */
+function Player({ source }: { source: ReplaySource }) {
+  const { t, i18n } = useTranslation();
+  const replay = useReplay(source);
+  if (replay.error && !replay.meta) return <p className="error">{errorMessage(replay.error, t, i18n.language)}</p>;
+  if (!replay.meta) return <p className="dim">{t('common.loading')}</p>;
+  if (replay.meta.members.length === 0 && replay.meta.events.length === 0) return <p className="notice">{t('replay.empty')}</p>;
+  return <ReplayView meta={replay.meta} tracks={replay.tracks} version={replay.version} loading={replay.loading} ensure={replay.ensure} />;
+}
+
+/** Replay d'une partie depuis le serveur (§3.8). */
+export function ReplayPage() {
+  const { gameId = '' } = useParams();
+  const { t, i18n } = useTranslation();
+  // Partie en cours : « actualiser » recharge l'historique jusqu'à maintenant.
+  const [generation, setGeneration] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  const download = () => {
+    setError(null);
+    apiDownload(`/games/${gameId}/replay/export`, 'partie.replay.json').catch((err) => setError(errorMessage(err, t, i18n.language)));
+  };
+
+  return (
+    <ConsoleLayout>
+      <p><Link to={`/console/games/${gameId}`}>← {t('replay.backToGame')}</Link></p>
+      <div className="topbar">
+        <h1 style={{ margin: 0 }}>{t('replay.title')}</h1>
+        <div className="row-actions">
+          <button className="btn" onClick={() => setGeneration((g) => g + 1)}>{t('replay.refresh')}</button>
+          <button className="btn" onClick={download}>{t('replay.export')}</button>
+          <Link className="btn" to="/console/replay">{t('replay.openFile')}</Link>
+        </div>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <Player key={generation} source={{ kind: 'api', gameId }} />
+    </ConsoleLayout>
+  );
+}
+
+/** Replay d'un fichier exporté (§3.8 : réimporter, archiver) : rien ne part au serveur. */
+export function ReplayFilePage() {
+  const { t } = useTranslation();
+  const [file, setFile] = useState<ReplayFile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const open = async (f: File) => {
+    setError(null);
+    try {
+      const data = JSON.parse(await f.text()) as Partial<ReplayFile>;
+      if (data.format !== REPLAY_FILE_FORMAT || data.version !== 1 || !data.meta || !data.tracks) throw new Error('format');
+      setFile(data as ReplayFile);
+    } catch {
+      setError(t('replay.badFile'));
+    }
+  };
+
+  return (
+    <ConsoleLayout>
+      <p><Link to="/console">← {t('console.games')}</Link></p>
+      <div className="topbar">
+        <h1 style={{ margin: 0 }}>{file ? `${t('replay.title')} — ${file.meta.game.name}` : t('replay.fileTitle')}</h1>
+        <label className="btn">
+          {t('replay.openFile')}
+          <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && void open(e.target.files[0])} />
+        </label>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!file && <p className="dim">{t('replay.fileHint')}</p>}
+      {file && <Player key={file.exportedAt + file.meta.game.id} source={{ kind: 'file', file }} />}
+    </ConsoleLayout>
+  );
+}

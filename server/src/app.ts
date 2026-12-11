@@ -39,6 +39,8 @@ import { WebhookService } from './integrations/webhooks/service.js';
 import { webhookRoutes } from './integrations/webhooks/routes.js';
 import { exportRoutes } from './integrations/exports/routes.js';
 import { externalRefRoutes } from './integrations/refs/routes.js';
+import { replayRoutes } from './replay/routes.js';
+import { ReplayService } from './replay/service.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -52,6 +54,7 @@ declare module 'fastify' {
     zones: ZoneService;
     bus: EventBus;
     webhooks: WebhookService;
+    replay: ReplayService;
     perks: PerkService;
   }
 }
@@ -149,6 +152,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(webhookRoutes);
       await v1.register(exportRoutes);
       await v1.register(externalRefRoutes);
+      await v1.register(replayRoutes);
     },
     { prefix: API_PREFIX },
   );
@@ -166,6 +170,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('webhooks', hooks);
   bus.subscribe(hooks.onEvent);
   app.addHook('onClose', async () => hooks.close());
+  app.decorate('replay', new ReplayService(app));
   const perks = new PerkService(app);
   app.decorate('perks', perks);
   // Boucle d'effets des perks (§5) : démarrée avec le serveur, arrêtée à sa fermeture.

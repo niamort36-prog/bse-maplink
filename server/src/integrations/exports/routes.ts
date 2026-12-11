@@ -25,7 +25,7 @@ const trackQuery = z.object({
 const asIs = (payload: unknown) => String(payload);
 
 /** Nom de fichier sûr pour l'en-tête Content-Disposition. */
-const fileName = (name: string, ext: string) => `${name.normalize('NFD').replace(/[^\w-]+/g, '_').slice(0, 60) || 'partie'}.${ext}`;
+const fileName = (name: string, ext: string) => `${name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').slice(0, 60) || 'partie'}.${ext}`;
 
 /**
  * Exports d'une partie (§10) : GeoJSON (tout), GPX (traces), KML (zones et

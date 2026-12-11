@@ -19,6 +19,7 @@ import { gameOrgas, games, memberships, players, ranks, teams, units } from '../
 import { requireAccount, requireSession } from '../auth/guard.js';
 import { assertMutable, listGamesForAccount, loadGame, requireGameOrga } from '../access/games.js';
 import { HttpError, notFound } from '../errors.js';
+import { logEvent } from '../live/journal.js';
 
 const gameParams = z.object({ gameId: z.uuid() });
 const security = [{ bearer: [] }];
@@ -99,6 +100,8 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       }
       await app.db.update(games).set({ status: to, updatedAt: new Date() }).where(eq(games.id, game.id));
       app.live.gameStatusChanged(game.id, to);
+      // Repère du replay (§3.8 : début et fin de phase).
+      await logEvent(app, { gameId: game.id, type: 'game_status', payload: { from: game.status, status: to }, isKeyEvent: true });
       return loadGame(app.db, game.id);
     },
   );

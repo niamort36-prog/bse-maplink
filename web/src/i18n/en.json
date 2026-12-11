@@ -512,7 +512,8 @@
     "player_removed": "{{name}} removed from the game",
     "perk_activated": "{{name}} launches: {{perk}}",
     "perk_neutralized": "Drone jammed: signal lost",
-    "perk_cancelled": "{{perk}} stopped by the organizer"
+    "perk_cancelled": "{{perk}} stopped by the organizer",
+    "game_status": "Game: {{status}}"
   },
   "perks": {
     "title": "Perks",
@@ -647,5 +648,56 @@
     "imported": "{{created}} zone(s) created, {{skipped}} item(s) skipped.",
     "api": "API access",
     "apiHint": "Third-party applications use an API key requested from the super-admin."
+  },
+  "replay": {
+    "open": "▶ Replay",
+    "title": "Replay",
+    "fileTitle": "Open a replay",
+    "fileHint": "Pick a .replay.json file exported from a game: it is read on this device, nothing is sent to the server.",
+    "badFile": "This file is not a BSE MapLink replay.",
+    "openFile": "Open a file",
+    "export": "Export (JSON)",
+    "refresh": "Refresh",
+    "backToGame": "Back to the game",
+    "empty": "Nothing to replay: no player or event recorded.",
+    "loading": "Loading positions…",
+    "view": "Point of view",
+    "viewAll": "Global view",
+    "viewTeam": "As {{name}} saw it",
+    "colors": "Colors",
+    "bluforIs": "BLUFOR: {{name}}",
+    "realColors": "Real team colors",
+    "redraw": "Draw again",
+    "trails": "Trails",
+    "trailsOff": "none",
+    "trailsMin_one": "{{count}} min",
+    "trailsMin_other": "{{count}} min",
+    "play": "Play",
+    "pause": "Pause",
+    "back10s": "Back 10 s",
+    "back1m": "Back 1 min",
+    "fwd10s": "Forward 10 s",
+    "fwd1m": "Forward 1 min",
+    "speed": "Playback speed",
+    "cursor": "Game time",
+    "kinds": {
+      "game": "Game",
+      "perk": "Perks",
+      "zone": "Zones",
+      "status": "Statuses",
+      "alert": "Alerts"
+    },
+    "side": {
+      "journal": "Log",
+      "chat": "Chat",
+      "filters": "Filters"
+    },
+    "layers": "Show",
+    "layer": {
+      "markers": "Markers",
+      "drawings": "Drawings",
+      "zones": "Zones",
+      "perks": "Perks"
+    }
   }
 }

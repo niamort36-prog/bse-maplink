@@ -512,7 +512,8 @@
     "player_removed": "{{name}} retiré de la partie",
     "perk_activated": "{{name}} lance : {{perk}}",
     "perk_neutralized": "Drone brouillé : signal perdu",
-    "perk_cancelled": "{{perk}} arrêté par l'orga"
+    "perk_cancelled": "{{perk}} arrêté par l'orga",
+    "game_status": "Partie : {{status}}"
   },
   "perks": {
     "title": "Perks",
@@ -647,5 +648,56 @@
     "imported": "{{created}} zone(s) créée(s), {{skipped}} élément(s) ignoré(s).",
     "api": "Accès par l'API",
     "apiHint": "Les applications tierces passent par une clé API demandée au super-admin."
+  },
+  "replay": {
+    "open": "▶ Replay",
+    "title": "Replay",
+    "fileTitle": "Ouvrir un replay",
+    "fileHint": "Choisissez un fichier .replay.json exporté depuis une partie : il est lu sur cet appareil, rien n'est envoyé au serveur.",
+    "badFile": "Ce fichier n'est pas un replay BSE MapLink.",
+    "openFile": "Ouvrir un fichier",
+    "export": "Exporter (JSON)",
+    "refresh": "Actualiser",
+    "backToGame": "Retour à la partie",
+    "empty": "Rien à rejouer : aucun joueur ni événement enregistré.",
+    "loading": "Chargement des positions…",
+    "view": "Point de vue",
+    "viewAll": "Vue globale",
+    "viewTeam": "Comme {{name}} la voyait",
+    "colors": "Couleurs",
+    "bluforIs": "BLUFOR : {{name}}",
+    "realColors": "Vraies couleurs d'équipe",
+    "redraw": "Nouveau tirage",
+    "trails": "Traînées",
+    "trailsOff": "aucune",
+    "trailsMin_one": "{{count}} min",
+    "trailsMin_other": "{{count}} min",
+    "play": "Lecture",
+    "pause": "Pause",
+    "back10s": "Reculer de 10 s",
+    "back1m": "Reculer d'1 min",
+    "fwd10s": "Avancer de 10 s",
+    "fwd1m": "Avancer d'1 min",
+    "speed": "Vitesse de lecture",
+    "cursor": "Instant de la partie",
+    "kinds": {
+      "game": "Partie",
+      "perk": "Perks",
+      "zone": "Zones",
+      "status": "Statuts",
+      "alert": "Alertes"
+    },
+    "side": {
+      "journal": "Journal",
+      "chat": "Chat",
+      "filters": "Filtres"
+    },
+    "layers": "Afficher",
+    "layer": {
+      "markers": "Marqueurs",
+      "drawings": "Dessins",
+      "zones": "Zones",
+      "perks": "Perks"
+    }
   }
 }

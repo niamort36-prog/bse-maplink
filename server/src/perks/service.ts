@@ -32,7 +32,7 @@ const REFUSALS: Record<ActivationRefusal, [number, ErrorCode, string]> = {
   COOLDOWN: [409, 'PERK_COOLDOWN', 'Perk en rechargement : réessayez plus tard.'],
 };
 
-function toActivation(r: ActivationRow, showLauncher: boolean): PerkActivation {
+export function toActivation(r: ActivationRow, showLauncher: boolean): PerkActivation {
   return {
     id: r.id,
     gameId: r.gameId,
