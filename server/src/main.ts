@@ -3,7 +3,20 @@ import { buildApp } from './app.js';
 import { runMigrations } from './db/migrate.js';
 
 const config = loadConfig();
-await runMigrations(config.DATABASE_URL);
+// Au tout premier lancement, PostgreSQL redémarre une fois sa base créée : on
+// patiente au lieu de planter (une minute au plus).
+for (let attempt = 1; ; attempt++) {
+  try {
+    await runMigrations(config.DATABASE_URL);
+    break;
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    const transient = code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'ENOTFOUND' || code === '57P03';
+    if (!transient || attempt >= 30) throw err;
+    console.warn(`Base injoignable (${code}), nouvel essai dans 2 s (${attempt}/30)…`);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
 const app = await buildApp(config);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
