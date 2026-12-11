@@ -10,7 +10,9 @@
     "prebuild": "npm run icons",
     "build": "tsc -p tsconfig.json && vite build && node scripts/spa-fallback.mjs",
     "preview": "vite preview",
+    "pretypecheck": "npm run icons",
     "typecheck": "tsc -p tsconfig.json",
+    "pretest": "npm run icons",
     "test": "vitest run"
   },
   "dependencies": {

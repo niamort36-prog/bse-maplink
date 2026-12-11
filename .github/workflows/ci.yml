@@ -26,8 +26,8 @@ jobs:
     env:
       DATABASE_URL: postgres://bse:bse@localhost:5433/bse
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       # npm 11 : le npm 10 livré avec Node 22 bute sur l'arbre de dépendances (DECISIONS).
       - run: npx -y npm@11 ci
@@ -49,8 +49,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npx -y npm@11 ci
       - run: npm run build --workspace packages/shared
