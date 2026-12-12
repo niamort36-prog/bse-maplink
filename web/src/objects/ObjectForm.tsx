@@ -171,6 +171,12 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
         <label htmlFor="o-comment">{t('objects.comment')}</label>
         <input id="o-comment" maxLength={500} value={v.comment} onChange={(e) => set({ comment: e.target.value })} />
       </div>
+      {/* Orga : l'heure de pose n'est écrite sur la carte que si elle le demande (D70). */}
+      {orgaTeams && (
+        <label className="field-row">
+          <input type="checkbox" checked={v.style.showTime !== false} onChange={(e) => setStyle({ showTime: e.target.checked })} /> {t('objects.showTime')}
+        </label>
+      )}
 
       {showShare && orgaTeams && (
         <div className="field">

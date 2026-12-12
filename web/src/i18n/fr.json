@@ -278,6 +278,7 @@
     "economyAuto": "Batterie faible : mode économie"
   },
   "objects": {
+    "showTime": "Afficher l'heure sur la carte",
     "menu": "Menu de la carte",
     "markers": "Marqueurs",
     "lines": "Traits",

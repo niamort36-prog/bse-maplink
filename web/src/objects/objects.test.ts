@@ -10,7 +10,7 @@ const obj = (id: string, over: Partial<MapObject> = {}): MapObject => ({
   gameId: G,
   kind: 'marker',
   geometry: { type: 'Point', coordinates: [2, 47] },
-  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D', width: 3, dashed: false, pattern: 'none', fill: false, fillPattern: 'solid', arrowStyle: 'line', fillOpacity: 0.2, radius: null, photoId: null },
+  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D', width: 3, dashed: false, pattern: 'none', fill: false, fillPattern: 'solid', arrowStyle: 'line', fillOpacity: 0.2, radius: null, photoId: null, showTime: true },
   label: '',
   comment: '',
   shareScope: 'team',
@@ -105,5 +105,16 @@ describe('flèche axe d\'effort', () => {
   });
   it('suit les coudes du tracé', () => {
     expect(axisArrow([[2, 47], [2, 47.01], [2.01, 47.02]])!.length).toBe(9);
+  });
+});
+
+describe('heure sur la carte (D70)', () => {
+  it("l'heure est écrite sauf si l'objet la masque ; le « ⟳ » d'attente reste", async () => {
+    const { objectTimeText, hhmm } = await import('./render');
+    const at = '2026-01-01T10:05:00.000Z';
+    expect(objectTimeText({ updatedAt: at, style: {} })).toBe(hhmm(at));
+    expect(objectTimeText({ updatedAt: at, style: { showTime: true }, pending: true })).toBe(`⟳ ${hhmm(at)}`);
+    expect(objectTimeText({ updatedAt: at, style: { showTime: false } })).toBe('');
+    expect(objectTimeText({ updatedAt: at, style: { showTime: false }, pending: true })).toBe('⟳');
   });
 });

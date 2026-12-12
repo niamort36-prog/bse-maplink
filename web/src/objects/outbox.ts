@@ -68,6 +68,7 @@ export function applyOutbox(
           radius: null,
           ...b.style,
           photoId: b.style.photoId ?? null,
+          showTime: b.style.showTime ?? true,
         },
         label: b.label ?? '',
         comment: b.comment ?? '',

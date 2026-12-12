@@ -278,6 +278,7 @@
     "economyAuto": "Low battery: saving mode"
   },
   "objects": {
+    "showTime": "Show the time on the map",
     "menu": "Map menu",
     "markers": "Markers",
     "lines": "Lines",

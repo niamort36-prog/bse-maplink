@@ -338,7 +338,8 @@ export function MapObjectTools(props: Props) {
                 props.create({
                   kind: 'marker',
                   geometry: { type: 'Point', coordinates: mode.at },
-                  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D' },
+                  // Orga : sans heure sur la carte (D70) ; elle peut l'afficher en modifiant l'objet.
+                  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D', ...(props.orgaTeams ? { showTime: false } : {}) },
                   label: '',
                   comment: '',
                   shareScope: defaults.shareScope,
@@ -455,7 +456,8 @@ export function MapObjectTools(props: Props) {
       {mode.kind === 'create' && (
         <ObjectForm
           kind={mode.objectKind}
-          initial={{ ...defaults, style: mode.style }}
+          // Objets de l'orga : sans heure sur la carte, sauf si elle coche « Afficher l'heure » (D70).
+          initial={{ ...defaults, style: props.orgaTeams ? { ...mode.style, showTime: false } : mode.style }}
           teammates={props.teammates}
           hasUnit={props.hasUnit}
           orgaTeams={props.orgaTeams}

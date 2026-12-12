@@ -36,11 +36,21 @@ function loadIcon(file: string, onLoad: () => void): HTMLImageElement | null {
 
 export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
+/**
+ * Heure écrite à côté d'un objet sur la carte (pose ou dernière modification), sauf si
+ * elle est masquée (D70). Un objet encore en file d'attente garde son « ⟳ ». Pur.
+ */
+export function objectTimeText(o: { updatedAt: string; pending?: boolean; style: { showTime?: boolean } }): string {
+  const sync = o.pending ? '⟳' : '';
+  if (o.style.showTime === false) return sync;
+  return (sync ? `${sync} ` : '') + hhmm(o.updatedAt);
+}
+
 export function objectImageKey(o: ShownObject): string {
   // Une photo se redessine quand sa vignette arrive : la clé change avec son état.
   const thumb = o.kind === 'photo' && o.style.photoId ? loadedPhotoUrl(o.gameId, o.style.photoId, 'thumb') : null;
   const photo = o.kind === 'photo' ? `${o.style.photoId}:${thumb && photoImage(thumb) ? 1 : 0}` : '';
-  return ['obj', o.kind, o.style.iconKey ?? '', o.style.affiliation, o.style.color, o.label, hhmm(o.updatedAt), o.pending ? 'p' : '', photo].join('|');
+  return ['obj', o.kind, o.style.iconKey ?? '', o.style.affiliation, o.style.color, o.label, objectTimeText(o), o.pending ? 'p' : '', photo].join('|');
 }
 
 /** Vignette d'une photo prête à dessiner (blob déjà décodé), sinon null. */
@@ -69,7 +79,7 @@ function renderPhoto(o: ShownObject, r: number, onLoad: () => void): ImageData {
   const timeFont = `600 ${10 * r}px ${FONT_FAMILY}`;
   measure.font = labelFont;
   const labelW = o.label ? measure.measureText(o.label).width : 0;
-  const time = (o.pending ? '⟳ ' : '') + hhmm(o.updatedAt);
+  const time = objectTimeText(o);
   measure.font = timeFont;
   const timeW = measure.measureText(time).width;
   const side = PHOTO_SIDE * r;
@@ -151,7 +161,7 @@ export function renderObjectImage(o: ShownObject, ratio: number, onIconLoad: () 
   const timeFont = `600 ${10 * r}px ${FONT_FAMILY}`;
   measure.font = labelFont;
   const labelW = o.label ? measure.measureText(o.label).width : 0;
-  const time = (o.pending ? '⟳ ' : '') + hhmm(o.updatedAt);
+  const time = objectTimeText(o);
   measure.font = timeFont;
   const timeW = measure.measureText(time).width;
 

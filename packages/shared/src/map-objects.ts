@@ -75,6 +75,8 @@ export const mapObjectStyleSchema = z.object({
   radius: z.number().min(1).max(50_000).nullable().default(null),
   /** Photo posée sur la carte (D64) : image envoyée avant l'objet (`POST /photos`). */
   photoId: z.uuid().nullable().default(null),
+  /** Heure de pose écrite à côté de l'objet sur la carte. L'orga la masque par défaut (D70). */
+  showTime: z.boolean().default(true),
 });
 export type MapObjectStyle = z.infer<typeof mapObjectStyleSchema>;
 

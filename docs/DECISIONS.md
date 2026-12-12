@@ -967,3 +967,17 @@ Demande du propriétaire : une carte en 3D pour voir le relief.
 - **Hors ligne** : les tuiles d'altitude passent par les mêmes caches (service
   worker, protocole iPhone) et se téléchargent avec la carte (case « Relief 3D »).
 
+## D70 — Heure des objets de l'orga masquée par défaut
+
+Demande du propriétaire : quand l'orga prépare sa carte, ses marqueurs ne
+doivent pas porter d'heure, sauf s'il le demande.
+
+- Champ de style `showTime` (vrai par défaut, donc inchangé pour les joueurs et
+  pour les objets déjà posés).
+- Objet créé depuis la console (formulaire ou marqueur « ennemi » rapide) :
+  `showTime` faux. Case « Afficher l'heure sur la carte » dans le formulaire de
+  l'orga, à la pose comme à la modification.
+- Seule l'écriture sur la carte disparaît : l'heure de pose reste dans les
+  détails de l'objet, l'historique, le replay et les exports. Un objet en file
+  d'attente garde son « ⟳ ».
+

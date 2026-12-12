@@ -298,6 +298,18 @@ describe('préparation de la carte par l\'orga', () => {
     expect((await post(game.id, orga, marker({ shareScope: 'team', teamId: randomUUID() }))).statusCode).toBe(400);
     expect((await post(game.id, orga, marker({ shareScope: 'unit' }))).statusCode).toBe(400);
   });
+
+  it("l'heure sur la carte : masquée si demandé, affichée par défaut et pour un objet d'avant ce champ (D70)", async () => {
+    const game = (await app.inject({ method: 'POST', url: '/api/v1/games', headers: orga, payload: { name: 'Sans heure' } })).json();
+    const hidden = marker({ shareScope: 'all' });
+    (hidden as { style: Record<string, unknown> }).style = { ...(hidden as { style: object }).style, showTime: false };
+    expect((await post(game.id, orga, hidden)).json().style.showTime).toBe(false);
+    const shown = await post(game.id, orga, marker({ shareScope: 'all' }));
+    expect(shown.json().style.showTime).toBe(true);
+    await app.db.execute(sql`update map_objects set style = style - 'showTime' where id = ${shown.json().id}`);
+    const list = (await app.inject({ method: 'GET', url: `/api/v1/games/${game.id}/objects`, headers: orga })).json();
+    expect(list.find((o: { id: string }) => o.id === shown.json().id).style.showTime).toBe(true);
+  });
 });
 
 describe('motifs de trait et de remplissage', () => {
