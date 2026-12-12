@@ -54,6 +54,8 @@ jobs:
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
+      # Cache des dépendances Gradle : Maven Central limite le débit des machines GitHub (erreurs 429).
+      - uses: gradle/actions/setup-gradle@v5
       - run: npx -y npm@11 ci
       - run: npm run build --workspace packages/shared
       - run: npm run build:native --workspace web
