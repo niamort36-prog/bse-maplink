@@ -4,7 +4,7 @@ import { ZONE_SHAPES, type Zone, type ZoneShape } from '@bse/shared';
 const SHAPE_ICON: Record<ZoneShape, string> = { polygon: '⬠', rectangle: '▭', circle: '◯', line: '╱' };
 
 /** Liste des zones de la partie et boutons de tracé (console orga). */
-export function ZonesPanel({ zones, selected, readOnly, onDraw, onSelect }: { zones: Zone[]; selected: string | null; readOnly: boolean; onDraw: (s: ZoneShape) => void; onSelect: (z: Zone) => void }) {
+export function ZonesPanel({ zones, selected, readOnly, onDraw, onSelect }: { zones: Zone[]; selected: string | null; readOnly: boolean; onDraw: (s: ZoneShape | 'grid') => void; onSelect: (z: Zone) => void }) {
   const { t } = useTranslation();
   return (
     <section className="panel">
@@ -17,6 +17,8 @@ export function ZonesPanel({ zones, selected, readOnly, onDraw, onSelect }: { zo
                 {SHAPE_ICON[s]} {t(`zones.shape.${s}`)}
               </button>
             ))}
+            {/* Quadrillage (D58) : un rectangle découpé en carrés A1, B1… réservé à la console. */}
+            <button className="btn" onClick={() => onDraw('grid')}>▦ {t('zones.grid')}</button>
           </div>
         </>
       )}

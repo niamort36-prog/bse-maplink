@@ -488,7 +488,8 @@
       "forbidden": "No-go zone",
       "respawn": "Respawn",
       "objective": "Objective",
-      "safe": "Neutral / safe zone"
+      "safe": "Neutral / safe zone",
+      "grid": "Grid"
     },
     "vis": {
       "all": "All teams",
@@ -517,7 +518,11 @@
       "ownCommand": "Their command",
       "enemyTeams": "Enemy teams",
       "enemyCommand": "Enemy command"
-    }
+    },
+    "grid": "Grid",
+    "gridDefaultName": "Grid {{n}}",
+    "gridSize": "Square size (m)",
+    "gridSummary": "{{cols}} × {{rows}} squares, {{first}} to {{last}}: letters left to right, numbers top to bottom."
   },
   "journal": {
     "title": "Log",

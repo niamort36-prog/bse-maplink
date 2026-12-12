@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FILL_PATTERNS, LEVEL, ZONE_TYPE_COLORS, ZONE_TYPES, zoneTriggerSchema, type LiveMember, type LiveTeam, type Zone, type ZonePatch, type ZoneTrigger, type FillPattern } from '@bse/shared';
+import { FILL_PATTERNS, GRID_SIZE_MAX, GRID_SIZE_MIN, gridLetters, gridZoneProblem, LEVEL, ZONE_TYPE_COLORS, ZONE_TYPES, zoneTriggerSchema, type LiveMember, type LiveTeam, type Zone, type ZonePatch, type ZoneTrigger, type FillPattern } from '@bse/shared';
 import { STROKES, strokeOf, strokeStyle, type Stroke } from '../objects/ObjectForm';
 import { newId } from '../objects/outbox';
+import { zoneGrid } from '../map/zonesLayer';
+import { autoGridSize, GRID_SIZES } from './draw';
 
 const LEVELS = [LEVEL.commander, LEVEL.captain, LEVEL.squadLeader, LEVEL.player];
 const ALERT_FLAGS = ['orga', 'self', 'ownTeam', 'ownCommand', 'enemyTeams', 'enemyCommand'] as const;
@@ -22,7 +24,12 @@ export function ZoneForm({ zone, teams, members, readOnly, onSave, onDelete, onC
   const { t } = useTranslation();
   const [draft, setDraft] = useState(() => ({ name: zone.name, type: zone.type, style: zone.style, visibility: zone.visibility, triggers: zone.triggers }));
   const [busy, setBusy] = useState(false);
-  const area = zone.shape !== 'line';
+  const isGrid = draft.type === 'grid';
+  // Un quadrillage n'a ni remplissage ni déclencheur : c'est un repère.
+  const area = zone.shape !== 'line' && !isGrid;
+  const ring = zone.geometry.type === 'Polygon' ? zone.geometry.coordinates[0]! : null;
+  const gridError = gridZoneProblem({ ...zone, ...draft });
+  const grid = isGrid && !gridError ? zoneGrid({ ...zone, ...draft }) : null;
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }));
   const setStyle = (patch: Partial<Zone['style']>) => setDraft((d) => ({ ...d, style: { ...d.style, ...patch } }));
   const setTrigger = (i: number, patch: Partial<ZoneTrigger>) => setDraft((d) => ({ ...d, triggers: d.triggers.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
@@ -57,10 +64,14 @@ export function ZoneForm({ zone, teams, members, readOnly, onSave, onDelete, onC
               const type = e.target.value as Zone['type'];
               // La couleur suit le type tant qu'on ne l'a pas choisie soi-même.
               const auto = draft.style.color.toUpperCase() === ZONE_TYPE_COLORS[draft.type].toUpperCase();
-              setDraft((d) => ({ ...d, type, style: auto ? { ...d.style, color: ZONE_TYPE_COLORS[type] } : d.style }));
+              setDraft((d) => {
+                const style = auto ? { ...d.style, color: ZONE_TYPE_COLORS[type] } : d.style;
+                if (type !== 'grid') return { ...d, type, style };
+                return { ...d, type, triggers: [], style: { ...style, fillOpacity: 0, gridSize: style.gridSize ?? (ring ? autoGridSize(ring) : 100) } };
+              });
             }}
           >
-            {ZONE_TYPES.map((x) => <option key={x} value={x}>{t(`zones.types.${x}`)}</option>)}
+            {ZONE_TYPES.filter((x) => x !== 'grid' || zone.shape === 'rectangle').map((x) => <option key={x} value={x}>{t(`zones.types.${x}`)}</option>)}
           </select>
         </div>
         <div className="field-row">
@@ -89,6 +100,20 @@ export function ZoneForm({ zone, teams, members, readOnly, onSave, onDelete, onC
           <div className="field">
             <label htmlFor="zone-fill">{t('zones.opacity', { p: Math.round(draft.style.fillOpacity * 100) })}</label>
             <input id="zone-fill" type="range" min={0} max={1} step={0.05} value={draft.style.fillOpacity} onChange={(e) => setStyle({ fillOpacity: Number(e.target.value) })} />
+          </div>
+        )}
+        {isGrid && (
+          <div className="field">
+            <label htmlFor="zone-grid">{t('zones.gridSize')}</label>
+            <input id="zone-grid" type="number" min={GRID_SIZE_MIN} max={GRID_SIZE_MAX} step={1} list="zone-grid-sizes" value={draft.style.gridSize ?? ''} onChange={(e) => setStyle({ gridSize: Math.round(Number(e.target.value)) || null })} />
+            <datalist id="zone-grid-sizes">{GRID_SIZES.map((x) => <option key={x} value={x} />)}</datalist>
+            {grid ? (
+              <span className="hint">
+                {t('zones.gridSummary', { cols: grid.layout.cols, rows: grid.layout.rows, first: 'A1', last: `${gridLetters(grid.layout.cols - 1)}${grid.layout.rows}` })}
+              </span>
+            ) : (
+              gridError && <span className="error">{gridError}</span>
+            )}
           </div>
         )}
         {zone.shape === 'circle' && (
@@ -204,7 +229,7 @@ export function ZoneForm({ zone, teams, members, readOnly, onSave, onDelete, onC
           </>
         )}
         <div className="row-actions" style={{ marginTop: 12 }}>
-          <button type="submit" className="btn btn-primary">{t('common.save')}</button>
+          <button type="submit" className="btn btn-primary" disabled={!!gridError}>{t('common.save')}</button>
           <button type="button" className="btn" onClick={() => confirm(t('zones.deleteConfirm', { name: zone.name })) && void onDelete()}>{t('objects.delete')}</button>
         </div>
       </fieldset>

@@ -16,6 +16,7 @@ import {
   type ZonePatch,
   type ZoneStyle,
   zoneStyleWithDefaults,
+  gridZoneProblem,
   type ZoneViewer,
   type ZoneVisibility,
 } from '@bse/shared';
@@ -166,6 +167,8 @@ export class ZoneService {
     if (patch.geometry && patch.geometry.type !== before.geometry.type) throw new HttpError(400, 'VALIDATION', 'Géométrie incompatible avec la forme.');
     if (before.shape === 'circle' && !(Number(style.radius) > 0)) throw new HttpError(400, 'VALIDATION', 'Un cercle a besoin d\'un rayon.');
     if (before.shape === 'line' && triggers.length > 0) throw new HttpError(400, 'VALIDATION', 'Une ligne n\'a ni intérieur ni déclencheur.');
+    const gridError = gridZoneProblem({ type: patch.type ?? before.type, shape: before.shape, geometry: patch.geometry ?? before.geometry, style, triggers });
+    if (gridError) throw new HttpError(400, 'VALIDATION', gridError);
     await this.checkTeams(gameId, { visibility, triggers });
     await this.db
       .update(zones)

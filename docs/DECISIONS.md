@@ -686,3 +686,24 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   - Menu joueur : « Inviter » ouvre une vue séparée avec retour, les limites
     facultatives sont repliées.
   - Les fenêtres du joueur montent jusque sous le bandeau.
+
+## D58 — Quadrillage lettres / chiffres posé par l'orga
+
+- Nouveau type de zone `grid`, créé seulement depuis la console d'une partie
+  (bouton « Quadrillage » de l'onglet Zones du Direct). Les joueurs le voient
+  selon la visibilité de la zone ; ils ne peuvent ni le créer ni le modifier,
+  comme toute zone.
+- Le quadrillage se trace avec un rectangle. `style.gridSize` donne le côté
+  d'un carré en mètres (10 à 5000), au plus 60 carrés par côté.
+- Une taille ronde est proposée à la création, pour environ 10 carrés au plus
+  par côté.
+- Colonnes repérées par des lettres d'ouest en est (A… Z, AA…), lignes par des
+  chiffres du nord au sud : un carré se nomme « C4 ». Les lettres figurent en
+  haut et en bas, les chiffres à gauche et à droite.
+- La grille part du coin nord-ouest en carrés entiers : la dernière colonne et
+  la dernière ligne peuvent dépasser un peu le tracé.
+- Pas de remplissage, pas de déclencheur : c'est un repère, pas une géofence.
+  La règle est vérifiée par le serveur (`gridZoneProblem`) à la création et à
+  la modification.
+- Le calcul est pur et partagé (`shared/grid.ts`). Les repères sont dessinés en
+  images, sans glyphes distants.

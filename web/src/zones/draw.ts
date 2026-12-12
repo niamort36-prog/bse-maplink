@@ -1,4 +1,5 @@
 import type { MapGeometry, ZoneShape } from '@bse/shared';
+import { gridLayout } from '@bse/shared';
 import { circlePolygon, distance, rectangle, type LonLat } from '../objects/geometry';
 
 /* Tracé d'une zone (§3.3) : points touchés → géométrie. Pur et testé. */
@@ -28,4 +29,16 @@ export function previewLine(shape: ZoneShape, pts: readonly LonLat[]): LonLat[] 
   if (shape === 'circle') return circlePolygon(pts[0]!, distance(pts[0]!, pts[1]!));
   if (shape === 'polygon') return [...pts, pts[0]!];
   return [...pts];
+}
+
+/** Tailles de carré proposées, en mètres. */
+export const GRID_SIZES = [10, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000] as const;
+
+/** Première taille ronde qui donne au plus `target` carrés par côté : un point de départ lisible. */
+export function autoGridSize(ring: LonLat[], target = 10): number {
+  for (const s of GRID_SIZES) {
+    const g = gridLayout(ring, s);
+    if (Math.max(g.cols, g.rows) <= target) return s;
+  }
+  return 5000;
 }

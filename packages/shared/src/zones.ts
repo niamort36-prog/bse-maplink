@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { FILL_PATTERNS, LINE_PATTERNS, mapGeometrySchema, GEOMETRY_OF_KIND } from './map-objects.js';
 import { LEVEL } from './roles.js';
+import { gridProblem } from './grid.js';
 
 /*
  * Zones et géofences (§3.3). Dessinées par l'orga. Visibilité par équipe ;
@@ -12,7 +13,7 @@ export const ZONE_SHAPES = ['polygon', 'rectangle', 'circle', 'line'] as const;
 export type ZoneShape = (typeof ZONE_SHAPES)[number];
 
 /** Types de zone (§3.3). Registre : en ajouter un ne touche pas au cœur. */
-export const ZONE_TYPES = ['visual', 'playArea', 'forbidden', 'respawn', 'objective', 'safe'] as const;
+export const ZONE_TYPES = ['visual', 'playArea', 'forbidden', 'respawn', 'objective', 'safe', 'grid'] as const;
 export type ZoneType = (typeof ZONE_TYPES)[number];
 
 /** Couleur proposée par défaut pour chaque type. */
@@ -23,6 +24,7 @@ export const ZONE_TYPE_COLORS: Record<ZoneType, string> = {
   respawn: '#2EA043',
   objective: '#F5A623',
   safe: '#4DA3FF',
+  grid: '#1A1A1A',
 };
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -38,6 +40,8 @@ export const zoneStyleSchema = z.object({
   iconKey: z.string().max(80).nullable().default(null),
   /** Rayon d'un cercle, en mètres. */
   radius: z.number().min(1).max(50_000).nullable().default(null),
+  /** Quadrillage (type `grid`) : côté d'un carré, en mètres. */
+  gridSize: z.number().int().min(1).max(50_000).nullable().default(null),
 });
 export type ZoneStyle = z.infer<typeof zoneStyleSchema>;
 
@@ -91,10 +95,21 @@ const zoneFields = {
   shape: z.enum(ZONE_SHAPES),
   type: z.enum(ZONE_TYPES).default('visual'),
   geometry: mapGeometrySchema,
-  style: zoneStyleSchema.default({ color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius: null }),
+  style: zoneStyleSchema.default({ color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius: null, gridSize: null }),
   visibility: zoneVisibilitySchema.default({ mode: 'all', teamIds: [] }),
   triggers: z.array(zoneTriggerSchema).max(10).default([]),
 };
+
+/**
+ * Règles du quadrillage (D58) : un rectangle, une taille de carré raisonnable,
+ * pas de déclencheur (c'est un repère, pas une géofence). Null si valable.
+ */
+export function gridZoneProblem(z: { type: ZoneType; shape: ZoneShape; geometry: { type: string; coordinates: unknown }; style: { gridSize?: number | null }; triggers: readonly unknown[] }): string | null {
+  if (z.type !== 'grid') return null;
+  if (z.triggers.length > 0) return 'Un quadrillage n\'a pas de déclencheur.';
+  const ring = z.shape === 'rectangle' && z.geometry.type === 'Polygon' ? (z.geometry.coordinates as [number, number][][])[0]! : null;
+  return gridProblem(ring, z.style.gridSize ?? null);
+}
 
 /** Une forme de zone a la même géométrie que l'objet de carte du même nom. */
 export const geometryOfShape = (s: ZoneShape) => GEOMETRY_OF_KIND[s];
@@ -103,7 +118,11 @@ export const zoneInputSchema = z
   .object(zoneFields)
   .refine((z) => geometryOfShape(z.shape) === z.geometry.type, { message: 'Géométrie incompatible avec la forme.', path: ['geometry'] })
   .refine((z) => z.shape !== 'circle' || (z.style.radius ?? 0) > 0, { message: 'Un cercle a besoin d\'un rayon.', path: ['style', 'radius'] })
-  .refine((z) => z.shape !== 'line' || z.triggers.length === 0, { message: 'Une ligne n\'a ni intérieur ni déclencheur.', path: ['triggers'] });
+  .refine((z) => z.shape !== 'line' || z.triggers.length === 0, { message: 'Une ligne n\'a ni intérieur ni déclencheur.', path: ['triggers'] })
+  .superRefine((z, ctx) => {
+    const problem = gridZoneProblem(z);
+    if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['style', 'gridSize'] });
+  });
 export type ZoneInput = z.input<typeof zoneInputSchema>;
 
 export const zonePatchSchema = z

@@ -7550,6 +7550,7 @@ paths:
                         - respawn
                         - objective
                         - safe
+                        - grid
                     geometry:
                       oneOf:
                         - type: object
@@ -7675,6 +7676,12 @@ paths:
                           type: number
                           minimum: 1
                           maximum: 50000
+                        gridSize:
+                          default: null
+                          nullable: true
+                          type: integer
+                          minimum: 1
+                          maximum: 50000
                       required:
                         - color
                         - fillOpacity
@@ -7684,6 +7691,7 @@ paths:
                         - fillPattern
                         - iconKey
                         - radius
+                        - gridSize
                       additionalProperties: false
                     visibility:
                       type: object
@@ -7919,6 +7927,7 @@ paths:
                     - respawn
                     - objective
                     - safe
+                    - grid
                 geometry:
                   oneOf:
                     - type: object
@@ -8006,6 +8015,7 @@ paths:
                     fillPattern: solid
                     iconKey: null
                     radius: null
+                    gridSize: null
                   type: object
                   properties:
                     color:
@@ -8048,6 +8058,12 @@ paths:
                       default: null
                       nullable: true
                       type: number
+                      minimum: 1
+                      maximum: 50000
+                    gridSize:
+                      default: null
+                      nullable: true
+                      type: integer
                       minimum: 1
                       maximum: 50000
                 visibility:
@@ -8218,6 +8234,7 @@ paths:
                       - respawn
                       - objective
                       - safe
+                      - grid
                   geometry:
                     oneOf:
                       - type: object
@@ -8343,6 +8360,12 @@ paths:
                         type: number
                         minimum: 1
                         maximum: 50000
+                      gridSize:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 50000
                     required:
                       - color
                       - fillOpacity
@@ -8352,6 +8375,7 @@ paths:
                       - fillPattern
                       - iconKey
                       - radius
+                      - gridSize
                     additionalProperties: false
                   visibility:
                     type: object
@@ -8952,6 +8976,7 @@ paths:
                     - respawn
                     - objective
                     - safe
+                    - grid
                 geometry:
                   oneOf:
                     - type: object
@@ -9072,6 +9097,12 @@ paths:
                       default: null
                       nullable: true
                       type: number
+                      minimum: 1
+                      maximum: 50000
+                    gridSize:
+                      default: null
+                      nullable: true
+                      type: integer
                       minimum: 1
                       maximum: 50000
                 visibility:
@@ -9241,6 +9272,7 @@ paths:
                       - respawn
                       - objective
                       - safe
+                      - grid
                   geometry:
                     oneOf:
                       - type: object
@@ -9366,6 +9398,12 @@ paths:
                         type: number
                         minimum: 1
                         maximum: 50000
+                      gridSize:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 50000
                     required:
                       - color
                       - fillOpacity
@@ -9375,6 +9413,7 @@ paths:
                       - fillPattern
                       - iconKey
                       - radius
+                      - gridSize
                     additionalProperties: false
                   visibility:
                     type: object
@@ -14694,6 +14733,7 @@ paths:
                                 - respawn
                                 - objective
                                 - safe
+                                - grid
                             geometry:
                               oneOf:
                                 - type: object
@@ -14819,6 +14859,12 @@ paths:
                                   type: number
                                   minimum: 1
                                   maximum: 50000
+                                gridSize:
+                                  default: null
+                                  nullable: true
+                                  type: integer
+                                  minimum: 1
+                                  maximum: 50000
                               required:
                                 - color
                                 - fillOpacity
@@ -14828,6 +14874,7 @@ paths:
                                 - fillPattern
                                 - iconKey
                                 - radius
+                                - gridSize
                               additionalProperties: false
                             visibility:
                               type: object
@@ -16026,6 +16073,7 @@ paths:
                                     - respawn
                                     - objective
                                     - safe
+                                    - grid
                                 geometry:
                                   oneOf:
                                     - type: object
@@ -16151,6 +16199,12 @@ paths:
                                       type: number
                                       minimum: 1
                                       maximum: 50000
+                                    gridSize:
+                                      default: null
+                                      nullable: true
+                                      type: integer
+                                      minimum: 1
+                                      maximum: 50000
                                   required:
                                     - color
                                     - fillOpacity
@@ -16160,6 +16214,7 @@ paths:
                                     - fillPattern
                                     - iconKey
                                     - radius
+                                    - gridSize
                                   additionalProperties: false
                                 visibility:
                                   type: object

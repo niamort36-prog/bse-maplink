@@ -488,7 +488,8 @@
       "forbidden": "Zone interdite",
       "respawn": "Respawn",
       "objective": "Objectif",
-      "safe": "Zone neutre / safe"
+      "safe": "Zone neutre / safe",
+      "grid": "Quadrillage"
     },
     "vis": {
       "all": "Toutes les équipes",
@@ -517,7 +518,11 @@
       "ownCommand": "Son commandement",
       "enemyTeams": "Équipes adverses",
       "enemyCommand": "Commandement adverse"
-    }
+    },
+    "grid": "Quadrillage",
+    "gridDefaultName": "Quadrillage {{n}}",
+    "gridSize": "Taille d’un carré (m)",
+    "gridSummary": "{{cols}} × {{rows}} carrés, de {{first}} à {{last}} : lettres de gauche à droite, chiffres de haut en bas."
   },
   "journal": {
     "title": "Journal",

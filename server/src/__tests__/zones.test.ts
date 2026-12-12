@@ -106,6 +106,26 @@ describe('zones : visibilité (§3.3)', () => {
   });
 });
 
+describe('quadrillage (D58)', () => {
+  it('l\'orga pose un quadrillage sur un rectangle ; le joueur le reçoit ; les règles sont tenues', async () => {
+    const s = await scenario();
+    const res = await app.inject({ method: 'POST', url: Z(s.gameId), headers: orga, payload: { name: 'Q', shape: 'rectangle', type: 'grid', geometry: square, style: { gridSize: 25, fillOpacity: 0 } } });
+    expect(res.statusCode).toBe(201);
+    const grid = res.json();
+    expect(grid.style.gridSize).toBe(25);
+    const seen = (await app.inject({ method: 'GET', url: Z(s.gameId), headers: s.a })).json();
+    expect(seen.map((z: { type: string }) => z.type)).toEqual(['grid']);
+    // Taille hors bornes, forme autre qu'un rectangle, déclencheur : refusés.
+    expect((await app.inject({ method: 'PATCH', url: `${Z(s.gameId)}/${grid.id}`, headers: orga, payload: { style: { gridSize: 2 } } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'PATCH', url: `${Z(s.gameId)}/${grid.id}`, headers: orga, payload: { triggers: [trigger({ on: 'enter' })] } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'POST', url: Z(s.gameId), headers: orga, payload: { name: 'P', shape: 'polygon', type: 'grid', geometry: square, style: { gridSize: 25 } } })).statusCode).toBe(400);
+    const plain = (await app.inject({ method: 'POST', url: Z(s.gameId), headers: orga, payload: { name: 'R', shape: 'polygon', geometry: square } })).json();
+    expect((await app.inject({ method: 'PATCH', url: `${Z(s.gameId)}/${plain.id}`, headers: orga, payload: { type: 'grid', style: { gridSize: 25 } } })).statusCode).toBe(400);
+    // Un joueur ne peut pas en créer.
+    expect((await app.inject({ method: 'POST', url: Z(s.gameId), headers: s.a, payload: { name: 'Q2', shape: 'rectangle', type: 'grid', geometry: square, style: { gridSize: 25 } } })).statusCode).toBe(404);
+  });
+});
+
 describe('géofences (§3.3)', () => {
   it('entrée et sortie calculées par le serveur, alertes aux seuls destinataires choisis, journal', async () => {
     const s = await scenario();

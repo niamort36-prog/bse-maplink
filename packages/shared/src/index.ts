@@ -14,6 +14,7 @@ export * from './aggregation.js';
 export * from './map-objects.js';
 export * from './chat.js';
 export * from './zones.js';
+export * from './grid.js';
 export * from './perks.js';
 export * from './api.js';
 export * from './formats.js';

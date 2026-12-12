@@ -15,7 +15,8 @@ import { MapObjectTools } from '../objects/MapObjectTools';
 import { useChat } from '../chat/useChat';
 import { ChatPanel } from '../chat/ChatPanel';
 import { OrdersPanel } from '../chat/OrdersPanel';
-import type { ZoneShape } from '@bse/shared';
+import { ZONE_TYPE_COLORS, type ZoneShape } from '@bse/shared';
+import { autoGridSize } from '../zones/draw';
 import { useZones } from '../zones/useZones';
 import { useZonesLayer } from '../map/zonesLayer';
 import { ZoneDrawer } from '../zones/ZoneDrawer';
@@ -58,7 +59,7 @@ export function LiveTab({ game }: { game: Game }) {
   const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'journal'>('players');
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
-  const [drawing, setDrawing] = useState<ZoneShape | null>(null);
+  const [drawing, setDrawing] = useState<ZoneShape | 'grid' | null>(null);
   const perks = usePerks({ socket: live.socket, gameId: game.id, as: 'orga' });
   const teamColors = useMemo(() => new Map((live.snapshot?.teams ?? []).map((tm) => [tm.id, tm.color])), [live.snapshot?.teams]);
   usePerksLayer(map, perks.activations, null, teamColors);
@@ -134,18 +135,24 @@ export function LiveTab({ game }: { game: Game }) {
         {map && drawing && (
           <ZoneDrawer
             map={map}
-            shape={drawing}
+            shape={drawing === 'grid' ? 'rectangle' : drawing}
             onCancel={() => setDrawing(null)}
             onDone={({ geometry, radius }) => {
-              const shape = drawing;
+              const kind = drawing;
               setDrawing(null);
+              const base = { color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius, gridSize: null } as const;
               void guard(() =>
-                zones.create({
-                  name: t('zones.defaultName', { n: zones.zones.length + 1 }),
-                  shape,
-                  geometry,
-                  style: { color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius },
-                }),
+                zones.create(
+                  kind === 'grid' && geometry.type === 'Polygon'
+                    ? {
+                        name: t('zones.gridDefaultName', { n: zones.zones.filter((z) => z.type === 'grid').length + 1 }),
+                        shape: 'rectangle',
+                        type: 'grid',
+                        geometry,
+                        style: { ...base, color: ZONE_TYPE_COLORS.grid, fillOpacity: 0, gridSize: autoGridSize(geometry.coordinates[0]!) },
+                      }
+                    : { name: t('zones.defaultName', { n: zones.zones.length + 1 }), shape: kind as ZoneShape, geometry, style: base },
+                ),
               ).then((z) => {
                 if (z) setZoneId(z.id);
               });
