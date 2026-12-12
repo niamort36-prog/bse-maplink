@@ -1016,7 +1016,7 @@
   "mesh": {
     "title": "Meshtastic",
     "on": "linked",
-    "intro": "Link a Meshtastic radio over Bluetooth: without network, equipped teammates keep seeing each other's positions and statuses on the map. As soon as a player has network, they forward what they hear to the server. Messages are encrypted with your team's key.",
+    "intro": "Link a Meshtastic radio over Bluetooth: without network, equipped teammates keep seeing each other's positions and statuses on the map, team channel messages (about 150 characters at most) and markers shared with the team. As soon as a player has network, they forward what they hear to the server. Messages are encrypted with your team's key.",
     "unsupported": "Bluetooth is not available in this browser: use Chrome or Edge (Android or computer), or the BSE MapLink app.",
     "unsupportedApp": "Bluetooth is not available on this device.",
     "noKey": "Team key not received yet: get online once during the game.",

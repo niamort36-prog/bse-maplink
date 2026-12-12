@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
@@ -87,4 +88,45 @@ describe('relais Meshtastic (D73)', () => {
     expect(replay.statusCode).toBe(200);
     expect(JSON.stringify(replay.json())).toContain('2.3501');
   });
+
+  it("message d'équipe et marqueur entendus à la radio : créés au nom de l'auteur, sans doublon à son retour", async () => {
+    const ids = await openGameWithTeams(app, orga);
+    await app.inject({ method: 'POST', url: `/api/v1/games/${ids.gameId}/status`, headers: orga, payload: { status: 'running' } });
+    const invite = async (teamId: string) => (await createInvite(app, orga, ids.gameId, { teamId, level: 5 })).json().token as string;
+    const offline = await join(app, await invite(ids.blueId), 'Hors-réseau');
+    const author = offline.headers!;
+    const relay = (await join(app, await invite(ids.blueId), 'Relais')).headers!;
+    const enemy = (await join(app, await invite(ids.redId), 'Ennemi')).headers!;
+    const cRelay = await client(relay);
+    const cEnemy = await client(enemy);
+    const target = offline.res.json().profile.membershipId as string;
+    const at = Date.now() - 10_000;
+    const message = { kind: 'message', membershipId: target, id: randomUUID(), body: 'Contact au nord', position: { lon: 2.35, lat: 48.85 }, at };
+    expect(await emit(cRelay.socket, 'mesh:relay', message)).toEqual({ ok: true });
+    const object = {
+      id: randomUUID(),
+      kind: 'marker',
+      geometry: { type: 'Point', coordinates: [2.351, 48.851] },
+      style: { affiliation: 'hostile', color: '#FF2222' },
+      label: 'Ennemi vu',
+      shareScope: 'team',
+    };
+    expect(await emit(cRelay.socket, 'mesh:relay', { kind: 'object', membershipId: target, object, at })).toEqual({ ok: true });
+    await settle();
+    expect(cRelay.of('message:new')).toEqual([expect.objectContaining({ id: message.id, senderMembershipId: target, channel: 'team', body: 'Contact au nord' })]);
+    expect(cRelay.of('object:upserted')).toEqual([expect.objectContaining({ id: object.id, ownerMembershipId: target, label: 'Ennemi vu' })]);
+    expect(cEnemy.of('message:new')).toEqual([]);
+    expect(cEnemy.of('object:upserted')).toEqual([]);
+    // L'auteur retrouve le réseau et vide sa file : mêmes identifiants, rien de neuf.
+    const again = await app.inject({ method: 'POST', url: `/api/v1/games/${ids.gameId}/messages`, headers: author, payload: { id: message.id, channel: 'team', body: 'Contact au nord', position: message.position } });
+    expect(again.statusCode).toBeLessThan(300);
+    const againObj = await app.inject({ method: 'POST', url: `/api/v1/games/${ids.gameId}/objects`, headers: author, payload: object });
+    expect(againObj.statusCode).toBeLessThan(300);
+    await settle();
+    expect(cRelay.of('message:new')).toHaveLength(1);
+    // Un objet qui n'est pas partagé à toute l'équipe ne passe pas par la radio.
+    const own = await emit(cRelay.socket, 'mesh:relay', { kind: 'object', membershipId: target, object: { ...object, id: randomUUID(), shareScope: 'self' }, at });
+    expect(own.code).toBe('VALIDATION');
+  });
 });
+

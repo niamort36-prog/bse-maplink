@@ -36,7 +36,7 @@ type Mode =
 interface Props {
   map: maplibregl.Map | null;
   objects: ShownObject[];
-  create: (body: Omit<CreateMapObject, 'id'>) => void;
+  create: (body: Omit<CreateMapObject, 'id'>) => unknown;
   update: (id: string, body: UpdateMapObject) => void;
   remove: (id: string) => void;
   canEdit: (o: ShownObject) => boolean;

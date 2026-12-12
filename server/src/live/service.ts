@@ -2,6 +2,7 @@ import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
   cleanBacklog,
+  createMapObjectSchema,
   isTeleport,
   MESH_RELAY_MAX_AGE_MS,
   meshRelaySchema,
@@ -152,13 +153,20 @@ export class LiveService {
     if (!relayer.teamId) throw new HttpError(403, 'FORBIDDEN', 'Vous n\'êtes dans aucune équipe.');
     const at = Math.min(input.at, now);
     if (now - at > MESH_RELAY_MAX_AGE_MS) throw new HttpError(409, 'MESH_STALE', 'Donnée radio trop ancienne.');
-    const key = input.kind === 'position' ? `${input.membershipId}|p|${input.at}|${input.lon}|${input.lat}` : `${input.membershipId}|s|${input.at}|${input.status}`;
+    const key =
+      input.kind === 'position'
+        ? `${input.membershipId}|p|${input.at}|${input.lon}|${input.lat}`
+        : input.kind === 'status'
+          ? `${input.membershipId}|s|${input.at}|${input.status}`
+          : input.kind === 'message'
+            ? `m|${input.id}`
+            : `o|${input.object.id}`;
     if (this.relayed.has(key)) return false;
     this.relayed.set(key, now);
     if (this.relayed.size > 5000) for (const [k, t] of this.relayed) if (now - t > MESH_RELAY_MAX_AGE_MS) this.relayed.delete(k);
 
     const [member] = await this.app.db
-      .select({ id: memberships.id })
+      .select({ id: memberships.id, unitId: memberships.unitId, level: memberships.level })
       .from(memberships)
       .where(and(eq(memberships.id, input.membershipId), eq(memberships.gameId, relayer.gameId), eq(memberships.teamId, relayer.teamId), isNull(memberships.removedAt)));
     if (!member) throw new HttpError(403, 'FORBIDDEN', 'Ce joueur n\'est pas de votre équipe.');
@@ -166,6 +174,20 @@ export class LiveService {
     const status = await this.statusOf(sender.gameId);
     if (!TRACKED.has(status)) throw new HttpError(409, 'GAME_NOT_JOINABLE', "La partie n'est pas en cours : relais ignoré.");
 
+    // Message et objet : créés au nom de l'auteur, avec l'identifiant qu'il leur a donné. Quand
+    // son propre envoi arrivera au retour du réseau, il retombera sur le même (sans doublon).
+    const author = { kind: 'member' as const, membershipId: input.membershipId, teamId: relayer.teamId, unitId: member.unitId, level: member.level };
+    if (input.kind === 'message') {
+      await this.app.chat.send(relayer.gameId, author, { id: input.id, channel: 'team', body: input.body, recipientMembershipId: null, teamId: null, position: input.position });
+      return true;
+    }
+    if (input.kind === 'object') {
+      const object = createMapObjectSchema.parse(input.object);
+      // La radio ne porte que des objets partagés à toute l'équipe (la clé est celle de l'équipe).
+      if (object.shareScope !== 'team' || object.kind === 'photo') throw new HttpError(400, 'VALIDATION', 'Seuls les objets partagés à l\'équipe passent par la radio.');
+      await this.app.objects.create(relayer.gameId, author, null, object);
+      return true;
+    }
     if (input.kind === 'status') {
       if ((this.statusAt.get(sender.membershipId) ?? 0) >= at) return false;
       await this.setStatus(sender, input.status, at);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -287,7 +287,29 @@ export function PlayerMapPage() {
     clockSkew: live.clockSkew,
     snapshot: live.snapshot,
     dispatch: live.dispatch,
+    onMessage: chat.receive,
+    onObject: objects.receive,
   });
+  // Messages d'équipe et objets partagés à l'équipe : aussi par radio quand un module est relié.
+  const meshChat = useMemo(
+    () => ({
+      ...chat,
+      send: (body: Parameters<typeof chat.send>[0]) => {
+        const id = chat.send(body);
+        if (id && body.channel === 'team') mesh.sendMessage(id, body.body, body.position ?? null);
+        return id;
+      },
+    }),
+    [chat, mesh],
+  );
+  const createObject = useCallback(
+    (body: Parameters<typeof objects.create>[0]) => {
+      const id = objects.create(body);
+      if (id) mesh.sendObject({ ...body, id });
+      return id;
+    },
+    [objects, mesh],
+  );
   const meshOn = useMeshState((s) => s.status === 'on');
   const shownDrones = jammed ? [] : drones.drones;
   useDronesLayer(map, shownDrones, { stale: t('drones.lostShort'), live: t('drones.liveShort') }, setWatching);
@@ -317,7 +339,7 @@ export function PlayerMapPage() {
           gameId={profile.game.id}
           map={map}
           objects={jammed ? NO_OBJECTS : objects.objects}
-          create={objects.create}
+          create={createObject}
           update={objects.update}
           remove={objects.remove}
           canEdit={canEdit}
@@ -555,7 +577,7 @@ export function PlayerMapPage() {
       {panel === 'orbat' && profile && <OrbatPanel profile={profile} snapshot={live.snapshot} onClose={() => setPanel(null)} />}
       {panel === 'chat' && profile && (
         <ChatPanel
-          chat={chat}
+          chat={meshChat}
           mode="player"
           me={{ membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick }}
           teammates={teammates}

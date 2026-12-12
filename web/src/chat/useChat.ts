@@ -50,6 +50,8 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
   useEffect(() => {
     if (cacheKey) writeCache(`${cacheKey}.o`, orders.slice(-100));
   }, [cacheKey, orders]);
+  const known = useRef(messages);
+  known.current = messages;
   const pending = usePending((s) => s.list);
   const flushing = useRef(false);
   const meId = me.membershipId;
@@ -129,12 +131,26 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
   }, [socket, gameId, as, meId, flush, refresh, labels.order]);
 
   const send = useCallback(
-    (body: Omit<SendMessage, 'id'>) => {
-      if (!gameId) return;
-      usePending.getState().push({ type: 'message', gameId, body: { ...body, id: newId() }, at: Date.now() });
+    (body: Omit<SendMessage, 'id'>): string | null => {
+      if (!gameId) return null;
+      const id = newId();
+      usePending.getState().push({ type: 'message', gameId, body: { ...body, id }, at: Date.now() });
       void flush();
+      return id;
     },
     [gameId, flush],
+  );
+
+  /** Message reçu par un autre chemin que le serveur (radio Meshtastic, D73) : affiché et signalé. */
+  const receive = useCallback(
+    (m: Message) => {
+      if (m.gameId !== gameId) return;
+      if (known.current.some((x) => x.id === m.id)) return;
+      setMessages((l) => (l.some((x) => x.id === m.id) ? l : upsertMessage(l, m)));
+      vibrate(80);
+      void notify(m.senderName, m.body, `msg-${threadOf(m, meId)}`);
+    },
+    [gameId, meId],
   );
 
   const sendOrder = useCallback(
@@ -184,7 +200,7 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
 
   const pendingCount = pending.filter((p) => p.gameId === gameId).length;
 
-  return { messages: shown, orders, send, sendOrder, markRead, ack, unread, toAck: ordersToAck(orders, meId), pendingCount };
+  return { messages: shown, orders, send, receive, sendOrder, markRead, ack, unread, toAck: ordersToAck(orders, meId), pendingCount };
 }
 
 export type ChatState = ReturnType<typeof useChat>;

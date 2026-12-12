@@ -270,7 +270,8 @@ assets/references     captures d'inspiration
   (`flagRules`) vivent dans `games.settings`.
 - **Meshtastic** (D73) : jamais de bibliothèque `@meshtastic/*` (GPL v3) ; le protocole utile est dans
   `web/src/mesh/proto.ts`. Une donnée de plus à faire passer par radio : nouveau type dans `shared/mesh.ts`
-  (format binaire compact, chaque octet compte) et dans `meshRelaySchema`, vérifié par le serveur.
+  (format binaire compact, chaque octet compte, `MESH_MAX_PLAIN`) et dans `meshRelaySchema`, vérifié par le serveur.
+  Seul ce que toute l'équipe a le droit de voir passe par radio (clé d'équipe) ; même identifiant que l'envoi réseau.
   En dev, `window.__bseMeshFrame(octets)` simule une trame reçue du module.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
@@ -305,4 +306,4 @@ sur un vrai téléphone.
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
 | 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
 | 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |
-| 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions et statuts chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
+| 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |

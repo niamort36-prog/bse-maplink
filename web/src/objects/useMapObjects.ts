@@ -105,13 +105,19 @@ export function useMapObjects({ socket, gameId, as, owner }: Options) {
   );
 
   const create = useCallback(
-    (body: Omit<CreateMapObject, 'id'>) => {
-      if (!gameId) return;
+    (body: Omit<CreateMapObject, 'id'>): string | null => {
+      if (!gameId) return null;
       const id = newId();
       useOutbox.getState().push({ op: 'create', gameId, id, body: { ...body, id }, at: Date.now() });
       void flush();
+      return id;
     },
     [gameId, flush],
+  );
+  /** Objet reçu par un autre chemin que le serveur (radio Meshtastic, D73) ; le serveur garde le dernier mot. */
+  const receive = useCallback(
+    (o: MapObject) => setServer((m) => (o.gameId !== gameId || m.has(o.id) ? m : new Map(m).set(o.id, o))),
+    [gameId],
   );
   const update = useCallback(
     (id: string, body: UpdateMapObject) => {
@@ -131,5 +137,5 @@ export function useMapObjects({ socket, gameId, as, owner }: Options) {
   );
 
   const pendingCount = gameId ? ops.filter((o) => o.gameId === gameId).length : 0;
-  return { objects, create, update, remove, pendingCount };
+  return { objects, create, receive, update, remove, pendingCount };
 }

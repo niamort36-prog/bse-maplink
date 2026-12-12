@@ -1016,7 +1016,7 @@
   "mesh": {
     "title": "Meshtastic",
     "on": "relié",
-    "intro": "Reliez un module radio Meshtastic en Bluetooth : sans réseau, les équipiers équipés continuent de voir leurs positions et statuts sur la carte. Dès qu'un joueur a du réseau, il transmet au serveur ce qu'il entend. Les messages sont chiffrés avec la clé de votre équipe.",
+    "intro": "Reliez un module radio Meshtastic en Bluetooth : sans réseau, les équipiers équipés continuent de voir leurs positions et statuts sur la carte, les messages du canal d'équipe (≈ 150 caractères au plus) et les marqueurs partagés à l'équipe. Dès qu'un joueur a du réseau, il transmet au serveur ce qu'il entend. Les messages sont chiffrés avec la clé de votre équipe.",
     "unsupported": "Bluetooth indisponible dans ce navigateur : utilisez Chrome ou Edge (Android ou ordinateur), ou l'app BSE MapLink.",
     "unsupportedApp": "Bluetooth indisponible sur cet appareil.",
     "noKey": "Clé de l'équipe pas encore reçue : connectez-vous une fois au réseau pendant la partie.",

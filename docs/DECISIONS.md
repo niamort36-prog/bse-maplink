@@ -1073,8 +1073,16 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
   les numéros de champs publics. Les bibliothèques officielles sont sous GPL v3 :
   les embarquer imposerait cette licence à l'app.
 - **Ce qui passe** : positions (31 octets : membre, lon/lat au mètre, précision,
-  heure à la seconde) et statuts (vivant, touché…). Pas encore les messages ni
-  les marqueurs. Position émise à l'intervalle choisi (2 min par défaut, réglable
+  heure à la seconde) et statuts (vivant, touché…) ; puis (même jour) les
+  messages du **canal d'équipe** et les marqueurs / dessins **partagés à toute
+  l'équipe** : les seuls que la clé d'équipe peut porter sans les montrer à qui ne
+  doit pas les voir (escouade, commandement, privés, ordres restent réseau seul).
+  Un paquet LoRa porte ~200 octets utiles : un message passe jusqu'à ~150
+  caractères, un tracé jusqu'à une vingtaine de points ; photo, commentaire ou
+  trop long : il attend le réseau. Même identifiant que l'envoi normal : quand
+  l'auteur retrouve le réseau, sa file retombe sur l'objet déjà relayé (pas de
+  doublon). Le serveur crée le message ou l'objet au nom de l'auteur, avec ses
+  droits (brouilleur compris). Position émise à l'intervalle choisi (2 min par défaut, réglable
   de 30 s à 10 min), plus tôt après 50 m de déplacement : le canal LoRa est lent et
   partagé par toute l'équipe.
 - **Chiffrement** : AES-GCM avec une clé par équipe (16 octets, `teams.mesh_key`,
