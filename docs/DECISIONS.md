@@ -924,3 +924,25 @@ Demande du propriétaire : une version iPhone distribuée par TestFlight.
   que D66).
 - Mises à jour du code web sans App Store : admises par Apple pour du code
   JavaScript qui ne change pas la nature de l'app (règle 3.3.2).
+
+## D68 — Durée de conservation et effacement des parties (§9)
+
+Demande du propriétaire : la purge automatique prévue par la spec.
+
+- **Point de départ** : la fin de la partie (`ended_at`), posée au passage à
+  « terminée », ou à l'archivage d'une partie jamais jouée. La durée
+  (`retentionDays`, 90 jours par défaut) est choisie par l'orga.
+- **Effacement complet** : passé fin + durée, la partie entière disparaît (replay,
+  positions, journal, chat, objets, photos, zones, perks, drones, invitations,
+  sessions), ainsi que les joueurs qui n'ont plus aucune partie. Pas de
+  « coquille vide » gardée : rien ne la rendrait utile sans son historique.
+- **Purge** au démarrage puis toutes les 10 min, la même que pour les sorties
+  rapides (D59) : `games/purge.ts`.
+- **Réglable même archivée** : la durée de conservation est le seul champ
+  modifiable d'une partie archivée. La console affiche la date d'effacement.
+- **Suppression immédiate** par un orga de la partie (`DELETE /games/{id}`,
+  confirmation dans la console), refusée en cours de jeu ou en pause
+  (`GAME_RUNNING`) pour éviter l'accident.
+- **Parties déjà finies au moment de la mise à jour** : leur conservation part
+  de la mise à jour, jamais d'un effacement immédiat.
+

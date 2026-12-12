@@ -19,6 +19,18 @@ export function canTransition(from: GameStatus, to: GameStatus): boolean {
   return GAME_TRANSITIONS[from].includes(to);
 }
 
+/** Une partie en cours ou en pause ne peut pas être supprimée (évite l'accident en plein jeu). */
+export const DELETABLE_STATUSES: readonly GameStatus[] = ['draft', 'open', 'ended', 'archived'];
+
+/**
+ * Date d'effacement automatique d'une partie (§9) : la durée de conservation
+ * choisie par l'orga court à partir de la fin de la partie. Null tant qu'elle
+ * n'est pas finie. Pur.
+ */
+export function purgeDate(endedAt: Date | null, retentionDays: number): Date | null {
+  return endedAt ? new Date(endedAt.getTime() + retentionDays * 24 * 3600_000) : null;
+}
+
 export const BASEMAP_IDS = ['ign-plan', 'ign-ortho', 'ign-relief', 'osm'] as const;
 export const basemapIdSchema = z.enum(BASEMAP_IDS);
 export type BasemapId = z.infer<typeof basemapIdSchema>;

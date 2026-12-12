@@ -85,7 +85,7 @@ server/src
   app.ts              assemblage Fastify : CORS, rate-limit, OpenAPI, erreurs, routes /api/v1
   access/games.ts     qui est orga de quelle partie ; partie archivée = lecture seule
   auth/               comptes orga, sessions opaques (hachées), garde preHandler
-  games/              parties, statuts, équipes, grades, unités, membres
+  games/              parties, statuts, équipes, grades, unités, membres ; purge.ts (suppression, purge après conservation, D68)
   invites/            jetons signés (token.ts), émission hiérarchique, adhésion
   players/            profil joueur (/me), déconnexion d'un appareil
   db/                 schema.ts (Drizzle), geometry.ts (PostGIS), migrate.ts
@@ -104,7 +104,7 @@ server/src
   integrations/       connecteurs (§10) : bus.ts (le cœur publie, les connecteurs s'abonnent),
                       webhooks/ (signature HMAC, nouveaux essais, anti-SSRF), exports/ (GeoJSON, GPX, KML, CoT),
                       refs/ (external_refs)
-  quick/              sortie rapide sans compte (D59) : création depuis la carte libre, fin par le créateur, purge à échéance
+  quick/              sortie rapide sans compte (D59) : création depuis la carte libre, fin par le créateur, purge à échéance (games/purge.ts)
   admin/              super-admin : clés API (création, révocation)
   drones/             drones (D65) : service.ts (déclaration, code d'appairage, position, autorisation MediaMTX,
                       jetons vidéo), mqtt.ts (serveur MQTT DJI Cloud API intégré, aedes), routes.ts (+ relais HLS)
@@ -224,6 +224,9 @@ assets/references     captures d'inspiration
   launch.json), jamais en dev. Après un essai sur localhost:5173, le désinscrire (et vider les caches)
   sinon il continue de servir l'ancien build au serveur de dev. Une nouvelle version s'active au
   rechargement suivant.
+- **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
+  cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
+  sinon la purge échoue ou laisse des données.
 - **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.chat.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).

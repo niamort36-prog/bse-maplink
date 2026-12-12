@@ -5,6 +5,7 @@ import {
   apiErrorSchema,
   canTransition,
   createGameSchema,
+  DELETABLE_STATUSES,
   DEFAULT_RANKS,
   gameSchema,
   memberSchema,
@@ -20,6 +21,7 @@ import { requireAccount, requireSession } from '../auth/guard.js';
 import { assertMutable, listGamesForAccount, loadGame, requireGameOrga } from '../access/games.js';
 import { HttpError, notFound } from '../errors.js';
 import { logEvent } from '../live/journal.js';
+import { deleteGames } from './purge.js';
 
 const gameParams = z.object({ gameId: z.uuid() });
 const security = [{ bearer: [] }];
@@ -72,7 +74,9 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
-      assertMutable(game);
+      // Partie archivée : figée, sauf sa durée de conservation (§9), qu'on peut encore allonger ou réduire.
+      const onlyRetention = Object.keys(req.body).every((k) => k === 'retentionDays');
+      if (!onlyRetention) assertMutable(game);
       const { startsAt, endsAt, aggregationZoom, quickMessages, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
       const settings = { ...(aggregationZoom !== undefined ? { aggregationZoom } : {}), ...(quickMessages !== undefined ? { quickMessages } : {}) };
@@ -98,11 +102,37 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!canTransition(game.status, to)) {
         throw new HttpError(409, 'BAD_TRANSITION', `Impossible de passer de « ${game.status} » à « ${to} ».`);
       }
-      await app.db.update(games).set({ status: to, updatedAt: new Date() }).where(eq(games.id, game.id));
+      const now = new Date();
+      // Fin de partie : départ de la durée de conservation (§9). Une partie archivée sans avoir été jouée part de l'archivage.
+      const ended = to === 'ended' || (to === 'archived' && !game.endedAt) ? { endedAt: now } : {};
+      await app.db.update(games).set({ status: to, updatedAt: now, ...ended }).where(eq(games.id, game.id));
       app.live.gameStatusChanged(game.id, to);
       // Repère du replay (§3.8 : début et fin de phase).
       await logEvent(app, { gameId: game.id, type: 'game_status', payload: { from: game.status, status: to }, isKeyEvent: true });
       return loadGame(app.db, game.id);
+    },
+  );
+
+  app.delete(
+    '/games/:gameId',
+    {
+      preHandler: requireAccount,
+      schema: {
+        tags: ['parties'],
+        summary: 'Supprimer une partie et tout son historique (impossible en cours de jeu)',
+        security,
+        params: gameParams,
+        response: { 204: z.null(), 409: apiErrorSchema },
+      },
+    },
+    async (req, reply) => {
+      const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
+      if (!DELETABLE_STATUSES.includes(game.status)) {
+        throw new HttpError(409, 'GAME_RUNNING', 'Partie en cours : terminez-la avant de la supprimer.');
+      }
+      await deleteGames(app, [game.id]);
+      app.log.info({ gameId: game.id }, 'partie supprimée par un orga');
+      return reply.code(204).send(null);
     },
   );
 

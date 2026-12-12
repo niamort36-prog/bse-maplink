@@ -23,6 +23,10 @@ export const gameSchema = z.object({
   bounds: polygonSchema.nullable(),
   defaultBasemap: z.enum(BASEMAP_IDS),
   retentionDays: z.number().int(),
+  /** Fin de la partie : départ de la durée de conservation (§9). */
+  endedAt: z.string().nullable(),
+  /** Effacement automatique prévu (fin + conservation), null tant que la partie n'est pas finie. */
+  purgeAt: z.string().nullable(),
   /** Sous ce zoom, les membres se replient en symboles d'escouade (§4.4). */
   aggregationZoom: z.number(),
   quickMessages: z.array(z.string()),

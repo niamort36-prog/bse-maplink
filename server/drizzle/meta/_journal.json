@@ -78,6 +78,13 @@
       "when": 1797046283542,
       "tag": "0010_public_rattler",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797080542909,
+      "tag": "0011_wandering_nekra",
+      "breakpoints": true
     }
   ]
 }

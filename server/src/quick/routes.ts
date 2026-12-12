@@ -20,7 +20,6 @@ import { rooms } from '../live/rooms.js';
 
 /** Délai laissé aux amis pour voir « terminée » avant l'effacement. */
 const END_GRACE_MS = 10 * 60 * 1000;
-const PURGE_EVERY_MS = 10 * 60 * 1000;
 
 export const quickRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
@@ -89,36 +88,5 @@ export const quickRoutes: FastifyPluginAsyncZod = async (app) => {
       return reply.code(204).send(null);
     },
   );
-
-  // Effacement des sorties échues, au démarrage puis régulièrement.
-  let timer: NodeJS.Timeout | null = null;
-  app.addHook('onReady', async () => {
-    const run = () => void purgeQuickGames(app).catch((err: unknown) => app.log.error(err));
-    run();
-    timer = setInterval(run, PURGE_EVERY_MS);
-  });
-  app.addHook('onClose', async () => {
-    if (timer) clearInterval(timer);
-  });
+  // Effacement des sorties échues : games/purge.ts (purgeExpiredGames).
 };
-
-/** Efface les sorties rapides échues : la partie (et en cascade tout son historique) et les joueurs devenus orphelins. */
-export async function purgeQuickGames(app: FastifyInstance, now = new Date()): Promise<number> {
-  const expired = await app.db
-    .select({ id: games.id })
-    .from(games)
-    .where(and(eq(games.kind, 'quick'), lt(games.expiresAt, now)));
-  if (expired.length === 0) return 0;
-  const ids = expired.map((g) => g.id);
-  const playerIds = (await app.db.select({ id: memberships.playerId }).from(memberships).where(inArray(memberships.gameId, ids))).map((r) => r.id);
-  // Les appareils encore connectés sont coupés : leur session n'existe plus, ils l'oublient.
-  for (const id of ids) app.io.in(rooms.game(id)).disconnectSockets(true);
-  await app.db.delete(games).where(inArray(games.id, ids));
-  if (playerIds.length) {
-    await app.db
-      .delete(players)
-      .where(and(inArray(players.id, playerIds), notExists(app.db.select({ x: sql`1` }).from(memberships).where(eq(memberships.playerId, players.id)))));
-  }
-  app.log.info({ count: ids.length }, 'sorties rapides effacées');
-  return ids.length;
-}

@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { Map as MlMap } from 'maplibre-gl';
 import {
   BASEMAP_IDS,
+  DELETABLE_STATUSES,
   GAME_TRANSITIONS,
   type Game,
   type Member,
@@ -134,7 +135,6 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
       startsAt: date('startsAt'),
       endsAt: date('endsAt'),
       defaultBasemap: String(f.get('defaultBasemap')) as Game['defaultBasemap'],
-      retentionDays: Number(f.get('retentionDays')),
       aggregationZoom: Number(f.get('aggregationZoom')),
       // Une ligne = un message rapide (§4.8).
       quickMessages: String(f.get('quickMessages'))
@@ -188,10 +188,6 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
               </select>
             </div>
             <div className="field">
-              <label htmlFor="g-ret">{t('console.retention')}</label>
-              <input id="g-ret" name="retentionDays" type="number" min={1} max={3650} defaultValue={game.retentionDays} />
-            </div>
-            <div className="field">
               <label htmlFor="g-agg">{t('live.aggregationZoom')}</label>
               <input id="g-agg" name="aggregationZoom" type="number" min={10} max={20} step={0.5} defaultValue={game.aggregationZoom} />
               <span className="hint">{t('live.aggregationZoomHint')}</span>
@@ -219,6 +215,8 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
             </button>
           ))}
         </div>
+
+        <RetentionSection game={game} run={run} onSaved={onSaved} />
       </form>
 
       <section className="panel">
@@ -234,6 +232,56 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * Conservation et suppression (§9, D68) : réglable même partie archivée. La
+ * partie est effacée d'elle-même à la date affichée ; l'orga peut aussi la
+ * supprimer tout de suite, sauf en plein jeu.
+ */
+function RetentionSection({ game, run, onSaved }: { game: Game; run: Run; onSaved: (g: Game) => void }) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const [days, setDays] = useState(game.retentionDays);
+  useEffect(() => setDays(game.retentionDays), [game.retentionDays]);
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric' });
+  const deletable = DELETABLE_STATUSES.includes(game.status);
+  const valid = Number.isInteger(days) && days >= 1 && days <= 3650;
+
+  const remove = () => {
+    if (!confirm(t('console.deleteGameConfirm', { name: game.name }))) return;
+    void run(async () => {
+      await api(`/games/${game.id}`, { method: 'DELETE' });
+      void navigate('/console');
+    });
+  };
+
+  return (
+    <>
+      <h2 style={{ marginTop: '1.5rem' }}>{t('console.retentionTitle')}</h2>
+      <div className="field">
+        <label htmlFor="g-ret">{t('console.retention')}</label>
+        <div className="row-actions">
+          <input id="g-ret" type="number" min={1} max={3650} value={Number.isNaN(days) ? '' : days} onChange={(e) => setDays(e.target.valueAsNumber)} style={{ maxWidth: '8rem' }} />
+          <button
+            type="button"
+            className="btn"
+            disabled={!valid || days === game.retentionDays}
+            onClick={() => void run(async () => onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { retentionDays: days } })))}
+          >
+            {t('common.save')}
+          </button>
+        </div>
+        <span className="hint">
+          {game.purgeAt ? t('console.purgeAt', { date: fmt(game.purgeAt) }) : t('console.purgeAfterEnd', { count: game.retentionDays })}
+        </span>
+      </div>
+      <button type="button" className="btn btn-danger" disabled={!deletable} onClick={remove}>
+        {t('console.deleteGame')}
+      </button>
+      {!deletable && <p className="hint">{t('console.deleteGameRunning')}</p>}
+    </>
   );
 }
 

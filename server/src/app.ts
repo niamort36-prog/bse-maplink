@@ -24,6 +24,7 @@ import { gameRoutes } from './games/routes.js';
 import { inviteRoutes } from './invites/routes.js';
 import { playerRoutes } from './players/routes.js';
 import { quickRoutes } from './quick/routes.js';
+import { schedulePurge } from './games/purge.js';
 import { attachRealtime, type LiveServer } from './realtime/socket.js';
 import { LiveService } from './live/service.js';
 import { liveRoutes } from './live/routes.js';
@@ -206,5 +207,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
     await stopMqtt?.();
   });
   app.decorate('io', attachRealtime(app, corsOrigins, live));
+  // Sorties rapides échues et parties passé leur durée de conservation (§9, D68).
+  schedulePurge(app);
   return app;
 }

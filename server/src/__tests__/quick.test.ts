@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { games } from '../db/schema.js';
-import { purgeQuickGames } from '../quick/routes.js';
+import { purgeExpiredGames } from '../games/purge.js';
 import { createInvite, join, newOrga, testApp, type Headers } from './helpers.js';
 
 let app: FastifyInstance;
@@ -63,16 +63,16 @@ describe('sortie rapide (D59)', () => {
     const me = (await app.inject({ method: 'GET', url: '/api/v1/me', headers: friend })).json();
     expect(me.game.status).toBe('ended');
     // Échéance passée : la partie, ses membres et leurs sessions disparaissent.
-    await purgeQuickGames(app, new Date(Date.now() + 3600_000));
+    await purgeExpiredGames(app, new Date(Date.now() + 3600_000));
     expect(await app.db.select().from(games).where(eq(games.id, profile.game.id))).toEqual([]);
     expect((await app.inject({ method: 'GET', url: '/api/v1/me', headers: friend })).statusCode).toBe(401);
     expect((await app.inject({ method: 'GET', url: '/api/v1/me', headers: host })).statusCode).toBe(401);
   });
 
-  it('une partie normale n\'est jamais effacée par la purge, même longtemps après', async () => {
+  it('une partie normale jamais terminée n\'est pas effacée par la purge, même longtemps après', async () => {
     const headers = await newOrga(app);
     const game = (await app.inject({ method: 'POST', url: '/api/v1/games', headers, payload: { name: 'Normale' } })).json();
-    await purgeQuickGames(app, new Date(Date.now() + 365 * 24 * 3600_000));
+    await purgeExpiredGames(app, new Date(Date.now() + 365 * 24 * 3600_000));
     expect((await app.db.select().from(games).where(eq(games.id, game.id))).length).toBe(1);
   });
 });

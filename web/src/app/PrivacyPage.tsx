@@ -36,7 +36,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
     {
       title: 'Durée de conservation',
       body: [
-        "Les données d'une partie (positions, messages, objets, photos, journal) servent au replay et restent sur le serveur de l'organisateur. Une sortie rapide sans compte est effacée d'elle-même à son échéance. Pour faire effacer vos données d'une autre partie, écrivez à l'organisateur (voir « Vos droits »).",
+        "Les données d'une partie (positions, messages, objets, photos, journal) servent au replay. Elles sont effacées automatiquement à la fin de la durée de conservation choisie par l'organisateur (90 jours après la fin de la partie par défaut), ou plus tôt si l'organisateur supprime la partie. Une sortie rapide sans compte est effacée d'elle-même à son échéance (72 h au plus).",
         "Quand vous quittez une partie, votre accès est supprimé ; votre historique reste dans le replay de la partie.",
         "Sur l'appareil, l'app garde une copie de la partie pour fonctionner sans réseau ; elle est effacée quand vous quittez la partie.",
       ],
@@ -96,7 +96,7 @@ const EN: typeof FR = {
     {
       title: 'Retention',
       body: [
-        "A game's data (positions, messages, objects, photos, log) is used for the replay and stays on the organiser's server. A quick game without an account deletes itself when it expires. To have your data from another game deleted, write to the organiser (see “Your rights”).",
+        "A game's data (positions, messages, objects, photos, log) is used for the replay. It is deleted automatically at the end of the retention period chosen by the organiser (90 days after the game ends by default), or earlier if the organiser deletes the game. A quick game without an account deletes itself when it expires (72 hours at most).",
         "When you leave a game, your access is removed; your history stays in the game's replay.",
         'On the device, the app keeps a copy of the game to work offline; it is deleted when you leave the game.',
       ],

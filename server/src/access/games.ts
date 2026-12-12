@@ -1,4 +1,4 @@
-import { DEFAULT_QUICK_MESSAGES } from '@bse/shared';
+import { DEFAULT_QUICK_MESSAGES, purgeDate } from '@bse/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Game } from '@bse/shared';
 import type { Db } from '../db/client.js';
@@ -31,6 +31,7 @@ const gameColumns = {
   bounds: sql<Game['bounds']>`ST_AsGeoJSON(${games.bounds})::json`,
   defaultBasemap: games.defaultBasemap,
   retentionDays: games.retentionDays,
+  endedAt: games.endedAt,
   settings: games.settings,
   createdAt: games.createdAt,
 };
@@ -50,6 +51,8 @@ export function toGame(row: GameRow): Game {
     bounds: (row.bounds as Game['bounds']) ?? null,
     defaultBasemap: row.defaultBasemap as Game['defaultBasemap'],
     retentionDays: row.retentionDays as number,
+    endedAt: iso(row.endedAt),
+    purgeAt: iso(purgeDate((row.endedAt as Date | null) ?? null, row.retentionDays as number)),
     aggregationZoom: Number((row.settings as { aggregationZoom?: number } | null)?.aggregationZoom ?? DEFAULT_AGGREGATION_ZOOM),
     quickMessages: quickMessagesOf(row.settings),
     createdAt: iso(row.createdAt)!,

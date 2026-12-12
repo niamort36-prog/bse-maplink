@@ -63,6 +63,8 @@ export const games = pgTable('games', {
   settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
   /** Durée de conservation de l'historique après la partie, en jours (§9). */
   retentionDays: integer('retention_days').notNull().default(90),
+  /** Fin de la partie (passage à « terminée », ou archivage d'une partie jamais jouée) : départ de la conservation (§9). */
+  endedAt: timestamp('ended_at', { withTimezone: true }),
   /** Null pour une sortie rapide (D59), créée sans compte. */
   createdBy: uuid('created_by').references(() => accounts.id),
   /** `standard` (console) ou `quick` (sortie rapide depuis la carte, D59). */
