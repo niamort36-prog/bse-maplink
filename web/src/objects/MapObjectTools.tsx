@@ -10,6 +10,11 @@ import { hhmm } from './render';
 import { IconPicker } from './IconPicker';
 import { ObjectForm, type FormValue } from './ObjectForm';
 import { RadialMenu, type WheelItem } from './RadialMenu';
+import { ICON_CATALOG } from '../icons';
+import { iconUrl } from '../icons/catalog';
+
+/** Pose rapide depuis la roue : infanterie ennemie, modifiable ensuite. */
+const ENEMY_FILE = ICON_CATALOG.find((e) => e.key === 'infantry')?.files.hostile ?? null;
 
 type LonLat = [number, number];
 type Mode =
@@ -251,6 +256,33 @@ export function MapObjectTools(props: Props) {
       },
       // Sans perks du tout (console, sortie rapide D59) : l'entrée disparaît de la roue.
       ...(props.perks ? [{ id: 'perks', label: t('perks.title'), icon: '✦', disabled: !props.perks.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) }] : []),
+      // Un geste : un ennemi signalé là où on a appuyé, avec le partage par défaut. On le modifie ensuite comme tout marqueur.
+      ...(ENEMY_FILE
+        ? [
+            {
+              id: 'enemy',
+              label: t('objects.enemy'),
+              icon: '◆',
+              image: iconUrl(ENEMY_FILE),
+              hostile: true,
+              pinLeft: true,
+              onSelect: () => {
+                props.create({
+                  kind: 'marker',
+                  geometry: { type: 'Point', coordinates: mode.at },
+                  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D' },
+                  label: '',
+                  comment: '',
+                  shareScope: defaults.shareScope,
+                  recipientMembershipId: null,
+                  ...(props.orgaTeams ? { teamId: null } : {}),
+                });
+                close();
+                flash(t('objects.enemyPlaced'));
+              },
+            },
+          ]
+        : []),
     ];
   } else if (mode.kind === 'wheel' && mode.sub === 'lines') {
     wheel = (['line', 'arrow'] as const).map((k) => ({

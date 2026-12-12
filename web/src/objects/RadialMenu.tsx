@@ -7,6 +7,12 @@ export interface WheelItem {
   icon: string;
   disabled?: boolean;
   danger?: boolean;
+  /** Image à la place du pictogramme (icône du catalogue). */
+  image?: string;
+  /** Bouton plein rouge (pose rapide d'un ennemi). */
+  hostile?: boolean;
+  /** Placé à gauche de la roue, la roue tournant autour de lui. */
+  pinLeft?: boolean;
   onSelect: () => void;
 }
 
@@ -30,18 +36,22 @@ export function RadialMenu({ x, y, items, onClose }: { x: number; y: number; ite
       <div className="radial" style={{ left: cx, top: cy }} role="menu" aria-label={t('objects.menu')} onClick={(e) => e.stopPropagation()}>
         <button className="radial-center" aria-label={t('common.close')} onClick={onClose}>✕</button>
         {items.map((item, i) => {
-          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / items.length;
+          // L'élément épinglé tombe pile à gauche (π) ; les autres gardent leur ordre autour de lui.
+          const step = (2 * Math.PI) / items.length;
+          const pin = items.findIndex((x) => x.pinLeft);
+          const offset = pin >= 0 ? Math.PI - (-Math.PI / 2 + pin * step) : 0;
+          const angle = -Math.PI / 2 + i * step + offset;
           return (
             <button
               key={item.id}
               role="menuitem"
-              className={`radial-item${item.danger ? ' danger' : ''}`}
+              className={`radial-item${item.danger ? ' danger' : ''}${item.hostile ? ' hostile' : ''}`}
               style={{ transform: `translate(calc(${Math.cos(angle) * radius}px - 50%), calc(${Math.sin(angle) * radius}px - 50%))` }}
               disabled={item.disabled}
               title={item.label}
               onClick={item.onSelect}
             >
-              <span aria-hidden>{item.icon}</span>
+              {item.image ? <img src={item.image} alt="" aria-hidden /> : <span aria-hidden>{item.icon}</span>}
               <small>{item.label}</small>
             </button>
           );

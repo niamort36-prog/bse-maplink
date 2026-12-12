@@ -351,7 +351,9 @@
     "arrowStyles": {
       "line": "Simple",
       "axis": "Axis of advance"
-    }
+    },
+    "enemy": "Enemy",
+    "enemyPlaced": "Enemy reported. Tap it to edit."
   },
   "chat": {
     "title": "Messages",

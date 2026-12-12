@@ -71,6 +71,11 @@
 .radial-item small { font: 600 0.62rem var(--font-nav); text-transform: uppercase; margin-top: 3px; max-width: 62px; text-align: center; }
 .radial-item:disabled { opacity: 0.4; border-color: var(--line); cursor: default; }
 .radial-item.danger { border-color: #FF4D4D; }
+/* Pose rapide d'un ennemi : bouton rouge plein, bien distinct du reste de la roue. */
+.radial-item.hostile { background: #D92B2B; border-color: #FF9A9A; color: #fff; }
+.radial-item img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 0 1px rgba(255,255,255,0.9)); }
+/* Losange rouge sur fond rouge : contour sombre pour qu'il se détache, comme sur le modèle. */
+.radial-item.hostile img { width: 34px; height: 34px; filter: drop-shadow(1.5px 0 0 #3A0000) drop-shadow(-1.5px 0 0 #3A0000) drop-shadow(0 1.5px 0 #3A0000) drop-shadow(0 -1.5px 0 #3A0000); }
 .draw-bar {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 25;
   background: var(--bg-panel); border: 1px solid var(--gold); border-radius: var(--radius); padding: 10px 12px;
@@ -194,8 +199,10 @@
 .profile-dot { fill: #E02424; }
 .bloodhound {
   position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom));
-  display: flex; align-items: center; gap: 8px; background: var(--bg-panel); border: 1px solid var(--gold); border-radius: var(--radius); padding: 4px 4px 4px 10px;
+  display: flex; align-items: center; gap: 8px; background: var(--bg-panel); border: 1px solid #4BE36B; border-radius: var(--radius); padding: 4px 4px 4px 10px;
+  white-space: nowrap; max-width: calc(100vw - 24px);
 }
+.bloodhound > .dim { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .layer-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .coords-button { color: inherit; text-align: left; padding: 0; }
 .player-panel.measure-panel { right: auto; width: min(420px, calc(100vw - 24px)); max-height: 50vh; padding: 0.6rem 0.8rem; }

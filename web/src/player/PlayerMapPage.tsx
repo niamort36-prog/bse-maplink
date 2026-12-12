@@ -32,6 +32,7 @@ import { useGridLayer } from '../map/gridLayer';
 import { Compass } from '../tools/Compass';
 import { MeasureTool } from '../tools/MeasureTool';
 import { Bloodhound } from '../tools/Bloodhound';
+import { useTrackLayer } from '../map/trackLayer';
 import { COORD_FORMATS, formatCoords } from '../tools/coords';
 import { anchorOf, type LonLat } from '../objects/geometry';
 import { useZones } from '../zones/useZones';
@@ -195,6 +196,8 @@ export function PlayerMapPage() {
     const g = o?.geometry;
     trackTarget = !g ? null : g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
   }
+  // Suivi : trait pointillé et distance / azimut sur la carte (masqué pendant une mesure).
+  useTrackLayer(map, track && !measureFrom ? myPosition : null, track && !measureFrom ? trackTarget : null);
   const cycleCoords = () => settings.set({ coordFormat: COORD_FORMATS[(COORD_FORMATS.indexOf(settings.coordFormat) + 1) % COORD_FORMATS.length]! });
 
   const toggleFullscreen = () => {

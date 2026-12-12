@@ -733,3 +733,21 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   oublient leur session au `/me` suivant (401).
 - Création limitée à 20 par heure et par adresse : c'est rare, même pour un
   terrain entier derrière une seule IP.
+
+## D60 — Icônes vertes rattachées, pose rapide d'un ennemi, suivi tracé sur la carte
+
+- « motorized neutre » et « transport neutre » sont les variantes neutres
+  d'« infantry motorized » et de « transportation », fournies sous un autre
+  nom. Le catalogue les rattache par alias (`KEY_ALIASES`) au lieu d'en faire
+  deux unités vertes en double. Les fichiers ne sont pas renommés. Un test
+  vérifie que chaque unité du vrai catalogue a son icône « ami ».
+- Roue : bouton rouge plein « Ennemi » (icône « infantry hostile »), placé à
+  gauche de la roue.
+  - Un appui pose aussitôt un marqueur d'infanterie hostile à l'endroit
+    touché, avec le partage par défaut.
+  - On le modifie ensuite comme tout marqueur (roue d'édition).
+- Suivi (bloodhound) :
+  - Sur la carte : trait pointillé vert sur noir de soi à la cible, et
+    étiquette « distance · azimut (0,1°) » au milieu (map/trackLayer.ts,
+    image dessinée, sans glyphes).
+  - Bandeau du bas : nom de la cible, millièmes et arrêt.

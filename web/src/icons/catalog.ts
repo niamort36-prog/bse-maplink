@@ -25,14 +25,26 @@ const SUFFIXES: Record<string, Affiliation> = {
   inconnu: 'unknown',
 };
 
+/**
+ * Fichiers fournis sous un autre nom que leur unité : « motorized neutre » est
+ * la variante neutre d'« infantry motorized », « transport neutre » celle de
+ * « transportation ». Sans ce rattachement, ils apparaîtraient comme deux
+ * unités vertes en double. Les fichiers ne sont jamais renommés.
+ */
+const KEY_ALIASES: Record<string, string> = {
+  motorized: 'infantry-motorized',
+  transport: 'transportation',
+};
+
 export function parseIconFile(file: string): { key: string; label: string; affiliation: Affiliation } {
   const stem = file.replace(/\.(png|svg)$/i, '').trim();
   const words = stem.split(/\s+/);
   const last = words[words.length - 1]?.toLowerCase() ?? '';
   const affiliation = SUFFIXES[last];
   const base = (affiliation ? words.slice(0, -1) : words).join(' ');
+  const key = base.toLowerCase().replace(/\s+/g, '-');
   return {
-    key: base.toLowerCase().replace(/\s+/g, '-'),
+    key: KEY_ALIASES[key] ?? key,
     label: base.charAt(0).toUpperCase() + base.slice(1),
     affiliation: affiliation ?? 'friend',
   };
