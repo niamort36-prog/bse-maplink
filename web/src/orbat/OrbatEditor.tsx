@@ -4,6 +4,7 @@ import { canCreateUnit, canManageUnit, canRestructureUnit, LEVEL, leaderLevelFor
 import { buildTree, canDrop, isDraggable, type Dragged, type OrbatMemberView, type OrbatUnitView, type TreeNode } from './tree';
 import { unitIconUrl } from './unitIcon';
 import { useDrag } from './useDrag';
+import { Icon } from '../ui/Icon';
 
 export interface OrbatActions {
   createUnit: (body: { teamId: string; parentId: string | null; name: string; kind: string }) => Promise<unknown>;
@@ -97,7 +98,7 @@ export function OrbatEditor({ teams, units, members, actor, rankLabel, actions, 
           <img src={unitIconUrl(u.symbol, u.kind, u.color)} alt="" />
           <button className="link-button orbat-unit-name" disabled={!manage} onClick={() => setEditing(editing === u.id ? null : u.id)}>
             <strong>{u.name}</strong> <span className="dim">{t(`console.kinds.${u.kind}`)}</span>
-            {u.radioFrequency && <span className="data"> · 📻 {u.radioFrequency}</span>}
+            {u.radioFrequency && <span className="data"> · <Icon name="radio" /> {u.radioFrequency}</span>}
           </button>
           {manage && <span className="dim" aria-hidden>✎</span>}
         </div>

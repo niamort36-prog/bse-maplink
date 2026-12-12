@@ -221,17 +221,19 @@ export type ReplayView = string | null;
 
 /**
  * L'équipe X voyait-elle ce joueur ? Ses coéquipiers toujours ; un ennemi
- * seulement dans le cercle d'un de ses drones actifs et non brouillés (§5).
+ * seulement dans le cercle d'un de ses drones actifs et non brouillés, ou
+ * partout pendant le passage d'un de ses satellites (§5).
  */
 export function memberVisibleTo(view: ReplayView, member: { teamId: string | null }, pos: { lon: number; lat: number }, activePerks: readonly PerkActivation[], t: number): boolean {
   if (view === null || member.teamId === view) return true;
   return activePerks.some(
     (a) =>
-      a.perkId === 'drone' &&
+      (a.perkId === 'satellite' && a.teamId === view && Date.parse(a.startsAt) <= t) ||
+      (a.perkId === 'drone' &&
       a.teamId === view &&
       !a.neutralizedAt &&
       Date.parse(a.startsAt) <= t &&
-      distanceMeters({ lon: a.center[0], lat: a.center[1] }, pos) <= a.radius,
+      distanceMeters({ lon: a.center[0], lat: a.center[1] }, pos) <= a.radius),
   );
 }
 

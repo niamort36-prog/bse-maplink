@@ -1,0 +1,102 @@
+import type { ReactNode } from 'react';
+
+/*
+ * Icônes au trait de l'interface (D61) : sobres, de la couleur du texte, à la
+ * place des emoji en couleur que chaque téléphone dessine à sa façon. Tracés
+ * maison sur une grille de 24, épaisseur 2.
+ */
+const PATHS = {
+  /** Messagerie. */
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="1.5" />
+      <path d="M3.5 6l8.5 7 8.5-7" />
+    </>
+  ),
+  /** Sortie rapide, groupe. */
+  group: (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+      <circle cx="17" cy="9" r="2.4" />
+      <path d="M16.5 13.2c2.6.2 4.5 2.6 4.5 5.8" />
+    </>
+  ),
+  /** Position jointe ou à montrer. */
+  pin: (
+    <>
+      <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0113 0c0 4.8-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </>
+  ),
+  /** Fréquence radio. */
+  radio: (
+    <>
+      <rect x="4" y="9" width="16" height="11" rx="1.5" />
+      <path d="M7 9l10-5" />
+      <circle cx="15" cy="14.5" r="2.3" />
+      <path d="M7.5 13h3M7.5 16h3" />
+    </>
+  ),
+  battery: (
+    <>
+      <rect x="2.5" y="7.5" width="17" height="9" rx="1.5" />
+      <path d="M21.5 10.5v3M5.5 10.5v3" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" />
+      <path d="M10 11v5M14 11v5" />
+    </>
+  ),
+  gear: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+    </>
+  ),
+  /** Déclencheurs de zone. */
+  bolt: <path d="M13 2.5L5 13.5h6l-1 8 8-11h-6l1-8z" />,
+  fullscreen: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
+  /** Perks (entrée de la roue). */
+  perks: <path d="M12 3l2.2 6.8H21l-5.5 4 2.1 6.7L12 16.4l-5.6 4.1 2.1-6.7L3 9.8h6.8z" />,
+  drone: (
+    <>
+      <path d="M8 8l8 8M16 8l-8 8" />
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="18" cy="6" r="2.5" />
+      <circle cx="6" cy="18" r="2.5" />
+      <circle cx="18" cy="18" r="2.5" />
+    </>
+  ),
+  /** Brouilleur : ondes coupées. */
+  jammer: (
+    <>
+      <path d="M12 12v9" />
+      <path d="M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.5 5.5a9.2 9.2 0 000 13M18.5 5.5a9.2 9.2 0 010 13" />
+      <path d="M4 20L20 4" />
+    </>
+  ),
+  satellite: (
+    <>
+      <rect x="9.5" y="9.5" width="5" height="5" transform="rotate(45 12 12)" />
+      <path d="M8.5 8.5L5 5M15.5 15.5L19 19" />
+      <path d="M2.5 7.5l5-5M16.5 21.5l5-5" />
+      <path d="M4 20a4 4 0 004-4" />
+    </>
+  ),
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = '1.15em' }: { name: IconName; size?: string | number }) {
+  return (
+    <svg className="ui-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+/** Icône d'un perk (roue, bandeau des perks en cours). */
+export const perkIcon = (perkId: string): IconName => (perkId === 'drone' ? 'drone' : perkId === 'satellite' ? 'satellite' : 'jammer');

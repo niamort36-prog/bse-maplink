@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ZONE_SHAPES, type Zone, type ZoneShape } from '@bse/shared';
+import { Icon } from '../ui/Icon';
 
 const SHAPE_ICON: Record<ZoneShape, string> = { polygon: '⬠', rectangle: '▭', circle: '◯', line: '╱' };
 
@@ -33,7 +34,7 @@ export function ZonesPanel({ zones, selected, readOnly, onDraw, onSelect }: { zo
                 <span className="dim">
                   {' · '}
                   {t(`zones.types.${z.type}`)} · {t(`zones.vis.${z.visibility.mode}`)}
-                  {z.triggers.length > 0 && ` · ⚡${z.triggers.length}`}
+                  {z.triggers.length > 0 && <> · <Icon name="bolt" size="1em" />{z.triggers.length}</>}
                 </span>
               </button>
             </li>

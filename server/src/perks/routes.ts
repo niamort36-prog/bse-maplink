@@ -19,16 +19,20 @@ export const perkRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ['perks'],
         summary: 'Dotations et perks en cours visibles par l\'appelant',
-        description: 'Un joueur ne voit que les dotations de son équipe, et les perks dont son équipe voit l\'icône.',
+        description: 'Un joueur ne voit que les dotations de son équipe, et les perks dont son équipe voit l\'icône. `mapJammedUntil` : fin du brouillage de sa carte par un brouilleur adverse (null sinon).',
         security,
         params: gameParams,
-        response: { 200: z.object({ grants: z.array(perkGrantSchema), activations: z.array(perkActivationSchema) }), 404: apiErrorSchema },
+        response: { 200: z.object({ grants: z.array(perkGrantSchema), activations: z.array(perkActivationSchema), mapJammedUntil: z.string().nullable() }), 404: apiErrorSchema },
       },
     },
     async (req) => {
       const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
       const viewer = actor.kind === 'orga' ? actor : { kind: 'member' as const, teamId: actor.teamId };
-      return { grants: await app.perks.grants(req.params.gameId, viewer), activations: await app.perks.activations(req.params.gameId, viewer) };
+      return {
+        grants: await app.perks.grants(req.params.gameId, viewer),
+        activations: await app.perks.activations(req.params.gameId, viewer),
+        mapJammedUntil: actor.kind === 'member' ? app.perks.mapJammedUntil(actor.membershipId) : null,
+      };
     },
   );
 

@@ -10419,8 +10419,9 @@ paths:
       summary: Dotations et perks en cours visibles par l'appelant
       tags:
         - perks
-      description: Un joueur ne voit que les dotations de son équipe, et les perks
-        dont son équipe voit l'icône.
+      description: "Un joueur ne voit que les dotations de son équipe, et les perks
+        dont son équipe voit l'icône. `mapJammedUntil` : fin du brouillage de sa
+        carte par un brouilleur adverse (null sinon)."
       parameters:
         - schema:
             type: string
@@ -10461,6 +10462,7 @@ paths:
                           enum:
                             - drone
                             - jammer
+                            - satellite
                         uses:
                           nullable: true
                           type: integer
@@ -10516,6 +10518,7 @@ paths:
                           enum:
                             - drone
                             - jammer
+                            - satellite
                         teamId:
                           type: string
                           format: uuid
@@ -10567,9 +10570,13 @@ paths:
                         - neutralizedAt
                         - cancelledAt
                       additionalProperties: false
+                  mapJammedUntil:
+                    nullable: true
+                    type: string
                 required:
                   - grants
                   - activations
+                  - mapJammedUntil
                 additionalProperties: false
         "404":
           description: Default Response
@@ -10675,6 +10682,7 @@ paths:
             enum:
               - drone
               - jammer
+              - satellite
           in: path
           name: perkId
           required: true
@@ -10893,6 +10901,7 @@ paths:
             enum:
               - drone
               - jammer
+              - satellite
           in: path
           name: perkId
           required: true
@@ -11128,6 +11137,7 @@ paths:
             enum:
               - drone
               - jammer
+              - satellite
           in: path
           name: perkId
           required: true
@@ -11153,6 +11163,7 @@ paths:
                     enum:
                       - drone
                       - jammer
+                      - satellite
                   teamId:
                     type: string
                     format: uuid
@@ -15402,6 +15413,7 @@ paths:
                           enum:
                             - drone
                             - jammer
+                            - satellite
                         teamId:
                           type: string
                           format: uuid
@@ -16742,6 +16754,7 @@ paths:
                               enum:
                                 - drone
                                 - jammer
+                                - satellite
                             teamId:
                               type: string
                               format: uuid

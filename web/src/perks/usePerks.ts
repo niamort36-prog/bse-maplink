@@ -12,16 +12,19 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
   const [grants, setGrants] = useState<PerkGrant[]>([]);
   const [activations, setActivations] = useState<PerkActivation[]>([]);
   const [reveals, setReveals] = useState<Record<string, RevealedMember[]>>({});
+  /** Fin du brouillage de ma carte (D61), décidé par le serveur. */
+  const [mapJammedUntil, setMapJammedUntil] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const onJammedRef = useRef(onJammed);
   onJammedRef.current = onJammed;
 
   const refresh = useCallback(async () => {
     if (!gameId) return;
-    const res = await api<{ grants: PerkGrant[]; activations: PerkActivation[] }>(`/games/${gameId}/perks`, { as }).catch(() => null);
+    const res = await api<{ grants: PerkGrant[]; activations: PerkActivation[]; mapJammedUntil?: string | null }>(`/games/${gameId}/perks`, { as }).catch(() => null);
     if (!res) return;
     setGrants(res.grants);
     setActivations(res.activations);
+    setMapJammedUntil(res.mapJammedUntil ?? null);
   }, [gameId, as]);
 
   useEffect(() => {
@@ -30,11 +33,13 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
     const upsert = (a: PerkActivation) => a.gameId === gameId && setActivations((list) => (list.some((x) => x.id === a.id) ? list.map((x) => (x.id === a.id ? a : x)) : [...list, a]));
     const reveal = ({ activationId, members }: { activationId: string; members: RevealedMember[] }) => setReveals((r) => ({ ...r, [activationId]: members }));
     const jammed = ({ activationId }: { activationId: string }) => onJammedRef.current?.(activationId);
+    const mapJammed = ({ until }: { until: string | null }) => setMapJammedUntil(until);
     socket.on('connect', onConnect);
     socket.on('perk:grants', onConnect);
     socket.on('perk:upserted', upsert);
     socket.on('perk:reveal', reveal);
     socket.on('perk:jammed', jammed);
+    socket.on('perk:mapJammed', mapJammed);
     if (socket.connected) onConnect();
     return () => {
       socket.off('connect', onConnect);
@@ -42,6 +47,7 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
       socket.off('perk:upserted', upsert);
       socket.off('perk:reveal', reveal);
       socket.off('perk:jammed', jammed);
+      socket.off('perk:mapJammed', mapJammed);
     };
   }, [socket, gameId, refresh]);
 
@@ -61,5 +67,8 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
     [gameId, as],
   );
 
-  return { grants, activations: live, revealed, now, refresh, launch };
+  // Le serveur annonce la fin ; l'heure de fin couvre une coupure réseau pendant le brouillage.
+  const jammedUntil = mapJammedUntil && Date.parse(mapJammedUntil) > now ? mapJammedUntil : null;
+
+  return { grants, activations: live, revealed, now, refresh, launch, mapJammedUntil: jammedUntil };
 }

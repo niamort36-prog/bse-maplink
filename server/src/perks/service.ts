@@ -1,12 +1,14 @@
-import { and, count, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
   activationRefusal,
   jammedBy,
+  mapJammedAt,
   perkAudienceTeams,
   perkParams,
   perkPhase,
   perkRadius,
+  perkTiming,
   PERK_REGISTRY,
   readyAt,
   STALE_AFTER_MS,
@@ -54,15 +56,21 @@ const TICK_MS = 1_000;
 
 /**
  * Moteur de perks (§5). Lancement contrôlé ici (grade, quota, cooldown), puis
- * une boucle d'une seconde applique les effets : brouillage des drones,
- * révélation des ennemis dans le cercle d'un drone, envoyée à la seule
- * équipe lanceuse.
+ * une boucle d'une seconde applique les effets :
+ * - brouillage des drones ;
+ * - révélation des ennemis dans le cercle d'un drone, ou partout pendant le
+ *   passage d'un satellite (jamais brouillé), envoyée à la seule équipe lanceuse ;
+ * - carte brouillée des adversaires présents dans un brouilleur réglé pour
+ *   (option `jamMap`, D61) : le serveur décide qui est brouillé, le client
+ *   masque sa carte et affiche les parasites.
  */
 export class PerkService {
   private timer: NodeJS.Timeout | null = null;
   /** Activations en cours connues de la boucle, pour annoncer leur fin. */
   private live = new Map<string, ActivationRow>();
   private lastReveal = new Map<string, number>();
+  /** Membres dont la carte est brouillée, et jusqu'à quand. */
+  private mapJammed = new Map<string, number>();
   /** Un lancement à la fois par équipe et par perk : pas de double tap qui passerait le quota. */
   private locks = new Set<string>();
   private ticking = false;
@@ -191,8 +199,7 @@ export class PerkService {
       if (refusal) throw new HttpError(...REFUSALS[refusal]);
 
       const params = perkParams(perkId, grant.params) as Record<string, unknown>;
-      const arrival = perkId === 'drone' ? perkParams('drone', params).arrivalSec : 0;
-      const duration = perkId === 'drone' ? perkParams('drone', params).durationSec : perkParams('jammer', params).durationSec;
+      const { arrivalSec: arrival, durationSec: duration } = perkTiming(perkId, params);
       const startsAt = new Date(now + arrival * 1000);
       const [who] = await this.db
         .select({ name: sql<string>`coalesce(${players.callsign}, ${players.nickname})` })
@@ -247,7 +254,7 @@ export class PerkService {
   private end(row: ActivationRow) {
     this.live.delete(row.id);
     this.lastReveal.delete(row.id);
-    if (row.perkId === 'drone') this.app.io.to(rooms.team(row.teamId)).emit('perk:reveal', { activationId: row.id, members: [] });
+    if (row.perkId === 'drone' || row.perkId === 'satellite') this.app.io.to(rooms.team(row.teamId)).emit('perk:reveal', { activationId: row.id, members: [] });
   }
 
   /** Un membre est-il dans un brouillage adverse qui coupe le chat ? (§5.2, option orga) */
@@ -262,6 +269,38 @@ export class PerkService {
       .where(eq(positions.membershipId, membershipId));
     if (!pos) return false;
     return jammers.some((j) => jammedBy({ teamId: teamId ?? '', center: [Number(pos.lon), Number(pos.lat)], radius: 0 }, [{ teamId: j.teamId, center: [j.lon, j.lat], radius: j.radius }]) !== null);
+  }
+
+  /** Fin du brouillage de la carte d'un membre, ou null s'il n'est pas brouillé (D61). */
+  mapJammedUntil(membershipId: string, now = Date.now()): string | null {
+    const until = this.mapJammed.get(membershipId);
+    return until && until > now ? new Date(until).toISOString() : null;
+  }
+
+  /** Qui a la carte brouillée maintenant ; chacun est prévenu quand son état change. */
+  private async updateMapJamming(jammers: ActivationRow[]) {
+    const active = jammers.filter((j) => perkParams('jammer', j.params).jamMap);
+    const next = new Map<string, number>();
+    if (active.length) {
+      const gameIds = [...new Set(active.map((j) => j.gameId))];
+      const rows = await this.db
+        .select({ membershipId: memberships.id, gameId: positions.gameId, teamId: memberships.teamId, lon: sql<number>`ST_X(${positions.point})`, lat: sql<number>`ST_Y(${positions.point})` })
+        .from(positions)
+        .innerJoin(memberships, eq(memberships.id, positions.membershipId))
+        .where(and(inArray(positions.gameId, gameIds), isNull(memberships.removedAt), sql`${memberships.teamId} is not null`));
+      for (const p of rows) {
+        const inGame = active.filter((j) => j.gameId === p.gameId).map((j) => ({ teamId: j.teamId, center: [j.lon, j.lat] as [number, number], radius: j.radius, params: j.params, row: j }));
+        const jam = mapJammedAt(p.teamId!, [Number(p.lon), Number(p.lat)], inGame);
+        if (jam) next.set(p.membershipId, Math.max(next.get(p.membershipId) ?? 0, jam.row.endsAt.getTime()));
+      }
+    }
+    for (const [id, until] of next) {
+      if (this.mapJammed.get(id) !== until) this.app.io.to(rooms.player(id)).emit('perk:mapJammed', { until: new Date(until).toISOString() });
+    }
+    for (const id of this.mapJammed.keys()) {
+      if (!next.has(id)) this.app.io.to(rooms.player(id)).emit('perk:mapJammed', { until: null });
+    }
+    this.mapJammed = next;
   }
 
   /* ---------- Boucle d'effets ---------- */
@@ -285,6 +324,14 @@ export class PerkService {
       for (const r of rows) this.live.set(r.id, r);
 
       const jammers = rows.filter((r) => r.perkId === 'jammer' && r.startsAt.getTime() <= now);
+      await this.updateMapJamming(jammers);
+      // Satellite : toute la carte, aucun brouilleur n'y peut rien.
+      for (const sat of rows.filter((r) => r.perkId === 'satellite' && r.startsAt.getTime() <= now)) {
+        const last = this.lastReveal.get(sat.id);
+        if (last !== undefined && now - last < perkParams('satellite', sat.params).refreshSec * 1000) continue;
+        this.lastReveal.set(sat.id, now);
+        await this.reveal(sat, now);
+      }
       for (const drone of rows.filter((r) => r.perkId === 'drone')) {
         const phase = perkPhase({ startsAt: drone.startsAt.toISOString(), endsAt: drone.endsAt.toISOString(), neutralizedAt: drone.neutralizedAt?.toISOString() ?? null, cancelledAt: null }, now);
         if (phase !== 'active') continue;
@@ -315,7 +362,10 @@ export class PerkService {
     await this.broadcast(row!);
   }
 
-  /** Ennemis dans le cercle, position fraîche : envoyés à la seule équipe du drone (et aux orgas, qui voient tout). */
+  /**
+   * Ennemis dans le cercle du drone (partout pour un satellite), position
+   * fraîche : envoyés à la seule équipe lanceuse (les orgas voient déjà tout).
+   */
   private async reveal(drone: ActivationRow, now: number) {
     const center = sql`ST_SetSRID(ST_MakePoint(${drone.lon}, ${drone.lat}), 4326)::geography`;
     const rows = await this.db
@@ -336,7 +386,7 @@ export class PerkService {
           isNull(memberships.removedAt),
           sql`${memberships.teamId} is not null and ${memberships.teamId} <> ${drone.teamId}`,
           gt(positions.recordedAt, new Date(now - STALE_AFTER_MS)),
-          sql`ST_DWithin(${positions.point}::geography, ${center}, ${drone.radius})`,
+          drone.perkId === 'satellite' ? undefined : sql`ST_DWithin(${positions.point}::geography, ${center}, ${drone.radius})`,
         ),
       );
     const members: RevealedMember[] = rows.map((r) => ({

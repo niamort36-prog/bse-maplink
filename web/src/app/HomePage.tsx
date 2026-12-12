@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerSession } from '../state/playerSession';
+import { Icon } from '../ui/Icon';
 
 export function HomePage() {
   const { t } = useTranslation();
@@ -19,7 +20,7 @@ export function HomePage() {
         <span className="brand">BSE <small>MapLink</small></span>
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
           <ServerBadge />
-          <Link className="btn btn-icon" to="/settings" aria-label={t('settings.title')}>⚙</Link>
+          <Link className="btn btn-icon" to="/settings" aria-label={t('settings.title')}><Icon name="gear" /></Link>
         </div>
       </div>
       <h1>{t('app.tagline')}</h1>

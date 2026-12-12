@@ -1,10 +1,10 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface WheelItem {
   id: string;
   label: string;
-  icon: string;
+  icon: ReactNode;
   disabled?: boolean;
   danger?: boolean;
   /** Image à la place du pictogramme (icône du catalogue). */

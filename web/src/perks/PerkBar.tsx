@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { perkPhase, type PerkActivation } from '@bse/shared';
+import { Icon, perkIcon } from '../ui/Icon';
 
 export const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -23,7 +24,7 @@ export function PerkBar({ activations, teamId, now, onLocate }: { activations: P
               : mmss(Date.parse(a.endsAt) - now);
         return (
           <button key={a.id} className={`perk-chip perk-${phase}`} onClick={() => onLocate(a)}>
-            <span aria-hidden>{a.perkId === 'drone' ? '✈' : '≋'}</span> {t(`perks.ids.${a.perkId}`)} <span className="data">{text}</span>
+            <Icon name={perkIcon(a.perkId)} /> {t(`perks.ids.${a.perkId}`)} <span className="data">{text}</span>
           </button>
         );
       })}

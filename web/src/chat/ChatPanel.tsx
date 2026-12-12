@@ -5,6 +5,7 @@ import { hhmm } from '../objects/render';
 import { notificationPermission, requestNotifications } from '../platform/notify';
 import { isUnread, threadOf, type ShownMessage, type ThreadKey } from './model';
 import type { ChatState } from './useChat';
+import { Icon } from '../ui/Icon';
 
 type Tab = 'team' | 'unit' | 'command' | 'orga' | 'dm' | 'listen';
 
@@ -155,7 +156,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
                   </div>
                   <div className="chat-body">{m.body}</div>
                   {m.position && (
-                    <button className="link-button" onClick={() => onLocate(m.position!.lon, m.position!.lat)}>📍 {t('chat.showPosition')}</button>
+                    <button className="link-button" onClick={() => onLocate(m.position!.lon, m.position!.lat)}><Icon name="pin" /> {t('chat.showPosition')}</button>
                   )}
                 </div>
               );
@@ -199,7 +200,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
                 aria-label={t('chat.attachPosition')}
                 onClick={() => setWithPosition((v) => !v)}
               >
-                📍
+                <Icon name="pin" />
               </button>
             )}
             <input

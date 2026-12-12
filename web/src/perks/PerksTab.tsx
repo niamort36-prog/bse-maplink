@@ -138,6 +138,15 @@ function GrantRow({ perkId, grant, teams, readOnly, onSave }: { perkId: PerkId; 
                     ))}
                 </div>
               </>
+            ) : perkId === 'satellite' ? (
+              <>
+                <p className="hint">{t('perks.satelliteHint')}</p>
+                <div className="field-row">
+                  {num('durationSec', t('perks.p.duration'), 10, 3600, 's')}
+                  {num('refreshSec', t('perks.p.refresh'), 2, 120, 's')}
+                  {num('arrivalSec', t('perks.p.arrival'), 0, 600, 's')}
+                </div>
+              </>
             ) : (
               <div className="field-row">
                 {num('radius', t('perks.p.radius'), 10, 2000, 'm')}
@@ -147,6 +156,9 @@ function GrantRow({ perkId, grant, teams, readOnly, onSave }: { perkId: PerkId; 
                 </label>
                 <label>
                   <input type="checkbox" checked={!!d.params.disruptChat} onChange={(e) => setParam('disruptChat', e.target.checked)} /> {t('perks.p.disruptChat')}
+                </label>
+                <label>
+                  <input type="checkbox" checked={!!d.params.jamMap} onChange={(e) => setParam('jamMap', e.target.checked)} /> {t('perks.p.jamMap')}
                 </label>
               </div>
             )}

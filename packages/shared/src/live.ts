@@ -132,6 +132,8 @@ export interface ServerEvents {
   'perk:grants': (p: { teamId: string }) => void;
   /** « Signal perdu » : mon drone vient d'être brouillé. */
   'perk:jammed': (p: { activationId: string }) => void;
+  /** Ma carte est brouillée jusqu'à `until` (null : plus brouillée), D61. */
+  'perk:mapJammed': (p: { until: string | null }) => void;
   'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;
 }
 

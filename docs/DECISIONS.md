@@ -755,3 +755,25 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
     glyphes).
   - Bandeau du bas : nom de la cible, millièmes et arrêt, avec la même barre
     d'or à gauche.
+
+## D61 — Carte brouillée, satellite, icônes au trait
+
+- Brouilleur, option `jamMap` (désactivée par défaut) : les adversaires
+  présents dans la zone perdent leur carte.
+  - Marqueurs, dessins, positions alliées et suivi sont masqués ; on ne voit
+    plus que soi. Des parasites couvrent l'écran avec le temps restant.
+  - Le serveur décide qui est brouillé à chaque tour de la boucle (dernière
+    position connue), l'annonce au joueur (`perk:mapJammed`, et
+    `mapJammedUntil` dans `GET /perks`) ; le client applique l'effet.
+  - Les données restent sur le téléphone (caches, file hors ligne) : c'est
+    un effet de jeu, pas une barrière de sécurité. Les zones de l'orga
+    restent affichées.
+- Satellite (`satellite`) : révèle tous les ennemis de la carte à l'équipe
+  lanceuse pendant son passage.
+  - Pas de cercle (rayon 0). Arrivée annoncée (30 s par défaut), passage
+    court (60 s).
+  - Aucun brouilleur ne l'arrête. Le replay le rejoue (`memberVisibleTo`).
+- Emoji en couleur remplacés par des icônes au trait de la couleur du texte
+  (`ui/Icon.tsx`, tracés maison) : messagerie (enveloppe), groupe, position,
+  radio, batterie, corbeille, réglages, déclencheurs, plein écran, perks.
+  Les symboles typographiques monochromes (☰, ⚑, ✕…) restent.

@@ -550,7 +550,8 @@
     "title": "Perks",
     "ids": {
       "drone": "Drone",
-      "jammer": "Jammer"
+      "jammer": "Jammer",
+      "satellite": "Satellite"
     },
     "inbound": "arrives in {{t}}",
     "jammedShort": "signal lost",
@@ -577,14 +578,17 @@
       "iconVisibility": "Drone icon visible to",
       "radius": "Radius",
       "notifyDroneOwner": "Notify the jammed drone's launcher",
-      "disruptChat": "Cut enemy chat in the area"
+      "disruptChat": "Cut enemy chat in the area",
+      "jamMap": "Jam enemy maps in the area (markers, allies, static)"
     },
     "vis": {
       "none": "Nobody",
       "own": "The launching team",
       "all": "All teams",
       "teams": "Some teams"
-    }
+    },
+    "mapJammed": "Map jammed",
+    "satelliteHint": "Reveals every enemy on the map to the team during its pass. Cannot be jammed."
   },
   "offline": {
     "title": "Offline map",

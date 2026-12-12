@@ -144,3 +144,49 @@ describe('drone et brouilleur (§5.1, §5.2)', () => {
     expect((await send(s.r)).statusCode).toBe(200); // l'équipe du brouilleur parle librement
   });
 });
+
+describe('satellite et carte brouillée (D61)', () => {
+  it('le satellite révèle les ennemis partout, et aucun brouilleur ne l\'arrête', async () => {
+    const s = await scenario();
+    await grant(s, s.blueId, 'satellite', { params: { arrivalSec: 0, refreshSec: 2, durationSec: 60 } });
+    await grant(s, s.redId, 'jammer', { params: { radius: 2000 } });
+    const cb = await client(s.b);
+    const cr = await client(s.r);
+    // Ennemi à des kilomètres du point visé.
+    await emit(cr.socket, 'position', { lon: 2.45, lat: 48.9, accuracy: 5 });
+    expect((await launch(s, s.r, 'jammer', [2.35, 48.85])).statusCode).toBe(201);
+    const sat = (await launch(s, s.a, 'satellite', [2.35, 48.85])).json();
+    expect(sat.radius).toBe(0);
+    await settle(1600);
+    const reveal = cb.of('perk:reveal').filter((r: { activationId: string }) => r.activationId === sat.id).at(-1);
+    expect(reveal.members).toEqual([expect.objectContaining({ membershipId: s.rId })]);
+    const last = cb.of('perk:upserted').filter((a: { id: string }) => a.id === sat.id).at(-1);
+    expect(last.neutralizedAt).toBeNull();
+    expect(cr.of('perk:reveal')).toEqual([]);
+  }, 15_000);
+
+  it('brouilleur réglé pour : la carte des adversaires de la zone est brouillée, puis rendue', async () => {
+    const s = await scenario();
+    await grant(s, s.redId, 'jammer', { params: { radius: 100, jamMap: true } });
+    const ca = await client(s.a);
+    const cb = await client(s.b);
+    // Au bord de la zone (~88 m du centre) : un pas suffit pour en sortir sans saut GPS.
+    await emit(ca.socket, 'position', { lon: 2.3512, lat: 48.85, accuracy: 5 });
+    await emit(cb.socket, 'position', { lon: 2.4, lat: 48.9, accuracy: 5 });
+    const cr = await client(s.r);
+    await emit(cr.socket, 'position', { lon: 2.3501, lat: 48.8501, accuracy: 5 });
+    const jam = (await launch(s, s.r, 'jammer', [2.35, 48.85])).json();
+    await settle(1600);
+    expect(ca.of('perk:mapJammed')).toEqual([{ until: jam.endsAt }]);
+    // Hors zone, et le brouilleur ne gêne pas sa propre équipe.
+    expect(cb.of('perk:mapJammed')).toEqual([]);
+    expect(cr.of('perk:mapJammed')).toEqual([]);
+    expect((await app.inject({ method: 'GET', url: `${G(s)}/perks`, headers: s.a })).json().mapJammedUntil).toBe(jam.endsAt);
+
+    // Sorti de la zone : la carte revient.
+    expect((await emit(ca.socket, 'position', { lon: 2.3516, lat: 48.85, accuracy: 5 })).ok).toBe(true);
+    await settle(1600);
+    expect(ca.of('perk:mapJammed').at(-1)).toEqual({ until: null });
+    expect((await app.inject({ method: 'GET', url: `${G(s)}/perks`, headers: s.a })).json().mapJammedUntil).toBeNull();
+  }, 15_000);
+});

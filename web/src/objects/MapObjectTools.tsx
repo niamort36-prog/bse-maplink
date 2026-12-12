@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type * as maplibregl from 'maplibre-gl';
 import type { CreateMapObject, MapGeometry, MapObjectKind, UpdateMapObject } from '@bse/shared';
@@ -12,6 +12,7 @@ import { ObjectForm, type FormValue } from './ObjectForm';
 import { RadialMenu, type WheelItem } from './RadialMenu';
 import { ICON_CATALOG } from '../icons';
 import { iconUrl } from '../icons/catalog';
+import { Icon } from '../ui/Icon';
 
 /** Pose rapide depuis la roue : infanterie ennemie, modifiable ensuite. */
 const ENEMY_FILE = ICON_CATALOG.find((e) => e.key === 'infantry')?.files.hostile ?? null;
@@ -48,7 +49,7 @@ interface Props {
   onMeasure?: (at: LonLat) => void;
   onTrack?: (o: ShownObject) => void;
   /** Perks de l'équipe (§5), lancés depuis la roue sur le point touché. */
-  perks?: Array<{ id: string; label: string; icon: string; disabled: boolean; onLaunch: (at: LonLat) => void }>;
+  perks?: Array<{ id: string; label: string; icon: ReactNode; disabled: boolean; onLaunch: (at: LonLat) => void }>;
   /** Un autre outil occupe les touches sur la carte (mesure en cours). */
   paused?: boolean;
 }
@@ -255,7 +256,7 @@ export function MapObjectTools(props: Props) {
         },
       },
       // Sans perks du tout (console, sortie rapide D59) : l'entrée disparaît de la roue.
-      ...(props.perks ? [{ id: 'perks', label: t('perks.title'), icon: '✦', disabled: !props.perks.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) }] : []),
+      ...(props.perks ? [{ id: 'perks', label: t('perks.title'), icon: <Icon name="perks" />, disabled: !props.perks.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) }] : []),
       // Un geste : un ennemi signalé là où on a appuyé, avec le partage par défaut. On le modifie ensuite comme tout marqueur.
       ...(ENEMY_FILE
         ? [
@@ -358,7 +359,7 @@ export function MapObjectTools(props: Props) {
             {
               id: 'delete',
               label: t('objects.delete'),
-              icon: '🗑',
+              icon: <Icon name="trash" />,
               danger: true,
               onSelect: () => {
                 if (!confirm(t('objects.deleteConfirm'))) return;

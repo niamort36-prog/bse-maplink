@@ -41,7 +41,8 @@ export function usePerksLayer(
       if (!whenStyleReady(map, redraw)) return;
       const now = state.current.clock?.() ?? Date.now();
       const { activations: list, viewerTeamId: team, teamColors: colors } = state.current;
-      const features = list.map((a) => {
+      // Le satellite couvre toute la carte : pas de cercle, seulement le bandeau et les révélations.
+      const features = list.filter((a) => a.perkId !== 'satellite').map((a) => {
         const phase = perkPhase(a, now);
         return {
           type: 'Feature' as const,

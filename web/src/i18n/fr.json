@@ -550,7 +550,8 @@
     "title": "Perks",
     "ids": {
       "drone": "Drone",
-      "jammer": "Brouilleur"
+      "jammer": "Brouilleur",
+      "satellite": "Satellite"
     },
     "inbound": "arrive dans {{t}}",
     "jammedShort": "signal perdu",
@@ -577,14 +578,17 @@
       "iconVisibility": "Icône du drone visible par",
       "radius": "Rayon",
       "notifyDroneOwner": "Prévenir le lanceur du drone brouillé",
-      "disruptChat": "Couper le chat adverse dans la zone"
+      "disruptChat": "Couper le chat adverse dans la zone",
+      "jamMap": "Brouiller la carte adverse dans la zone (marqueurs, alliés, parasites)"
     },
     "vis": {
       "none": "Personne",
       "own": "L'équipe qui l'a lancé",
       "all": "Toutes les équipes",
       "teams": "Certaines équipes"
-    }
+    },
+    "mapJammed": "Carte brouillée",
+    "satelliteHint": "Révèle tous les ennemis de la carte à l'équipe pendant son passage. Ne peut pas être brouillé."
   },
   "offline": {
     "title": "Carte hors ligne",

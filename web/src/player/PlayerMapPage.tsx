@@ -42,10 +42,15 @@ import { ZoneAlerts } from '../zones/ZoneAlerts';
 import { usePerks } from '../perks/usePerks';
 import { usePerksLayer } from '../map/perksLayer';
 import { PerkBar, mmss } from '../perks/PerkBar';
+import { JamStatic } from '../perks/JamStatic';
 import { OfflineMapPanel } from '../offline/OfflineMapPanel';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
 import type { LiveSnapshot } from '@bse/shared';
+import { Icon, perkIcon } from '../ui/Icon';
+
+/** Carte brouillée : aucun marqueur ni dessin affiché (référence stable). */
+const NO_OBJECTS: ShownObject[] = [];
 
 /** Cible du suivi « bloodhound » : un allié (position live) ou un objet de la carte. */
 type Track = { kind: 'member' | 'object'; id: string; name: string };
@@ -110,9 +115,12 @@ export function PlayerMapPage() {
       zoneAlerts.push({ zoneId: activationId, zoneName: t('perks.ids.drone'), event: 'exit', message: t('perks.signalLost'), at: new Date().toISOString() }),
   });
   usePerksLayer(map, profile ? perks.activations : [], profile?.team?.id ?? null);
-  // Ennemis révélés par nos drones (§5.1) : ajoutés à la photo pour être dessinés en REDFOR.
+  // Carte brouillée par un brouilleur adverse (D61, décidé par le serveur) : plus que soi-même sur la carte.
+  const jammed = !!perks.mapJammedUntil;
+  // Ennemis révélés par nos drones et satellites (§5.1) : ajoutés à la photo pour être dessinés en REDFOR.
   const mapSnapshot = useMemo((): LiveSnapshot | null => {
     const snap = live.snapshot;
+    if (snap && jammed) return { ...snap, members: snap.members.filter((m) => m.membershipId === profile?.membershipId) };
     if (!snap || perks.revealed.length === 0) return snap;
     const known = new Set(snap.members.map((m) => m.membershipId));
     const extra = perks.revealed
@@ -130,7 +138,7 @@ export function PlayerMapPage() {
         position: { lon: r.lon, lat: r.lat, accuracy: null, heading: null, recordedAt: r.recordedAt },
       }));
     return { ...snap, members: [...snap.members, ...extra] };
-  }, [live.snapshot, perks.revealed]);
+  }, [live.snapshot, perks.revealed, jammed, profile?.membershipId]);
   useLiveLayer(map, mapSnapshot, viewer, live.clockSkew, (sym) => {
     // Toucher un allié → suivi en direct (pas soi-même, pas pendant une mesure).
     if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom) return;
@@ -197,7 +205,8 @@ export function PlayerMapPage() {
     trackTarget = !g ? null : g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
   }
   // Suivi : trait pointillé et distance / azimut sur la carte (masqué pendant une mesure).
-  useTrackLayer(map, track && !measureFrom ? myPosition : null, track && !measureFrom ? trackTarget : null);
+  const showTrack = !!track && !measureFrom && !jammed;
+  useTrackLayer(map, showTrack ? myPosition : null, showTrack ? trackTarget : null);
   const cycleCoords = () => settings.set({ coordFormat: COORD_FORMATS[(COORD_FORMATS.indexOf(settings.coordFormat) + 1) % COORD_FORMATS.length]! });
 
   const toggleFullscreen = () => {
@@ -220,7 +229,7 @@ export function PlayerMapPage() {
       {profile && (
         <MapObjectTools
           map={map}
-          objects={objects.objects}
+          objects={jammed ? NO_OBJECTS : objects.objects}
           create={objects.create}
           update={objects.update}
           remove={objects.remove}
@@ -241,7 +250,7 @@ export function PlayerMapPage() {
             const allowed = g.allowedLevels.includes(profile.level);
             return {
               id: g.perkId,
-              icon: g.perkId === 'drone' ? '✈' : '≋',
+              icon: <Icon name={perkIcon(g.perkId)} />,
               label: `${t(`perks.ids.${g.perkId}`)}${wait > 0 ? ` ${mmss(wait)}` : left !== null ? ` (${left})` : ''}`,
               disabled: !allowed || left === 0 || wait > 0 || gameStatus !== 'running',
               onLaunch: (at) =>
@@ -256,7 +265,8 @@ export function PlayerMapPage() {
       )}
       {settings.compass && <Compass map={map} />}
       {map && measureFrom && <MeasureTool key={measureFrom.join()} map={map} start={measureFrom} myPosition={myPosition} onClose={() => setMeasureFrom(null)} />}
-      {track && !measureFrom && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
+      {profile && perks.mapJammedUntil && <JamStatic until={perks.mapJammedUntil} now={perks.now} />}
+      {showTrack && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
       {profile && (
         <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])} />
       )}
@@ -283,7 +293,7 @@ export function PlayerMapPage() {
             <strong style={{ color: 'var(--gold)' }}>{profile.callsign || profile.nickname}</strong>
             <span className="dim"> · {profile.rankLabel}{profile.unit ? ` · ${profile.unit.name}` : ''}</span>
             {offline && <div className="hint">{t('player.offlineProfile')}</div>}
-            {economy.auto && <div className="hint">🔋 {t('live.economyAuto')}</div>}
+            {economy.auto && <div className="hint"><Icon name="battery" /> {t('live.economyAuto')}</div>}
             {objects.pendingCount + chat.pendingCount > 0 && (
               <div className="hint">⟳ {t('objects.pendingCount', { count: objects.pendingCount + chat.pendingCount })}</div>
             )}
@@ -314,12 +324,12 @@ export function PlayerMapPage() {
         )}
         {!profile && (
           <button className="btn btn-icon btn-primary" aria-label={t('quick.open')} title={t('quick.open')} aria-expanded={panel === 'quick'} onClick={() => setPanel((p) => (p === 'quick' ? null : 'quick'))}>
-            👥
+            <Icon name="group" />
           </button>
         )}
         {profile && (
           <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
-            💬{chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
+            <Icon name="mail" />{chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
           </button>
         )}
         {profile && (
@@ -345,7 +355,7 @@ export function PlayerMapPage() {
           ☾
         </button>
         <button className="btn btn-icon" aria-label={t('map.fullscreen')} onClick={toggleFullscreen}>
-          ⛶
+          <Icon name="fullscreen" />
         </button>
       </div>
 

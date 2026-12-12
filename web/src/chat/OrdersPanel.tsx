@@ -4,6 +4,7 @@ import type { ChatActor, Order } from '@bse/shared';
 import { hhmm } from '../objects/render';
 import { orderTargets } from './model';
 import type { ChatState } from './useChat';
+import { Icon } from '../ui/Icon';
 
 interface Props {
   chat: ChatState;
@@ -46,7 +47,7 @@ export function OrdersPanel({ chat, actor, teams, units, myPosition, canWrite, o
   };
 
   const position = (o: Order) =>
-    o.position && <button className="link-button" onClick={() => onLocate(o.position!.lon, o.position!.lat)}>📍 {t('chat.showPosition')}</button>;
+    o.position && <button className="link-button" onClick={() => onLocate(o.position!.lon, o.position!.lat)}><Icon name="pin" /> {t('chat.showPosition')}</button>;
   const targetName = (o: Order) => o.unitName ?? (teams.find((x) => x.id === o.teamId)?.name || t('orders.wholeTeam'));
 
   return (
@@ -82,7 +83,7 @@ export function OrdersPanel({ chat, actor, teams, units, myPosition, canWrite, o
           </div>
           <div className="chat-input-row">
             {actor.kind === 'member' && (
-              <button type="button" className="btn btn-icon" aria-pressed={withPosition} disabled={!myPosition} aria-label={t('chat.attachPosition')} onClick={() => setWithPosition((v) => !v)}>📍</button>
+              <button type="button" className="btn btn-icon" aria-pressed={withPosition} disabled={!myPosition} aria-label={t('chat.attachPosition')} onClick={() => setWithPosition((v) => !v)}><Icon name="pin" /></button>
             )}
             <input className="grow" value={body} maxLength={500} placeholder={t('orders.placeholder')} aria-label={t('orders.placeholder')} onChange={(e) => setBody(e.target.value)} />
             <button className="btn btn-primary" type="submit" disabled={!body.trim()}>{t('orders.give')}</button>

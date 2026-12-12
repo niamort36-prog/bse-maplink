@@ -35,16 +35,44 @@ export const jammerParamsSchema = z.object({
   notifyDroneOwner: z.boolean().default(true),
   /** Les adversaires présents dans la zone ne peuvent plus envoyer de message (désactivé par défaut). */
   disruptChat: z.boolean().default(false),
+  /**
+   * Les adversaires dans la zone perdent leur carte : marqueurs, dessins et
+   * positions alliées masqués, parasites à l'écran (désactivé par défaut).
+   */
+  jamMap: z.boolean().default(false),
 });
 export type JammerParams = z.infer<typeof jammerParamsSchema>;
+
+/**
+ * Satellite : comme le drone, mais sur toute la carte, sans cercle. Il ne
+ * peut pas être brouillé. Son passage est court et annoncé à l'avance.
+ */
+export const satelliteParamsSchema = z.object({
+  durationSec: z.number().int().min(10).max(3600).default(60),
+  refreshSec: z.number().int().min(2).max(120).default(15),
+  /** Délai avant le passage du satellite. */
+  arrivalSec: z.number().int().min(0).max(600).default(30),
+});
+export type SatelliteParams = z.infer<typeof satelliteParamsSchema>;
 
 export const PERK_REGISTRY = {
   drone: { params: droneParamsSchema, icon: 'uav' },
   jammer: { params: jammerParamsSchema, icon: null },
+  satellite: { params: satelliteParamsSchema, icon: null },
 } as const;
-export const PERK_IDS = ['drone', 'jammer'] as const;
+export const PERK_IDS = ['drone', 'jammer', 'satellite'] as const;
 export type PerkId = (typeof PERK_IDS)[number];
-export type PerkParams = { drone: DroneParams; jammer: JammerParams };
+export type PerkParams = { drone: DroneParams; jammer: JammerParams; satellite: SatelliteParams };
+
+/** Perks qui révèlent les ennemis à l'équipe lanceuse. */
+export const REVEALING_PERKS: readonly PerkId[] = ['drone', 'satellite'];
+
+/** Délai d'arrivée et durée d'effet d'un perk, en secondes. */
+export function perkTiming(id: PerkId, params: unknown): { arrivalSec: number; durationSec: number } {
+  if (id === 'jammer') return { arrivalSec: 0, durationSec: perkParams('jammer', params).durationSec };
+  const p = perkParams(id, params);
+  return { arrivalSec: p.arrivalSec, durationSec: p.durationSec };
+}
 
 export const perkIdSchema = z.enum(PERK_IDS);
 
@@ -53,8 +81,9 @@ export function perkParams<P extends PerkId>(id: P, raw: unknown): PerkParams[P]
   return PERK_REGISTRY[id].params.parse(raw ?? {}) as PerkParams[P];
 }
 
-/** Rayon d'effet d'un perk, en mètres. */
+/** Rayon d'effet d'un perk, en mètres ; 0 pour le satellite, qui couvre toute la carte. */
 export function perkRadius(id: PerkId, params: unknown): number {
+  if (id === 'satellite') return 0;
   return id === 'drone' ? perkParams('drone', params).diameter / 2 : perkParams('jammer', params).radius;
 }
 
@@ -155,6 +184,11 @@ export function circlesOverlap(a: { center: readonly [number, number]; radius: n
 /** Un drone est neutralisé par un brouilleur adverse actif qui recoupe sa zone. */
 export function jammedBy<T extends { teamId: string; center: readonly [number, number]; radius: number }>(drone: T, jammers: readonly T[]): T | null {
   return jammers.find((j) => j.teamId !== drone.teamId && circlesOverlap(drone, j)) ?? null;
+}
+
+/** Un point est-il dans un brouilleur adverse actif qui coupe la carte ? (§5.2, option `jamMap`) */
+export function mapJammedAt<T extends { teamId: string; center: readonly [number, number]; radius: number; params: unknown }>(teamId: string, pos: readonly [number, number], jammers: readonly T[]): T | null {
+  return jammers.find((j) => j.teamId !== teamId && perkParams('jammer', j.params).jamMap && circlesOverlap({ center: pos, radius: 0 }, j)) ?? null;
 }
 
 /** Qui voit un perk (son icône, son cercle) : l'orga et l'équipe lanceuse toujours ; d'autres selon les réglages. */

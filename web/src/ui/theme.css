@@ -294,3 +294,6 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
   .console .row-actions .btn { min-height: 40px; padding: 0 0.6rem; font-size: 0.8rem; }
   .console .live-map { height: 60vh; min-height: 320px; }
 }
+
+/* Icônes au trait (ui/Icon.tsx, D61) : alignées sur le texte qui les entoure. */
+.ui-icon { display: inline-block; vertical-align: -0.2em; flex: none; }
