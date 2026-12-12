@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { mapGeometrySchema, GEOMETRY_OF_KIND } from './map-objects.js';
+import { FILL_PATTERNS, LINE_PATTERNS, mapGeometrySchema, GEOMETRY_OF_KIND } from './map-objects.js';
 import { LEVEL } from './roles.js';
 
 /*
@@ -32,12 +32,17 @@ export const zoneStyleSchema = z.object({
   fillOpacity: z.number().min(0).max(1).default(0.15),
   width: z.number().min(1).max(12).default(2),
   dashed: z.boolean().default(false),
+  pattern: z.enum(LINE_PATTERNS).default('none'),
+  fillPattern: z.enum(FILL_PATTERNS).default('solid'),
   /** Icône optionnelle du catalogue, au centre de la zone. */
   iconKey: z.string().max(80).nullable().default(null),
   /** Rayon d'un cercle, en mètres. */
   radius: z.number().min(1).max(50_000).nullable().default(null),
 });
 export type ZoneStyle = z.infer<typeof zoneStyleSchema>;
+
+/** Style enregistré avant l'ajout d'un champ : on complète avec les valeurs par défaut. */
+export const zoneStyleWithDefaults = (raw: unknown): ZoneStyle => ({ ...zoneStyleSchema.parse({}), ...(raw as object) });
 
 export const ZONE_VISIBILITY = ['all', 'teams', 'orga'] as const;
 export const zoneVisibilitySchema = z.object({
@@ -86,7 +91,7 @@ const zoneFields = {
   shape: z.enum(ZONE_SHAPES),
   type: z.enum(ZONE_TYPES).default('visual'),
   geometry: mapGeometrySchema,
-  style: zoneStyleSchema.default({ color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, iconKey: null, radius: null }),
+  style: zoneStyleSchema.default({ color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius: null }),
   visibility: zoneVisibilitySchema.default({ mode: 'all', teamIds: [] }),
   triggers: z.array(zoneTriggerSchema).max(10).default([]),
 };

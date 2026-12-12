@@ -7,14 +7,16 @@ import type { Affiliation } from '@bse/shared';
  *   « infantry hostile.png »   → infanterie, hostile
  *   « infantry  inconnu.png »  → infanterie, inconnu
  * Une icône sans aucune variante (rally point, checkpoint…) est une mesure de
- * coordination : elle n'a pas d'affiliation.
+ * coordination : elle n'a pas d'affiliation. « structure … » range l'icône
+ * parmi les structures ; « dessin … » n'est pas un marqueur mais le modèle d'un
+ * motif de trait (barbelés, fortification : map/patterns.ts).
  */
 export interface IconEntry {
   key: string;
   label: string;
   /** Fichier par affiliation. Pour une mesure de coordination : `friend` seul. */
   files: Partial<Record<Affiliation, string>>;
-  kind: 'unit' | 'control';
+  kind: 'unit' | 'control' | 'structure' | 'pattern';
 }
 
 const SUFFIXES: Record<string, Affiliation> = {
@@ -49,6 +51,8 @@ export function buildCatalog(files: readonly string[]): IconEntry[] {
   for (const entry of byKey.values()) {
     const affiliations = Object.keys(entry.files);
     if (affiliations.length === 1 && affiliations[0] === 'friend') entry.kind = 'control';
+    if (entry.key.startsWith('structure-')) entry.kind = 'structure';
+    if (entry.key.startsWith('dessin-')) entry.kind = 'pattern';
   }
   return [...byKey.values()].sort((a, b) => a.label.localeCompare(b.label, 'fr'));
 }

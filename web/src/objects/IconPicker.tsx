@@ -10,9 +10,13 @@ export function IconPicker({ onPick, onCancel }: { onPick: (key: string) => void
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const list = ICON_CATALOG.filter((e) => !needle || e.label.toLowerCase().includes(needle));
+    // Unités d'abord (l'infanterie en tête), puis mesures de coordination, puis structures.
+    // Les « dessins » sont des motifs de trait, pas des marqueurs.
+    const units = list.filter((e) => e.kind === 'unit').sort((a, b) => Number(b.key === 'infantry') - Number(a.key === 'infantry'));
     return [
+      { title: t('objects.units'), items: units },
       { title: t('objects.controlMeasures'), items: list.filter((e) => e.kind === 'control') },
-      { title: t('objects.units'), items: list.filter((e) => e.kind === 'unit') },
+      { title: t('objects.structures'), items: list.filter((e) => e.kind === 'structure') },
     ];
   }, [q, t]);
 

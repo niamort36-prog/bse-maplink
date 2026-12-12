@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   canEditObject,
   canSeeObject,
+  objectStyleWithDefaults,
   type CreateMapObject,
   type MapObject,
   type MapObjectStyle,
@@ -59,7 +60,7 @@ function toStored(r: Row): StoredObject {
     gameId: r.gameId as string,
     kind: r.kind as MapObject['kind'],
     geometry: r.geometry as MapObject['geometry'],
-    style: r.style as MapObjectStyle,
+    style: objectStyleWithDefaults(r.style),
     label: r.label as string,
     comment: r.comment as string,
     shareScope: r.shareScope as MapObject['shareScope'],

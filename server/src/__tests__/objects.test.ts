@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { io as connect, type Socket } from 'socket.io-client';
@@ -296,5 +297,21 @@ describe('préparation de la carte par l\'orga', () => {
     expect((await post(game.id, orga, marker({ shareScope: 'team' }))).statusCode).toBe(400);
     expect((await post(game.id, orga, marker({ shareScope: 'team', teamId: randomUUID() }))).statusCode).toBe(400);
     expect((await post(game.id, orga, marker({ shareScope: 'unit' }))).statusCode).toBe(400);
+  });
+});
+
+describe('motifs de trait et de remplissage', () => {
+  it('enregistre barbelés et hachures ; un objet d\'avant ces champs reste lisible', async () => {
+    const s = await scenario();
+    const line = { id: randomUUID(), kind: 'line', geometry: { type: 'LineString', coordinates: [[2.4, 47.08], [2.41, 47.08]] }, style: { pattern: 'barbed' } };
+    const area = { id: randomUUID(), kind: 'polygon', geometry: { type: 'Polygon', coordinates: [[[2.4, 47.08], [2.41, 47.08], [2.41, 47.09], [2.4, 47.08]]] }, style: { fill: true, fillPattern: 'hatch' } };
+    expect((await post(s.gameId, s.a.headers, line)).json().style.pattern).toBe('barbed');
+    expect((await post(s.gameId, s.a.headers, area)).json().style.fillPattern).toBe('hatch');
+    // Objet enregistré par une version précédente : les nouveaux champs manquent.
+    await app.db.execute(sql`update map_objects set style = style - 'pattern' - 'fillPattern' where id = ${line.id}`);
+    const res = await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/objects`, headers: s.a.headers });
+    expect(res.statusCode).toBe(200);
+    const old = res.json().find((o: { id: string }) => o.id === line.id);
+    expect(old.style).toMatchObject({ pattern: 'none', fillPattern: 'solid' });
   });
 });

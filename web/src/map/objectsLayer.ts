@@ -4,12 +4,15 @@ import type * as maplibregl from 'maplibre-gl';
 import { anchorOf, arrowHead, circlePolygon } from '../objects/geometry';
 import type { ShownObject } from '../objects/outbox';
 import { objectImageKey, renderObjectImage } from '../objects/render';
+import { ensurePatternImages, patternFillLayer, patternLineLayer, patternProps } from './patterns';
 
 const SHAPES = 'map-objects-shapes';
 const POINTS = 'map-objects-points';
 const LAYERS = {
   fill: 'map-objects-fill',
+  fillPattern: 'map-objects-fill-pattern',
   line: 'map-objects-line',
+  linePattern: 'map-objects-line-pattern',
   dashed: 'map-objects-line-dashed',
   hit: 'map-objects-line-hit',
   selected: 'map-objects-selected',
@@ -26,7 +29,7 @@ function toFeatures(objects: readonly ShownObject[], selected: string | null) {
   const points: Feature[] = [];
   for (const o of objects) {
     const s = o.style;
-    const props = { id: o.id, color: s.color, width: s.width, dashed: s.dashed, fill: s.fill, fillOpacity: s.fillOpacity, selected: o.id === selected };
+    const props = { id: o.id, color: s.color, width: s.width, dashed: s.dashed, fill: s.fill, fillOpacity: s.fillOpacity, selected: o.id === selected, ...patternProps(s) };
     const g = o.geometry;
     if (o.kind === 'marker' && g.type === 'Point') {
       points.push({ type: 'Feature', properties: { id: o.id, icon: objectImageKey(o) }, geometry: g });
@@ -44,7 +47,7 @@ function toFeatures(objects: readonly ShownObject[], selected: string | null) {
       shapes.push({ type: 'Feature', properties: { ...props, fill: false }, geometry: g });
       if (o.kind === 'arrow') {
         const head = arrowHead(g.coordinates);
-        if (head) shapes.push({ type: 'Feature', properties: { ...props, dashed: false, fill: true, fillOpacity: 1 }, geometry: { type: 'Polygon', coordinates: [head] } });
+        if (head) shapes.push({ type: 'Feature', properties: { ...props, dashed: false, fill: true, fillOpacity: 1, lp: '', fp: '' }, geometry: { type: 'Polygon', coordinates: [head] } });
       }
       anchor = anchorOf(g.coordinates);
     }
@@ -74,6 +77,7 @@ export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly Sh
         const image = renderObjectImage(o, ratio, () => redrawRef.current());
         if (image) map.addImage(key, image, { pixelRatio: ratio });
       }
+      ensurePatternImages(map, list.map((o) => o.style), ratio);
       const data = toFeatures(list.filter((o) => o.kind !== 'marker' || map.hasImage(objectImageKey(o))), sel);
       const shapes = map.getSource(SHAPES) as maplibregl.GeoJSONSource | undefined;
       if (shapes) {
@@ -85,9 +89,10 @@ export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly Sh
       map.addSource(SHAPES, { type: 'geojson', data: data.shapes });
       map.addSource(POINTS, { type: 'geojson', data: data.points });
       map.addLayer(
-        { id: LAYERS.fill, type: 'fill', source: SHAPES, filter: ['==', ['get', 'fill'], true], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'fillOpacity'] } },
+        { id: LAYERS.fill, type: 'fill', source: SHAPES, filter: ['all', ['==', ['get', 'fill'], true], ['==', ['get', 'fp'], '']], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'fillOpacity'] } },
         before,
       );
+      map.addLayer(patternFillLayer(LAYERS.fillPattern, SHAPES), before);
       map.addLayer(
         {
           id: LAYERS.selected,
@@ -99,13 +104,14 @@ export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly Sh
         before,
       );
       map.addLayer(
-        { id: LAYERS.line, type: 'line', source: SHAPES, filter: ['!=', ['get', 'dashed'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] } },
+        { id: LAYERS.line, type: 'line', source: SHAPES, filter: ['all', ['!=', ['get', 'dashed'], true], ['==', ['get', 'lp'], '']], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] } },
         before,
       );
       map.addLayer(
-        { id: LAYERS.dashed, type: 'line', source: SHAPES, filter: ['==', ['get', 'dashed'], true], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': [2, 1.5] } },
+        { id: LAYERS.dashed, type: 'line', source: SHAPES, filter: ['all', ['==', ['get', 'dashed'], true], ['==', ['get', 'lp'], '']], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': [2, 1.5] } },
         before,
       );
+      map.addLayer(patternLineLayer(LAYERS.linePattern, SHAPES), before);
       // Cible tactile large et invisible : un trait de 3 px est impossible à toucher au doigt.
       map.addLayer({ id: LAYERS.hit, type: 'line', source: SHAPES, paint: { 'line-color': '#000', 'line-width': 22, 'line-opacity': 0 } }, before);
       map.addLayer(
@@ -114,7 +120,7 @@ export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly Sh
       );
     };
 
-    const clickable = [LAYERS.points, LAYERS.hit, LAYERS.fill];
+    const clickable = [LAYERS.points, LAYERS.hit, LAYERS.fill, LAYERS.fillPattern];
     const click = (e: maplibregl.MapMouseEvent) => {
       const layers = clickable.filter((l) => map.getLayer(l));
       const hit = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;

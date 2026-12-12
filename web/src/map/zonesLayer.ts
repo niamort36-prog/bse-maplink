@@ -3,10 +3,11 @@ import type * as maplibregl from 'maplibre-gl';
 import type { Zone } from '@bse/shared';
 import { anchorOf, circlePolygon } from '../objects/geometry';
 import { whenStyleReady } from './whenReady';
+import { ensurePatternImages, patternFillLayer, patternLineLayer, patternProps } from './patterns';
 
 const SOURCE = 'zones';
 const LABELS = 'zones-labels';
-const LAYERS = { fill: 'zones-fill', line: 'zones-line', dashed: 'zones-line-dashed', selected: 'zones-selected', hit: 'zones-hit', labels: 'zones-labels' };
+const LAYERS = { fill: 'zones-fill', fillPattern: 'zones-fill-pattern', linePattern: 'zones-line-pattern', line: 'zones-line', dashed: 'zones-line-dashed', selected: 'zones-selected', hit: 'zones-hit', labels: 'zones-labels' };
 /** Les zones passent sous les objets et les joueurs : c'est le décor du terrain. */
 const BELOW = ['map-objects-fill', 'live-members-symbols'];
 const FONT = '700 13px "Rajdhani", "Sofia Sans Condensed", sans-serif';
@@ -61,11 +62,12 @@ export function useZonesLayer(map: maplibregl.Map | null, zones: readonly Zone[]
       for (const z of list) {
         const { geometry, anchor } = zoneShape(z);
         const area = z.shape !== 'line';
-        shapes.push({ type: 'Feature', properties: { id: z.id, color: z.style.color, width: z.style.width, dashed: z.style.dashed, fill: area, fillOpacity: z.style.fillOpacity, selected: z.id === sel }, geometry });
+        shapes.push({ type: 'Feature', properties: { id: z.id, color: z.style.color, width: z.style.width, dashed: z.style.dashed, fill: area, fillOpacity: z.style.fillOpacity, selected: z.id === sel, ...patternProps(z.style) }, geometry });
         const key = zoneLabelKey(z);
         if (!map.hasImage(key)) map.addImage(key, labelImage(z, ratio), { pixelRatio: ratio });
         labels.push({ type: 'Feature', properties: { id: z.id, icon: key }, geometry: { type: 'Point', coordinates: anchor } });
       }
+      ensurePatternImages(map, list.map((z) => ({ ...z.style, fill: z.shape !== 'line' })), ratio);
       const shapeData = { type: 'FeatureCollection', features: shapes } as maplibregl.GeoJSONSourceSpecification['data'];
       const labelData = { type: 'FeatureCollection', features: labels } as maplibregl.GeoJSONSourceSpecification['data'];
       const src = map.getSource(SOURCE) as maplibregl.GeoJSONSource | undefined;
@@ -77,10 +79,12 @@ export function useZonesLayer(map: maplibregl.Map | null, zones: readonly Zone[]
       const before = BELOW.find((l) => map.getLayer(l));
       map.addSource(SOURCE, { type: 'geojson', data: shapeData });
       map.addSource(LABELS, { type: 'geojson', data: labelData });
-      map.addLayer({ id: LAYERS.fill, type: 'fill', source: SOURCE, filter: ['==', ['get', 'fill'], true], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'fillOpacity'] } }, before);
+      map.addLayer({ id: LAYERS.fill, type: 'fill', source: SOURCE, filter: ['all', ['==', ['get', 'fill'], true], ['==', ['get', 'fp'], '']], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'fillOpacity'] } }, before);
+      map.addLayer(patternFillLayer(LAYERS.fillPattern, SOURCE), before);
       map.addLayer({ id: LAYERS.selected, type: 'line', source: SOURCE, filter: ['==', ['get', 'selected'], true], paint: { 'line-color': '#FFFFFF', 'line-width': ['+', ['get', 'width'], 6], 'line-opacity': 0.6 } }, before);
-      map.addLayer({ id: LAYERS.line, type: 'line', source: SOURCE, filter: ['!=', ['get', 'dashed'], true], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] } }, before);
-      map.addLayer({ id: LAYERS.dashed, type: 'line', source: SOURCE, filter: ['==', ['get', 'dashed'], true], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': [3, 2] } }, before);
+      map.addLayer({ id: LAYERS.line, type: 'line', source: SOURCE, filter: ['all', ['!=', ['get', 'dashed'], true], ['==', ['get', 'lp'], '']], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] } }, before);
+      map.addLayer({ id: LAYERS.dashed, type: 'line', source: SOURCE, filter: ['all', ['==', ['get', 'dashed'], true], ['==', ['get', 'lp'], '']], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': [3, 2] } }, before);
+      map.addLayer(patternLineLayer(LAYERS.linePattern, SOURCE), before);
       map.addLayer({ id: LAYERS.hit, type: 'line', source: SOURCE, paint: { 'line-color': '#000', 'line-width': 22, 'line-opacity': 0 } }, before);
       map.addLayer({ id: LAYERS.labels, type: 'symbol', source: LABELS, layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true } }, before);
     };

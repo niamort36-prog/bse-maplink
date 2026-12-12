@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LEVEL, ZONE_TYPE_COLORS, ZONE_TYPES, zoneTriggerSchema, type LiveMember, type LiveTeam, type Zone, type ZonePatch, type ZoneTrigger } from '@bse/shared';
+import { FILL_PATTERNS, LEVEL, ZONE_TYPE_COLORS, ZONE_TYPES, zoneTriggerSchema, type LiveMember, type LiveTeam, type Zone, type ZonePatch, type ZoneTrigger, type FillPattern } from '@bse/shared';
+import { STROKES, strokeOf, strokeStyle, type Stroke } from '../objects/ObjectForm';
 import { newId } from '../objects/outbox';
 
 const LEVELS = [LEVEL.commander, LEVEL.captain, LEVEL.squadLeader, LEVEL.player];
@@ -70,8 +71,19 @@ export function ZoneForm({ zone, teams, members, readOnly, onSave, onDelete, onC
             {t('objects.width')} <input type="number" min={1} max={12} value={draft.style.width} onChange={(e) => setStyle({ width: Number(e.target.value) || 1 })} style={{ width: 60 }} />
           </label>
           <label>
-            <input type="checkbox" checked={draft.style.dashed} onChange={(e) => setStyle({ dashed: e.target.checked })} /> {t('objects.dashed')}
+            {t('objects.lineStyle')}{' '}
+            <select value={strokeOf(draft.style)} onChange={(e) => setStyle(strokeStyle(e.target.value as Stroke))}>
+              {STROKES.map((s) => <option key={s} value={s}>{t(`objects.stroke.${s}`)}</option>)}
+            </select>
           </label>
+          {area && (
+            <label>
+              {t('objects.fill')}{' '}
+              <select value={draft.style.fillPattern ?? 'solid'} onChange={(e) => setStyle({ fillPattern: e.target.value as FillPattern })}>
+                {FILL_PATTERNS.map((f) => <option key={f} value={f}>{t(`objects.fillKind.${f}`)}</option>)}
+              </select>
+            </label>
+          )}
         </div>
         {area && (
           <div className="field">

@@ -15,6 +15,7 @@ import {
   type ZoneInput,
   type ZonePatch,
   type ZoneStyle,
+  zoneStyleWithDefaults,
   type ZoneViewer,
   type ZoneVisibility,
 } from '@bse/shared';
@@ -45,7 +46,7 @@ export function toZone(r: { [K in keyof typeof zoneColumns]: unknown }): Zone {
     shape: r.shape as Zone['shape'],
     type: r.type as Zone['type'],
     geometry: r.geometry as Zone['geometry'],
-    style: r.style as ZoneStyle,
+    style: zoneStyleWithDefaults(r.style),
     visibility: r.visibility as ZoneVisibility,
     triggers: (r.triggers as unknown[]).map((t) => zoneTriggerSchema.parse(t)),
     createdAt: (r.createdAt as Date).toISOString(),

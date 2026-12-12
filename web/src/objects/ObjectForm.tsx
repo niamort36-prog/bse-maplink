@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MARKER_AFFILIATIONS, type MapObjectKind, type MapObjectStyle, type ShareScope } from '@bse/shared';
+import { FILL_PATTERNS, MARKER_AFFILIATIONS, type FillPattern, type LinePattern, type MapObjectKind, type MapObjectStyle, type ShareScope } from '@bse/shared';
 import { iconEntry, iconFile } from './render';
 import { iconUrl } from '../icons';
 
 /** Couleurs proposées : les 4 affiliations OTAN, puis des couleurs libres (§4.5). */
 export const PALETTE = ['#4DA3FF', '#FF4D4D', '#4DCC66', '#FFD24D', '#FFFFFF', '#FF9F1C', '#B07CFF', '#0A0F0F'];
 const AFFILIATION_COLOR: Record<string, string> = { friend: '#4DA3FF', hostile: '#FF4D4D', neutral: '#4DCC66', unknown: '#FFD24D' };
+
+/** Trait : plein, pointillés, ou un motif (barbelés, fortification). */
+export const STROKES = ['solid', 'dashed', 'barbed', 'fortified'] as const;
+export type Stroke = (typeof STROKES)[number];
+export const strokeOf = (s: { dashed?: boolean; pattern?: LinePattern }): Stroke =>
+  s.pattern && s.pattern !== 'none' ? s.pattern : s.dashed ? 'dashed' : 'solid';
+export const strokeStyle = (s: Stroke): { dashed: boolean; pattern: LinePattern } =>
+  s === 'barbed' || s === 'fortified' ? { dashed: false, pattern: s } : { dashed: s === 'dashed', pattern: 'none' };
 
 export interface FormValue {
   style: Partial<MapObjectStyle>;
@@ -111,17 +119,22 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
             <input id="o-width" type="range" min={1} max={10} value={v.style.width ?? 3} onChange={(e) => setStyle({ width: Number(e.target.value) })} />
           </div>
           <div className="field">
-            <span className="field-label">{t('objects.lineStyle')}</span>
-            <button type="button" className="btn" aria-pressed={v.style.dashed ?? false} onClick={() => setStyle({ dashed: !v.style.dashed })}>
-              {v.style.dashed ? t('objects.dashed') : t('objects.solid')}
-            </button>
+            <label htmlFor="o-stroke">{t('objects.lineStyle')}</label>
+            <select id="o-stroke" value={strokeOf(v.style)} onChange={(e) => setStyle(strokeStyle(e.target.value as Stroke))}>
+              {STROKES.map((s) => <option key={s} value={s}>{t(`objects.stroke.${s}`)}</option>)}
+            </select>
           </div>
           {isZone && (
             <div className="field">
-              <span className="field-label">{t('objects.fill')}</span>
-              <button type="button" className="btn" aria-pressed={v.style.fill ?? false} onClick={() => setStyle({ fill: !v.style.fill })}>
-                {v.style.fill ? 'ON' : 'OFF'}
-              </button>
+              <label htmlFor="o-fill">{t('objects.fill')}</label>
+              <select
+                id="o-fill"
+                value={v.style.fill ? (v.style.fillPattern ?? 'solid') : 'none'}
+                onChange={(e) => setStyle(e.target.value === 'none' ? { fill: false } : { fill: true, fillPattern: e.target.value as FillPattern })}
+              >
+                <option value="none">{t('objects.fillKind.none')}</option>
+                {FILL_PATTERNS.map((f) => <option key={f} value={f}>{t(`objects.fillKind.${f}`)}</option>)}
+              </select>
             </div>
           )}
           {isZone && v.style.fill && (

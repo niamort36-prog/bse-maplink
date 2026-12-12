@@ -144,7 +144,7 @@ export function LiveTab({ game }: { game: Game }) {
                   name: t('zones.defaultName', { n: zones.zones.length + 1 }),
                   shape,
                   geometry,
-                  style: { color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, iconKey: null, radius },
+                  style: { color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius },
                 }),
               ).then((z) => {
                 if (z) setZoneId(z.id);

@@ -23,6 +23,16 @@ export type ShareScope = (typeof SHARE_SCOPES)[number];
 export const MARKER_AFFILIATIONS = ['friend', 'hostile', 'neutral', 'unknown'] as const;
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+/**
+ * Motif d'un trait ou d'un bord (en plus du plein et des pointillés) : barbelés
+ * et fortification, d'après les dessins fournis dans assets/icons.
+ */
+export const LINE_PATTERNS = ['none', 'barbed', 'fortified'] as const;
+export type LinePattern = (typeof LINE_PATTERNS)[number];
+/** Remplissage d'une surface : plein, grillagé ou hachuré. */
+export const FILL_PATTERNS = ['solid', 'grid', 'hatch'] as const;
+export type FillPattern = (typeof FILL_PATTERNS)[number];
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
 export const pointGeometrySchema = z.object({ type: z.literal('Point'), coordinates: lonLat });
@@ -52,12 +62,17 @@ export const mapObjectStyleSchema = z.object({
   color: hexColor.default('#FFD24D'),
   width: z.number().min(1).max(12).default(3),
   dashed: z.boolean().default(false),
+  pattern: z.enum(LINE_PATTERNS).default('none'),
   fill: z.boolean().default(false),
+  fillPattern: z.enum(FILL_PATTERNS).default('solid'),
   fillOpacity: z.number().min(0).max(1).default(0.2),
   /** Rayon d'un cercle, en mètres. */
   radius: z.number().min(1).max(50_000).nullable().default(null),
 });
 export type MapObjectStyle = z.infer<typeof mapObjectStyleSchema>;
+
+/** Style enregistré avant l'ajout d'un champ : on complète avec les valeurs par défaut. */
+export const objectStyleWithDefaults = (raw: unknown): MapObjectStyle => ({ ...mapObjectStyleSchema.parse({}), ...(raw as object) });
 
 const objectFields = {
   kind: z.enum(MAP_OBJECT_KINDS),

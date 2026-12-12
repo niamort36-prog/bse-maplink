@@ -231,7 +231,7 @@ export function zonesFromGeoJson(fc: { features?: ReadonlyArray<{ geometry?: { t
     const props = f.properties ?? {};
     const name = String(props.name ?? props.title ?? props.nom ?? `Zone ${i + 1}`).slice(0, 60) || `Zone ${i + 1}`;
     const stroke = typeof props.stroke === 'string' && /^#[0-9a-f]{6}$/i.test(props.stroke) ? props.stroke : '#FFD24D';
-    const style = { color: stroke, fillOpacity: 0.15, width: 2, dashed: false, iconKey: null, radius: null };
+    const style = { color: stroke, fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none' as const, fillPattern: 'solid' as const, iconKey: null, radius: null };
     if (zones.length >= max) {
       skipped++;
       continue;

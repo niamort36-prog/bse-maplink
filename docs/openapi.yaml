@@ -3375,9 +3375,23 @@ paths:
                         dashed:
                           default: false
                           type: boolean
+                        pattern:
+                          default: none
+                          type: string
+                          enum:
+                            - none
+                            - barbed
+                            - fortified
                         fill:
                           default: false
                           type: boolean
+                        fillPattern:
+                          default: solid
+                          type: string
+                          enum:
+                            - solid
+                            - grid
+                            - hatch
                         fillOpacity:
                           default: 0.2
                           type: number
@@ -3395,7 +3409,9 @@ paths:
                         - color
                         - width
                         - dashed
+                        - pattern
                         - fill
+                        - fillPattern
                         - fillOpacity
                         - radius
                       additionalProperties: false
@@ -3630,9 +3646,23 @@ paths:
                     dashed:
                       default: false
                       type: boolean
+                    pattern:
+                      default: none
+                      type: string
+                      enum:
+                        - none
+                        - barbed
+                        - fortified
                     fill:
                       default: false
                       type: boolean
+                    fillPattern:
+                      default: solid
+                      type: string
+                      enum:
+                        - solid
+                        - grid
+                        - hatch
                     fillOpacity:
                       default: 0.2
                       type: number
@@ -3820,9 +3850,23 @@ paths:
                       dashed:
                         default: false
                         type: boolean
+                      pattern:
+                        default: none
+                        type: string
+                        enum:
+                          - none
+                          - barbed
+                          - fortified
                       fill:
                         default: false
                         type: boolean
+                      fillPattern:
+                        default: solid
+                        type: string
+                        enum:
+                          - solid
+                          - grid
+                          - hatch
                       fillOpacity:
                         default: 0.2
                         type: number
@@ -3840,7 +3884,9 @@ paths:
                       - color
                       - width
                       - dashed
+                      - pattern
                       - fill
+                      - fillPattern
                       - fillOpacity
                       - radius
                     additionalProperties: false
@@ -4196,9 +4242,23 @@ paths:
                     dashed:
                       default: false
                       type: boolean
+                    pattern:
+                      default: none
+                      type: string
+                      enum:
+                        - none
+                        - barbed
+                        - fortified
                     fill:
                       default: false
                       type: boolean
+                    fillPattern:
+                      default: solid
+                      type: string
+                      enum:
+                        - solid
+                        - grid
+                        - hatch
                     fillOpacity:
                       default: 0.2
                       type: number
@@ -4388,9 +4448,23 @@ paths:
                       dashed:
                         default: false
                         type: boolean
+                      pattern:
+                        default: none
+                        type: string
+                        enum:
+                          - none
+                          - barbed
+                          - fortified
                       fill:
                         default: false
                         type: boolean
+                      fillPattern:
+                        default: solid
+                        type: string
+                        enum:
+                          - solid
+                          - grid
+                          - hatch
                       fillOpacity:
                         default: 0.2
                         type: number
@@ -4408,7 +4482,9 @@ paths:
                       - color
                       - width
                       - dashed
+                      - pattern
                       - fill
+                      - fillPattern
                       - fillOpacity
                       - radius
                     additionalProperties: false
@@ -7539,6 +7615,20 @@ paths:
                         dashed:
                           default: false
                           type: boolean
+                        pattern:
+                          default: none
+                          type: string
+                          enum:
+                            - none
+                            - barbed
+                            - fortified
+                        fillPattern:
+                          default: solid
+                          type: string
+                          enum:
+                            - solid
+                            - grid
+                            - hatch
                         iconKey:
                           default: null
                           nullable: true
@@ -7555,6 +7645,8 @@ paths:
                         - fillOpacity
                         - width
                         - dashed
+                        - pattern
+                        - fillPattern
                         - iconKey
                         - radius
                       additionalProperties: false
@@ -7875,6 +7967,8 @@ paths:
                     fillOpacity: 0.15
                     width: 2
                     dashed: false
+                    pattern: none
+                    fillPattern: solid
                     iconKey: null
                     radius: null
                   type: object
@@ -7896,6 +7990,20 @@ paths:
                     dashed:
                       default: false
                       type: boolean
+                    pattern:
+                      default: none
+                      type: string
+                      enum:
+                        - none
+                        - barbed
+                        - fortified
+                    fillPattern:
+                      default: solid
+                      type: string
+                      enum:
+                        - solid
+                        - grid
+                        - hatch
                     iconKey:
                       default: null
                       nullable: true
@@ -8175,6 +8283,20 @@ paths:
                       dashed:
                         default: false
                         type: boolean
+                      pattern:
+                        default: none
+                        type: string
+                        enum:
+                          - none
+                          - barbed
+                          - fortified
+                      fillPattern:
+                        default: solid
+                        type: string
+                        enum:
+                          - solid
+                          - grid
+                          - hatch
                       iconKey:
                         default: null
                         nullable: true
@@ -8191,6 +8313,8 @@ paths:
                       - fillOpacity
                       - width
                       - dashed
+                      - pattern
+                      - fillPattern
                       - iconKey
                       - radius
                     additionalProperties: false
@@ -8890,6 +9014,20 @@ paths:
                     dashed:
                       default: false
                       type: boolean
+                    pattern:
+                      default: none
+                      type: string
+                      enum:
+                        - none
+                        - barbed
+                        - fortified
+                    fillPattern:
+                      default: solid
+                      type: string
+                      enum:
+                        - solid
+                        - grid
+                        - hatch
                     iconKey:
                       default: null
                       nullable: true
@@ -9168,6 +9306,20 @@ paths:
                       dashed:
                         default: false
                         type: boolean
+                      pattern:
+                        default: none
+                        type: string
+                        enum:
+                          - none
+                          - barbed
+                          - fortified
+                      fillPattern:
+                        default: solid
+                        type: string
+                        enum:
+                          - solid
+                          - grid
+                          - hatch
                       iconKey:
                         default: null
                         nullable: true
@@ -9184,6 +9336,8 @@ paths:
                       - fillOpacity
                       - width
                       - dashed
+                      - pattern
+                      - fillPattern
                       - iconKey
                       - radius
                     additionalProperties: false
@@ -14356,9 +14510,23 @@ paths:
                                 dashed:
                                   default: false
                                   type: boolean
+                                pattern:
+                                  default: none
+                                  type: string
+                                  enum:
+                                    - none
+                                    - barbed
+                                    - fortified
                                 fill:
                                   default: false
                                   type: boolean
+                                fillPattern:
+                                  default: solid
+                                  type: string
+                                  enum:
+                                    - solid
+                                    - grid
+                                    - hatch
                                 fillOpacity:
                                   default: 0.2
                                   type: number
@@ -14376,7 +14544,9 @@ paths:
                                 - color
                                 - width
                                 - dashed
+                                - pattern
                                 - fill
+                                - fillPattern
                                 - fillOpacity
                                 - radius
                               additionalProperties: false
@@ -14582,6 +14752,20 @@ paths:
                                 dashed:
                                   default: false
                                   type: boolean
+                                pattern:
+                                  default: none
+                                  type: string
+                                  enum:
+                                    - none
+                                    - barbed
+                                    - fortified
+                                fillPattern:
+                                  default: solid
+                                  type: string
+                                  enum:
+                                    - solid
+                                    - grid
+                                    - hatch
                                 iconKey:
                                   default: null
                                   nullable: true
@@ -14598,6 +14782,8 @@ paths:
                                 - fillOpacity
                                 - width
                                 - dashed
+                                - pattern
+                                - fillPattern
                                 - iconKey
                                 - radius
                               additionalProperties: false
@@ -15649,9 +15835,23 @@ paths:
                                     dashed:
                                       default: false
                                       type: boolean
+                                    pattern:
+                                      default: none
+                                      type: string
+                                      enum:
+                                        - none
+                                        - barbed
+                                        - fortified
                                     fill:
                                       default: false
                                       type: boolean
+                                    fillPattern:
+                                      default: solid
+                                      type: string
+                                      enum:
+                                        - solid
+                                        - grid
+                                        - hatch
                                     fillOpacity:
                                       default: 0.2
                                       type: number
@@ -15669,7 +15869,9 @@ paths:
                                     - color
                                     - width
                                     - dashed
+                                    - pattern
                                     - fill
+                                    - fillPattern
                                     - fillOpacity
                                     - radius
                                   additionalProperties: false
@@ -15875,6 +16077,20 @@ paths:
                                     dashed:
                                       default: false
                                       type: boolean
+                                    pattern:
+                                      default: none
+                                      type: string
+                                      enum:
+                                        - none
+                                        - barbed
+                                        - fortified
+                                    fillPattern:
+                                      default: solid
+                                      type: string
+                                      enum:
+                                        - solid
+                                        - grid
+                                        - hatch
                                     iconKey:
                                       default: null
                                       nullable: true
@@ -15891,6 +16107,8 @@ paths:
                                     - fillOpacity
                                     - width
                                     - dashed
+                                    - pattern
+                                    - fillPattern
                                     - iconKey
                                     - radius
                                   additionalProperties: false

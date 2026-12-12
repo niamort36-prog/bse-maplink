@@ -637,3 +637,18 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
 - Un objet de l'orga n'a pas de propriétaire (`ownerMembershipId` nul, affiché
   « Orga ») : aucun joueur ne peut le modifier ni le supprimer. L'orga ne
   change pas la portée des objets des joueurs.
+
+## D55 — Motifs de trait et de remplissage, ordre du catalogue
+
+- Les dessins « dessin barbelés » et « dessin fortifié » fournis ne sont plus
+  des marqueurs : ce sont des motifs de trait (`style.pattern` : `barbed`,
+  `fortified`), appliqués aux traits, aux bords des dessins et des zones, dans
+  la couleur choisie (map/patterns.ts). Les fichiers restent intacts.
+- Remplissage des surfaces (`style.fillPattern`) : plein, grillagé ou hachuré,
+  pour les dessins comme pour les zones de l'orga.
+- Un style enregistré avant ces champs est complété à la lecture
+  (`objectStyleWithDefaults`, `zoneStyleWithDefaults`), replay compris.
+- Sélecteur d'icônes : unités (infanterie en tête), puis mesures de
+  coordination, puis structures (`structure …`).
+- Le liseré de couleur des mesures de coordination épouse la forme de l'icône
+  (silhouette teintée) au lieu d'un rectangle plein.

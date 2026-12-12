@@ -325,13 +325,26 @@
     "search": "Rechercher",
     "noIcons": "Aucune icône fournie : ajoutez des fichiers dans assets/icons.",
     "controlMeasures": "Mesures de coordination",
-    "units": "Unités et structures",
+    "units": "Unités",
     "author": "Posé par",
     "placedAt": "Posé à",
     "updatedAt": "Modifié à",
     "pending": "En attente de réseau : sera envoyé à la reconnexion.",
     "pendingCount": "{{count}} en attente d'envoi",
-    "objects": "Marqueurs"
+    "objects": "Marqueurs",
+    "stroke": {
+      "solid": "Plein",
+      "dashed": "Pointillés",
+      "barbed": "Barbelés",
+      "fortified": "Fortifié"
+    },
+    "fillKind": {
+      "none": "Aucun",
+      "solid": "Plein",
+      "grid": "Grillagé",
+      "hatch": "Hachuré"
+    },
+    "structures": "Structures"
   },
   "chat": {
     "title": "Messages",

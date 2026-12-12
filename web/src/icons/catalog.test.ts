@@ -21,4 +21,10 @@ describe('catalogue d\'icônes', () => {
     const [rally] = buildCatalog(['rally point.png']);
     expect(rally?.kind).toBe('control');
   });
+
+  it('range les structures à part et écarte les dessins (motifs de trait)', () => {
+    const cat = buildCatalog(['structure bunker.png', 'structure bunker hostile.png', 'dessin barbelés.png', 'dessin barbelés hostile.png']);
+    expect(cat.find((e) => e.key === 'structure-bunker')?.kind).toBe('structure');
+    expect(cat.find((e) => e.key === 'dessin-barbelés')?.kind).toBe('pattern');
+  });
 });

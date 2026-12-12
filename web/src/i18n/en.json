@@ -325,13 +325,26 @@
     "search": "Search",
     "noIcons": "No icons provided: add files to assets/icons.",
     "controlMeasures": "Control measures",
-    "units": "Units and structures",
+    "units": "Units",
     "author": "Placed by",
     "placedAt": "Placed at",
     "updatedAt": "Edited at",
     "pending": "Waiting for network: will be sent on reconnection.",
     "pendingCount": "{{count}} waiting to be sent",
-    "objects": "Markers"
+    "objects": "Markers",
+    "stroke": {
+      "solid": "Solid",
+      "dashed": "Dashed",
+      "barbed": "Barbed wire",
+      "fortified": "Fortified"
+    },
+    "fillKind": {
+      "none": "None",
+      "solid": "Solid",
+      "grid": "Grid",
+      "hatch": "Hatched"
+    },
+    "structures": "Structures"
   },
   "chat": {
     "title": "Messages",

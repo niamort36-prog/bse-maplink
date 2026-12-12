@@ -39,6 +39,23 @@ export function objectImageKey(o: ShownObject): string {
   return ['obj', o.kind, o.style.iconKey ?? '', o.style.affiliation, o.style.color, o.label, hhmm(o.updatedAt), o.pending ? 'p' : ''].join('|');
 }
 
+/** Contour de couleur autour des parties opaques de l'icône : sa silhouette teintée, décalée tout autour. */
+function drawOutline(ctx: CanvasRenderingContext2D, icon: HTMLImageElement, color: string, x: number, y: number, w: number, h: number, size: number) {
+  const sil = document.createElement('canvas');
+  sil.width = Math.ceil(w);
+  sil.height = Math.ceil(h);
+  const s = sil.getContext('2d')!;
+  s.drawImage(icon, 0, 0, w, h);
+  s.globalCompositeOperation = 'source-in';
+  s.fillStyle = color;
+  s.fillRect(0, 0, sil.width, sil.height);
+  const steps = 16;
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    ctx.drawImage(sil, x + Math.cos(a) * size, y + Math.sin(a) * size);
+  }
+}
+
 /** Rend l'image ; `null` tant que l'icône n'est pas chargée. */
 export function renderObjectImage(o: ShownObject, ratio: number, onIconLoad: () => void): ImageData | null {
   const entry = o.kind === 'marker' ? iconEntry(o.style.iconKey) : undefined;
@@ -84,11 +101,9 @@ export function renderObjectImage(o: ShownObject, ratio: number, onIconLoad: () 
 
   if (icon) {
     if (o.pending) ctx.globalAlpha = 0.7;
-    // Mesure de coordination : liseré de la couleur choisie (§4.5, couleurs libres).
-    if (entry?.kind === 'control') {
-      ctx.fillStyle = o.style.color;
-      ctx.fillRect(cx - iconW / 2 - 2 * r, cy - iconH / 2 - 2 * r, iconW + 4 * r, iconH + 4 * r);
-    }
+    // Mesure de coordination : liseré de la couleur choisie (§4.5, couleurs libres),
+    // qui épouse la forme de l'icône au lieu d'un rectangle plein derrière elle.
+    if (entry?.kind === 'control') drawOutline(ctx, icon, o.style.color, cx - iconW / 2, cy - iconH / 2, iconW, iconH, 2 * r);
     ctx.drawImage(icon, cx - iconW / 2, cy - iconH / 2, iconW, iconH);
     ctx.globalAlpha = 1;
     text(time, cx + iconW / 2 + 2 * r, cy + iconH / 2, timeFont, '#F2F2F2', 'left', 'bottom');

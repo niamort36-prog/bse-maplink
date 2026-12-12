@@ -1,7 +1,9 @@
 import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Game, MapObject, ReplayChunk, ReplayEvent, ReplayMember, ReplayMeta, ReplayObjectVersion, ReplayZoneVersion, TrackPoint, Zone } from '@bse/shared';
-import { REPLAY_HIDE_AFTER_MS } from '@bse/shared';
+import { objectStyleWithDefaults, REPLAY_HIDE_AFTER_MS, zoneStyleWithDefaults } from '@bse/shared';
+
+const withObjectDefaults = (o: MapObject): MapObject => ({ ...o, style: objectStyleWithDefaults(o.style) });
 import { eventLog, mapObjectHistory, memberships, perkActivations, players, positionHistory, zones } from '../db/schema.js';
 import { buildSnapshot } from '../live/snapshot.js';
 import { toActivation } from '../perks/service.js';
@@ -55,7 +57,7 @@ export class ReplayService {
 
     const objects: ReplayObjectVersion[] = (
       await this.db.select().from(mapObjectHistory).where(eq(mapObjectHistory.gameId, gameId)).orderBy(asc(mapObjectHistory.at))
-    ).map((h) => ({ objectId: h.objectId, action: h.action as ReplayObjectVersion['action'], at: h.at.toISOString(), object: h.snapshot as unknown as MapObject }));
+    ).map((h) => ({ objectId: h.objectId, action: h.action as ReplayObjectVersion['action'], at: h.at.toISOString(), object: withObjectDefaults(h.snapshot as unknown as MapObject) }));
 
     const perks = (await this.db.select().from(perkActivations).where(eq(perkActivations.gameId, gameId)).orderBy(asc(perkActivations.createdAt))).map((r) => toActivation(r, true));
     const messages = await this.app.chat.list(gameId, { kind: 'orga' }, 2000);
@@ -105,7 +107,8 @@ export class ReplayService {
     const seen = new Set<string>();
     for (const e of events) {
       if (e.type === 'zone_created' || e.type === 'zone_updated') {
-        const zone = e.payload.zone as Zone;
+        const raw = e.payload.zone as Zone;
+        const zone = { ...raw, style: zoneStyleWithDefaults(raw.style) };
         seen.add(zone.id);
         versions.push({ zoneId: zone.id, at: e.occurredAt, zone });
       } else if (e.type === 'zone_deleted') {
