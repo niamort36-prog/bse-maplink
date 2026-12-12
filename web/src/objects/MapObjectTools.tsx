@@ -4,7 +4,8 @@ import type * as maplibregl from 'maplibre-gl';
 import type { CreateMapObject, MapGeometry, MapObjectKind, UpdateMapObject } from '@bse/shared';
 import { useObjectsLayer } from '../map/objectsLayer';
 import { whenStyleReady } from '../map/whenReady';
-import { anchorOf, bearing, circlePolygon, distance, formatDistance, rectangle, toMils, translate } from './geometry';
+import { useSettings } from '../state/settings';
+import { anchorOf, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, translate } from './geometry';
 import type { ShownObject } from './outbox';
 import { hhmm } from './render';
 import { IconPicker } from './IconPicker';
@@ -405,7 +406,8 @@ export function MapObjectTools(props: Props) {
           if (!myPosition) return;
           const target = anchor(selected);
           const b = bearing(myPosition, target);
-          flash(t('objects.distanceResult', { d: formatDistance(distance(myPosition, target)), deg: Math.round(b), mils: toMils(b) }));
+          const { distanceUnit, angleUnit } = useSettings.getState();
+          flash(t('objects.distanceResult', { d: formatDistance(distance(myPosition, target), distanceUnit), az: formatBearing(b, angleUnit) }));
           close();
         },
       },

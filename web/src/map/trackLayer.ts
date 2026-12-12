@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import { bearing, distance, formatDistance, type LonLat } from '../objects/geometry';
+import { bearing, distance, formatBearing, formatDistance, type LonLat } from '../objects/geometry';
+import { useSettings } from '../state/settings';
 import { whenStyleReady } from './whenReady';
 
 const SOURCE = 'track';
@@ -13,7 +14,10 @@ const DATA_FONT = '"JetBrains Mono", monospace';
 
 /** Distance et azimut du suivi. */
 export function trackFigures(me: LonLat, target: LonLat) {
-  return { distance: formatDistance(distance(me, target)), azimuth: `${(bearing(me, target) % 360).toFixed(1)}°` };
+  const { distanceUnit, angleUnit } = useSettings.getState();
+  const b = bearing(me, target);
+  // Degrés seuls : au dixième, comme avant ; sinon l'unité choisie (D74).
+  return { distance: formatDistance(distance(me, target), distanceUnit), azimuth: angleUnit === 'deg' ? `${(b % 360).toFixed(1)}°` : formatBearing(b, angleUnit) };
 }
 /** Texte du suivi : « 339 m · 316.5° ». */
 export const trackText = (me: LonLat, target: LonLat) => {
@@ -118,7 +122,10 @@ export function useTrackLayer(map: maplibregl.Map | null, me: LonLat | null, tar
     };
   }, [map]);
 
+  // Changement d'unité dans les réglages : la plaque se redessine aussitôt.
+  const distanceUnit = useSettings((s) => s.distanceUnit);
+  const angleUnit = useSettings((s) => s.angleUnit);
   useEffect(() => {
     redrawRef.current();
-  }, [map, me?.[0], me?.[1], target?.[0], target?.[1]]);
+  }, [map, me?.[0], me?.[1], target?.[0], target?.[1], distanceUnit, angleUnit]);
 }

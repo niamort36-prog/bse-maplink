@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDistance } from '../objects/geometry';
+import { useSettings } from '../state/settings';
 import type { Profile, ProfilePoint } from './profile';
 
 const W = 320;
@@ -10,6 +11,7 @@ const PAD = { l: 34, r: 6, t: 8, b: 18 };
 /** Profil altimétrique (distance en X, altitude en Y) ; toucher le graphe montre le point sur la carte. */
 export function ProfileChart({ profile, onHover }: { profile: Profile; onHover: (p: ProfilePoint | null) => void }) {
   const { t } = useTranslation();
+  const unit = useSettings((s) => s.distanceUnit);
   const [cursor, setCursor] = useState<ProfilePoint | null>(null);
   const total = profile.points.at(-1)!.d || 1;
   // Une marge pour qu'un terrain plat ne remplisse pas tout le cadre.
@@ -48,12 +50,12 @@ export function ProfileChart({ profile, onHover }: { profile: Profile; onHover: 
         <text x={PAD.l - 4} y={y(profile.max) + 4} textAnchor="end">{Math.round(profile.max)}</text>
         <text x={PAD.l - 4} y={y(profile.min) + 4} textAnchor="end">{Math.round(profile.min)}</text>
         <text x={PAD.l} y={H - 4}>0</text>
-        <text x={W - PAD.r} y={H - 4} textAnchor="end">{formatDistance(total)}</text>
+        <text x={W - PAD.r} y={H - 4} textAnchor="end">{formatDistance(total, unit)}</text>
         {cursor && (
           <g>
             <line x1={x(cursor.d)} x2={x(cursor.d)} y1={PAD.t} y2={H - PAD.b} className="profile-cursor" />
             <circle cx={x(cursor.d)} cy={y(cursor.z)} r={3.5} className="profile-dot" />
-            <text x={Math.min(x(cursor.d) + 4, W - 70)} y={PAD.t + 10}>{Math.round(cursor.z)} m · {formatDistance(cursor.d)}</text>
+            <text x={Math.min(x(cursor.d) + 4, W - 70)} y={PAD.t + 10}>{Math.round(cursor.z)} m · {formatDistance(cursor.d, unit)}</text>
           </g>
         )}
       </svg>

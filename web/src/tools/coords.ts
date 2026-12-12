@@ -6,8 +6,9 @@ import { forward as mgrsForward } from 'mgrs';
  * libellé MGRS vient de la librairie `mgrs`. Pur et testé.
  */
 
-export type CoordFormat = 'latlon' | 'mgrs' | 'utm';
-export const COORD_FORMATS: CoordFormat[] = ['latlon', 'mgrs', 'utm'];
+/** latlon : degrés décimaux ; dmm : degrés minutes ; dms : degrés minutes secondes (D74). */
+export type CoordFormat = 'latlon' | 'dmm' | 'dms' | 'mgrs' | 'utm';
+export const COORD_FORMATS: CoordFormat[] = ['latlon', 'dmm', 'dms', 'mgrs', 'utm'];
 
 const a = 6378137;
 const f = 1 / 298.257223563;
@@ -89,7 +90,30 @@ export function formatLatLon(lon: number, lat: number): string {
   return `${Math.abs(lat).toFixed(5)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(5)}°${lon >= 0 ? 'E' : 'W'}`;
 }
 
+/** Un angle en degrés, minutes (et secondes) : « 47°04.866' » ou « 47°04'51.96" ». */
+function sexagesimal(v: number, seconds: boolean): string {
+  const abs = Math.abs(v);
+  let deg = Math.floor(abs);
+  if (!seconds) {
+    // Arrondi d'abord, pour ne jamais écrire « 60.000' ».
+    let min = Math.round((abs - deg) * 60 * 1000) / 1000;
+    if (min >= 60) { deg += 1; min = 0; }
+    return `${deg}°${min.toFixed(3).padStart(6, '0')}'`;
+  }
+  const total = Math.round(abs * 3600 * 100) / 100;
+  deg = Math.floor(total / 3600);
+  const min = Math.floor((total - deg * 3600) / 60);
+  const sec = total - deg * 3600 - min * 60;
+  return `${deg}°${String(min).padStart(2, '0')}'${sec.toFixed(2).padStart(5, '0')}"`;
+}
+
+export function formatDegreesMinutes(lon: number, lat: number, seconds: boolean): string {
+  return `${sexagesimal(lat, seconds)}${lat >= 0 ? 'N' : 'S'} ${sexagesimal(lon, seconds)}${lon >= 0 ? 'E' : 'W'}`;
+}
+
 export function formatCoords(lon: number, lat: number, format: CoordFormat): string {
+  if (format === 'dmm') return formatDegreesMinutes(lon, lat, false);
+  if (format === 'dms') return formatDegreesMinutes(lon, lat, true);
   if (format === 'mgrs') return formatMgrs(lon, lat);
   if (format === 'utm') return formatUtm(lon, lat);
   return formatLatLon(lon, lat);

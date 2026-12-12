@@ -125,7 +125,7 @@
     "noFix": "No GPS fix",
     "locating": "Locating…",
     "geoDenied": "Location access denied",
-    "accuracy": "± {{m}} m",
+    "accuracy": "± {{d}}",
     "terrain3d": "3D terrain",
     "terrain3dHint": "Base map in relief: tilt the map by sliding two fingers up or down (right-click drag with a mouse)."
   },
@@ -321,7 +321,7 @@
     "distance": "Distance",
     "delete": "Delete",
     "deleteConfirm": "Delete this object for everyone who can see it?",
-    "distanceResult": "{{d}} · {{deg}}° · {{mils}} mils",
+    "distanceResult": "{{d}} · {{az}}",
     "faction": "Faction",
     "affiliation": {
       "friend": "Friend",
@@ -480,7 +480,9 @@
     "grid": "MGRS grid",
     "coords": "Coordinates",
     "formats": {
-      "latlon": "Lat/long",
+      "latlon": "Decimal degrees (DD)",
+      "dmm": "Degrees minutes (DMM)",
+      "dms": "Degrees minutes seconds (DMS)",
       "mgrs": "MGRS",
       "utm": "UTM"
     },
@@ -1038,5 +1040,20 @@
     "relay": "Forward what I hear to the server (when I have network)",
     "seconds": "{{n}} s",
     "minutes": "{{n}} min"
+  },
+  "mapSettings": {
+    "title": "Map settings",
+    "distance": "Distances",
+    "angle": "Bearings",
+    "distanceUnits": {
+      "metric": "Metres / kilometres",
+      "imperial": "Feet / miles",
+      "yards": "Yards / miles"
+    },
+    "angleUnits": {
+      "both": "Degrees + mils",
+      "deg": "Degrees",
+      "mils": "Mils"
+    }
   }
 }

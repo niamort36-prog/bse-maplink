@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import { toMils } from '../objects/geometry';
+import { formatBearing } from '../objects/geometry';
+import { useSettings } from '../state/settings';
 
 const R = 120;
 
@@ -11,6 +12,7 @@ const R = 120;
  * l'azimut de l'écran vers le haut.
  */
 export function Compass({ map }: { map: maplibregl.Map | null }) {
+  const angleUnit = useSettings((s) => s.angleUnit);
   const [bearing, setBearing] = useState(() => map?.getBearing() ?? 0);
   useEffect(() => {
     if (!map) return;
@@ -63,7 +65,7 @@ export function Compass({ map }: { map: maplibregl.Map | null }) {
         <path d={`M0 ${-R - 2} l-7 -0 l7 14 l7 -14 z`} className="compass-index" />
       </svg>
       <div className="compass-readout data">
-        {Math.round(up) % 360}° · {String(toMils(up)).padStart(4, '0')} ‰
+        {formatBearing(up, angleUnit)}
       </div>
     </div>
   );

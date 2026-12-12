@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ANGLE_UNITS, DISTANCE_UNITS, formatBearing, formatDistance, type AngleUnit, type DistanceUnit } from '../objects/geometry';
+import { useSettings } from '../state/settings';
+import { COORD_FORMATS, formatCoords, type CoordFormat } from '../tools/coords';
+
+/** Point d'exemple quand le GPS ne répond pas encore (Saint-Just-le-Martel). */
+const SAMPLE: [number, number] = [1.3926, 45.8622];
+
+/**
+ * Réglages rapides de la carte (D74), à la place de l'ancien bouton plein écran :
+ * format des coordonnées, unités de distance et d'azimut. Locaux à l'appareil,
+ * appliqués partout (bandeau GPS, mesure, suivi, boussole, roue).
+ */
+export function MapSettingsPanel({ position, onClose }: { position: [number, number] | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const settings = useSettings();
+  const [lon, lat] = position ?? SAMPLE;
+  // Le plein écran n'existe pas partout (iPhone, apps) : proposé seulement s'il marche.
+  const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled === true;
+  const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const on = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+
+  return (
+    <div className="player-panel" role="dialog" aria-label={t('mapSettings.title')}>
+      <div className="topbar" style={{ marginBottom: '0.5rem' }}>
+        <h2 style={{ margin: 0, color: 'var(--gold)' }}>{t('mapSettings.title')}</h2>
+        <button className="btn btn-icon" aria-label={t('common.close')} onClick={onClose}>✕</button>
+      </div>
+
+      <div className="field">
+        <label htmlFor="ms-coords">{t('tools.coords')}</label>
+        <select id="ms-coords" value={settings.coordFormat} onChange={(e) => settings.set({ coordFormat: e.target.value as CoordFormat })}>
+          {COORD_FORMATS.map((f) => (
+            <option key={f} value={f}>{t(`tools.formats.${f}`)}</option>
+          ))}
+        </select>
+        <span className="hint data">{formatCoords(lon, lat, settings.coordFormat)}</span>
+      </div>
+
+      <div className="field">
+        <label htmlFor="ms-distance">{t('mapSettings.distance')}</label>
+        <select id="ms-distance" value={settings.distanceUnit} onChange={(e) => settings.set({ distanceUnit: e.target.value as DistanceUnit })}>
+          {DISTANCE_UNITS.map((u) => (
+            <option key={u} value={u}>{t(`mapSettings.distanceUnits.${u}`)}</option>
+          ))}
+        </select>
+        <span className="hint data">{formatDistance(100, settings.distanceUnit)} · {formatDistance(3200, settings.distanceUnit)}</span>
+      </div>
+
+      <div className="field">
+        <label htmlFor="ms-angle">{t('mapSettings.angle')}</label>
+        <select id="ms-angle" value={settings.angleUnit} onChange={(e) => settings.set({ angleUnit: e.target.value as AngleUnit })}>
+          {ANGLE_UNITS.map((u) => (
+            <option key={u} value={u}>{t(`mapSettings.angleUnits.${u}`)}</option>
+          ))}
+        </select>
+        <span className="hint data">{formatBearing(316, settings.angleUnit)}</span>
+      </div>
+
+      {canFullscreen && (
+        <button className="btn" aria-pressed={isFullscreen} onClick={toggleFullscreen} style={{ width: '100%' }}>
+          {t('map.fullscreen')}
+        </button>
+      )}
+    </div>
+  );
+}

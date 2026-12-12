@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as maplibregl from 'maplibre-gl';
-import { formatDistance, type LonLat } from '../objects/geometry';
+import { formatBearing, formatDistance, type LonLat } from '../objects/geometry';
+import { useSettings } from '../state/settings';
 import { whenStyleReady } from '../map/whenReady';
 import { measure } from './measure';
 import { fetchProfile, type Profile, type ProfilePoint } from './profile';
@@ -25,6 +26,8 @@ interface Props {
  */
 export function MeasureTool({ map, start, myPosition, onClose }: Props) {
   const { t } = useTranslation();
+  const distanceUnit = useSettings((s) => s.distanceUnit);
+  const angleUnit = useSettings((s) => s.angleUnit);
   const [points, setPoints] = useState<LonLat[]>([start]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profile, setProfile] = useState<{ key: string; data: Profile | null; error?: boolean } | null>(null);
@@ -66,13 +69,13 @@ export function MeasureTool({ map, start, myPosition, onClose }: Props) {
     labelMarkers.current = m.segments.map((s) => {
       const el = document.createElement('div');
       el.className = 'measure-label data';
-      el.textContent = `${formatDistance(s.distance)} · ${Math.round(s.azimuth) % 360}° · ${String(s.mils).padStart(4, '0')}`;
+      el.textContent = `${formatDistance(s.distance, distanceUnit)} · ${formatBearing(s.azimuth, angleUnit)}`;
       return new maplibregl.Marker({ element: el }).setLngLat([(s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2]).addTo(map);
     });
     return () => {
       map.off('style.load', draw);
     };
-  }, [map, points, m]);
+  }, [map, points, m, distanceUnit, angleUnit]);
 
   // Nettoyage à la fermeture.
   useEffect(
@@ -120,7 +123,7 @@ export function MeasureTool({ map, start, myPosition, onClose }: Props) {
       <div className="topbar" style={{ marginBottom: 4 }}>
         <button className="link-button" aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
           <strong style={{ color: 'var(--gold)' }}>{t('tools.measure')}</strong>{' '}
-          <span className="data">{formatDistance(m.total)}</span> {collapsed ? '▴' : '▾'}
+          <span className="data">{formatDistance(m.total, distanceUnit)}</span> {collapsed ? '▴' : '▾'}
         </button>
         <button className="btn btn-icon" onClick={onClose} aria-label={t('common.close')}>✕</button>
       </div>
@@ -132,7 +135,7 @@ export function MeasureTool({ map, start, myPosition, onClose }: Props) {
             <ol className="measure-list data">
               {m.segments.map((s, i) => (
                 <li key={i}>
-                  {formatDistance(s.distance)} · {Math.round(s.azimuth) % 360}° · {String(s.mils).padStart(4, '0')} ‰
+                  {formatDistance(s.distance, distanceUnit)} · {formatBearing(s.azimuth, angleUnit)}
                   {i > 0 && <span className="dim"> · {t('tools.turn', { deg: Math.round(m.turns[i - 1]!) })}</span>}
                 </li>
               ))}

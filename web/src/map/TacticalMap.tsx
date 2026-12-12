@@ -11,6 +11,10 @@ import { whenStyleReady } from './whenReady';
 import { registerTileProtocol, tileProtocolEnabled } from '../offline/tileProtocol';
 import { useSettings } from '../state/settings';
 import type { Fix } from '../platform/geolocation';
+import type { DistanceUnit } from '../objects/geometry';
+
+/** Pieds comme yards : l'échelle MapLibre ne connaît que « imperial » (ft / mi). */
+const scaleUnit = (u: DistanceUnit) => (u === 'metric' ? 'metric' : 'imperial');
 
 maplibregl.setWorkerUrl(workerUrl);
 registerTileProtocol();
@@ -88,6 +92,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
   const terrain = useSettings((s) => s.terrain3d);
   const terrainRef = useRef(terrain);
   terrainRef.current = terrain;
+  const scaleRef = useRef<maplibregl.ScaleControl | null>(null);
 
   useEffect(() => {
     if (!container.current) return;
@@ -100,7 +105,9 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     });
     // Aide au débogage en développement seulement (console du navigateur).
     if (import.meta.env.DEV) (window as unknown as { __bseMap?: MlMap }).__bseMap = m;
-    m.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+    const scale = new maplibregl.ScaleControl({ unit: scaleUnit(useSettings.getState().distanceUnit) });
+    scaleRef.current = scale;
+    m.addControl(scale, 'bottom-left');
     m.on('style.load', () => {
       drawBounds(m, boundsRef.current);
       applyTerrain(m, terrainRef.current);
@@ -114,6 +121,12 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     // La carte est créée une seule fois ; le fond change via setStyle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Échelle dans l'unité de distance choisie (D74).
+  const distanceUnit = useSettings((s) => s.distanceUnit);
+  useEffect(() => {
+    scaleRef.current?.setUnit(scaleUnit(distanceUnit));
+  }, [map, distanceUnit]);
 
   useEffect(() => {
     // diff:false garantit l'événement style.load, qui retrace les couches métier.

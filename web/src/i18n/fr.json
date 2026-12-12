@@ -125,7 +125,7 @@
     "noFix": "Pas de position GPS",
     "locating": "Recherche GPS…",
     "geoDenied": "Accès à la position refusé",
-    "accuracy": "± {{m}} m",
+    "accuracy": "± {{d}}",
     "terrain3d": "Relief 3D",
     "terrain3dHint": "Fond de carte en relief : inclinez la carte en glissant deux doigts vers le haut ou le bas (clic droit glissé à la souris)."
   },
@@ -321,7 +321,7 @@
     "distance": "Distance",
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer cet objet pour tous ceux qui le voient ?",
-    "distanceResult": "{{d}} · {{deg}}° · {{mils}} mils",
+    "distanceResult": "{{d}} · {{az}}",
     "faction": "Faction",
     "affiliation": {
       "friend": "Ami",
@@ -480,7 +480,9 @@
     "grid": "Grille MGRS",
     "coords": "Coordonnées",
     "formats": {
-      "latlon": "Lat/long",
+      "latlon": "Degrés décimaux (DD)",
+      "dmm": "Degrés minutes (DMM)",
+      "dms": "Degrés minutes secondes (DMS)",
       "mgrs": "MGRS",
       "utm": "UTM"
     },
@@ -1038,5 +1040,20 @@
     "relay": "Transmettre au serveur ce que j'entends (quand j'ai du réseau)",
     "seconds": "{{n}} s",
     "minutes": "{{n}} min"
+  },
+  "mapSettings": {
+    "title": "Réglages de la carte",
+    "distance": "Distances",
+    "angle": "Azimuts",
+    "distanceUnits": {
+      "metric": "Mètres / kilomètres",
+      "imperial": "Pieds / miles",
+      "yards": "Yards / miles"
+    },
+    "angleUnits": {
+      "both": "Degrés + millièmes",
+      "deg": "Degrés",
+      "mils": "Millièmes (mils)"
+    }
   }
 }

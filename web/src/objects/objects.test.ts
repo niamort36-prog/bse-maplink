@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapObject } from '@bse/shared';
 import { applyOutbox, newId, type OutboxOp } from './outbox';
-import { arrowHead, axisArrow, bearing, circlePolygon, distance, rectangle, toMils } from './geometry';
+import { arrowHead, axisArrow, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, toMils } from './geometry';
 
 const G = 'game';
 const owner = { membershipId: 'me', name: 'MOI', teamId: 't', unitId: null };
@@ -85,6 +85,18 @@ describe('géométrie', () => {
   it('millièmes OTAN', () => {
     expect(toMils(90)).toBe(1600);
     expect(toMils(360)).toBe(0);
+  });
+  it('distances dans l\'unité choisie (D74)', () => {
+    expect(formatDistance(250)).toBe('250 m');
+    expect(formatDistance(3200, 'metric')).toBe('3.20 km');
+    expect(formatDistance(100, 'imperial')).toBe('328 ft');
+    expect(formatDistance(100, 'yards')).toBe('109 yd');
+    expect(formatDistance(3200, 'imperial')).toBe('1.99 mi');
+  });
+  it('azimuts en degrés, millièmes ou les deux (D74)', () => {
+    expect(formatBearing(90)).toBe('90° · 1600 ‰');
+    expect(formatBearing(90, 'deg')).toBe('90°');
+    expect(formatBearing(5.6, 'mils')).toBe('0100 ‰');
   });
 });
 

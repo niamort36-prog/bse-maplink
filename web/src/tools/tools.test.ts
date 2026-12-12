@@ -27,6 +27,9 @@ describe('formats', () => {
   });
   it('lat/long et UTM', () => {
     expect(formatCoords(2.3976, 47.0811, 'latlon')).toBe('47.08110°N 2.39760°E');
+    expect(formatCoords(2.3976, 47.0811, 'dmm')).toBe("47°04.866'N 2°23.856'E");
+    expect(formatCoords(2.3976, 47.0811, 'dms')).toBe('47°04\'51.96"N 2°23\'51.36"E');
+    expect(formatCoords(-0.5, -0.99999999, 'dmm')).toBe("1°00.000'S 0°30.000'W");
     expect(formatCoords(2.3976, 47.0811, 'utm')).toMatch(/^31T \d{6}E \d{7}N$/);
   });
 });

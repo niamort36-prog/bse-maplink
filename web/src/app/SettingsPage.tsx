@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { LANGUAGES, type Language } from '../i18n';
 import { COORD_FORMATS, type CoordFormat } from '../tools/coords';
 import { useSettings } from '../state/settings';
+import { ANGLE_UNITS, DISTANCE_UNITS, type AngleUnit, type DistanceUnit } from '../objects/geometry';
 import { wakeLockSupported } from '../platform/wakeLock';
 import { APP_VERSION } from '../platform/appUpdate';
 
@@ -67,6 +68,22 @@ export function SettingsPage() {
             ))}
           </select>
           <span className="hint">{t('tools.coordsHint')}</span>
+        </div>
+        <div className="field">
+          <label htmlFor="distanceUnit">{t('mapSettings.distance')}</label>
+          <select id="distanceUnit" value={settings.distanceUnit} onChange={(e) => settings.set({ distanceUnit: e.target.value as DistanceUnit })}>
+            {DISTANCE_UNITS.map((u) => (
+              <option key={u} value={u}>{t(`mapSettings.distanceUnits.${u}`)}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="angleUnit">{t('mapSettings.angle')}</label>
+          <select id="angleUnit" value={settings.angleUnit} onChange={(e) => settings.set({ angleUnit: e.target.value as AngleUnit })}>
+            {ANGLE_UNITS.map((u) => (
+              <option key={u} value={u}>{t(`mapSettings.angleUnits.${u}`)}</option>
+            ))}
+          </select>
         </div>
         <div className="field">
           <label htmlFor="api">{t('settings.apiUrl')}</label>

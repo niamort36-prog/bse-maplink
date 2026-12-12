@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { BasemapId } from '@bse/shared';
 import type { Language } from '../i18n';
 import type { CoordFormat } from '../tools/coords';
+import type { AngleUnit, DistanceUnit } from '../objects/geometry';
 
 interface SettingsState {
   language: Language;
@@ -17,6 +18,9 @@ interface SettingsState {
   economyAuto: boolean;
   /** Outils de carte (§4.2, §4.7). */
   coordFormat: CoordFormat;
+  /** Unités d'affichage (D74). */
+  distanceUnit: DistanceUnit;
+  angleUnit: AngleUnit;
   mgrsGrid: boolean;
   compass: boolean;
   /** Relief 3D (D69) : fond drapé sur le terrain, carte inclinable. */
@@ -36,6 +40,8 @@ export const useSettings = create<SettingsState>()(
       economy: false,
       economyAuto: true,
       coordFormat: 'latlon',
+      distanceUnit: 'metric',
+      angleUnit: 'both',
       mgrsGrid: false,
       compass: false,
       terrain3d: false,

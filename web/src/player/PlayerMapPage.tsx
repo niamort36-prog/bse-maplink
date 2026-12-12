@@ -37,7 +37,7 @@ import { MeasureTool } from '../tools/MeasureTool';
 import { Bloodhound } from '../tools/Bloodhound';
 import { useTrackLayer } from '../map/trackLayer';
 import { COORD_FORMATS, formatCoords } from '../tools/coords';
-import { anchorOf, type LonLat } from '../objects/geometry';
+import { anchorOf, formatDistance, type LonLat } from '../objects/geometry';
 import { useZones } from '../zones/useZones';
 import { useZonesLayer } from '../map/zonesLayer';
 import { useZoneAlerts } from '../zones/useZoneAlerts';
@@ -62,6 +62,7 @@ import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
 import type { LiveSnapshot, PositionInput } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
+import { MapSettingsPanel } from './MapSettingsPanel';
 
 /** Carte brouillée : aucun marqueur ni dessin affiché (référence stable). */
 const NO_OBJECTS: ShownObject[] = [];
@@ -80,7 +81,7 @@ export function PlayerMapPage() {
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -316,11 +317,6 @@ export function PlayerMapPage() {
   const watched = watching ? (shownDrones.find((d) => d.id === watching) ?? null) : null;
   const cycleCoords = () => settings.set({ coordFormat: COORD_FORMATS[(COORD_FORMATS.indexOf(settings.coordFormat) + 1) % COORD_FORMATS.length]! });
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.().catch(() => {});
-  };
-
   return (
     <div className={`player-split${watched ? ' with-video' : ''}`}>
     <div className="map-pane">
@@ -427,7 +423,7 @@ export function PlayerMapPage() {
                 {formatCoords(fix.lon, fix.lat, settings.coordFormat)}
               </button>
               <br />
-              <span className="dim">{t('map.accuracy', { m: Math.round(fix.accuracy) })}</span>
+              <span className="dim">{t('map.accuracy', { d: formatDistance(fix.accuracy, settings.distanceUnit) })}</span>
             </>
           ) : (
             <span className="dim">
@@ -483,8 +479,17 @@ export function PlayerMapPage() {
         <button className="btn btn-icon" aria-label={t('map.night')} aria-pressed={settings.nightMode} onClick={() => settings.set({ nightMode: !settings.nightMode })}>
           ☾
         </button>
-        <button className="btn btn-icon" aria-label={t('map.fullscreen')} onClick={toggleFullscreen}>
-          <Icon name="fullscreen" />
+        <button
+          className="btn btn-icon"
+          aria-label={t('mapSettings.title')}
+          aria-expanded={panel === 'settings'}
+          onClick={() => {
+            setMenuOpen(false);
+            setLayersOpen(false);
+            setPanel((p) => (p === 'settings' ? null : 'settings'));
+          }}
+        >
+          <Icon name="gear" />
         </button>
       </div>
 
@@ -601,6 +606,8 @@ export function PlayerMapPage() {
           onClose={() => setPanel(null)}
         />
       )}
+
+      {panel === 'settings' && <MapSettingsPanel position={myPosition} onClose={() => setPanel(null)} />}
 
       {panel === 'offline' && (
         <OfflineMapPanel

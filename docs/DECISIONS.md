@@ -1098,3 +1098,20 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
   devient courante (équipe et orgas) ; sinon elle ne va qu'au replay.
 - Pas essayé sur de vrais modules : vérifié avec des trames simulées.
 
+
+## D74 — Réglages de la carte (unités et coordonnées)
+
+- Demande du propriétaire : le dernier bouton de la colonne de la carte joueur
+  (plein écran) ne servait à rien (l'iPhone et les apps n'ont pas d'API plein
+  écran). Il devient une roue dentée qui ouvre « Réglages de la carte ».
+- Contenu : format des coordonnées (degrés décimaux, degrés minutes DMM, degrés
+  minutes secondes DMS, MGRS, UTM), unité des distances (m / km, pieds / miles,
+  yards / miles) et des azimuts (degrés + millièmes, degrés seuls, millièmes
+  seuls), chacun avec un exemple. Le plein écran y reste proposé là où le
+  navigateur le permet.
+- Réglages locaux à l'appareil (`useSettings`, aussi dans la page Réglages),
+  appliqués partout : bandeau GPS (précision comprise), mesure, profil, suivi
+  bloodhound, boussole, distance de la roue, échelle de la carte (MapLibre ne
+  connaît que ft / mi en impérial). Les altitudes restent en mètres (source IGN).
+- Formatage pur et testé : `formatDistance` / `formatBearing` (objects/geometry.ts),
+  `formatCoords` (tools/coords.ts).

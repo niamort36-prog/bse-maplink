@@ -1,20 +1,23 @@
 import { useTranslation } from 'react-i18next';
-import { bearing, distance, formatDistance, toMils, type LonLat } from '../objects/geometry';
+import { bearing, distance, formatBearing, formatDistance, type LonLat } from '../objects/geometry';
+import { useSettings } from '../state/settings';
 
 /**
  * « Bloodhound » (§4.7) : distance et azimut en direct vers un allié ou un
  * marqueur, recalculés à chaque nouvelle position GPS ou de la cible. La
  * carte porte le trait et « distance · azimut » (map/trackLayer.ts) ; ce
- * bandeau garde le nom de la cible, les millièmes et le bouton d'arrêt.
+ * bandeau garde le nom de la cible, l'azimut dans l'unité choisie et le bouton d'arrêt.
  */
 export function Bloodhound({ name, target, me, onClose }: { name: string; target: LonLat | null; me: LonLat | null; onClose: () => void }) {
   const { t } = useTranslation();
+  const distanceUnit = useSettings((s) => s.distanceUnit);
+  const angleUnit = useSettings((s) => s.angleUnit);
   let text: string;
   if (!target) text = t('tools.targetLost');
   else if (!me) text = t('tools.noFix');
   else {
     const b = bearing(me, target);
-    text = `${formatDistance(distance(me, target))} · ${String(toMils(b)).padStart(4, '0')} ‰`;
+    text = `${formatDistance(distance(me, target), distanceUnit)} · ${formatBearing(b, angleUnit)}`;
   }
   return (
     <div className="bloodhound" role="status">

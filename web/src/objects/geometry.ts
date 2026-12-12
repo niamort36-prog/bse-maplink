@@ -138,6 +138,27 @@ export function translate(coords: readonly LonLat[], dLon: number, dLat: number)
 /** Millièmes OTAN (6400 au tour). */
 export const toMils = (deg: number) => Math.round((deg * 6400) / 360) % 6400;
 
-export function formatDistance(m: number): string {
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10_000 ? 2 : 1)} km`;
+/** Unités d'affichage des distances, au choix de chaque appareil (D74). */
+export type DistanceUnit = 'metric' | 'imperial' | 'yards';
+export const DISTANCE_UNITS: DistanceUnit[] = ['metric', 'imperial', 'yards'];
+/** Azimuts en degrés, en millièmes OTAN, ou les deux (D74). */
+export type AngleUnit = 'both' | 'deg' | 'mils';
+export const ANGLE_UNITS: AngleUnit[] = ['both', 'deg', 'mils'];
+
+const MILE = 1609.344;
+
+/** Distance lisible : m / km, pieds / miles ou yards / miles. */
+export function formatDistance(m: number, unit: DistanceUnit = 'metric'): string {
+  if (unit === 'metric') return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10_000 ? 2 : 1)} km`;
+  // Petite distance dans l'unité courte, au-delà d'un dixième de mile en miles.
+  if (m < MILE / 10) return unit === 'imperial' ? `${Math.round(m / 0.3048)} ft` : `${Math.round(m / 0.9144)} yd`;
+  const mi = m / MILE;
+  return `${mi.toFixed(mi < 10 ? 2 : 1)} mi`;
+}
+
+/** Azimut lisible : « 316° · 5618 ‰ », « 316° » ou « 5618 ‰ ». */
+export function formatBearing(deg: number, unit: AngleUnit = 'both'): string {
+  const d = `${Math.round(deg) % 360}°`;
+  const mils = `${String(toMils(deg)).padStart(4, '0')} ‰`;
+  return unit === 'deg' ? d : unit === 'mils' ? mils : `${d} · ${mils}`;
 }
