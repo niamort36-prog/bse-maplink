@@ -78,12 +78,13 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       // Partie archivée : figée, sauf sa durée de conservation (§9), qu'on peut encore allonger ou réduire.
       const onlyRetention = Object.keys(req.body).every((k) => k === 'retentionDays');
       if (!onlyRetention) assertMutable(game);
-      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, ...rest } = req.body;
+      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
       const settings = {
         ...(aggregationZoom !== undefined ? { aggregationZoom } : {}),
         ...(quickMessages !== undefined ? { quickMessages } : {}),
         ...(modes !== undefined ? { modes: [...new Set(modes)] } : {}),
+        ...(flagRules !== undefined ? { flagRules } : {}),
       };
       if (Object.keys(settings).length > 0) {
         patch.settings = sql`${games.settings} || ${JSON.stringify(settings)}::jsonb` as unknown as Record<string, unknown>;
@@ -92,7 +93,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       if (endsAt !== undefined) patch.endsAt = endsAt ? new Date(endsAt) : null;
       await app.db.update(games).set(patch).where(eq(games.id, game.id));
       // Mode activé ou retiré : chacun relit ses drapeaux (D71).
-      if (modes !== undefined) app.io?.to(rooms.game(game.id)).emit('flags:changed');
+      if (modes !== undefined || flagRules !== undefined) app.io?.to(rooms.game(game.id)).emit('flags:changed');
       return loadGame(app.db, game.id);
     },
   );

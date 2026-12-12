@@ -185,7 +185,11 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('chat', new ChatService(app));
   app.decorate('orbat', new OrbatService(app));
   app.decorate('zones', new ZoneService(app));
-  app.decorate('flags', new FlagService(app));
+  const flagsSvc = new FlagService(app);
+  app.decorate('flags', flagsSvc);
+  // Boucle des captures avec délai (D72).
+  app.addHook('onReady', async () => flagsSvc.start());
+  app.addHook('onClose', async () => flagsSvc.stop());
   // Connecteurs (§10) : le cœur publie sur le bus, chaque connecteur s'y abonne.
   const bus = new EventBus();
   app.decorate('bus', bus);

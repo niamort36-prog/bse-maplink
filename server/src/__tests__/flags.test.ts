@@ -80,11 +80,11 @@ describe('capture de drapeaux (D71)', () => {
     expect((await s.capture(s.a, f.id, other.code)).json().error.code).toBe('FLAG_CODE');
     const ok = await s.capture(s.a, f.id, `https://exemple.fr/f/${t.code.toLowerCase()}`);
     expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toMatchObject({ ownerTeamId: s.blueId });
-    expect(ok.json().capturedAt).not.toBeNull();
+    expect(ok.json()).toMatchObject({ flag: { ownerTeamId: s.blueId }, capture: null });
+    expect(ok.json().flag.capturedAt).not.toBeNull();
     expect((await s.capture(s.a, f.id, t.code)).json().error.code).toBe('FLAG_OWN');
     // L'adversaire le reprend.
-    expect((await s.capture(s.r, f.id, t.code)).json().ownerTeamId).toBe(s.redId);
+    expect((await s.capture(s.r, f.id, t.code)).json().flag.ownerTeamId).toBe(s.redId);
     await settle();
     expect(cr.of('flag:upserted').map((x: { ownerTeamId: string }) => x.ownerTeamId)).toEqual([s.blueId, s.redId]);
     expect(JSON.stringify(cr.received)).not.toContain(t.code);
@@ -150,7 +150,7 @@ describe('capture de drapeaux (D71)', () => {
     expect((await s.capture(s.r, f.id, t.code)).json().error.code).toBe('FLAG_LOCKED');
     expect((await launch(s.r, 'jammer', { center: [2.3505, 48.85] })).statusCode).toBe(201);
     await settle(1600);
-    expect((await s.capture(s.r, f.id, t.code)).json().ownerTeamId).toBe(s.redId);
+    expect((await s.capture(s.r, f.id, t.code)).json().flag.ownerTeamId).toBe(s.redId);
   }, 15_000);
 
   it("perk alarme : l'équipe est prévenue à l'entrée d'un ennemi, une seule fois ; l'ennemi n'en sait rien", async () => {
@@ -172,4 +172,90 @@ describe('capture de drapeaux (D71)', () => {
     expect(cr.of('flag:alarm')).toEqual([]);
     expect(JSON.stringify(cr.received)).not.toContain(alarm.json().id);
   }, 15_000);
+
+  it("délai de capture : rester dans la zone ; un ennemi suspend, sortir annule ; grades autorisés", async () => {
+    const s = await scenario();
+    app.flags.stop(); // la boucle est menée à la main, horloge comprise
+    await app.inject({
+      method: 'PATCH',
+      url: G(s),
+      headers: orga,
+      payload: { modes: ['flags'], flagRules: { captureLevels: [5], contestLevels: [5], captureDelay: { enabled: true, durationSec: 5, diameter: 40 } } },
+    });
+    const t = await s.tag('Golf');
+    const f = (await s.flag({ name: 'Golf', tagId: t.id, ownerTeamId: s.redId, position: [2.35, 48.85] })).json();
+    await s.setStatus('running');
+    const ca = await client(s.a);
+    const cr = await client(s.r);
+    // Grade non autorisé : un chef de groupe (niveau 4).
+    const chief = (await join(app, (await createInvite(app, orga, s.gameId, { teamId: s.blueId, level: 4 })).json().token, 'Chef')).headers!;
+    expect((await s.capture(chief, f.id, t.code)).json().error.code).toBe('FLAG_LEVEL');
+    // Hors de la zone au scan : refusé.
+    const far = (await join(app, (await createInvite(app, orga, s.gameId, { teamId: s.blueId, level: 5 })).json().token, 'Loin')).headers!;
+    const cf = await client(far);
+    await emit(cf.socket, 'position', { lon: 2.352, lat: 48.85, accuracy: 5 });
+    await settle();
+    expect((await s.capture(far, f.id, t.code)).json().error.code).toBe('FLAG_TOO_FAR');
+
+    await emit(ca.socket, 'position', { lon: 2.35, lat: 48.85, accuracy: 5 });
+    await settle();
+    const started = await s.capture(s.a, f.id, t.code);
+    expect(started.statusCode).toBe(200);
+    expect(started.json()).toMatchObject({ flag: { ownerTeamId: s.redId }, capture: { teamId: s.blueId, by: 'Bleu-A', paused: null, progressMs: 0 } });
+    await settle();
+    // L'adversaire voit le drapeau « charger », sans savoir qui le prend.
+    expect(cr.of('flag:capture')).toEqual([expect.objectContaining({ flagId: f.id, teamId: s.blueId, by: null, membershipId: null })]);
+    expect((await s.capture(s.r, f.id, t.code)).json().error.code).toBe('FLAG_OWN');
+    const state = (await app.inject({ method: 'GET', url: `${G(s)}/flag-state`, headers: s.r })).json();
+    expect(state.rules.captureDelay).toEqual({ enabled: true, durationSec: 5, diameter: 40 });
+    expect(state.captures).toEqual([expect.objectContaining({ flagId: f.id, by: null })]);
+    const t0 = Date.now();
+    await app.flags.tick(t0 + 2000);
+    // Un ennemi entre : la capture s'arrête.
+    await emit(cr.socket, 'position', { lon: 2.3501, lat: 48.85, accuracy: 5 });
+    await settle();
+    await app.flags.tick(t0 + 3000);
+    const [paused] = app.flags.currentCaptures(s.gameId, { kind: 'orga' });
+    expect(paused).toMatchObject({ paused: 'contested' });
+    await app.flags.tick(t0 + 30_000);
+    expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })[0]!.progressMs).toBe(paused!.progressMs);
+    // Il est touché : on est de nouveau seul, la capture reprend puis aboutit.
+    await emit(cr.socket, 'status', { status: 'out' });
+    await settle();
+    await app.flags.tick(t0 + 31_000);
+    expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })[0]!.paused).toBeNull();
+    await app.flags.tick(t0 + 35_000);
+    expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })).toEqual([]);
+    const after = (await app.inject({ method: 'GET', url: `${G(s)}/flags`, headers: s.r })).json();
+    expect(after[0].ownerTeamId).toBe(s.blueId);
+    await settle();
+    expect(ca.of('flag:captureEnded')).toEqual([expect.objectContaining({ flagId: f.id, result: 'captured' })]);
+
+    // Reprise par les rouges ; un verrou posé pendant la capture la suspend, puis le joueur sort : annulée.
+    await emit(cr.socket, 'status', { status: 'alive' });
+    const lock = await app.inject({ method: 'PUT', url: `${G(s)}/teams/${s.blueId}/perks/flagLock`, headers: orga, payload: { allowedLevels: [5], cooldownSec: 0, params: { durationSec: 600 } } });
+    expect(lock.statusCode).toBeLessThan(300);
+    expect((await s.capture(s.r, f.id, t.code)).json().capture).toMatchObject({ teamId: s.redId });
+    expect((await app.inject({ method: 'POST', url: `${G(s)}/perks/flagLock/activate`, headers: s.a, payload: { center: [0, 0], flagId: f.id } })).statusCode).toBe(201);
+    const t1 = Date.now();
+    await app.flags.tick(t1 + 500);
+    expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })[0]).toMatchObject({ paused: 'locked' });
+    await settle(1100);
+    await emit(cr.socket, 'position', { lon: 2.3505, lat: 48.85, accuracy: 5 });
+    await settle();
+    await app.flags.tick(Date.now());
+    expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })).toEqual([]);
+    await settle();
+    expect(cr.of('flag:captureEnded').at(-1)).toMatchObject({ result: 'cancelled', reason: 'left' });
+    // Verrou posé avant le scan : refus avec le temps restant.
+    await emit(cr.socket, 'position', { lon: 2.3501, lat: 48.85, accuracy: 5 });
+    await settle(1100);
+    await emit(cr.socket, 'position', { lon: 2.3501, lat: 48.85, accuracy: 5 });
+    const refused = (await s.capture(s.r, f.id, t.code)).json().error;
+    expect(refused.code).toBe('FLAG_LOCKED');
+    expect(refused.message).toMatch(/\d+:\d\d/);
+    const journal = (await app.inject({ method: 'GET', url: `${G(s)}/journal`, headers: orga })).json() as Array<{ type: string }>;
+    expect(journal.map((e) => e.type)).toEqual(expect.arrayContaining(['flag_capture_started', 'flag_captured', 'flag_capture_cancelled']));
+    app.flags.start();
+  }, 20_000);
 });

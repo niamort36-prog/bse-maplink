@@ -15,6 +15,79 @@ export const GAME_MODES = ['flags'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
 export const gameModeSchema = z.enum(GAME_MODES);
 
+/**
+ * Règles du mode, pour toute la partie (D72) : grades qui peuvent capturer, et
+ * délai de capture facultatif (rester dans la zone du drapeau un certain temps).
+ */
+export const flagRulesSchema = z.object({
+  /** Niveaux (grades) autorisés à capturer : commandant 2 … joueur 5. */
+  captureLevels: z.array(z.number().int().min(2).max(5)).min(1).max(4).default([2, 3, 4, 5]),
+  /** Niveaux dont la présence dans la zone bloque une capture adverse (délai activé). */
+  contestLevels: z.array(z.number().int().min(2).max(5)).min(1).max(4).default([2, 3, 4, 5]),
+  captureDelay: z
+    .object({
+      enabled: z.boolean().default(false),
+      durationSec: z.number().int().min(5).max(1800).default(60),
+      /** Diamètre de la zone du drapeau, en mètres. */
+      diameter: z.number().min(5).max(500).default(30),
+    })
+    .default({ enabled: false, durationSec: 60, diameter: 30 }),
+});
+export type FlagRules = z.infer<typeof flagRulesSchema>;
+export const DEFAULT_FLAG_RULES: FlagRules = flagRulesSchema.parse({});
+
+/** Règles lues dans les réglages d'une partie (valeurs par défaut si absentes ou invalides). Pur. */
+export function flagRulesOf(raw: unknown): FlagRules {
+  const parsed = flagRulesSchema.safeParse(raw ?? {});
+  return parsed.success ? parsed.data : DEFAULT_FLAG_RULES;
+}
+
+/** Pourquoi une capture est en pause : verrou, ennemi dans la zone, position perdue, partie en pause. */
+export const CAPTURE_PAUSES = ['locked', 'contested', 'signal', 'game'] as const;
+export type CapturePause = (typeof CAPTURE_PAUSES)[number];
+/** Pourquoi une capture s'arrête sans aboutir. */
+export const CAPTURE_CANCELS = ['left', 'signal', 'orga', 'game', 'flag', 'prerequisites'] as const;
+export type CaptureCancel = (typeof CAPTURE_CANCELS)[number];
+
+/** Capture en cours (délai activé) : progression arrêtée à `at` (heure serveur). */
+export const flagCaptureSchema = z.object({
+  flagId: z.uuid(),
+  gameId: z.uuid(),
+  teamId: z.uuid(),
+  /** Le joueur qui a scanné ; son nom n'est donné qu'à son équipe et aux orgas. */
+  membershipId: z.uuid().nullable(),
+  by: z.string().nullable(),
+  durationMs: z.number().int(),
+  progressMs: z.number().int(),
+  paused: z.enum(CAPTURE_PAUSES).nullable(),
+  startedAt: z.string(),
+  at: z.string(),
+});
+export type FlagCapture = z.infer<typeof flagCaptureSchema>;
+
+export type FlagCaptureEnded = { flagId: string; teamId: string; membershipId: string | null; result: 'captured' | 'cancelled'; reason: CaptureCancel | null };
+
+/** Progression d'une capture à l'instant `now` (horloge serveur), en millisecondes. Pur. */
+export function captureProgressAt(c: Pick<FlagCapture, 'progressMs' | 'durationMs' | 'paused' | 'at'>, now: number): number {
+  const run = c.paused ? 0 : Math.max(0, now - Date.parse(c.at));
+  return Math.min(c.durationMs, c.progressMs + run);
+}
+
+/**
+ * Une capture en cours avance-t-elle ? Le joueur hors de la zone l'annule ;
+ * un verrou, un ennemi dans la zone, une position trop vieille ou la partie en
+ * pause la suspendent. Pur.
+ */
+export function captureStep(s: { gameStatus: string; locked: boolean; capturerInside: boolean | null; enemiesInside: number }): { cancel: CaptureCancel } | { paused: CapturePause | null } {
+  if (s.gameStatus !== 'running' && s.gameStatus !== 'paused') return { cancel: 'game' };
+  if (s.capturerInside === false) return { cancel: 'left' };
+  if (s.gameStatus === 'paused') return { paused: 'game' };
+  if (s.locked) return { paused: 'locked' };
+  if (s.capturerInside === null) return { paused: 'signal' };
+  if (s.enemiesInside > 0) return { paused: 'contested' };
+  return { paused: null };
+}
+
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
 /** Conditions de capture : drapeaux que l'équipe doit tenir avant (tous ou l'un d'eux). */
@@ -66,6 +139,12 @@ export const flagSchema = z.object({
 export type Flag = z.infer<typeof flagSchema>;
 
 export const captureFlagSchema = z.object({ code: z.string().trim().min(4).max(300) });
+/** Réponse d'un scan : le drapeau, et la capture lancée si le délai est activé (sinon déjà pris). */
+export const captureResultSchema = z.object({ flag: flagSchema, capture: flagCaptureSchema.nullable() });
+export type CaptureResult = z.infer<typeof captureResultSchema>;
+/** Règles du mode et captures en cours, pour l'écran du joueur (qui ne lit pas les réglages de la partie). */
+export const flagStateSchema = z.object({ rules: flagRulesSchema, captures: z.array(flagCaptureSchema) });
+export type FlagState = z.infer<typeof flagStateSchema>;
 
 /* ---------- QR réutilisables ---------- */
 

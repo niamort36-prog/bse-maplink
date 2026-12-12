@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, captureFlagSchema, flagInputSchema, flagPatchSchema, flagSchema, flagTagInputSchema, flagTagSchema } from '@bse/shared';
+import { apiErrorSchema, captureFlagSchema, captureResultSchema, flagInputSchema, flagStateSchema, flagPatchSchema, flagSchema, flagTagInputSchema, flagTagSchema } from '@bse/shared';
 import { requireAccount, requireSession } from '../auth/guard.js';
 import { actorFor } from '../access/actor.js';
 import { requireGameOrga } from '../access/games.js';
@@ -84,17 +84,40 @@ export const flagRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ['drapeaux'],
         summary: 'Capturer un drapeau en donnant le texte de son QR (joueur)',
-        description: 'Refusé si le QR n\'est pas le bon (`FLAG_CODE`), si le drapeau est déjà à l\'équipe (`FLAG_OWN`), verrouillé par l\'orga ou un perk (`FLAG_LOCKED`), ou si l\'équipe ne tient pas les drapeaux qui y mènent (`FLAG_PREREQUISITES`).',
+        description:
+          'Refusé si le QR n\'est pas le bon (`FLAG_CODE`), si le grade ne le permet pas (`FLAG_LEVEL`), si le drapeau est déjà à l\'équipe (`FLAG_OWN`), verrouillé par l\'orga ou un perk (`FLAG_LOCKED`, avec le temps restant), si l\'équipe ne tient pas les drapeaux qui y mènent (`FLAG_PREREQUISITES`), si une autre capture est en cours (`FLAG_BUSY`) ou, avec délai, si le joueur est hors de la zone (`FLAG_TOO_FAR`). Sans délai, `capture` est nul et le drapeau est déjà pris ; avec délai, la capture démarre (événements `flag:capture` puis `flag:captureEnded`).',
         security,
         params: flagParams,
         body: captureFlagSchema,
-        response: { 200: flagSchema, ...errors },
+        response: { 200: captureResultSchema, ...errors },
       },
     },
     async (req) => {
       const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
       if (actor.kind !== 'member') throw new HttpError(403, 'FORBIDDEN', 'Réservé aux joueurs.');
       return app.flags.capture(req.params.gameId, actor, req.params.flagId, req.body.code);
+    },
+  );
+
+  app.get(
+    '/games/:gameId/flag-state',
+    {
+      preHandler: requireSession,
+      schema: {
+        tags: ['drapeaux'],
+        summary: 'Règles du mode et captures en cours (délai de capture)',
+        description: 'Grades autorisés, délai et zone de capture, et captures en cours. Le nom du joueur qui capture n\'est donné qu\'à son équipe et aux orgas.',
+        security,
+        params: gameParams,
+        response: { 200: flagStateSchema, 404: apiErrorSchema },
+      },
+    },
+    async (req) => {
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      return {
+        rules: await app.flags.rules(req.params.gameId),
+        captures: app.flags.currentCaptures(req.params.gameId, actor.kind === 'orga' ? actor : { kind: 'member', teamId: actor.teamId }),
+      };
     },
   );
 

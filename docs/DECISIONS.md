@@ -1021,3 +1021,37 @@ capture de drapeaux par QR, avec conditions, perks de verrou et d'alarme.
   perks de l'ancienne équipe dessus s'arrêtent.
 - Webhook `flag.captured`.
 
+## D72 — Délai de capture des drapeaux et grades autorisés
+
+Demande du propriétaire : une option de délai de capture (rester dans la zone
+du drapeau un temps donné), et le choix des grades qui capturent et qui
+bloquent une capture.
+
+- **Règles du mode** dans les réglages de la partie (`settings.flagRules`,
+  onglet « Modes de jeu ») : grades qui peuvent capturer, délai activé ou non,
+  durée (5 s à 30 min), diamètre de la zone (5 à 500 m), grades dont la présence
+  bloque une capture adverse. Le joueur les lit par `GET /games/{id}/flag-state`.
+- **Délai** : le scan lance la capture ; le joueur doit être dans la zone (si sa
+  position est connue, sinon la capture attend sa position). Le drapeau garde sa
+  couleur pendant la capture et passe directement à l'équipe qui capture à la
+  fin, sans étape grise ; un drapeau neutre demande le même temps.
+- **Boucle serveur** (1 s, `FlagService.tick`), à partir des positions fraîches :
+  - le joueur sort de la zone, est retiré ou change d'équipe : capture annulée,
+    le drapeau reste à l'adversaire ;
+  - un verrou (perk ou orga) : pause ; elle reprend à la fin du verrou si le
+    joueur est resté dans la zone ;
+  - un ennemi vivant d'un grade qui bloque dans la zone : pause jusqu'à ce qu'il
+    sorte (ou soit touché) ;
+  - position perdue : pause, annulée au bout de 60 s ; partie en pause : pause ;
+  - au dernier moment, les conditions doivent toujours tenir (un drapeau requis
+    repris par l'adversaire annule la capture).
+- Une seule capture par drapeau. Changer l'équipe du drapeau (orga) l'annule.
+  Les captures en cours vivent en mémoire : un redémarrage du serveur les annule.
+- **Visibilité** : tout le monde voit le drapeau « charger » (barre sous le nom,
+  zone colorée) ; seuls l'équipe qui capture et les orgas savent qui scanne.
+  L'équipe qui tient le drapeau reçoit une alerte au début de la capture ; le
+  joueur est prévenu fortement d'une annulation.
+- **Verrou posé avant le scan** : refus avec le temps restant
+  (« impossible de le capturer avant 1:27 »).
+- Journal : `flag_capture_started`, `flag_capture_cancelled` (avec la raison).
+

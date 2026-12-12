@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { perkPhase, type PerkActivation } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
@@ -8,12 +9,27 @@ export const mmss = (ms: number) => {
 };
 
 /** Perks en cours de mon équipe (§5.1) : compte à rebours, état (en route, actif, brouillé). */
-export function PerkBar({ activations, teamId, now, onLocate }: { activations: PerkActivation[]; teamId: string | null; now: number; onLocate: (a: PerkActivation) => void }) {
+export function PerkBar({
+  activations,
+  teamId,
+  now,
+  onLocate,
+  children,
+}: {
+  activations: PerkActivation[];
+  teamId: string | null;
+  now: number;
+  onLocate: (a: PerkActivation) => void;
+  /** Autres pastilles d'état (captures de drapeau en cours). */
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const mine = activations.filter((a) => a.teamId === teamId);
-  if (mine.length === 0) return null;
+  const extra = Array.isArray(children) ? children.some(Boolean) : Boolean(children);
+  if (mine.length === 0 && !extra) return null;
   return (
     <div className="perk-bar" role="status">
+      {children}
       {mine.map((a) => {
         const phase = perkPhase(a, now);
         const text =

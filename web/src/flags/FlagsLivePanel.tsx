@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import type { Flag, FlagPatch, LiveTeam, PerkActivation } from '@bse/shared';
 import { mmss } from '../perks/PerkBar';
 import { Icon } from '../ui/Icon';
+import { CaptureProgress } from './FlagPanel';
+import type { LiveCapture } from './useFlags';
 
 /**
  * Drapeaux pendant la partie, côté orga (D71) : compte par équipe, et pour
@@ -12,6 +14,7 @@ export function FlagsLivePanel({
   teams,
   selected,
   activations,
+  captures,
   now,
   readOnly,
   onPatch,
@@ -21,6 +24,7 @@ export function FlagsLivePanel({
   teams: readonly LiveTeam[];
   selected: string | null;
   activations: readonly PerkActivation[];
+  captures: readonly LiveCapture[];
   now: number;
   readOnly: boolean;
   onPatch: (id: string, patch: FlagPatch) => void;
@@ -45,8 +49,9 @@ export function FlagsLivePanel({
         {flags.map((f) => {
           const lock = activations.find((a) => a.flagId === f.id && a.perkId === 'flagLock' && !a.neutralizedAt && Date.parse(a.endsAt) > now);
           const alarm = activations.find((a) => a.flagId === f.id && a.perkId === 'flagAlarm' && !a.neutralizedAt && Date.parse(a.endsAt) > now);
+          const running = captures.find((c) => c.flagId === f.id);
           return (
-            <li key={f.id} className="row" aria-selected={selected === f.id}>
+            <li key={f.id} className="row" aria-selected={selected === f.id} style={running ? { flexWrap: 'wrap' } : undefined}>
               <button className="link-button" onClick={() => onLocate(f)}>
                 <span style={{ color: color(f.ownerTeamId) }}><Icon name="flag" /></span> <strong>{f.name}</strong>
                 {lock && <span className="dim"> · <Icon name="lock" /> {mmss(Date.parse(lock.endsAt) - now)}</span>}
@@ -59,6 +64,14 @@ export function FlagsLivePanel({
               <label title={t('flags.lock')}>
                 <input type="checkbox" checked={f.orgaLocked} disabled={readOnly} onChange={(e) => onPatch(f.id, { orgaLocked: e.target.checked })} /> <Icon name="lock" />
               </label>
+              {running && (
+                <div style={{ flexBasis: '100%' }}>
+                  <span className="dim">
+                    <span className="swatch" style={{ background: color(running.teamId) }} /> {teams.find((tm) => tm.id === running.teamId)?.name}
+                  </span>
+                  <CaptureProgress capture={running} teamId={running.teamId} now={now} />
+                </div>
+              )}
             </li>
           );
         })}

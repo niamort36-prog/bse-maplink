@@ -146,6 +146,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -258,6 +261,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -344,6 +350,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -478,6 +487,65 @@ paths:
                         type: string
                         enum:
                           - flags
+                    flagRules:
+                      type: object
+                      properties:
+                        captureLevels:
+                          default:
+                            - 2
+                            - 3
+                            - 4
+                            - 5
+                          minItems: 1
+                          maxItems: 4
+                          type: array
+                          items:
+                            type: integer
+                            minimum: 2
+                            maximum: 5
+                        contestLevels:
+                          default:
+                            - 2
+                            - 3
+                            - 4
+                            - 5
+                          minItems: 1
+                          maxItems: 4
+                          type: array
+                          items:
+                            type: integer
+                            minimum: 2
+                            maximum: 5
+                        captureDelay:
+                          default:
+                            enabled: false
+                            durationSec: 60
+                            diameter: 30
+                          type: object
+                          properties:
+                            enabled:
+                              default: false
+                              type: boolean
+                            durationSec:
+                              default: 60
+                              type: integer
+                              minimum: 5
+                              maximum: 1800
+                            diameter:
+                              default: 30
+                              type: number
+                              minimum: 5
+                              maximum: 500
+                          required:
+                            - enabled
+                            - durationSec
+                            - diameter
+                          additionalProperties: false
+                      required:
+                        - captureLevels
+                        - contestLevels
+                        - captureDelay
+                      additionalProperties: false
                     createdAt:
                       type: string
                   required:
@@ -496,6 +564,7 @@ paths:
                     - aggregationZoom
                     - quickMessages
                     - modes
+                    - flagRules
                     - createdAt
                   additionalProperties: false
     post:
@@ -612,6 +681,65 @@ paths:
                       type: string
                       enum:
                         - flags
+                  flagRules:
+                    type: object
+                    properties:
+                      captureLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      contestLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      captureDelay:
+                        default:
+                          enabled: false
+                          durationSec: 60
+                          diameter: 30
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          durationSec:
+                            default: 60
+                            type: integer
+                            minimum: 5
+                            maximum: 1800
+                          diameter:
+                            default: 30
+                            type: number
+                            minimum: 5
+                            maximum: 500
+                        required:
+                          - enabled
+                          - durationSec
+                          - diameter
+                        additionalProperties: false
+                    required:
+                      - captureLevels
+                      - contestLevels
+                      - captureDelay
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -630,6 +758,7 @@ paths:
                   - aggregationZoom
                   - quickMessages
                   - modes
+                  - flagRules
                   - createdAt
                 additionalProperties: false
   /api/v1/games/{gameId}:
@@ -738,6 +867,65 @@ paths:
                       type: string
                       enum:
                         - flags
+                  flagRules:
+                    type: object
+                    properties:
+                      captureLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      contestLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      captureDelay:
+                        default:
+                          enabled: false
+                          durationSec: 60
+                          diameter: 30
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          durationSec:
+                            default: 60
+                            type: integer
+                            minimum: 5
+                            maximum: 1800
+                          diameter:
+                            default: 30
+                            type: number
+                            minimum: 5
+                            maximum: 500
+                        required:
+                          - enabled
+                          - durationSec
+                          - diameter
+                        additionalProperties: false
+                    required:
+                      - captureLevels
+                      - contestLevels
+                      - captureDelay
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -756,6 +944,7 @@ paths:
                   - aggregationZoom
                   - quickMessages
                   - modes
+                  - flagRules
                   - createdAt
                 additionalProperties: false
         "404":
@@ -794,6 +983,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -900,6 +1092,55 @@ paths:
                     type: string
                     enum:
                       - flags
+                flagRules:
+                  type: object
+                  properties:
+                    captureLevels:
+                      default:
+                        - 2
+                        - 3
+                        - 4
+                        - 5
+                      minItems: 1
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: integer
+                        minimum: 2
+                        maximum: 5
+                    contestLevels:
+                      default:
+                        - 2
+                        - 3
+                        - 4
+                        - 5
+                      minItems: 1
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: integer
+                        minimum: 2
+                        maximum: 5
+                    captureDelay:
+                      default:
+                        enabled: false
+                        durationSec: 60
+                        diameter: 30
+                      type: object
+                      properties:
+                        enabled:
+                          default: false
+                          type: boolean
+                        durationSec:
+                          default: 60
+                          type: integer
+                          minimum: 5
+                          maximum: 1800
+                        diameter:
+                          default: 30
+                          type: number
+                          minimum: 5
+                          maximum: 500
       parameters:
         - schema:
             type: string
@@ -1001,6 +1242,65 @@ paths:
                       type: string
                       enum:
                         - flags
+                  flagRules:
+                    type: object
+                    properties:
+                      captureLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      contestLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      captureDelay:
+                        default:
+                          enabled: false
+                          durationSec: 60
+                          diameter: 30
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          durationSec:
+                            default: 60
+                            type: integer
+                            minimum: 5
+                            maximum: 1800
+                          diameter:
+                            default: 30
+                            type: number
+                            minimum: 5
+                            maximum: 500
+                        required:
+                          - enabled
+                          - durationSec
+                          - diameter
+                        additionalProperties: false
+                    required:
+                      - captureLevels
+                      - contestLevels
+                      - captureDelay
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1019,6 +1319,7 @@ paths:
                   - aggregationZoom
                   - quickMessages
                   - modes
+                  - flagRules
                   - createdAt
                 additionalProperties: false
     delete:
@@ -1080,6 +1381,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -1220,6 +1524,65 @@ paths:
                       type: string
                       enum:
                         - flags
+                  flagRules:
+                    type: object
+                    properties:
+                      captureLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      contestLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      captureDelay:
+                        default:
+                          enabled: false
+                          durationSec: 60
+                          diameter: 30
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          durationSec:
+                            default: 60
+                            type: integer
+                            minimum: 5
+                            maximum: 1800
+                          diameter:
+                            default: 30
+                            type: number
+                            minimum: 5
+                            maximum: 500
+                        required:
+                          - enabled
+                          - durationSec
+                          - diameter
+                        additionalProperties: false
+                    required:
+                      - captureLevels
+                      - contestLevels
+                      - captureDelay
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1238,6 +1601,7 @@ paths:
                   - aggregationZoom
                   - quickMessages
                   - modes
+                  - flagRules
                   - createdAt
                 additionalProperties: false
         "409":
@@ -1276,6 +1640,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -1808,6 +2175,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -2065,6 +2435,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -2117,6 +2490,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -2389,6 +2765,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -2441,6 +2820,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -2493,6 +2875,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -2700,6 +3085,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -2928,6 +3316,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -3214,6 +3605,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -3284,6 +3678,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -3548,6 +3945,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -3655,6 +4055,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -3707,6 +4110,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -4155,6 +4561,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -4672,6 +5081,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -4724,6 +5136,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -4776,6 +5191,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -4828,6 +5246,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5332,6 +5753,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5384,6 +5808,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5436,6 +5863,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5488,6 +5918,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5570,6 +6003,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5622,6 +6058,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5674,6 +6113,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5726,6 +6168,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5831,6 +6276,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5883,6 +6331,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5935,6 +6386,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -5987,6 +6441,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6076,6 +6533,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6231,6 +6691,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6437,6 +6900,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6489,6 +6955,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6541,6 +7010,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6593,6 +7065,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6685,6 +7160,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6737,6 +7215,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6789,6 +7270,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6841,6 +7325,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -6996,6 +7483,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7195,6 +7685,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7247,6 +7740,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7299,6 +7795,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7351,6 +7850,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7434,6 +7936,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7486,6 +7991,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7538,6 +8046,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7590,6 +8101,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7708,6 +8222,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7876,6 +8393,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7928,6 +8448,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -7980,6 +8503,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8032,6 +8558,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8204,6 +8733,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8256,6 +8788,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8308,6 +8843,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8360,6 +8898,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8443,6 +8984,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8495,6 +9039,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8547,6 +9094,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8599,6 +9149,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8696,6 +9249,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8748,6 +9304,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8800,6 +9359,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -8852,6 +9414,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -9257,6 +9822,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -9948,6 +10516,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -10000,6 +10571,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -10052,6 +10626,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -10104,6 +10681,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -10212,6 +10792,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -10264,6 +10847,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -10316,6 +10902,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -10368,6 +10957,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11042,6 +11634,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11094,6 +11689,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11146,6 +11744,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11198,6 +11799,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11280,6 +11884,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11332,6 +11939,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11384,6 +11994,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11436,6 +12049,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11549,6 +12165,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11703,6 +12322,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11912,6 +12534,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -11964,6 +12589,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12016,6 +12644,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12068,6 +12699,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12277,6 +12911,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12329,6 +12966,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12381,6 +13021,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12433,6 +13076,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12515,6 +13161,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12567,6 +13216,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12619,6 +13271,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12671,6 +13326,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12692,10 +13350,14 @@ paths:
       summary: Capturer un drapeau en donnant le texte de son QR (joueur)
       tags:
         - drapeaux
-      description: Refusé si le QR n'est pas le bon (`FLAG_CODE`), si le drapeau est
-        déjà à l'équipe (`FLAG_OWN`), verrouillé par l'orga ou un perk
-        (`FLAG_LOCKED`), ou si l'équipe ne tient pas les drapeaux qui y mènent
-        (`FLAG_PREREQUISITES`).
+      description: Refusé si le QR n'est pas le bon (`FLAG_CODE`), si le grade ne le
+        permet pas (`FLAG_LEVEL`), si le drapeau est déjà à l'équipe
+        (`FLAG_OWN`), verrouillé par l'orga ou un perk (`FLAG_LOCKED`, avec le
+        temps restant), si l'équipe ne tient pas les drapeaux qui y mènent
+        (`FLAG_PREREQUISITES`), si une autre capture est en cours (`FLAG_BUSY`)
+        ou, avec délai, si le joueur est hors de la zone (`FLAG_TOO_FAR`). Sans
+        délai, `capture` est nul et le drapeau est déjà pris ; avec délai, la
+        capture démarre (événements `flag:capture` puis `flag:captureEnded`).
       requestBody:
         required: true
         content:
@@ -12733,80 +13395,143 @@ paths:
               schema:
                 type: object
                 properties:
-                  id:
-                    type: string
-                    format: uuid
-                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-                  gameId:
-                    type: string
-                    format: uuid
-                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-                  name:
-                    type: string
-                  position:
-                    type: array
-                    items:
-                      anyOf:
-                        - type: number
-                          minimum: -180
-                          maximum: 180
-                        - type: number
-                          minimum: -90
-                          maximum: 90
-                    minItems: 2
-                    maxItems: 2
-                  ownerTeamId:
-                    nullable: true
-                    type: string
-                    format: uuid
-                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-                  orgaLocked:
-                    type: boolean
-                  prerequisites:
+                  flag:
                     type: object
                     properties:
-                      flagIds:
-                        default: []
-                        maxItems: 20
+                      id:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      gameId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        type: string
+                      position:
                         type: array
                         items:
-                          type: string
-                          format: uuid
-                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-                      mode:
-                        default: all
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      ownerTeamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      orgaLocked:
+                        type: boolean
+                      prerequisites:
+                        type: object
+                        properties:
+                          flagIds:
+                            default: []
+                            maxItems: 20
+                            type: array
+                            items:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          mode:
+                            default: all
+                            type: string
+                            enum:
+                              - all
+                              - any
+                        required:
+                          - flagIds
+                          - mode
+                        additionalProperties: false
+                      tagId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      hasQr:
+                        type: boolean
+                      capturedAt:
+                        nullable: true
+                        type: string
+                      updatedAt:
+                        type: string
+                    required:
+                      - id
+                      - gameId
+                      - name
+                      - position
+                      - ownerTeamId
+                      - orgaLocked
+                      - prerequisites
+                      - tagId
+                      - hasQr
+                      - capturedAt
+                      - updatedAt
+                    additionalProperties: false
+                  capture:
+                    nullable: true
+                    type: object
+                    properties:
+                      flagId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      gameId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      teamId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      membershipId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      by:
+                        nullable: true
+                        type: string
+                      durationMs:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      progressMs:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      paused:
+                        nullable: true
                         type: string
                         enum:
-                          - all
-                          - any
+                          - locked
+                          - contested
+                          - signal
+                          - game
+                      startedAt:
+                        type: string
+                      at:
+                        type: string
                     required:
-                      - flagIds
-                      - mode
+                      - flagId
+                      - gameId
+                      - teamId
+                      - membershipId
+                      - by
+                      - durationMs
+                      - progressMs
+                      - paused
+                      - startedAt
+                      - at
                     additionalProperties: false
-                  tagId:
-                    nullable: true
-                    type: string
-                    format: uuid
-                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-                  hasQr:
-                    type: boolean
-                  capturedAt:
-                    nullable: true
-                    type: string
-                  updatedAt:
-                    type: string
                 required:
-                  - id
-                  - gameId
-                  - name
-                  - position
-                  - ownerTeamId
-                  - orgaLocked
-                  - prerequisites
-                  - tagId
-                  - hasQr
-                  - capturedAt
-                  - updatedAt
+                  - flag
+                  - capture
                 additionalProperties: false
         "400":
           description: Default Response
@@ -12844,6 +13569,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12896,6 +13624,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -12948,6 +13679,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13000,6 +13734,208 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/flag-state:
+    get:
+      summary: Règles du mode et captures en cours (délai de capture)
+      tags:
+        - drapeaux
+      description: Grades autorisés, délai et zone de capture, et captures en cours.
+        Le nom du joueur qui capture n'est donné qu'à son équipe et aux orgas.
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a9
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules:
+                    type: object
+                    properties:
+                      captureLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      contestLevels:
+                        default:
+                          - 2
+                          - 3
+                          - 4
+                          - 5
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                      captureDelay:
+                        default:
+                          enabled: false
+                          durationSec: 60
+                          diameter: 30
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          durationSec:
+                            default: 60
+                            type: integer
+                            minimum: 5
+                            maximum: 1800
+                          diameter:
+                            default: 30
+                            type: number
+                            minimum: 5
+                            maximum: 500
+                        required:
+                          - enabled
+                          - durationSec
+                          - diameter
+                        additionalProperties: false
+                    required:
+                      - captureLevels
+                      - contestLevels
+                      - captureDelay
+                    additionalProperties: false
+                  captures:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        flagId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        gameId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        membershipId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        by:
+                          nullable: true
+                          type: string
+                        durationMs:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        progressMs:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        paused:
+                          nullable: true
+                          type: string
+                          enum:
+                            - locked
+                            - contested
+                            - signal
+                            - game
+                        startedAt:
+                          type: string
+                        at:
+                          type: string
+                      required:
+                        - flagId
+                        - gameId
+                        - teamId
+                        - membershipId
+                        - by
+                        - durationMs
+                        - progressMs
+                        - paused
+                        - startedAt
+                        - at
+                      additionalProperties: false
+                required:
+                  - rules
+                  - captures
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13094,6 +14030,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13196,6 +14135,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13248,6 +14190,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13300,6 +14245,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13352,6 +14300,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13448,6 +14399,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13500,6 +14454,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13552,6 +14509,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13604,6 +14564,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13687,6 +14650,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13739,6 +14705,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13791,6 +14760,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -13843,6 +14815,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14069,6 +15044,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14197,6 +15175,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14249,6 +15230,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14301,6 +15285,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14353,6 +15340,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14446,6 +15436,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14498,6 +15491,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14550,6 +15546,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14602,6 +15601,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14787,6 +15789,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14839,6 +15844,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14891,6 +15899,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -14943,6 +15954,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15026,6 +16040,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15078,6 +16095,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15130,6 +16150,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15182,6 +16205,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15329,6 +16355,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15492,6 +16521,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15544,6 +16576,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15596,6 +16631,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15648,6 +16686,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15822,6 +16863,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15874,6 +16918,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15926,6 +16973,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -15978,6 +17028,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16067,6 +17120,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16119,6 +17175,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16171,6 +17230,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16223,6 +17285,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16306,6 +17371,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16358,6 +17426,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16410,6 +17481,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16462,6 +17536,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16551,6 +17628,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16603,6 +17683,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16655,6 +17738,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16707,6 +17793,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16835,6 +17924,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16887,6 +17979,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16939,6 +18034,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -16991,6 +18089,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17113,6 +18214,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17291,6 +18395,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17343,6 +18450,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17419,6 +18529,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17471,6 +18584,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17604,6 +18720,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17656,6 +18775,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17708,6 +18830,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17760,6 +18885,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17934,6 +19062,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -17986,6 +19117,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18038,6 +19172,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18090,6 +19227,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18258,6 +19398,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18310,6 +19453,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18362,6 +19508,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18414,6 +19563,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18496,6 +19648,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18548,6 +19703,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18600,6 +19758,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18652,6 +19813,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18745,6 +19909,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18797,6 +19964,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18849,6 +20019,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -18901,6 +20074,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19024,6 +20200,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19076,6 +20255,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19128,6 +20310,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19229,6 +20414,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19281,6 +20469,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19333,6 +20524,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19434,6 +20628,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19486,6 +20683,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19538,6 +20738,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19628,6 +20831,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19680,6 +20886,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19732,6 +20941,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19830,6 +21042,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19882,6 +21097,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19934,6 +21152,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -19986,6 +21207,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -20108,6 +21332,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -20160,6 +21387,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -20212,6 +21442,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -20264,6 +21497,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -21435,6 +22671,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -21487,6 +22726,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -21539,6 +22781,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -21649,6 +22894,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -21701,6 +22949,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -21753,6 +23004,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -22953,6 +24207,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -23005,6 +24262,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA
@@ -23057,6 +24317,9 @@ paths:
                           - FLAG_LOCKED
                           - FLAG_PREREQUISITES
                           - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
                           - MODE_DISABLED
                           - PERK_LEVEL
                           - PERK_QUOTA

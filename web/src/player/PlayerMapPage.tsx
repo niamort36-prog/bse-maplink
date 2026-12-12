@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -20,7 +20,7 @@ import { useBattery } from '../platform/battery';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
 import { canEditObject, FLAG_PERKS, LEVEL } from '@bse/shared';
-import { useFlags } from '../flags/useFlags';
+import { captureRatio, useFlags } from '../flags/useFlags';
 import { useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
 import { useMapObjects } from '../objects/useMapObjects';
@@ -188,14 +188,39 @@ export function PlayerMapPage() {
     gameId: profile?.game.id ?? null,
     as: 'player',
     onAlarm: (a) => zoneAlerts.push({ zoneId: a.flagId ?? a.activationId, zoneName: a.flagName, event: 'enter', message: t('flags.alarmMessage', { name: a.flagName, count: a.count }), at: a.at }),
+    // Fin d'une capture de mon équipe : prise, ou annulée (sortie de zone…) — on prévient fort.
+    onCaptureEnded: (e) => {
+      if (e.teamId !== profile?.team?.id) return;
+      const name = flagNames.current.get(e.flagId) ?? '';
+      if (e.result === 'captured') flash(t('flags.captured', { name }));
+      else zoneAlerts.push({ zoneId: e.flagId, zoneName: name, event: 'exit', message: t(`flags.cancelled.${e.reason ?? 'flag'}`, { name }), at: new Date().toISOString() });
+    },
   });
+  const flagNames = useRef(new Map<string, string>());
+  flagNames.current = new Map(flags.flags.map((f) => [f.id, f.name]));
+  // Un de nos drapeaux commence à être capturé : alerte (une fois par capture).
+  const warned = useRef(new Set<string>());
+  useEffect(() => {
+    const teamId = profile?.team?.id;
+    for (const c of flags.captures) {
+      const key = `${c.flagId}|${c.startedAt}`;
+      const flag = flags.flags.find((f) => f.id === c.flagId);
+      if (!teamId || warned.current.has(key) || !flag || flag.ownerTeamId !== teamId || c.teamId === teamId) continue;
+      warned.current.add(key);
+      zoneAlerts.push({ zoneId: c.flagId, zoneName: flag.name, event: 'enter', message: t('flags.beingCaptured', { name: flag.name }), at: c.startedAt });
+    }
+  }, [flags.captures, flags.flags, profile?.team?.id, t, zoneAlerts.push]);
   const [flagId, setFlagId] = useState<string | null>(null);
   const flagLocks = useMemo(() => new Set(perks.activations.filter((a) => a.perkId === 'flagLock' && !a.neutralizedAt && a.flagId).map((a) => a.flagId!)), [perks.activations]);
   const flagViewer = useMemo(() => ({ teamId: profile?.team?.id ?? null }), [profile?.team?.id]);
-  useFlagsLayer(map, profile ? flags.flags : [], flagViewer, flagLocks, (id) => {
+  const selectFlag = (id: string) => {
     setMenuOpen(false);
     setPanel(null);
     setFlagId(id);
+  };
+  useFlagsLayer(map, profile ? flags.flags : [], flagViewer, flagLocks, selectFlag, {
+    captures: flags.captures,
+    zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null,
   });
   const openFlag = flags.flags.find((f) => f.id === flagId) ?? null;
   const members = live.snapshot?.members ?? [];
@@ -314,7 +339,18 @@ export function PlayerMapPage() {
       {profile && perks.mapJammedUntil && <JamStatic until={perks.mapJammedUntil} now={perks.now} />}
       {showTrack && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
       {profile && (
-        <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])} />
+        <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])}>
+          {flags.captures.map((c) => {
+            const flag = flags.flags.find((f) => f.id === c.flagId);
+            const ours = c.teamId === profile.team?.id;
+            if (!flag || (!ours && flag.ownerTeamId !== profile.team?.id)) return null;
+            return (
+              <button key={c.flagId} className={`perk-chip capture-chip${ours ? '' : ' capture-threat'}`} onClick={() => selectFlag(c.flagId)}>
+                <Icon name="flag" /> {flag.name} <span className="data">{c.paused ? t('flags.pausedShort') : `${Math.floor(captureRatio(c, perks.now) * 100)} %`}</span>
+              </button>
+            );
+          })}
+        </PerkBar>
       )}
       {notice && <div className="map-toast" role="status" onClick={() => setNotice(null)}>{notice}</div>}
       {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} />}
@@ -469,10 +505,16 @@ export function PlayerMapPage() {
           activations={perks.activations}
           level={profile.level}
           now={perks.now}
+          rules={flags.rules}
+          capture={flags.captures.find((c) => c.flagId === openFlag.id) ?? null}
           onCapture={async (code) => {
             try {
-              await flags.capture(openFlag.id, code);
-              flash(t('flags.captured', { name: openFlag.name }));
+              const res = await flags.capture(openFlag.id, code);
+              flash(
+                res.capture
+                  ? t('flags.captureStarted', { name: openFlag.name, d: flags.rules.captureDelay.diameter })
+                  : t('flags.captured', { name: openFlag.name }),
+              );
             } catch (err) {
               flash(errorMessage(err, t, i18n.language));
               throw err;

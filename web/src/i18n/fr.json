@@ -189,7 +189,10 @@
     "FLAG_LOCKED": "Ce drapeau est verrouillé pour l'instant.",
     "FLAG_PREREQUISITES": "Votre équipe doit d'abord tenir les drapeaux qui y mènent.",
     "FLAG_NOT_OWNED": "Ce perk se lance sur un drapeau de votre équipe.",
-    "MODE_DISABLED": "Ce mode de jeu n'est pas activé."
+    "MODE_DISABLED": "Ce mode de jeu n'est pas activé.",
+    "FLAG_LEVEL": "Votre grade ne permet pas de capturer les drapeaux.",
+    "FLAG_TOO_FAR": "Vous êtes hors de la zone de capture du drapeau.",
+    "FLAG_BUSY": "Une capture est déjà en cours sur ce drapeau."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, gardées pour le replay de la partie.",
   "invite": {
@@ -580,7 +583,9 @@
     "flag_created": "Drapeau « {{flag}} » posé",
     "flag_updated": "Drapeau « {{flag}} » modifié",
     "flag_deleted": "Drapeau « {{flag}} » retiré",
-    "flag_alarm": "Alarme : ennemi près du drapeau « {{flag}} » ({{team}})"
+    "flag_alarm": "Alarme : ennemi près du drapeau « {{flag}} » ({{team}})",
+    "flag_capture_started": "{{name}} commence la capture du drapeau « {{flag}} » pour {{team}}",
+    "flag_capture_cancelled": "Capture du drapeau « {{flag}} » par {{team}} annulée ({{reason}})"
   },
   "perks": {
     "title": "Perks",
@@ -965,6 +970,46 @@
     "qrPageText": "Pour capturer ce drapeau : ouvrez la carte de la partie, touchez le drapeau, « Capturer », puis scannez ce QR depuis l'app.",
     "openMap": "Ouvrir la carte",
     "cameraError": "Caméra indisponible : tapez le code écrit sous le QR.",
-    "unlocked": "Accessible : votre équipe tient {{names}}."
+    "unlocked": "Accessible : votre équipe tient {{names}}.",
+    "captureStarted": "Capture de « {{name}} » lancée : restez dans la zone ({{d}} m).",
+    "capturing": "Capture en cours",
+    "capturingBy": "{{by}} capture ce drapeau",
+    "enemyCapturing": "Capture adverse en cours",
+    "beingCaptured": "Votre drapeau « {{name}} » est en cours de capture !",
+    "pausedShort": "en pause",
+    "lockedFor": "Capture impossible : drapeau verrouillé encore {{t}}.",
+    "levelRefused": "Votre grade ne permet pas de capturer les drapeaux.",
+    "zoneHint": "Capture en {{t}} : restez dans la zone ({{d}} m de diamètre) jusqu'au bout.",
+    "paused": {
+      "locked": "En pause : drapeau verrouillé. Restez dans la zone, la capture reprendra.",
+      "contested": "En pause : un ennemi est dans la zone.",
+      "signal": "En pause : position GPS perdue.",
+      "game": "En pause : partie suspendue."
+    },
+    "cancelled": {
+      "left": "Capture de « {{name}} » annulée : vous êtes sorti de la zone.",
+      "signal": "Capture de « {{name}} » annulée : position GPS perdue trop longtemps.",
+      "orga": "Capture de « {{name}} » annulée par l'orga.",
+      "game": "Capture de « {{name}} » annulée : la partie s'est arrêtée.",
+      "flag": "Capture de « {{name}} » annulée.",
+      "prerequisites": "Capture de « {{name}} » annulée : votre équipe ne tient plus les drapeaux qui y mènent."
+    },
+    "cancelReason": {
+      "left": "sortie de la zone",
+      "signal": "position perdue",
+      "orga": "décision de l'orga",
+      "game": "fin de partie",
+      "flag": "drapeau modifié",
+      "prerequisites": "conditions perdues"
+    },
+    "rules": {
+      "title": "Règles de capture",
+      "captureLevels": "Grades qui peuvent capturer",
+      "contestLevels": "Grades qui bloquent une capture adverse",
+      "delay": "Délai de capture",
+      "delayHint": "Après le scan, le joueur doit rester dans la zone du drapeau pendant la durée choisie. S'il sort, la capture est annulée ; un ennemi dans la zone ou un verrou la met en pause.",
+      "durationSec": "Durée (secondes)",
+      "diameter": "Diamètre de la zone (m)"
+    }
   }
 }

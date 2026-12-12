@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureRefusal, flagCodeFromText, flagsAt, prerequisitesCycle, prerequisitesMet, type Flag } from '../flags.js';
+import { captureProgressAt, captureRefusal, captureStep, flagCodeFromText, flagRulesOf, flagsAt, prerequisitesCycle, prerequisitesMet, type Flag } from '../flags.js';
 import { markerKind } from '../replay.js';
 import { perkAudienceTeams, perkRadius, perkTiming } from '../perks.js';
 
@@ -71,5 +71,33 @@ describe('capture de drapeau (D71)', () => {
     expect(perkRadius('flagLock', {})).toBe(0);
     expect(perkAudienceTeams({ perkId: 'flagLock', teamId: A, params: {} }, [A, B])).toEqual([A, B]);
     expect(perkAudienceTeams({ perkId: 'flagAlarm', teamId: A, params: {} }, [A, B])).toEqual([A]);
+  });
+});
+
+describe('délai de capture (D72)', () => {
+  it('règles par défaut si absentes ou invalides', () => {
+    expect(flagRulesOf(undefined).captureDelay.enabled).toBe(false);
+    expect(flagRulesOf({ captureLevels: [] }).captureLevels).toEqual([2, 3, 4, 5]);
+    expect(flagRulesOf({ captureDelay: { enabled: true } }).captureDelay).toEqual({ enabled: true, durationSec: 60, diameter: 30 });
+  });
+
+  it('progression arrêtée en pause, qui court sinon', () => {
+    const at = '2026-01-01T00:00:00.000Z';
+    const t = Date.parse(at);
+    expect(captureProgressAt({ progressMs: 1000, durationMs: 10_000, paused: null, at }, t + 2000)).toBe(3000);
+    expect(captureProgressAt({ progressMs: 1000, durationMs: 10_000, paused: 'contested', at }, t + 2000)).toBe(1000);
+    expect(captureProgressAt({ progressMs: 9000, durationMs: 10_000, paused: null, at }, t + 5000)).toBe(10_000);
+  });
+
+  it('sortir annule, verrou et ennemi suspendent', () => {
+    const base = { gameStatus: 'running', locked: false, capturerInside: true as boolean | null, enemiesInside: 0 };
+    expect(captureStep(base)).toEqual({ paused: null });
+    expect(captureStep({ ...base, capturerInside: false })).toEqual({ cancel: 'left' });
+    expect(captureStep({ ...base, locked: true })).toEqual({ paused: 'locked' });
+    expect(captureStep({ ...base, locked: true, capturerInside: false })).toEqual({ cancel: 'left' });
+    expect(captureStep({ ...base, enemiesInside: 2 })).toEqual({ paused: 'contested' });
+    expect(captureStep({ ...base, capturerInside: null })).toEqual({ paused: 'signal' });
+    expect(captureStep({ ...base, gameStatus: 'paused' })).toEqual({ paused: 'game' });
+    expect(captureStep({ ...base, gameStatus: 'ended' })).toEqual({ cancel: 'game' });
   });
 });

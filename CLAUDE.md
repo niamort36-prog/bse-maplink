@@ -261,6 +261,8 @@ assets/references     captures d'inspiration
 - **Modes de jeu** (D71) : un nouveau mode s'ajoute à `GAME_MODES` (shared/flags.ts) et à l'onglet « Modes de
   jeu ». Les perks de drapeau (`FLAG_PERKS`) se lancent depuis la fenêtre du drapeau, pas depuis la roue ; un perk
   que le brouilleur doit neutraliser va dans `JAMMABLE_PERKS`. Le code d'un QR de drapeau ne part jamais aux joueurs.
+  Délai de capture (D72) : captures en cours en mémoire, suivies par `FlagService.tick` (1 s) ; les règles
+  (`flagRules`) vivent dans `games.settings`.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -293,4 +295,4 @@ sur un vrai téléphone.
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
 | 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
-| 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place, flèches des conditions aux couleurs BLUFOR/REDFOR, perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |
+| 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |

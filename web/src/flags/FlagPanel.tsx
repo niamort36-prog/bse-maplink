@@ -1,10 +1,31 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FLAG_PERKS, prerequisitesMet, type Flag, type PerkActivation, type PerkGrant } from '@bse/shared';
+import { FLAG_PERKS, prerequisitesMet, type Flag, type FlagRules, type PerkActivation, type PerkGrant } from '@bse/shared';
 import { mmss } from '../perks/PerkBar';
 import { Icon, perkIcon } from '../ui/Icon';
 import { CaptureScanner } from './CaptureScanner';
 import { capturableBy, flagColor } from './model';
+import { captureRatio, type LiveCapture } from './useFlags';
+
+/** Barre de chargement d'une capture en cours (D72), avec la raison d'une pause. */
+export function CaptureProgress({ capture, teamId, now }: { capture: LiveCapture; teamId: string | null; now: number }) {
+  const { t } = useTranslation();
+  const ratio = captureRatio(capture, now);
+  const ours = capture.teamId === teamId;
+  const left = Math.max(0, capture.durationMs * (1 - ratio));
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="data" style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <span>{ours ? (capture.by ? t('flags.capturingBy', { by: capture.by }) : t('flags.capturing')) : t('flags.enemyCapturing')}</span>
+        <span>{Math.floor(ratio * 100)} % · {mmss(left)}</span>
+      </div>
+      <div className="capture-bar" data-paused={capture.paused !== null}>
+        <span style={{ width: `${ratio * 100}%`, background: capture.paused ? undefined : flagColor(capture.teamId, { teamId }) }} />
+      </div>
+      {capture.paused && <p className="hint" style={{ margin: 0 }}>{t(`flags.paused.${capture.paused}`)}</p>}
+    </div>
+  );
+}
 
 /**
  * Fenêtre d'un drapeau côté joueur (D71) : à qui il est, ce qui le bloque,
@@ -20,6 +41,8 @@ export function FlagPanel({
   activations,
   level,
   now,
+  rules,
+  capture: running,
   onCapture,
   onLaunch,
   onClose,
@@ -32,6 +55,9 @@ export function FlagPanel({
   activations: readonly PerkActivation[];
   level: number;
   now: number;
+  rules: FlagRules;
+  /** Capture en cours sur ce drapeau (délai activé), ou null. */
+  capture: LiveCapture | null;
   onCapture: (code: string) => Promise<void>;
   onLaunch: (perkId: string) => void;
   onClose: () => void;
@@ -44,7 +70,9 @@ export function FlagPanel({
   const alarm = activations.find((a) => a.flagId === flag.id && a.perkId === 'flagAlarm' && a.teamId === teamId && !a.neutralizedAt && Date.parse(a.endsAt) > now);
   const names = new Map(flags.map((f) => [f.id, f.name]));
   const needed = flag.prerequisites.flagIds.filter((id) => names.has(id));
-  const open = capturableBy(flag, teamId, flags) && !lock;
+  const open = capturableBy(flag, teamId, flags) && !lock && !running;
+  const allowed = rules.captureLevels.includes(level);
+  const delay = rules.captureDelay.enabled ? rules.captureDelay : null;
   const owner = flag.ownerTeamId === null ? t('flags.neutral') : mine ? t('flags.ours') : t('flags.theirs');
 
   const capture = async (code: string) => {
@@ -71,7 +99,8 @@ export function FlagPanel({
       </div>
       <p style={{ margin: 0 }}>{owner}</p>
       {flag.orgaLocked && <p className="hint"><Icon name="lock" /> {t('flags.orgaLocked')}</p>}
-      {lock && <p className="hint"><Icon name="lock" /> {t('flags.perkLocked', { t: mmss(Date.parse(lock.endsAt) - now) })}</p>}
+      {lock && <p className="hint"><Icon name="lock" /> {t(mine ? 'flags.perkLocked' : 'flags.lockedFor', { t: mmss(Date.parse(lock.endsAt) - now) })}</p>}
+      {running && <CaptureProgress capture={running} teamId={teamId} now={now} />}
       {alarm && <p className="hint"><Icon name="alarm" /> {t('flags.alarmOn', { t: mmss(Date.parse(alarm.endsAt) - now) })}</p>}
       {needed.length > 0 && (
         <p className="hint">
@@ -88,12 +117,15 @@ export function FlagPanel({
       {scanning ? (
         <CaptureScanner busy={busy} onCode={(code) => void capture(code)} onCancel={() => setScanning(false)} />
       ) : (
-        !mine && (
-          <button className="btn btn-primary" disabled={!canPlay || !open || !flag.hasQr} onClick={() => setScanning(true)}>
+        !mine &&
+        !running && (
+          <button className="btn btn-primary" disabled={!canPlay || !open || !flag.hasQr || !allowed} onClick={() => setScanning(true)}>
             <Icon name="qr" /> {t('flags.capture')}
           </button>
         )
       )}
+      {!mine && !running && !allowed && <p className="hint">{t('flags.levelRefused')}</p>}
+      {!mine && !running && allowed && delay && open && <p className="hint">{t('flags.zoneHint', { t: mmss(delay.durationSec * 1000), d: delay.diameter })}</p>}
       {!mine && !open && canPlay && !flag.orgaLocked && !lock && needed.length > 0 && <p className="hint">{t('flags.notYet')}</p>}
       {!flag.hasQr && !mine && <p className="hint">{t('flags.noQr')}</p>}
       {mine &&

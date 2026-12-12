@@ -101,6 +101,8 @@ jamais ce qu'il n'a pas le droit de voir.
 | `flag:upserted` / `flag:removed` | drapeau (mode capture, D71) / `{ id }` ; le QR (`tagId`) n'est envoyé qu'aux orgas |
 | `flags:changed` | un mode de jeu a été activé ou retiré : relire `GET /games/{gameId}/flags` |
 | `flag:alarm` | `{ flagId, flagName, count, at }` : ennemi près d'un drapeau (perk alarme), à l'équipe seulement |
+| `flag:capture` | capture avec délai lancée, en pause ou reprise (`progressMs` à l'heure `at`, `paused`) ; `by` seulement pour l'équipe et les orgas |
+| `flag:captureEnded` | `{ flagId, teamId, result: 'captured' \| 'cancelled', reason }` |
 | `orga:alert` | alerte pour les orgas (anomalie GPS…) |
 
 ### Événements client → serveur
@@ -228,7 +230,12 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
   (équipe, verrou `orgaLocked`, conditions `prerequisites`, QR `tagId`) ;
 - `POST /games/{gameId}/flags/{flagId}/capture` `{ code }` : joueur, avec le
   texte lu dans le QR (lien `…/f/CODE` ou code seul). Refus : `FLAG_CODE`,
-  `FLAG_OWN`, `FLAG_LOCKED`, `FLAG_PREREQUISITES`, `GAME_NOT_RUNNING` ;
+  `FLAG_LEVEL`, `FLAG_OWN`, `FLAG_LOCKED` (avec le temps restant),
+  `FLAG_PREREQUISITES`, `FLAG_BUSY`, `FLAG_TOO_FAR`, `GAME_NOT_RUNNING`. Répond
+  `{ flag, capture }` : `capture` nul si le drapeau est pris aussitôt, sinon la
+  capture avec délai qui démarre (D72) ;
+- `GET /games/{gameId}/flag-state` : règles du mode (`flagRules` : grades,
+  délai, diamètre de zone) et captures en cours ;
 - `GET`, `POST /games/{gameId}/flag-tags`, `PATCH`, `DELETE …/flag-tags/{tagId}` :
   QR réutilisables, rattachés au compte de l'orga (pas à la partie).
 

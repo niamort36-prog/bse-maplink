@@ -1,7 +1,7 @@
 import { UNIT_SYMBOLS } from './orbat.js';
 import { z } from 'zod';
 import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
-import { gameModeSchema } from './flags.js';
+import { flagRulesSchema, gameModeSchema } from './flags.js';
 
 /* Schémas d'échange de l'API publique (§10). */
 
@@ -33,6 +33,8 @@ export const gameSchema = z.object({
   quickMessages: z.array(z.string()),
   /** Modes de jeu activés (D71). */
   modes: z.array(gameModeSchema),
+  /** Règles de la capture de drapeaux (D72). */
+  flagRules: flagRulesSchema,
   createdAt: z.string(),
 });
 export type Game = z.infer<typeof gameSchema>;
@@ -55,6 +57,7 @@ export const updateGameSchema = z
     aggregationZoom: z.number().min(10).max(20),
     quickMessages: z.array(z.string().trim().min(1).max(60)).max(12),
     modes: z.array(gameModeSchema).max(10),
+    flagRules: flagRulesSchema,
   })
   .partial();
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;

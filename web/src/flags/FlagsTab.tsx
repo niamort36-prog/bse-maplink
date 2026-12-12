@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
-import type { Flag, FlagPatch, FlagTag, Game, Team } from '@bse/shared';
+import { LEVEL, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
 import { api, flagQrUrl } from '../api/client';
 import { useSettings } from '../state/settings';
 import { TacticalMap } from '../map/TacticalMap';
@@ -14,6 +14,69 @@ import { useFlags } from './useFlags';
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
 const NO_LOCKS = new Set<string>();
+const LEVELS = [LEVEL.commander, LEVEL.captain, LEVEL.squadLeader, LEVEL.player];
+
+/**
+ * Règles du mode (D72) : grades qui capturent, grades dont la présence bloque
+ * une capture adverse, délai de capture et diamètre de la zone.
+ */
+function FlagRulesEditor({ rules, disabled, onChange }: { rules: FlagRules; disabled: boolean; onChange: (r: FlagRules) => void }) {
+  const { t } = useTranslation();
+  const levels = (key: 'captureLevels' | 'contestLevels') => (
+    <div className="field-row">
+      <span className="dim">{t(`flags.rules.${key}`)} :</span>
+      {LEVELS.map((l) => (
+        <label key={l}>
+          <input
+            type="checkbox"
+            checked={rules[key].includes(l)}
+            disabled={disabled || (rules[key].length === 1 && rules[key].includes(l))}
+            onChange={() => onChange({ ...rules, [key]: rules[key].includes(l) ? rules[key].filter((x) => x !== l) : [...rules[key], l].sort() })}
+          />{' '}
+          {t(`zones.level.${l}`)}
+        </label>
+      ))}
+    </div>
+  );
+  const delay = rules.captureDelay;
+  const num = (key: 'durationSec' | 'diameter', min: number, max: number) => (
+    <label className="field">
+      <span>{t(`flags.rules.${key}`)}</span>
+      <input
+        key={delay[key]}
+        type="number"
+        min={min}
+        max={max}
+        defaultValue={delay[key]}
+        disabled={disabled || !delay.enabled}
+        onBlur={(e) => {
+          const v = Math.min(max, Math.max(min, Math.round(Number(e.target.value) || delay[key])));
+          if (v !== delay[key]) onChange({ ...rules, captureDelay: { ...delay, [key]: v } });
+          else e.target.value = String(v);
+        }}
+      />
+    </label>
+  );
+  return (
+    <div className="stack">
+      <h3 style={{ margin: 0 }}>{t('flags.rules.title')}</h3>
+      {levels('captureLevels')}
+      <label className="field-row">
+        <input type="checkbox" checked={delay.enabled} disabled={disabled} onChange={(e) => onChange({ ...rules, captureDelay: { ...delay, enabled: e.target.checked } })} /> {t('flags.rules.delay')}
+      </label>
+      <p className="hint" style={{ margin: 0 }}>{t('flags.rules.delayHint')}</p>
+      {delay.enabled && (
+        <>
+          <div className="field-row">
+            {num('durationSec', 5, 1800)}
+            {num('diameter', 5, 500)}
+          </div>
+          {levels('contestLevels')}
+        </>
+      )}
+    </div>
+  );
+}
 
 /**
  * Modes de jeu (D71) : l'orga active la capture de drapeaux, pose ses
@@ -34,10 +97,17 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
   const frozen = readOnly || game.status === 'ended';
   const colors = useMemo(() => new Map(teams.map((tm) => [tm.id, tm.color])), [teams]);
   const viewer = useMemo(() => ({ teamId: null, colors }), [colors]);
-  useFlagsLayer(map, flags.flags, viewer, NO_LOCKS, (id) => {
-    setSelected(id);
-    document.getElementById(`flag-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  });
+  useFlagsLayer(
+    map,
+    flags.flags,
+    viewer,
+    NO_LOCKS,
+    (id) => {
+      setSelected(id);
+      document.getElementById(`flag-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    },
+    { captures: [], zoneDiameter: enabled && game.flagRules.captureDelay.enabled ? game.flagRules.captureDelay.diameter : null },
+  );
 
   // Placement : le prochain clic sur la carte pose (ou déplace) le drapeau.
   useEffect(() => {
@@ -94,6 +164,13 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
           <input type="checkbox" checked={enabled} disabled={readOnly} onChange={(e) => void toggleMode(e.target.checked)} /> <Icon name="flag" /> {t('flags.modeFlags')}
         </label>
         <p className="hint">{t('flags.modeHint')}</p>
+        {enabled && (
+          <FlagRulesEditor
+            rules={game.flagRules}
+            disabled={readOnly}
+            onChange={(flagRules) => void run(async () => onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { flagRules } })))}
+          />
+        )}
       </section>
 
       <div className="live-console">

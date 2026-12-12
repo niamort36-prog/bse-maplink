@@ -44,6 +44,10 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
     case 'flag_updated':
     case 'flag_deleted':
       return t(`journal.${e.type}`, { flag: String(p.name ?? '') });
+    case 'flag_capture_started':
+      return t('journal.flag_capture_started', { name: who, flag: String(p.name ?? ''), team: teamNameOf(String(p.teamId ?? '')) });
+    case 'flag_capture_cancelled':
+      return t('journal.flag_capture_cancelled', { flag: String(p.name ?? ''), team: teamNameOf(String(p.teamId ?? '')), reason: t(`flags.cancelReason.${String(p.reason ?? 'flag')}`) });
     case 'flag_alarm':
       return t('journal.flag_alarm', { flag: String(p.flagName ?? ''), team: teamNameOf(String(p.teamId ?? '')) });
     case 'perk_cancelled':

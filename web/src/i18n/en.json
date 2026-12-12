@@ -189,7 +189,10 @@
     "FLAG_LOCKED": "This flag is locked for now.",
     "FLAG_PREREQUISITES": "Your team must first hold the flags leading to it.",
     "FLAG_NOT_OWNED": "This perk is launched on one of your team's flags.",
-    "MODE_DISABLED": "This game mode is not on."
+    "MODE_DISABLED": "This game mode is not on.",
+    "FLAG_LEVEL": "Your rank cannot capture flags.",
+    "FLAG_TOO_FAR": "You are outside the flag's capture zone.",
+    "FLAG_BUSY": "A capture is already in progress on this flag."
   },
   "privacy": "Minimal data: nickname and game positions, kept for the game's replay.",
   "invite": {
@@ -580,7 +583,9 @@
     "flag_created": "Flag \"{{flag}}\" placed",
     "flag_updated": "Flag \"{{flag}}\" changed",
     "flag_deleted": "Flag \"{{flag}}\" removed",
-    "flag_alarm": "Alarm: enemy near the flag \"{{flag}}\" ({{team}})"
+    "flag_alarm": "Alarm: enemy near the flag \"{{flag}}\" ({{team}})",
+    "flag_capture_started": "{{name}} starts capturing flag “{{flag}}” for {{team}}",
+    "flag_capture_cancelled": "Capture of flag “{{flag}}” by {{team}} cancelled ({{reason}})"
   },
   "perks": {
     "title": "Perks",
@@ -965,6 +970,46 @@
     "qrPageText": "To capture this flag: open the game map, tap the flag, \"Capture\", then scan this QR from the app.",
     "openMap": "Open the map",
     "cameraError": "Camera unavailable: type the code written under the QR.",
-    "unlocked": "Open: your team holds {{names}}."
+    "unlocked": "Open: your team holds {{names}}.",
+    "captureStarted": "Capturing “{{name}}”: stay in the zone ({{d}} m).",
+    "capturing": "Capture in progress",
+    "capturingBy": "{{by}} is capturing this flag",
+    "enemyCapturing": "Enemy capture in progress",
+    "beingCaptured": "Your flag “{{name}}” is being captured!",
+    "pausedShort": "paused",
+    "lockedFor": "Cannot capture: flag locked for {{t}}.",
+    "levelRefused": "Your rank cannot capture flags.",
+    "zoneHint": "Capture takes {{t}}: stay in the zone ({{d}} m across) until it ends.",
+    "paused": {
+      "locked": "Paused: flag locked. Stay in the zone, the capture will resume.",
+      "contested": "Paused: an enemy is in the zone.",
+      "signal": "Paused: GPS position lost.",
+      "game": "Paused: game suspended."
+    },
+    "cancelled": {
+      "left": "Capture of “{{name}}” cancelled: you left the zone.",
+      "signal": "Capture of “{{name}}” cancelled: position lost for too long.",
+      "orga": "Capture of “{{name}}” cancelled by the organiser.",
+      "game": "Capture of “{{name}}” cancelled: the game stopped.",
+      "flag": "Capture of “{{name}}” cancelled.",
+      "prerequisites": "Capture of “{{name}}” cancelled: your team no longer holds the flags leading to it."
+    },
+    "cancelReason": {
+      "left": "left the zone",
+      "signal": "position lost",
+      "orga": "organiser decision",
+      "game": "game over",
+      "flag": "flag changed",
+      "prerequisites": "conditions lost"
+    },
+    "rules": {
+      "title": "Capture rules",
+      "captureLevels": "Ranks that can capture",
+      "contestLevels": "Ranks that block an enemy capture",
+      "delay": "Capture delay",
+      "delayHint": "After scanning, the player must stay in the flag zone for the chosen time. Leaving cancels the capture; an enemy in the zone or a lock pauses it.",
+      "durationSec": "Duration (seconds)",
+      "diameter": "Zone diameter (m)"
+    }
   }
 }

@@ -1,8 +1,15 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, eq, gt, inArray, isNull, lte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
+  captureProgressAt,
   captureRefusal,
+  captureStep,
+  flagRulesOf,
+  STALE_AFTER_MS,
+  type CaptureCancel,
+  type CaptureResult,
+  type FlagCapture,
   FLAG_CODE_ALPHABET,
   FLAG_CODE_LENGTH,
   flagCodeFromText,
@@ -14,13 +21,23 @@ import {
   type FlagPatch,
   type FlagTag,
 } from '@bse/shared';
-import { flags, flagTags, gameOrgas, games, perkActivations, teams } from '../db/schema.js';
+import { flags, flagTags, gameOrgas, games, memberships, perkActivations, players, positions, teams } from '../db/schema.js';
 import { modesOf } from '../access/games.js';
 import { HttpError, notFound } from '../errors.js';
 import { logEvent } from '../live/journal.js';
 import { rooms } from '../live/rooms.js';
 
 type FlagRow = typeof flags.$inferSelect;
+type CaptureState = FlagCapture & { fromTeamId: string | null; radius: number; signalSince: number | null };
+
+const TICK_MS = 1_000;
+/** Sans position fraîche du joueur pendant ce temps, la capture s'annule. */
+const SIGNAL_GRACE_MS = 60_000;
+
+function mmss(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 type Viewer = { kind: 'orga' } | { kind: 'member'; teamId: string | null };
 
 const REFUSALS: Record<CaptureRefusal, [number, ErrorCode, string]> = {
@@ -59,6 +76,10 @@ function newCode(): string {
 export class FlagService {
   /** Une capture à la fois par drapeau : deux scans simultanés ne passent pas tous les deux. */
   private locks = new Set<string>();
+  /** Captures en cours (délai activé, D72), par drapeau. En mémoire : un redémarrage les annule. */
+  private captures = new Map<string, CaptureState>();
+  private timer: NodeJS.Timeout | null = null;
+  private ticking = false;
 
   constructor(private readonly app: FastifyInstance) {}
 
@@ -156,7 +177,10 @@ export class FlagService {
       })
       .where(eq(flags.id, flagId))
       .returning();
-    if (ownerChanged) await this.endPerksOfOthers(row!);
+    if (ownerChanged) {
+      await this.endPerksOfOthers(row!);
+      await this.endCapture(flagId, 'cancelled', 'orga');
+    }
     await this.journal(row!, 'flag_updated');
     await this.broadcast(row!);
     return toFlag(row!, true);
@@ -165,6 +189,7 @@ export class FlagService {
   async remove(gameId: string, flagId: string): Promise<void> {
     const [row] = await this.db.delete(flags).where(and(eq(flags.id, flagId), eq(flags.gameId, gameId))).returning();
     if (!row) throw notFound('Drapeau introuvable.');
+    await this.endCapture(flagId, 'cancelled', 'flag');
     // Les autres drapeaux ne dépendent plus de lui.
     for (const r of await this.rows(gameId)) {
       const ids = r.prerequisites?.flagIds ?? [];
@@ -174,11 +199,11 @@ export class FlagService {
     this.app.io.to(rooms.game(gameId)).emit('flag:removed', { id: flagId });
   }
 
-  /** Un verrou (perk) est-il actif sur ce drapeau ? Un verrou brouillé ne protège plus. */
-  async perkLocked(flagId: string, now = Date.now()): Promise<boolean> {
+  /** Fin du verrou (perk) actif sur ce drapeau, ou null. Un verrou brouillé ne protège plus. */
+  async perkLockEnd(flagId: string, now = Date.now()): Promise<number | null> {
     const at = new Date(now);
     const [lock] = await this.db
-      .select({ id: perkActivations.id })
+      .select({ endsAt: perkActivations.endsAt })
       .from(perkActivations)
       .where(
         and(
@@ -190,8 +215,9 @@ export class FlagService {
           isNull(perkActivations.neutralizedAt),
         ),
       )
+      .orderBy(desc(perkActivations.endsAt))
       .limit(1);
-    return Boolean(lock);
+    return lock ? lock.endsAt.getTime() : null;
   }
 
   /** Le drapeau change de camp : verrous et alarmes de l'ancien propriétaire s'arrêtent (la boucle des perks l'annonce). */
@@ -209,13 +235,25 @@ export class FlagService {
       );
   }
 
-  /** Capture par un joueur sur le terrain : le QR scanné prouve qu'il est au drapeau. */
-  async capture(gameId: string, actor: { membershipId: string; teamId: string | null }, flagId: string, text: string, now = Date.now()): Promise<Flag> {
+  /**
+   * Scan d'un joueur sur le terrain : le QR prouve qu'il est au drapeau. Sans
+   * délai, le drapeau change de camp aussitôt ; avec délai (D72), la capture
+   * démarre et la boucle la suit (rester dans la zone, pauses).
+   */
+  async capture(
+    gameId: string,
+    actor: { membershipId: string; teamId: string | null; level: number },
+    flagId: string,
+    text: string,
+    now = Date.now(),
+  ): Promise<CaptureResult> {
     const [game] = await this.db.select({ status: games.status, settings: games.settings }).from(games).where(eq(games.id, gameId));
     if (!modesOf(game?.settings).includes('flags')) throw new HttpError(409, 'MODE_DISABLED', 'La capture de drapeaux n\'est pas activée dans cette partie.');
     if (game?.status !== 'running') throw new HttpError(409, 'GAME_NOT_RUNNING', 'La partie n\'est pas en cours.');
     if (!actor.teamId) throw new HttpError(403, 'FORBIDDEN', 'Vous n\'êtes dans aucune équipe.');
-    if (this.locks.has(flagId)) throw new HttpError(409, 'FLAG_LOCKED', 'Capture déjà en cours sur ce drapeau.');
+    const rules = flagRulesOf((game.settings as { flagRules?: unknown } | null)?.flagRules);
+    if (!rules.captureLevels.includes(actor.level)) throw new HttpError(403, 'FLAG_LEVEL', 'Votre grade ne permet pas de capturer les drapeaux.');
+    if (this.locks.has(flagId)) throw new HttpError(409, 'FLAG_BUSY', 'Capture déjà en cours sur ce drapeau.');
     this.locks.add(flagId);
     try {
       const all = await this.rows(gameId);
@@ -224,22 +262,229 @@ export class FlagService {
       const code = flagCodeFromText(text);
       const [tag] = code && flag.tagId ? await this.db.select({ code: flagTags.code }).from(flagTags).where(eq(flagTags.id, flag.tagId)) : [];
       if (!tag || tag.code !== code) throw new HttpError(400, 'FLAG_CODE', 'Ce QR n\'est pas celui de ce drapeau.');
+      const running = this.captures.get(flagId);
+      if (running) {
+        if (running.membershipId === actor.membershipId) return { flag: toFlag(flag, false), capture: this.publicCapture(running, true) };
+        if (flag.ownerTeamId === actor.teamId) throw new HttpError(...REFUSALS.FLAG_OWN);
+        throw new HttpError(409, 'FLAG_BUSY', running.teamId === actor.teamId ? 'Un équipier capture déjà ce drapeau.' : 'Une capture adverse est déjà en cours sur ce drapeau.');
+      }
       const owners = new Map(all.map((r) => [r.id, r.ownerTeamId]));
-      const refusal = captureRefusal(toFlag(flag, false), actor.teamId, (id) => owners.get(id), await this.perkLocked(flagId, now));
+      const lockEnd = await this.perkLockEnd(flagId, now);
+      const refusal = captureRefusal(toFlag(flag, false), actor.teamId, (id) => owners.get(id), lockEnd !== null);
+      if (refusal === 'FLAG_LOCKED') {
+        throw new HttpError(
+          409,
+          'FLAG_LOCKED',
+          flag.orgaLocked ? 'L\'orga a bloqué la capture de ce drapeau.' : `Drapeau verrouillé : impossible de le capturer avant ${mmss(lockEnd! - now)}.`,
+        );
+      }
       if (refusal) throw new HttpError(...REFUSALS[refusal]);
-      const [row] = await this.db.update(flags).set({ ownerTeamId: actor.teamId, capturedAt: new Date(now), updatedAt: new Date(now) }).where(eq(flags.id, flagId)).returning();
-      await this.endPerksOfOthers(row!);
+      if (!rules.captureDelay.enabled) return { flag: await this.take(flag, actor.teamId, actor.membershipId, now), capture: null };
+
+      // Délai : le joueur doit être dans la zone au moment du scan (si sa position est connue).
+      const radius = rules.captureDelay.diameter / 2;
+      const where = await this.distanceOf(actor.membershipId, flag, now);
+      if (where !== null && where > radius) {
+        throw new HttpError(409, 'FLAG_TOO_FAR', `Vous êtes à ${Math.round(where)} m du drapeau : la zone de capture fait ${rules.captureDelay.diameter} m de diamètre.`);
+      }
+      const [me] = await this.db.select({ nickname: players.nickname }).from(memberships).innerJoin(players, eq(players.id, memberships.playerId)).where(eq(memberships.id, actor.membershipId));
+      const iso = new Date(now).toISOString();
+      const state: CaptureState = {
+        flagId,
+        gameId,
+        teamId: actor.teamId,
+        membershipId: actor.membershipId,
+        by: me?.nickname ?? null,
+        durationMs: rules.captureDelay.durationSec * 1000,
+        progressMs: 0,
+        paused: where === null ? 'signal' : null,
+        startedAt: iso,
+        at: iso,
+        fromTeamId: flag.ownerTeamId,
+        radius,
+        signalSince: where === null ? now : null,
+      };
+      this.captures.set(flagId, state);
       await logEvent(this.app, {
         gameId,
-        type: 'flag_captured',
-        payload: { flagId, name: row!.name, teamId: actor.teamId, fromTeamId: flag.ownerTeamId, membershipId: actor.membershipId, flag: toFlag(row!, false) },
+        type: 'flag_capture_started',
+        payload: { flagId, name: flag.name, teamId: actor.teamId, fromTeamId: flag.ownerTeamId, membershipId: actor.membershipId, durationSec: rules.captureDelay.durationSec },
         visibleToTeamIds: await this.teamIds(gameId),
-        isKeyEvent: true,
       });
-      await this.broadcast(row!);
-      return toFlag(row!, false);
+      this.emitCapture(state);
+      return { flag: toFlag(flag, false), capture: this.publicCapture(state, true) };
     } finally {
       this.locks.delete(flagId);
+    }
+  }
+
+  /** Le drapeau passe à l'équipe : verrous et alarmes adverses s'arrêtent, journal, diffusion. */
+  private async take(flag: FlagRow, teamId: string, membershipId: string | null, now: number): Promise<Flag> {
+    const [row] = await this.db.update(flags).set({ ownerTeamId: teamId, capturedAt: new Date(now), updatedAt: new Date(now) }).where(eq(flags.id, flag.id)).returning();
+    await this.endPerksOfOthers(row!);
+    await logEvent(this.app, {
+      gameId: flag.gameId,
+      type: 'flag_captured',
+      payload: { flagId: flag.id, name: row!.name, teamId, fromTeamId: flag.ownerTeamId, membershipId, flag: toFlag(row!, false) },
+      visibleToTeamIds: await this.teamIds(flag.gameId),
+      isKeyEvent: true,
+    });
+    await this.broadcast(row!);
+    return toFlag(row!, false);
+  }
+
+  /** Distance (m) entre la dernière position fraîche du joueur et le drapeau, ou null si inconnue. */
+  private async distanceOf(membershipId: string, flag: Pick<FlagRow, 'lon' | 'lat'>, now: number): Promise<number | null> {
+    const center = sql`ST_SetSRID(ST_MakePoint(${flag.lon}, ${flag.lat}), 4326)::geography`;
+    const [p] = await this.db
+      .select({ d: sql<number>`ST_Distance(${positions.point}::geography, ${center})` })
+      .from(positions)
+      .where(and(eq(positions.membershipId, membershipId), gt(positions.recordedAt, new Date(now - STALE_AFTER_MS))));
+    return p ? Number(p.d) : null;
+  }
+
+  /** Ennemis (autres équipes, en vie, d'un grade qui bloque) à position fraîche dans la zone. */
+  private async enemiesInside(c: CaptureState, flag: Pick<FlagRow, 'lon' | 'lat'>, levels: number[], now: number): Promise<number> {
+    const center = sql`ST_SetSRID(ST_MakePoint(${flag.lon}, ${flag.lat}), 4326)::geography`;
+    const rows = await this.db
+      .select({ id: memberships.id })
+      .from(positions)
+      .innerJoin(memberships, eq(memberships.id, positions.membershipId))
+      .where(
+        and(
+          eq(positions.gameId, c.gameId),
+          isNull(memberships.removedAt),
+          sql`${memberships.teamId} is not null and ${memberships.teamId} <> ${c.teamId}`,
+          eq(memberships.status, 'alive'),
+          inArray(memberships.level, levels),
+          gt(positions.recordedAt, new Date(now - STALE_AFTER_MS)),
+          sql`ST_DWithin(${positions.point}::geography, ${center}, ${c.radius})`,
+        ),
+      );
+    return rows.length;
+  }
+
+  /** Vue d'une capture : le nom du joueur n'est donné qu'à son équipe et aux orgas. */
+  private publicCapture(c: CaptureState, withName: boolean): FlagCapture {
+    return {
+      flagId: c.flagId,
+      gameId: c.gameId,
+      teamId: c.teamId,
+      membershipId: withName ? c.membershipId : null,
+      by: withName ? c.by : null,
+      durationMs: c.durationMs,
+      progressMs: c.progressMs,
+      paused: c.paused,
+      startedAt: c.startedAt,
+      at: c.at,
+    };
+  }
+
+  /** Tout le monde voit la capture (le drapeau « charge » sur la carte) ; seuls l'équipe et les orgas savent qui. */
+  private emitCapture(c: CaptureState) {
+    this.app.io.to([rooms.orga(c.gameId), rooms.team(c.teamId)]).emit('flag:capture', this.publicCapture(c, true));
+    this.app.io.to(rooms.game(c.gameId)).except([rooms.orga(c.gameId), rooms.team(c.teamId)]).emit('flag:capture', this.publicCapture(c, false));
+  }
+
+  async rules(gameId: string) {
+    const [g] = await this.db.select({ settings: games.settings }).from(games).where(eq(games.id, gameId));
+    return flagRulesOf((g?.settings as { flagRules?: unknown } | null)?.flagRules);
+  }
+
+  /** Captures en cours de la partie, vues par cet appelant (reprise après reconnexion). */
+  currentCaptures(gameId: string, viewer: Viewer): FlagCapture[] {
+    return [...this.captures.values()]
+      .filter((c) => c.gameId === gameId)
+      .map((c) => this.publicCapture(c, viewer.kind === 'orga' || viewer.teamId === c.teamId));
+  }
+
+  /** Fin d'une capture en cours : prise du drapeau ou annulation (et pourquoi). */
+  private async endCapture(flagId: string, result: 'captured' | 'cancelled', reason: CaptureCancel | null) {
+    const c = this.captures.get(flagId);
+    if (!c) return;
+    this.captures.delete(flagId);
+    const ended = { flagId, teamId: c.teamId, membershipId: c.membershipId, result, reason };
+    this.app.io.to([rooms.orga(c.gameId), rooms.team(c.teamId)]).emit('flag:captureEnded', ended);
+    this.app.io.to(rooms.game(c.gameId)).except([rooms.orga(c.gameId), rooms.team(c.teamId)]).emit('flag:captureEnded', { ...ended, membershipId: null });
+    if (result === 'cancelled') {
+      const [f] = await this.db.select({ name: flags.name }).from(flags).where(eq(flags.id, flagId));
+      await logEvent(this.app, {
+        gameId: c.gameId,
+        type: 'flag_capture_cancelled',
+        payload: { flagId, name: f?.name ?? '', teamId: c.teamId, membershipId: c.membershipId, reason },
+        visibleToTeamIds: await this.teamIds(c.gameId),
+      });
+    }
+  }
+
+  start(): void {
+    this.timer ??= setInterval(() => void this.tick().catch((err: unknown) => this.app.log.error(err)), TICK_MS);
+  }
+
+  stop(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  /** Boucle des captures (1 s) : zone, verrous, ennemis, fin de partie, puis prise du drapeau. */
+  async tick(now = Date.now()): Promise<void> {
+    if (this.ticking || this.captures.size === 0) return;
+    this.ticking = true;
+    try {
+      for (const c of [...this.captures.values()]) {
+        const [game] = await this.db.select({ status: games.status, settings: games.settings }).from(games).where(eq(games.id, c.gameId));
+        const [flag] = await this.db.select().from(flags).where(eq(flags.id, c.flagId));
+        if (!game || !flag) {
+          await this.endCapture(c.flagId, 'cancelled', 'flag');
+          continue;
+        }
+        const rules = flagRulesOf((game.settings as { flagRules?: unknown } | null)?.flagRules);
+        const [member] = await this.db.select({ removedAt: memberships.removedAt, teamId: memberships.teamId }).from(memberships).where(eq(memberships.id, c.membershipId!));
+        if (!member || member.removedAt || member.teamId !== c.teamId) {
+          await this.endCapture(c.flagId, 'cancelled', 'left');
+          continue;
+        }
+        const d = await this.distanceOf(c.membershipId!, flag, now);
+        const locked = flag.orgaLocked || (await this.perkLockEnd(flag.id, now)) !== null;
+        const step = captureStep({
+          gameStatus: game.status,
+          locked,
+          capturerInside: d === null ? null : d <= c.radius,
+          enemiesInside: d !== null && d <= c.radius ? await this.enemiesInside(c, flag, rules.contestLevels, now) : 0,
+        });
+        if ('cancel' in step) {
+          await this.endCapture(c.flagId, 'cancelled', step.cancel);
+          continue;
+        }
+        c.signalSince = step.paused === 'signal' ? (c.signalSince ?? now) : null;
+        if (c.signalSince !== null && now - c.signalSince >= SIGNAL_GRACE_MS) {
+          await this.endCapture(c.flagId, 'cancelled', 'signal');
+          continue;
+        }
+        const progress = captureProgressAt(c, now);
+        const changed = step.paused !== c.paused;
+        c.progressMs = progress;
+        c.at = new Date(now).toISOString();
+        c.paused = step.paused;
+        if (progress >= c.durationMs) {
+          // Au dernier moment, les conditions doivent toujours tenir (un drapeau requis a pu être repris).
+          const all = await this.rows(c.gameId);
+          const owners = new Map(all.map((r) => [r.id, r.ownerTeamId]));
+          const refusal = captureRefusal(toFlag(flag, false), c.teamId, (id) => owners.get(id), false);
+          if (refusal) {
+            await this.endCapture(c.flagId, 'cancelled', refusal === 'FLAG_PREREQUISITES' ? 'prerequisites' : 'flag');
+            continue;
+          }
+          this.captures.delete(c.flagId);
+          await this.take(flag, c.teamId, c.membershipId, now);
+          this.captures.set(c.flagId, c);
+          await this.endCapture(c.flagId, 'captured', null);
+          continue;
+        }
+        if (changed) this.emitCapture(c);
+      }
+    } finally {
+      this.ticking = false;
     }
   }
 

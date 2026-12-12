@@ -1,4 +1,4 @@
-import { DEFAULT_QUICK_MESSAGES, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
+import { DEFAULT_QUICK_MESSAGES, flagRulesOf, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Game } from '@bse/shared';
 import type { Db } from '../db/client.js';
@@ -62,6 +62,7 @@ export function toGame(row: GameRow): Game {
     aggregationZoom: Number((row.settings as { aggregationZoom?: number } | null)?.aggregationZoom ?? DEFAULT_AGGREGATION_ZOOM),
     quickMessages: quickMessagesOf(row.settings),
     modes: modesOf(row.settings),
+    flagRules: flagRulesOf((row.settings as { flagRules?: unknown } | null)?.flagRules),
     createdAt: iso(row.createdAt)!,
   };
 }

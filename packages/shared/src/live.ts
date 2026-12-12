@@ -1,4 +1,4 @@
-import type { Flag } from './flags.js';
+import type { Flag, FlagCapture, FlagCaptureEnded } from './flags.js';
 import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
@@ -147,6 +147,10 @@ export interface ServerEvents {
   'flags:changed': () => void;
   /** Alarme de drapeau (perk, D71) : un ennemi vient d'entrer près de notre drapeau. */
   'flag:alarm': (p: FlagAlarm) => void;
+  /** Capture avec délai (D72) : lancée, en pause, reprise. */
+  'flag:capture': (c: FlagCapture) => void;
+  /** Capture terminée : drapeau pris, ou annulée (et pourquoi). */
+  'flag:captureEnded': (p: FlagCaptureEnded) => void;
 }
 
 export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };

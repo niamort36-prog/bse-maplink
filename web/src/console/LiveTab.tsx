@@ -72,10 +72,17 @@ export function LiveTab({ game }: { game: Game }) {
   const [flagId, setFlagId] = useState<string | null>(null);
   const flagViewer = useMemo(() => ({ teamId: null, colors: teamColors }), [teamColors]);
   const flagLocks = useMemo(() => new Set(perks.activations.filter((a) => a.perkId === 'flagLock' && !a.neutralizedAt && a.flagId).map((a) => a.flagId!)), [perks.activations]);
-  useFlagsLayer(map, flags.flags, flagViewer, flagLocks, (id) => {
-    setFlagId(id);
-    setSideTab('flags');
-  });
+  useFlagsLayer(
+    map,
+    flags.flags,
+    flagViewer,
+    flagLocks,
+    (id) => {
+      setFlagId(id);
+      setSideTab('flags');
+    },
+    { captures: flags.captures, zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null },
+  );
   const showFlags = game.modes.includes('flags') || flags.flags.length > 0;
   const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
   const zonesFrozen = game.status === 'ended' || game.status === 'archived';
@@ -248,6 +255,7 @@ export function LiveTab({ game }: { game: Game }) {
             teams={teams}
             selected={flagId}
             activations={perks.activations}
+            captures={flags.captures}
             now={perks.now}
             readOnly={zonesFrozen}
             onPatch={(id, patch) => void guard(() => flags.update(id, patch))}

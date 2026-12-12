@@ -318,3 +318,9 @@
 /* Relief 3D (D69) sur les cartes de la console : en haut à droite, au-dessus de la carte. */
 .map-3d-toggle { position: absolute; top: 10px; right: 10px; z-index: 5; min-height: 36px; padding: 0 0.75rem; background: var(--bg-panel); }
 .map-3d-toggle[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+/* Capture de drapeau avec délai (D72) : barre de chargement, dorée en pause. */
+.capture-bar { height: 10px; background: rgba(255,255,255,0.08); border: 1px solid var(--line, #2A3333); border-radius: 5px; overflow: hidden; }
+.capture-bar > span { display: block; height: 100%; background: #4DA3FF; transition: width 0.5s linear; }
+.capture-bar[data-paused='true'] > span { background: #C9A23A; }
+.perk-chip.capture-chip { border-color: #C9A23A; }
+.perk-chip.capture-chip.capture-threat { border-color: #E5484D; }
