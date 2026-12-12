@@ -11,7 +11,8 @@ type Tab = 'team' | 'unit' | 'command' | 'orga' | 'dm' | 'listen';
 interface Props {
   chat: ChatState;
   mode: 'player' | 'orga';
-  me: { membershipId: string | null; level: number; hasUnit: boolean };
+  /** `noOrga` : sortie rapide (D59), personne ne lirait le canal orga. */
+  me: { membershipId: string | null; level: number; hasUnit: boolean; noOrga?: boolean };
   /** Coéquipiers, pour les messages privés (joueur). */
   teammates: Array<{ id: string; name: string }>;
   /** Équipes, pour les annonces de l'orga. */
@@ -31,7 +32,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
   const tabs: Tab[] =
     mode === 'orga'
       ? ['orga', 'listen']
-      : (['team', ...(me.hasUnit ? ['unit'] : []), ...(me.level <= COMMAND_MAX_LEVEL ? ['command'] : []), 'orga', 'dm'] as Tab[]);
+      : (['team', ...(me.hasUnit ? ['unit'] : []), ...(me.level <= COMMAND_MAX_LEVEL ? ['command'] : []), ...(me.noOrga ? [] : ['orga']), 'dm'] as Tab[]);
   const [tab, setTab] = useState<Tab>(tabs[0]!);
   const [peer, setPeer] = useState<string | null>(null);
   const [orgaTeam, setOrgaTeam] = useState<string>('');

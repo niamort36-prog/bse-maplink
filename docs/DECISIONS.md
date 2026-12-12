@@ -707,3 +707,29 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   la modification.
 - Le calcul est pur et partagé (`shared/grid.ts`). Les repères sont dessinés en
   images, sans glyphes distants.
+
+## D59 — Sortie rapide : inviter des amis sans créer de partie
+
+- Depuis la carte libre (accueil → « Ouvrir la carte »), le bouton 👥 crée une
+  sortie rapide sans compte : `POST /quick-games` (pseudo, indicatif, rôle,
+  nom du groupe facultatif).
+- Le serveur crée une partie `kind = 'quick'`, en cours, sans créateur
+  (`created_by` nul). Elle a une seule équipe et les grades par défaut. Le
+  créateur y est **commandant** et reçoit sa session de joueur.
+- Le créateur invite par QR avec les règles habituelles des gradés : grade
+  strictement inférieur, sa seule équipe. Le menu s'ouvre directement sur
+  l'invitation.
+- Personne n'est orga, d'où les limites voulues par le propriétaire : ni
+  faction adverse, ni perks, ni zones, ni console.
+- Côté interface, l'entrée Perks de la roue et le canal de chat « Orga » sont
+  masqués.
+- Effacement : la partie entière (positions, chat, objets, sessions) et les
+  joueurs devenus orphelins disparaissent :
+  - 72 h après la création (`expires_at`) ;
+  - ou 10 min après « Terminer la sortie », réservé au créateur
+    (`POST /me/quick-game/end`). Le délai laisse au groupe le temps de voir
+    « Partie terminée ».
+- Purge toutes les 10 min (`purgeQuickGames`). Les appareils sont coupés et
+  oublient leur session au `/me` suivant (401).
+- Création limitée à 20 par heure et par adresse : c'est rare, même pour un
+  terrain entier derrière une seule IP.

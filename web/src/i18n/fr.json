@@ -9,7 +9,7 @@
     "join": "Rejoindre une partie",
     "joinHint": "Scanner le QR remis par votre chef",
     "map": "Ouvrir la carte",
-    "mapHint": "Aperçu de la carte de terrain"
+    "mapHint": "Carte de terrain, ou sortie rapide : invitez vos amis par QR sans créer de partie"
   },
   "auth": {
     "login": "Connexion",
@@ -728,5 +728,16 @@
       "zones": "Zones",
       "perks": "Perks"
     }
+  },
+  "quick": {
+    "open": "Inviter des amis (sortie rapide)",
+    "title": "Sortie rapide",
+    "intro": "Sans créer de partie : vous devenez commandant de votre groupe et invitez vos amis par QR code. Limites : une seule équipe (pas de faction adverse), pas de perks ni de zones. Tout est effacé après {{hours}} h.",
+    "name": "Nom du groupe (facultatif)",
+    "namePlaceholder": "Groupe de <pseudo>",
+    "create": "Créer et inviter",
+    "limits": "Sortie rapide : une seule équipe, sans perks ni zones. Effacée {{date}}.",
+    "end": "Terminer la sortie",
+    "endConfirm": "Terminer la sortie pour tout le groupe ? Tout sera effacé dans quelques minutes."
   }
 }

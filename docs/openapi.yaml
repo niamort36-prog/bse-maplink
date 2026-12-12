@@ -2067,12 +2067,19 @@ paths:
                                   - ign-ortho
                                   - ign-relief
                                   - osm
+                              quick:
+                                type: boolean
+                              expiresAt:
+                                nullable: true
+                                type: string
                             required:
                               - id
                               - name
                               - status
                               - bounds
                               - defaultBasemap
+                              - quick
+                              - expiresAt
                             additionalProperties: false
                           team:
                             nullable: true
@@ -2369,12 +2376,19 @@ paths:
                           - ign-ortho
                           - ign-relief
                           - osm
+                      quick:
+                        type: boolean
+                      expiresAt:
+                        nullable: true
+                        type: string
                     required:
                       - id
                       - name
                       - status
                       - bounds
                       - defaultBasemap
+                      - quick
+                      - expiresAt
                     additionalProperties: false
                   team:
                     nullable: true
@@ -2583,12 +2597,19 @@ paths:
                           - ign-ortho
                           - ign-relief
                           - osm
+                      quick:
+                        type: boolean
+                      expiresAt:
+                        nullable: true
+                        type: string
                     required:
                       - id
                       - name
                       - status
                       - bounds
                       - defaultBasemap
+                      - quick
+                      - expiresAt
                     additionalProperties: false
                   team:
                     nullable: true
@@ -2691,6 +2712,331 @@ paths:
                 nullable: true
                 enum:
                   - null
+  /api/v1/quick-games:
+    post:
+      summary: "Créer une sortie rapide (sans compte) : le créateur devient commandant
+        et peut inviter par QR"
+      tags:
+        - invitations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname:
+                  type: string
+                  minLength: 2
+                  maxLength: 30
+                callsign:
+                  default: null
+                  nullable: true
+                  type: string
+                  maxLength: 20
+                individualRole:
+                  default: leader
+                  type: string
+                  enum:
+                    - rifleman
+                    - leader
+                    - medic
+                    - sniper
+                    - mg
+                    - radio
+                    - engineer
+                    - recon
+                    - drone
+                name:
+                  type: string
+                  maxLength: 60
+              required:
+                - nickname
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    properties:
+                      kind:
+                        type: string
+                        enum:
+                          - player
+                      token:
+                        type: string
+                      profile:
+                        type: object
+                        properties:
+                          membershipId:
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          playerId:
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          nickname:
+                            type: string
+                          callsign:
+                            nullable: true
+                            type: string
+                          individualRole:
+                            type: string
+                            enum:
+                              - rifleman
+                              - leader
+                              - medic
+                              - sniper
+                              - mg
+                              - radio
+                              - engineer
+                              - recon
+                              - drone
+                          level:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          rankLabel:
+                            type: string
+                          game:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              name:
+                                type: string
+                              status:
+                                type: string
+                                enum:
+                                  - draft
+                                  - open
+                                  - running
+                                  - paused
+                                  - ended
+                                  - archived
+                              bounds:
+                                nullable: true
+                                type: object
+                                properties:
+                                  type:
+                                    type: string
+                                    enum:
+                                      - Polygon
+                                  coordinates:
+                                    minItems: 1
+                                    type: array
+                                    items:
+                                      minItems: 4
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          anyOf:
+                                            - type: number
+                                              minimum: -180
+                                              maximum: 180
+                                            - type: number
+                                              minimum: -90
+                                              maximum: 90
+                                        minItems: 2
+                                        maxItems: 2
+                                required:
+                                  - type
+                                  - coordinates
+                                additionalProperties: false
+                              defaultBasemap:
+                                type: string
+                                enum:
+                                  - ign-plan
+                                  - ign-ortho
+                                  - ign-relief
+                                  - osm
+                              quick:
+                                type: boolean
+                              expiresAt:
+                                nullable: true
+                                type: string
+                            required:
+                              - id
+                              - name
+                              - status
+                              - bounds
+                              - defaultBasemap
+                              - quick
+                              - expiresAt
+                            additionalProperties: false
+                          team:
+                            nullable: true
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              name:
+                                type: string
+                            required:
+                              - id
+                              - name
+                            additionalProperties: false
+                          unit:
+                            nullable: true
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              name:
+                                type: string
+                            required:
+                              - id
+                              - name
+                            additionalProperties: false
+                        required:
+                          - membershipId
+                          - playerId
+                          - nickname
+                          - callsign
+                          - individualRole
+                          - level
+                          - rankLabel
+                          - game
+                          - team
+                          - unit
+                        additionalProperties: false
+                    required:
+                      - kind
+                      - token
+                      - profile
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      kind:
+                        type: string
+                        enum:
+                          - orga
+                      gameId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    required:
+                      - kind
+                      - gameId
+                    additionalProperties: false
+        "429":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/me/quick-game/end:
+    post:
+      summary: "Terminer sa sortie rapide (créateur seulement) : tout est effacé
+        quelques minutes après"
+      tags:
+        - joueur
+      security:
+        - bearer: []
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/live:
     get:
       summary: "Situation courante, filtrée selon l'appelant (orga : tout ; joueur :

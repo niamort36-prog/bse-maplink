@@ -9,7 +9,7 @@
     "join": "Join a game",
     "joinHint": "Scan the QR code from your leader",
     "map": "Open the map",
-    "mapHint": "Field map preview"
+    "mapHint": "Field map, or a quick outing: invite friends by QR without setting up a game"
   },
   "auth": {
     "login": "Sign in",
@@ -728,5 +728,16 @@
       "zones": "Zones",
       "perks": "Perks"
     }
+  },
+  "quick": {
+    "open": "Invite friends (quick outing)",
+    "title": "Quick outing",
+    "intro": "No game to set up: you become your group’s commander and invite friends by QR code. Limits: a single team (no opposing faction), no perks or zones. Everything is deleted after {{hours}} h.",
+    "name": "Group name (optional)",
+    "namePlaceholder": "<nickname>’s group",
+    "create": "Create and invite",
+    "limits": "Quick outing: a single team, no perks or zones. Deleted {{date}}.",
+    "end": "End the outing",
+    "endConfirm": "End the outing for the whole group? Everything will be deleted in a few minutes."
   }
 }

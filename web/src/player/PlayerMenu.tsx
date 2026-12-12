@@ -9,7 +9,7 @@ import { useAsync } from '../ui/useAsync';
 import { errorMessage } from '../ui/errors';
 
 /** Panneau du joueur : profil, invitations de grade inférieur (§4.9), quitter. */
-export function PlayerMenu({ profile, onClose, onOpenOrbat }: { profile: PlayerProfile; onClose: () => void; onOpenOrbat: () => void }) {
+export function PlayerMenu({ profile, onClose, onOpenOrbat, startInviting = false }: { profile: PlayerProfile; onClose: () => void; onOpenOrbat: () => void; startInviting?: boolean }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const leave = usePlayerSession((s) => s.leave);
@@ -24,11 +24,23 @@ export function PlayerMenu({ profile, onClose, onOpenOrbat }: { profile: PlayerP
       setRoleError(errorMessage(err, t, i18n.language));
     }
   };
-  const [inviting, setInviting] = useState(false);
+  const [inviting, setInviting] = useState(startInviting);
   const canInvite = profile.level < LEVEL.player && profile.team !== null;
   const gameId = profile.game.id;
   const units = useAsync(() => (canInvite ? api<Unit[]>(`/games/${gameId}/units`, { as: 'player' }) : Promise.resolve([])), [gameId, canInvite]);
   const ranks = useAsync(() => api<Rank[]>(`/games/${gameId}/ranks`, { as: 'player' }), [gameId]);
+
+  // Sortie rapide (D59) : seul son créateur (commandant) la termine ; tout est effacé quelques minutes après.
+  const quickHost = profile.game.quick && profile.level === LEVEL.commander && profile.game.status !== 'ended';
+  const endQuick = async () => {
+    if (!confirm(t('quick.endConfirm'))) return;
+    try {
+      await api('/me/quick-game/end', { as: 'player', method: 'POST' });
+      onClose();
+    } catch (err) {
+      setRoleError(errorMessage(err, t, i18n.language));
+    }
+  };
 
   const quit = async () => {
     if (!confirm(t('join.leaveConfirm'))) return;
@@ -85,10 +97,16 @@ export function PlayerMenu({ profile, onClose, onOpenOrbat }: { profile: PlayerP
         </li>
         {roleError && <li className="error" role="alert">{roleError}</li>}
       </ul>
+      {profile.game.quick && (
+        <p className="hint">
+          {t('quick.limits', { date: profile.game.expiresAt ? new Date(profile.game.expiresAt).toLocaleString(i18n.language, { weekday: 'long', hour: '2-digit', minute: '2-digit' }) : '' })}
+        </p>
+      )}
       <div className="row-actions" style={{ margin: '1rem 0 0' }}>
         {profile.team && <button className="btn" onClick={onOpenOrbat}>{t('orbat.open')}</button>}
         {canInvite && <button className="btn btn-primary" onClick={() => setInviting(true)}>{t('player.invite')}</button>}
         <button className="btn" onClick={() => void quit()}>{t('join.leave')}</button>
+        {quickHost && <button className="btn btn-danger" onClick={() => void endQuick()}>{t('quick.end')}</button>}
       </div>
     </div>
   );

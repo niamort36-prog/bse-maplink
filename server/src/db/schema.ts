@@ -62,7 +62,12 @@ export const games = pgTable('games', {
   settings: jsonb('settings').$type<Record<string, unknown>>().notNull().default({}),
   /** Durée de conservation de l'historique après la partie, en jours (§9). */
   retentionDays: integer('retention_days').notNull().default(90),
-  createdBy: uuid('created_by').notNull().references(() => accounts.id),
+  /** Null pour une sortie rapide (D59), créée sans compte. */
+  createdBy: uuid('created_by').references(() => accounts.id),
+  /** `standard` (console) ou `quick` (sortie rapide depuis la carte, D59). */
+  kind: text('kind').notNull().default('standard'),
+  /** Sortie rapide : effacée entièrement passé ce moment. */
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
   externalRefs: externalRefs(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

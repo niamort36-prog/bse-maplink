@@ -97,6 +97,7 @@ server/src
   integrations/       connecteurs (§10) : bus.ts (le cœur publie, les connecteurs s'abonnent),
                       webhooks/ (signature HMAC, nouveaux essais, anti-SSRF), exports/ (GeoJSON, GPX, KML, CoT),
                       refs/ (external_refs)
+  quick/              sortie rapide sans compte (D59) : création depuis la carte libre, fin par le créateur, purge à échéance
   admin/              super-admin : clés API (création, révocation)
   replay/             replay (§3.8) : métadonnées (journal, versions d'objets et de zones, perks, chat),
                       positions par tranches, export JSON

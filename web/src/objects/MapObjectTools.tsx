@@ -249,7 +249,8 @@ export function MapObjectTools(props: Props) {
           close();
         },
       },
-      { id: 'perks', label: t('perks.title'), icon: '✦', disabled: !props.perks?.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) },
+      // Sans perks du tout (console, sortie rapide D59) : l'entrée disparaît de la roue.
+      ...(props.perks ? [{ id: 'perks', label: t('perks.title'), icon: '✦', disabled: !props.perks.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) }] : []),
     ];
   } else if (mode.kind === 'wheel' && mode.sub === 'lines') {
     wheel = (['line', 'arrow'] as const).map((k) => ({

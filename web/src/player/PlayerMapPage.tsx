@@ -10,6 +10,7 @@ import { useSettings } from '../state/settings';
 import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerProfile } from './usePlayerProfile';
 import { PlayerMenu } from './PlayerMenu';
+import { QuickGamePanel } from './QuickGamePanel';
 import { usePlayerSession } from '../state/playerSession';
 import { useLiveGame } from '../live/useLiveGame';
 import { usePositionSender } from '../live/usePositionSender';
@@ -59,7 +60,9 @@ export function PlayerMapPage() {
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | null>(null);
+  // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
+  const [inviteFirst, setInviteFirst] = useState(false);
   const { profile, offline, refresh: refreshProfile } = usePlayerProfile();
   const token = usePlayerSession((st) => st.token);
   const endedReason = usePlayerSession((st) => st.endedReason);
@@ -229,7 +232,7 @@ export function PlayerMapPage() {
             setMenuOpen(false);
             setMeasureFrom(at);
           }}
-          perks={perks.grants.map((g) => {
+          perks={profile.game.quick ? undefined : perks.grants.map((g) => {
             const left = g.uses === null ? null : g.uses - g.used;
             const wait = g.readyAt ? Date.parse(g.readyAt) - perks.now : 0;
             const allowed = g.allowedLevels.includes(profile.level);
@@ -306,6 +309,11 @@ export function PlayerMapPage() {
         ) : (
           <Link className="btn btn-icon" to="/" aria-label={t('common.back')}>←</Link>
         )}
+        {!profile && (
+          <button className="btn btn-icon btn-primary" aria-label={t('quick.open')} title={t('quick.open')} aria-expanded={panel === 'quick'} onClick={() => setPanel((p) => (p === 'quick' ? null : 'quick'))}>
+            👥
+          </button>
+        )}
         {profile && (
           <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
             💬{chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
@@ -341,10 +349,24 @@ export function PlayerMapPage() {
       {menuOpen && profile && (
         <PlayerMenu
           profile={profile}
-          onClose={() => setMenuOpen(false)}
+          startInviting={inviteFirst}
+          onClose={() => {
+            setMenuOpen(false);
+            setInviteFirst(false);
+          }}
           onOpenOrbat={() => {
             setMenuOpen(false);
             setPanel('orbat');
+          }}
+        />
+      )}
+      {panel === 'quick' && !profile && (
+        <QuickGamePanel
+          onClose={() => setPanel(null)}
+          onCreated={() => {
+            setPanel(null);
+            setInviteFirst(true);
+            setMenuOpen(true);
           }}
         />
       )}
@@ -353,7 +375,7 @@ export function PlayerMapPage() {
         <ChatPanel
           chat={chat}
           mode="player"
-          me={{ membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null }}
+          me={{ membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick }}
           teammates={teammates}
           teams={myTeam}
           quickMessages={live.snapshot?.quickMessages ?? []}

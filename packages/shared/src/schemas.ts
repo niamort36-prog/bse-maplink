@@ -141,6 +141,21 @@ export const acceptInviteSchema = z.object({
 });
 export type AcceptInviteInput = z.input<typeof acceptInviteSchema>;
 
+/**
+ * Sortie rapide (D59) : depuis la carte libre, sans compte ni console. Le
+ * créateur devient commandant d'une partie à une seule équipe et invite ses
+ * amis par QR. Pas d'orga, donc ni perks, ni faction adverse, ni zones.
+ */
+export const QUICK_GAME_HOURS = 72;
+export const createQuickGameSchema = z.object({
+  nickname: z.string().trim().min(2, 'Le pseudo doit faire au moins 2 caractères.').max(30),
+  callsign: z.string().trim().max(20).nullable().default(null),
+  individualRole: individualRoleSchema.default('leader'),
+  /** Nom du groupe ; par défaut « Groupe de <pseudo> ». */
+  name: z.string().trim().max(60).optional(),
+});
+export type CreateQuickGameInput = z.input<typeof createQuickGameSchema>;
+
 export const playerProfileSchema = z.object({
   membershipId: z.uuid(),
   playerId: z.uuid(),
@@ -149,7 +164,16 @@ export const playerProfileSchema = z.object({
   individualRole: individualRoleSchema,
   level: z.number().int(),
   rankLabel: z.string(),
-  game: z.object({ id: z.uuid(), name: z.string(), status: z.enum(GAME_STATUSES), bounds: polygonSchema.nullable(), defaultBasemap: z.enum(BASEMAP_IDS) }),
+  game: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    status: z.enum(GAME_STATUSES),
+    bounds: polygonSchema.nullable(),
+    defaultBasemap: z.enum(BASEMAP_IDS),
+    /** Sortie rapide (D59) : sans orga, une seule équipe, effacée à `expiresAt`. */
+    quick: z.boolean(),
+    expiresAt: z.string().nullable(),
+  }),
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   unit: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 });
