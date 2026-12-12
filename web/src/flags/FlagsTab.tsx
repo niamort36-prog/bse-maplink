@@ -11,6 +11,7 @@ import { QrCode } from '../ui/QrCode';
 import { Icon } from '../ui/Icon';
 import { useAsync } from '../ui/useAsync';
 import { useFlags } from './useFlags';
+import { conditionsSummary, FlagConditions } from './FlagConditions';
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
 const NO_LOCKS = new Set<string>();
@@ -220,37 +221,9 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
                     <details className="fold">
                       <summary>
                         {t('flags.conditions')}
-                        {f.prerequisites.flagIds.length > 0 && ` : ${f.prerequisites.flagIds.map((id) => flags.flags.find((x) => x.id === id)?.name).filter(Boolean).join(', ')}`}
+                        {conditionsSummary(f, flags.flags, teams) && ` : ${conditionsSummary(f, flags.flags, teams)}`}
                       </summary>
-                      <p className="hint">{t('flags.conditionsHint')}</p>
-                      <div className="field-row">
-                        {flags.flags
-                          .filter((o) => o.id !== f.id)
-                          .map((o) => (
-                            <label key={o.id}>
-                              <input
-                                type="checkbox"
-                                disabled={frozen}
-                                checked={f.prerequisites.flagIds.includes(o.id)}
-                                onChange={(e) =>
-                                  void patch(f.id, {
-                                    prerequisites: {
-                                      mode: f.prerequisites.mode,
-                                      flagIds: e.target.checked ? [...f.prerequisites.flagIds, o.id] : f.prerequisites.flagIds.filter((x) => x !== o.id),
-                                    },
-                                  })
-                                }
-                              />{' '}
-                              {o.name}
-                            </label>
-                          ))}
-                      </div>
-                      {f.prerequisites.flagIds.length > 1 && (
-                        <select value={f.prerequisites.mode} disabled={frozen} onChange={(e) => void patch(f.id, { prerequisites: { ...f.prerequisites, mode: e.target.value as 'all' | 'any' } })}>
-                          <option value="all">{t('flags.modeAll')}</option>
-                          <option value="any">{t('flags.modeAny')}</option>
-                        </select>
-                      )}
+                      <FlagConditions flag={f} flags={flags.flags} teams={teams} colors={colors} frozen={frozen} onChange={(prerequisites) => void patch(f.id, { prerequisites })} />
                     </details>
                   )}
                   <div className="field-row">

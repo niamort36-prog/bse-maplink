@@ -942,7 +942,7 @@
     "theirs": "Tenu par l'adversaire",
     "lock": "Capture bloquée",
     "conditions": "Conditions de capture",
-    "conditionsHint": "Cochez les drapeaux qu'une équipe doit tenir avant de pouvoir prendre celui-ci. Une flèche les relie sur la carte.",
+    "conditionsHint": "Cochez les drapeaux qu'une équipe doit tenir avant de pouvoir prendre celui-ci. Chaque équipe peut avoir son propre chemin. Une flèche les relie sur la carte.",
     "modeAll": "Tous ces drapeaux",
     "modeAny": "Au moins un de ces drapeaux",
     "qr": "QR",
@@ -1013,7 +1013,12 @@
       "delayHint": "Après le scan, le joueur doit rester dans la zone du drapeau pendant la durée choisie. S'il sort, la capture est annulée ; un ennemi dans la zone ou un verrou la met en pause.",
       "durationSec": "Durée (secondes)",
       "diameter": "Diamètre de la zone (m)"
-    }
+    },
+    "conditionsFor": "Conditions pour",
+    "allTeams": "Toutes les équipes",
+    "ownConditions": "Conditions propres à {{team}}",
+    "followsCommon": "{{team}} suit les conditions de toutes les équipes. Cochez la case pour lui donner les siennes.",
+    "ownConditionsList": "Ont leurs propres conditions : {{teams}}."
   },
   "mesh": {
     "title": "Meshtastic",

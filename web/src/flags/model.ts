@@ -1,4 +1,4 @@
-import { BLUFOR_COLOR, prerequisitesMet, REDFOR_SHADES, type Flag } from '@bse/shared';
+import { BLUFOR_COLOR, conditionsFor, prerequisitesMet, REDFOR_SHADES, type Flag } from '@bse/shared';
 import { bearing, destination, distance, type LonLat } from '../objects/geometry';
 
 /** Drapeau neutre : gris (D71). */
@@ -45,15 +45,25 @@ const HEAD_M = 18;
 
 /**
  * Flèches des conditions : de chaque drapeau requis vers celui qu'il ouvre,
- * de la couleur de l'équipe qui tient le drapeau requis. Pur.
+ * de la couleur de l'équipe qui tient le drapeau requis. Un joueur ne voit que
+ * le chemin de son équipe (D75) ; sans équipe (console, replay global), les
+ * conditions propres à une équipe s'ajoutent, à la couleur de cette équipe. Pur.
  */
 export function flagArrows(flags: readonly Flag[], viewer: FlagViewer): FlagArrow[] {
   const byId = new Map(flags.map((f) => [f.id, f]));
   const out: FlagArrow[] = [];
+  const seen = new Set<string>();
   for (const to of flags) {
-    for (const id of to.prerequisites.flagIds) {
+    const sets: Array<{ ids: string[]; team: string | null }> = viewer.teamId
+      ? [{ ids: conditionsFor(to.prerequisites, viewer.teamId).flagIds, team: null }]
+      : [{ ids: to.prerequisites.flagIds, team: null }, ...Object.entries(to.prerequisites.byTeam ?? {}).map(([team, c]) => ({ ids: c.flagIds, team }))];
+    for (const { ids, team } of sets) for (const id of ids) {
       const from = byId.get(id);
       if (!from) continue;
+      const color = team ? flagColor(team, viewer) : flagColor(from.ownerTeamId, viewer);
+      const key = `${from.id}|${to.id}|${color}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const a = from.position as LonLat;
       const b = to.position as LonLat;
       const d = distance(a, b);
@@ -67,7 +77,7 @@ export function flagArrows(flags: readonly Flag[], viewer: FlagViewer): FlagArro
         to: to.id,
         line: [start, tip],
         head: [tip, destination(tip, back - 28, HEAD_M), destination(tip, back + 28, HEAD_M), tip],
-        color: flagColor(from.ownerTeamId, viewer),
+        color,
         open: viewer.teamId !== null && from.ownerTeamId === viewer.teamId && capturableBy(to, viewer.teamId, flags),
       });
     }

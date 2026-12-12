@@ -12347,9 +12347,34 @@ paths:
                           enum:
                             - all
                             - any
+                        byTeam:
+                          default: {}
+                          type: object
+                          additionalProperties:
+                            type: object
+                            properties:
+                              flagIds:
+                                default: []
+                                maxItems: 20
+                                type: array
+                                items:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              mode:
+                                default: all
+                                type: string
+                                enum:
+                                  - all
+                                  - any
+                            required:
+                              - flagIds
+                              - mode
+                            additionalProperties: false
                       required:
                         - flagIds
                         - mode
+                        - byTeam
                       additionalProperties: false
                     tagId:
                       nullable: true
@@ -12472,6 +12497,7 @@ paths:
                   default:
                     flagIds: []
                     mode: all
+                    byTeam: {}
                   type: object
                   properties:
                     flagIds:
@@ -12488,6 +12514,26 @@ paths:
                       enum:
                         - all
                         - any
+                    byTeam:
+                      default: {}
+                      type: object
+                      additionalProperties:
+                        type: object
+                        properties:
+                          flagIds:
+                            default: []
+                            maxItems: 20
+                            type: array
+                            items:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          mode:
+                            default: all
+                            type: string
+                            enum:
+                              - all
+                              - any
                 tagId:
                   default: null
                   nullable: true
@@ -12560,9 +12606,34 @@ paths:
                         enum:
                           - all
                           - any
+                      byTeam:
+                        default: {}
+                        type: object
+                        additionalProperties:
+                          type: object
+                          properties:
+                            flagIds:
+                              default: []
+                              maxItems: 20
+                              type: array
+                              items:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            mode:
+                              default: all
+                              type: string
+                              enum:
+                                - all
+                                - any
+                          required:
+                            - flagIds
+                            - mode
+                          additionalProperties: false
                     required:
                       - flagIds
                       - mode
+                      - byTeam
                     additionalProperties: false
                   tagId:
                     nullable: true
@@ -12866,6 +12937,26 @@ paths:
                       enum:
                         - all
                         - any
+                    byTeam:
+                      default: {}
+                      type: object
+                      additionalProperties:
+                        type: object
+                        properties:
+                          flagIds:
+                            default: []
+                            maxItems: 20
+                            type: array
+                            items:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          mode:
+                            default: all
+                            type: string
+                            enum:
+                              - all
+                              - any
                 tagId:
                   nullable: true
                   type: string
@@ -12941,9 +13032,34 @@ paths:
                         enum:
                           - all
                           - any
+                      byTeam:
+                        default: {}
+                        type: object
+                        additionalProperties:
+                          type: object
+                          properties:
+                            flagIds:
+                              default: []
+                              maxItems: 20
+                              type: array
+                              items:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            mode:
+                              default: all
+                              type: string
+                              enum:
+                                - all
+                                - any
+                          required:
+                            - flagIds
+                            - mode
+                          additionalProperties: false
                     required:
                       - flagIds
                       - mode
+                      - byTeam
                     additionalProperties: false
                   tagId:
                     nullable: true
@@ -13547,9 +13663,34 @@ paths:
                             enum:
                               - all
                               - any
+                          byTeam:
+                            default: {}
+                            type: object
+                            additionalProperties:
+                              type: object
+                              properties:
+                                flagIds:
+                                  default: []
+                                  maxItems: 20
+                                  type: array
+                                  items:
+                                    type: string
+                                    format: uuid
+                                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                mode:
+                                  default: all
+                                  type: string
+                                  enum:
+                                    - all
+                                    - any
+                              required:
+                                - flagIds
+                                - mode
+                              additionalProperties: false
                         required:
                           - flagIds
                           - mode
+                          - byTeam
                         additionalProperties: false
                       tagId:
                         nullable: true
@@ -22859,9 +23000,34 @@ paths:
                                   enum:
                                     - all
                                     - any
+                                byTeam:
+                                  default: {}
+                                  type: object
+                                  additionalProperties:
+                                    type: object
+                                    properties:
+                                      flagIds:
+                                        default: []
+                                        maxItems: 20
+                                        type: array
+                                        items:
+                                          type: string
+                                          format: uuid
+                                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                      mode:
+                                        default: all
+                                        type: string
+                                        enum:
+                                          - all
+                                          - any
+                                    required:
+                                      - flagIds
+                                      - mode
+                                    additionalProperties: false
                               required:
                                 - flagIds
                                 - mode
+                                - byTeam
                               additionalProperties: false
                             tagId:
                               nullable: true
@@ -24383,9 +24549,34 @@ paths:
                                       enum:
                                         - all
                                         - any
+                                    byTeam:
+                                      default: {}
+                                      type: object
+                                      additionalProperties:
+                                        type: object
+                                        properties:
+                                          flagIds:
+                                            default: []
+                                            maxItems: 20
+                                            type: array
+                                            items:
+                                              type: string
+                                              format: uuid
+                                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                          mode:
+                                            default: all
+                                            type: string
+                                            enum:
+                                              - all
+                                              - any
+                                        required:
+                                          - flagIds
+                                          - mode
+                                        additionalProperties: false
                                   required:
                                     - flagIds
                                     - mode
+                                    - byTeam
                                   additionalProperties: false
                                 tagId:
                                   nullable: true

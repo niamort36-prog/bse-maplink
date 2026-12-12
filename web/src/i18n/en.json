@@ -942,7 +942,7 @@
     "theirs": "Held by the enemy",
     "lock": "Capture blocked",
     "conditions": "Capture conditions",
-    "conditionsHint": "Tick the flags a team must hold before it can take this one. An arrow links them on the map.",
+    "conditionsHint": "Tick the flags a team must hold before it can take this one. Each team can have its own path. An arrow links them on the map.",
     "modeAll": "All these flags",
     "modeAny": "At least one of these flags",
     "qr": "QR",
@@ -1013,7 +1013,12 @@
       "delayHint": "After scanning, the player must stay in the flag zone for the chosen time. Leaving cancels the capture; an enemy in the zone or a lock pauses it.",
       "durationSec": "Duration (seconds)",
       "diameter": "Zone diameter (m)"
-    }
+    },
+    "conditionsFor": "Conditions for",
+    "allTeams": "All teams",
+    "ownConditions": "Conditions specific to {{team}}",
+    "followsCommon": "{{team}} follows the all-teams conditions. Tick the box to give it its own.",
+    "ownConditionsList": "Have their own conditions: {{teams}}."
   },
   "mesh": {
     "title": "Meshtastic",

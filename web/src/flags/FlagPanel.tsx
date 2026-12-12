@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FLAG_PERKS, prerequisitesMet, type Flag, type FlagRules, type PerkActivation, type PerkGrant } from '@bse/shared';
+import { conditionsFor, FLAG_PERKS, prerequisitesMet, type Flag, type FlagRules, type PerkActivation, type PerkGrant } from '@bse/shared';
 import { mmss } from '../perks/PerkBar';
 import { Icon, perkIcon } from '../ui/Icon';
 import { CaptureScanner } from './CaptureScanner';
@@ -69,7 +69,9 @@ export function FlagPanel({
   const lock = activations.find((a) => a.flagId === flag.id && a.perkId === 'flagLock' && !a.neutralizedAt && Date.parse(a.endsAt) > now);
   const alarm = activations.find((a) => a.flagId === flag.id && a.perkId === 'flagAlarm' && a.teamId === teamId && !a.neutralizedAt && Date.parse(a.endsAt) > now);
   const names = new Map(flags.map((f) => [f.id, f.name]));
-  const needed = flag.prerequisites.flagIds.filter((id) => names.has(id));
+  // Le chemin de son équipe (D75) : ses conditions propres, sinon les communes.
+  const path = conditionsFor(flag.prerequisites, teamId);
+  const needed = path.flagIds.filter((id) => names.has(id));
   const open = capturableBy(flag, teamId, flags) && !lock && !running;
   const allowed = rules.captureLevels.includes(level);
   const delay = rules.captureDelay.enabled ? rules.captureDelay : null;
@@ -107,7 +109,7 @@ export function FlagPanel({
           {t(
             teamId && prerequisitesMet(flag, teamId, (id) => flags.find((f) => f.id === id)?.ownerTeamId)
               ? 'flags.unlocked'
-              : flag.prerequisites.mode === 'any'
+              : path.mode === 'any'
                 ? 'flags.needAny'
                 : 'flags.needAll',
             { names: needed.map((id) => names.get(id)).join(', ') },

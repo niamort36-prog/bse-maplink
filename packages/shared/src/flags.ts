@@ -90,12 +90,38 @@ export function captureStep(s: { gameStatus: string; locked: boolean; capturerIn
 
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
-/** Conditions de capture : drapeaux que l'équipe doit tenir avant (tous ou l'un d'eux). */
-export const flagPrerequisitesSchema = z.object({
+/** Une liste de conditions : drapeaux à tenir avant (tous ou l'un d'eux). */
+export const flagConditionSchema = z.object({
   flagIds: z.array(z.uuid()).max(20).default([]),
   mode: z.enum(['all', 'any']).default('all'),
 });
+export type FlagCondition = z.infer<typeof flagConditionSchema>;
+
+/**
+ * Conditions de capture (D75) : communes à toutes les équipes, sauf pour une
+ * équipe qui a les siennes dans `byTeam` (deux camps face à face n'arrivent
+ * pas au même drapeau par le même chemin). Une équipe absente de `byTeam`
+ * suit les conditions communes.
+ */
+export const flagPrerequisitesSchema = flagConditionSchema.extend({
+  byTeam: z.record(z.uuid(), flagConditionSchema).default({}),
+});
 export type FlagPrerequisites = z.infer<typeof flagPrerequisitesSchema>;
+export type FlagPrerequisitesInput = z.input<typeof flagPrerequisitesSchema>;
+
+/** Conditions telles que les règles pures les lisent (`byTeam` absent des anciennes données). */
+export type PrerequisitesLike = FlagCondition & { byTeam?: Record<string, FlagCondition> };
+
+/** Conditions qui s'appliquent à une équipe (les siennes, sinon les communes). Pur. */
+export function conditionsFor(p: PrerequisitesLike, teamId: string | null): FlagCondition {
+  const own = teamId ? p.byTeam?.[teamId] : undefined;
+  return own ?? { flagIds: p.flagIds, mode: p.mode };
+}
+
+/** Tous les drapeaux cités dans des conditions, communes ou d'équipe. Pur. */
+export function allConditionFlagIds(p: PrerequisitesLike): string[] {
+  return [...new Set([...p.flagIds, ...Object.values(p.byTeam ?? {}).flatMap((c) => c.flagIds)])];
+}
 
 export const flagInputSchema = z.object({
   name: z.string().trim().min(1).max(40),
@@ -104,7 +130,7 @@ export const flagInputSchema = z.object({
   ownerTeamId: z.uuid().nullable().default(null),
   /** Capture bloquée par l'orga. */
   orgaLocked: z.boolean().default(false),
-  prerequisites: flagPrerequisitesSchema.default({ flagIds: [], mode: 'all' }),
+  prerequisites: flagPrerequisitesSchema.default({ flagIds: [], mode: 'all', byTeam: {} }),
   /** QR réutilisable (compte de l'orga) qui sert à le capturer. */
   tagId: z.uuid().nullable().default(null),
 });
@@ -176,11 +202,12 @@ export function flagCodeFromText(text: string): string | null {
 export type CaptureRefusal = 'FLAG_OWN' | 'FLAG_LOCKED' | 'FLAG_PREREQUISITES';
 
 /** Les conditions de capture sont-elles remplies pour cette équipe ? */
-export function prerequisitesMet(flag: { prerequisites: FlagPrerequisites }, teamId: string, ownerOf: (flagId: string) => string | null | undefined): boolean {
-  const ids = flag.prerequisites.flagIds.filter((id) => ownerOf(id) !== undefined);
+export function prerequisitesMet(flag: { prerequisites: PrerequisitesLike }, teamId: string, ownerOf: (flagId: string) => string | null | undefined): boolean {
+  const c = conditionsFor(flag.prerequisites, teamId);
+  const ids = c.flagIds.filter((id) => ownerOf(id) !== undefined);
   if (ids.length === 0) return true;
   const held = ids.filter((id) => ownerOf(id) === teamId).length;
-  return flag.prerequisites.mode === 'any' ? held > 0 : held === ids.length;
+  return c.mode === 'any' ? held > 0 : held === ids.length;
 }
 
 /**
@@ -188,7 +215,7 @@ export function prerequisitesMet(flag: { prerequisites: FlagPrerequisites }, tea
  * (perk) est actif sur lui. Ne vérifie ni le QR ni l'état de la partie.
  */
 export function captureRefusal(
-  flag: { ownerTeamId: string | null; orgaLocked: boolean; prerequisites: FlagPrerequisites },
+  flag: { ownerTeamId: string | null; orgaLocked: boolean; prerequisites: PrerequisitesLike },
   teamId: string,
   ownerOf: (flagId: string) => string | null | undefined,
   perkLocked: boolean,
@@ -197,6 +224,21 @@ export function captureRefusal(
   if (flag.orgaLocked || perkLocked) return 'FLAG_LOCKED';
   if (!prerequisitesMet(flag, teamId, ownerOf)) return 'FLAG_PREREQUISITES';
   return null;
+}
+
+/**
+ * Une boucle dans les conditions, vue par l'une des équipes (D75) ? Chaque
+ * équipe a son propre chemin : on vérifie les conditions communes, puis celles
+ * de chaque équipe qui a les siennes quelque part. Pur.
+ */
+export function prerequisitesLoop(flags: ReadonlyArray<{ id: string; prerequisites: PrerequisitesLike }>): boolean {
+  const teamIds = new Set<string | null>([null]);
+  for (const f of flags) for (const id of Object.keys(f.prerequisites.byTeam ?? {})) teamIds.add(id);
+  for (const team of teamIds) {
+    const graph = new Map(flags.map((f) => [f.id, conditionsFor(f.prerequisites, team).flagIds]));
+    if (flags.some((f) => prerequisitesCycle(f.id, graph.get(f.id) ?? [], graph))) return true;
+  }
+  return false;
 }
 
 /** Les conditions forment-elles une boucle (A demande B qui demande A) ? Pur. */

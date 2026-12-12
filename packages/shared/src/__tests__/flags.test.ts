@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureProgressAt, captureRefusal, captureStep, flagCodeFromText, flagRulesOf, flagsAt, prerequisitesCycle, prerequisitesMet, type Flag } from '../flags.js';
+import { captureProgressAt, captureRefusal, captureStep, flagCodeFromText, flagRulesOf, flagsAt, conditionsFor, prerequisitesCycle, prerequisitesLoop, prerequisitesMet, type Flag } from '../flags.js';
 import { markerKind } from '../replay.js';
 import { perkAudienceTeams, perkRadius, perkTiming } from '../perks.js';
 
@@ -36,6 +36,37 @@ describe('capture de drapeau (D71)', () => {
     expect(captureRefusal(flag({ flagIds: [F3] }), A, ownerOf, false)).toBe('FLAG_PREREQUISITES');
     // Un drapeau supprimé depuis ne bloque plus personne.
     expect(prerequisitesMet(flag({ flagIds: ['00000000-0000-4000-8000-0000000000ff'] }), A, ownerOf)).toBe(true);
+  });
+
+  it("conditions propres à une équipe : chaque camp a son chemin (D75)", () => {
+    // Bleu (A) doit tenir F1 et F2 ; Rouge (B) seulement F3 ; les autres suivent les conditions communes.
+    const F4 = '00000000-0000-4000-8000-000000000004';
+    const own = new Map<string, string | null>([[F1, A], [F2, null], [F3, B], [F4, null]]);
+    const of = (id: string) => own.get(id);
+    const middle = {
+      ownerTeamId: null,
+      orgaLocked: false,
+      prerequisites: { flagIds: [F4], mode: 'all' as const, byTeam: { [A]: { flagIds: [F1, F2], mode: 'all' as const }, [B]: { flagIds: [F3], mode: 'all' as const } } },
+    };
+    expect(prerequisitesMet(middle, A, of)).toBe(false);
+    expect(prerequisitesMet(middle, B, of)).toBe(true);
+    own.set(F2, A);
+    expect(captureRefusal(middle, A, of, false)).toBeNull();
+    // Une troisième équipe suit les conditions communes (F4).
+    expect(prerequisitesMet(middle, '00000000-0000-4000-8000-00000000000c', of)).toBe(false);
+    expect(conditionsFor(middle.prerequisites, null).flagIds).toEqual([F4]);
+  });
+
+  it('boucles cherchées équipe par équipe (D75)', () => {
+    // Bleu : F2 après F1 ; Rouge : F1 après F2. Pas de boucle : chacun va dans son sens.
+    const flags = [
+      { id: F1, prerequisites: { flagIds: [], mode: 'all' as const, byTeam: { [B]: { flagIds: [F2], mode: 'all' as const } } } },
+      { id: F2, prerequisites: { flagIds: [], mode: 'all' as const, byTeam: { [A]: { flagIds: [F1], mode: 'all' as const } } } },
+    ];
+    expect(prerequisitesLoop(flags)).toBe(false);
+    // Pour Bleu, F1 demande aussi F2 : boucle.
+    flags[0]!.prerequisites.byTeam[A] = { flagIds: [F2], mode: 'all' };
+    expect(prerequisitesLoop(flags)).toBe(true);
   });
 
   it('refuse une boucle de conditions', () => {

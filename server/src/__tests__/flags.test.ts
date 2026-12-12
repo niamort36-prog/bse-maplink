@@ -114,6 +114,45 @@ describe('capture de drapeaux (D71)', () => {
     expect((await s.patch(f2.id, { tagId: t1.id })).statusCode).toBe(409);
   });
 
+  it("conditions propres à chaque équipe : Bleu par 1 et 2, Rouge par 4 et 5 (D75)", async () => {
+    const s = await scenario();
+    await s.enable();
+    const names = ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq'];
+    const tags: Array<{ id: string; code: string }> = [];
+    const made: Array<{ id: string }> = [];
+    for (const name of names) {
+      const tg = await s.tag(name);
+      tags.push(tg);
+      made.push((await s.flag({ name, tagId: tg.id })).json());
+    }
+    const [u, d, mid, q, c] = made as [{ id: string }, { id: string }, { id: string }, { id: string }, { id: string }];
+    const res = await s.patch(mid.id, {
+      prerequisites: { flagIds: [], mode: 'all', byTeam: { [s.blueId]: { flagIds: [u.id, d.id], mode: 'all' }, [s.redId]: { flagIds: [q.id, c.id], mode: 'all' } } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().prerequisites.byTeam[s.redId]).toEqual({ flagIds: [q.id, c.id], mode: 'all' });
+    // Pas de boucle pour Rouge : le drapeau 4 ne peut pas demander le milieu si le milieu demande 4.
+    expect((await s.patch(q.id, { prerequisites: { flagIds: [], mode: 'all', byTeam: { [s.redId]: { flagIds: [mid.id], mode: 'all' } } } })).statusCode).toBe(400);
+    // Mais pour Bleu, rien ne tourne en rond : accepté, puis retiré.
+    expect((await s.patch(q.id, { prerequisites: { flagIds: [], mode: 'all', byTeam: { [s.blueId]: { flagIds: [mid.id], mode: 'all' } } } })).statusCode).toBe(200);
+    await s.patch(q.id, { prerequisites: { flagIds: [], mode: 'all', byTeam: {} } });
+    await s.setStatus('running');
+    const code = (i: number) => tags[i]!.code;
+    // Bleu tient 1 et 2 : le milieu s'ouvre pour lui ; Rouge, sans 4 et 5, attend.
+    await s.capture(s.a, u.id, code(0));
+    await s.capture(s.a, d.id, code(1));
+    expect((await s.capture(s.r, mid.id, code(2))).json().error.code).toBe('FLAG_PREREQUISITES');
+    expect((await s.capture(s.a, mid.id, code(2))).statusCode).toBe(200);
+    // Rouge prend 4 et 5 : il peut reprendre le milieu, même sans 1 ni 2.
+    await s.capture(s.r, q.id, code(3));
+    await s.capture(s.r, c.id, code(4));
+    expect((await s.capture(s.r, mid.id, code(2))).json().flag.ownerTeamId).toBe(s.redId);
+    // Supprimer un drapeau le retire aussi des conditions d'équipe.
+    await app.inject({ method: 'DELETE', url: `${G(s)}/flags/${c.id}`, headers: orga });
+    const after = (await app.inject({ method: 'GET', url: `${G(s)}/flags`, headers: s.a })).json().find((f: { id: string }) => f.id === mid.id);
+    expect(after.prerequisites.byTeam[s.redId].flagIds).toEqual([q.id]);
+  });
+
   it("les QR appartiennent au compte : ils resservent dans une autre partie, pas chez un autre orga", async () => {
     const s1 = await scenario();
     const t = await s1.tag('Réutilisable');

@@ -13,7 +13,11 @@ import {
   FLAG_CODE_ALPHABET,
   FLAG_CODE_LENGTH,
   flagCodeFromText,
-  prerequisitesCycle,
+  allConditionFlagIds,
+  prerequisitesLoop,
+  type FlagCondition,
+  type FlagPrerequisites,
+  type FlagPrerequisitesInput,
   type CaptureRefusal,
   type ErrorCode,
   type Flag,
@@ -46,6 +50,15 @@ const REFUSALS: Record<CaptureRefusal, [number, ErrorCode, string]> = {
   FLAG_PREREQUISITES: [409, 'FLAG_PREREQUISITES', 'Votre équipe doit d\'abord tenir les drapeaux qui y mènent.'],
 };
 
+const condition = (c: Partial<FlagCondition> | undefined): FlagCondition => ({ flagIds: c?.flagIds ?? [], mode: c?.mode === 'any' ? 'any' : 'all' });
+
+/** Conditions lues en base ou reçues (les anciennes lignes n'ont pas `byTeam`, D75). */
+export function normalizePrerequisites(p: FlagPrerequisitesInput | null | undefined): FlagPrerequisites {
+  const byTeam: Record<string, FlagCondition> = {};
+  for (const [teamId, c] of Object.entries(p?.byTeam ?? {})) byTeam[teamId] = condition(c);
+  return { ...condition(p ?? undefined), byTeam };
+}
+
 /** Vue d'un drapeau ; le QR (tagId) n'est montré qu'aux orgas. */
 export function toFlag(r: FlagRow, orga: boolean): Flag {
   return {
@@ -55,7 +68,7 @@ export function toFlag(r: FlagRow, orga: boolean): Flag {
     position: [r.lon, r.lat],
     ownerTeamId: r.ownerTeamId,
     orgaLocked: r.orgaLocked,
-    prerequisites: { flagIds: r.prerequisites?.flagIds ?? [], mode: r.prerequisites?.mode === 'any' ? 'any' : 'all' },
+    prerequisites: normalizePrerequisites(r.prerequisites),
     tagId: orga ? r.tagId : null,
     hasQr: r.tagId !== null,
     capturedAt: r.capturedAt?.toISOString() ?? null,
@@ -115,20 +128,27 @@ export class FlagService {
     await logEvent(this.app, { gameId: r.gameId, type, payload: { flagId: r.id, name: r.name, flag: toFlag(r, false) }, visibleToTeamIds: await this.teamIds(r.gameId) });
   }
 
-  /** Vérifie équipe, conditions (pas de boucle) et QR d'un drapeau de cette partie. */
-  private async validate(gameId: string, flagId: string | null, v: { ownerTeamId?: string | null; prerequisites?: { flagIds?: string[] }; tagId?: string | null }) {
+  /** Vérifie équipe, conditions (pas de boucle) et QR d'un drapeau de cette partie ; renvoie les conditions à écrire. */
+  private async validate(gameId: string, flagId: string | null, v: { ownerTeamId?: string | null; prerequisites?: FlagPrerequisitesInput; tagId?: string | null }) {
     if (v.ownerTeamId) {
       const [t] = await this.db.select({ id: teams.id }).from(teams).where(and(eq(teams.id, v.ownerTeamId), eq(teams.gameId, gameId)));
       if (!t) throw new HttpError(400, 'VALIDATION', 'Équipe inconnue dans cette partie.');
     }
+    let checked: FlagPrerequisites | undefined;
     if (v.prerequisites) {
+      const p = normalizePrerequisites(v.prerequisites);
       const all = await this.rows(gameId);
       const known = new Set(all.map((r) => r.id));
-      const ids = v.prerequisites.flagIds ?? [];
-      if (ids.some((id) => !known.has(id) || id === flagId)) throw new HttpError(400, 'VALIDATION', 'Condition sur un drapeau inconnu.');
-      if (flagId && prerequisitesCycle(flagId, ids, new Map(all.map((r) => [r.id, r.prerequisites?.flagIds ?? []])))) {
+      if (allConditionFlagIds(p).some((id) => !known.has(id) || id === flagId)) throw new HttpError(400, 'VALIDATION', 'Condition sur un drapeau inconnu.');
+      // Une équipe supprimée depuis perd simplement ses conditions propres.
+      const teamIds = new Set(await this.teamIds(gameId));
+      for (const id of Object.keys(p.byTeam)) if (!teamIds.has(id)) delete p.byTeam[id];
+      // Une boucle se cherche équipe par équipe : chacune a son propre chemin (D75).
+      const graph = all.map((r) => ({ id: r.id, prerequisites: r.id === flagId ? p : normalizePrerequisites(r.prerequisites) }));
+      if (flagId && prerequisitesLoop(graph)) {
         throw new HttpError(400, 'VALIDATION', 'Ces conditions tournent en rond : un drapeau dépendrait de lui-même.');
       }
+      checked = p;
     }
     if (v.tagId) {
       const tags = await this.tags(gameId);
@@ -136,10 +156,11 @@ export class FlagService {
       const [used] = await this.db.select({ id: flags.id }).from(flags).where(and(eq(flags.gameId, gameId), eq(flags.tagId, v.tagId), flagId ? ne(flags.id, flagId) : undefined));
       if (used) throw new HttpError(409, 'CONFLICT', 'Ce QR sert déjà à un autre drapeau de la partie.');
     }
+    return checked;
   }
 
   async create(gameId: string, input: Required<FlagInput>): Promise<Flag> {
-    await this.validate(gameId, null, input);
+    const prerequisites = await this.validate(gameId, null, input);
     const [row] = await this.db
       .insert(flags)
       .values({
@@ -149,7 +170,7 @@ export class FlagService {
         lat: input.position[1],
         ownerTeamId: input.ownerTeamId,
         orgaLocked: input.orgaLocked,
-        prerequisites: { flagIds: input.prerequisites.flagIds ?? [], mode: input.prerequisites.mode ?? 'all' },
+        prerequisites: prerequisites ?? normalizePrerequisites(undefined),
         tagId: input.tagId,
       })
       .returning();
@@ -162,7 +183,7 @@ export class FlagService {
   async update(gameId: string, flagId: string, patch: FlagPatch): Promise<Flag> {
     const [cur] = await this.db.select().from(flags).where(and(eq(flags.id, flagId), eq(flags.gameId, gameId)));
     if (!cur) throw notFound('Drapeau introuvable.');
-    await this.validate(gameId, flagId, patch);
+    const prerequisites = await this.validate(gameId, flagId, patch);
     const ownerChanged = patch.ownerTeamId !== undefined && patch.ownerTeamId !== cur.ownerTeamId;
     const [row] = await this.db
       .update(flags)
@@ -171,7 +192,7 @@ export class FlagService {
         ...(patch.position ? { lon: patch.position[0], lat: patch.position[1] } : {}),
         ...(patch.ownerTeamId !== undefined ? { ownerTeamId: patch.ownerTeamId } : {}),
         ...(patch.orgaLocked !== undefined ? { orgaLocked: patch.orgaLocked } : {}),
-        ...(patch.prerequisites ? { prerequisites: patch.prerequisites } : {}),
+        ...(prerequisites ? { prerequisites } : {}),
         ...(patch.tagId !== undefined ? { tagId: patch.tagId } : {}),
         updatedAt: new Date(),
       })
@@ -192,8 +213,11 @@ export class FlagService {
     await this.endCapture(flagId, 'cancelled', 'flag');
     // Les autres drapeaux ne dépendent plus de lui.
     for (const r of await this.rows(gameId)) {
-      const ids = r.prerequisites?.flagIds ?? [];
-      if (ids.includes(flagId)) await this.update(gameId, r.id, { prerequisites: { flagIds: ids.filter((x) => x !== flagId), mode: r.prerequisites.mode } });
+      const p = normalizePrerequisites(r.prerequisites);
+      if (!allConditionFlagIds(p).includes(flagId)) continue;
+      const strip = (c: FlagCondition): FlagCondition => ({ mode: c.mode, flagIds: c.flagIds.filter((x) => x !== flagId) });
+      const byTeam = Object.fromEntries(Object.entries(p.byTeam).map(([team, c]) => [team, strip(c)]));
+      await this.update(gameId, r.id, { prerequisites: { ...strip(p), byTeam } });
     }
     await logEvent(this.app, { gameId, type: 'flag_deleted', payload: { flagId, name: row.name }, visibleToTeamIds: await this.teamIds(gameId) });
     this.app.io.to(rooms.game(gameId)).emit('flag:removed', { id: flagId });

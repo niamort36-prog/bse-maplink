@@ -469,7 +469,11 @@ export const flags = pgTable(
     lat: doublePrecision('lat').notNull(),
     ownerTeamId: uuid('owner_team_id').references(() => teams.id, { onDelete: 'set null' }),
     orgaLocked: boolean('orga_locked').notNull().default(false),
-    prerequisites: jsonb('prerequisites').$type<{ flagIds: string[]; mode: 'all' | 'any' }>().notNull().default({ flagIds: [], mode: 'all' }),
+    /** Conditions communes ; `byTeam` (D75) : celles propres à une équipe, absentes des anciennes lignes. */
+    prerequisites: jsonb('prerequisites')
+      .$type<{ flagIds: string[]; mode: 'all' | 'any'; byTeam?: Record<string, { flagIds: string[]; mode: 'all' | 'any' }> }>()
+      .notNull()
+      .default({ flagIds: [], mode: 'all' }),
     tagId: uuid('tag_id').references(() => flagTags.id, { onDelete: 'set null' }),
     capturedAt: timestamp('captured_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

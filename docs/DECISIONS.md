@@ -1115,3 +1115,25 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
   connaît que ft / mi en impérial). Les altitudes restent en mètres (source IGN).
 - Formatage pur et testé : `formatDistance` / `formatBearing` (objects/geometry.ts),
   `formatCoords` (tools/coords.ts).
+
+## D75 — Conditions de capture propres à chaque équipe
+
+- Demande du propriétaire : deux camps face à face n'arrivent pas au même
+  drapeau par le même chemin (Bleu doit tenir 1 et 2 avant 3, Rouge 4 et 5).
+- `prerequisites` garde ses conditions communes (`flagIds`, `mode`) et gagne
+  `byTeam` : `{ [teamId]: { flagIds, mode } }`. Une équipe présente dans `byTeam`
+  suit ses propres conditions, les autres suivent les communes
+  (`conditionsFor`, shared/flags.ts). Même colonne JSONB : pas de migration,
+  les anciens drapeaux lisent `byTeam: {}`.
+- Boucles cherchées équipe par équipe (`prerequisitesLoop`) : Bleu « 2 après 1 »
+  et Rouge « 1 après 2 » ne forment pas une boucle. Une équipe supprimée perd
+  ses conditions propres à la prochaine modification ; un drapeau supprimé
+  sort aussi des conditions d'équipe.
+- Console : dans « Conditions de capture », choix « Toutes les équipes » ou une
+  équipe, case « Conditions propres à … » (part d'une copie des communes).
+  Carte de la console et replay global : les flèches propres à une équipe sont
+  à sa couleur. Joueur : il ne voit que le chemin de son équipe (flèches et
+  fenêtre du drapeau).
+- Les conditions ne sont pas secrètes (règles du terrain, comme le camp d'un
+  drapeau) : elles partent entières à tous les joueurs, l'app n'affiche que
+  celles de leur équipe. Le serveur vérifie toujours celles de l'équipe qui capture.
