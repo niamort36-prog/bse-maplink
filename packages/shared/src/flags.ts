@@ -11,7 +11,7 @@ import { z } from 'zod';
  * fois, ils resservent d'une partie à l'autre.
  */
 
-export const GAME_MODES = ['flags'] as const;
+export const GAME_MODES = ['flags', 'escort'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
 export const gameModeSchema = z.enum(GAME_MODES);
 

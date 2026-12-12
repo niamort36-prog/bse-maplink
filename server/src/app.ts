@@ -39,6 +39,8 @@ import { zoneRoutes } from './zones/routes.js';
 import { FlagService } from './flags/service.js';
 import { ScoreService } from './flags/score.js';
 import { flagRoutes } from './flags/routes.js';
+import { EscortService } from './escort/service.js';
+import { escortRoutes } from './escort/routes.js';
 import { PerkService } from './perks/service.js';
 import { perkRoutes } from './perks/routes.js';
 import { DroneService } from './drones/service.js';
@@ -66,6 +68,7 @@ declare module 'fastify' {
     zones: ZoneService;
     flags: FlagService;
     scores: ScoreService;
+    escort: EscortService;
     bus: EventBus;
     webhooks: WebhookService;
     replay: ReplayService;
@@ -171,6 +174,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(orbatRoutes);
       await v1.register(zoneRoutes);
       await v1.register(flagRoutes);
+      await v1.register(escortRoutes);
       await v1.register(perkRoutes);
       await v1.register(droneRoutes);
       await v1.register(meshRoutes);
@@ -199,6 +203,11 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('scores', scores);
   app.addHook('onReady', async () => scores.start());
   app.addHook('onClose', async () => scores.stop());
+  // Escorte (D77) : avancement de l'escorté chaque seconde.
+  const escort = new EscortService(app);
+  app.decorate('escort', escort);
+  app.addHook('onReady', async () => escort.start());
+  app.addHook('onClose', async () => escort.stop());
   // Connecteurs (§10) : le cœur publie sur le bus, chaque connecteur s'y abonne.
   const bus = new EventBus();
   app.decorate('bus', bus);

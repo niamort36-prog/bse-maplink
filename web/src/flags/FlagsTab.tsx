@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
-import { LEVEL, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
+import { LEVEL, ZONE_TYPE_COLORS, type EscortRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
 import { api, flagQrUrl } from '../api/client';
 import { useSettings } from '../state/settings';
 import { TacticalMap } from '../map/TacticalMap';
@@ -13,6 +13,12 @@ import { useAsync } from '../ui/useAsync';
 import { useFlags } from './useFlags';
 import { conditionsSummary, FlagConditions } from './FlagConditions';
 import { ScorePanel } from './ScoreBoard';
+import { useZones } from '../zones/useZones';
+import { ZoneDrawer } from '../zones/ZoneDrawer';
+import { useZonesLayer } from '../map/zonesLayer';
+import { useEscortLayer } from '../map/escortLayer';
+import { useEscort } from '../escort/useEscort';
+import { EscortEditor, EscortStatus } from '../escort/EscortEditor';
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
 const NO_LOCKS = new Set<string>();
@@ -180,17 +186,40 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
     { captures: [], zoneDiameter: enabled && game.flagRules.captureDelay.enabled ? game.flagRules.captureDelay.diameter : null },
   );
 
+  // Escorte (D77) : zones de la partie (tracées ici ou dans la vue live), état, joueurs à désigner.
+  const escortOn = game.modes.includes('escort');
+  const zones = useZones({ socket: null, gameId: game.id, as: 'orga' });
+  const escort = useEscort({ socket: null, gameId: game.id, as: 'orga' });
+  const members = useAsync(() => api<Member[]>(`/games/${game.id}/members`), [game.id]);
+  const [drawingZone, setDrawingZone] = useState<ZoneShape | null>(null);
+  useEffect(() => {
+    void zones.refresh();
+  }, [zones.refresh]);
+  useZonesLayer(map, escortOn ? zones.zones : []);
+  useEscortLayer(map, escortOn ? escort.state : null, zones.zones);
+  const saveEscort = (escortRules: EscortRules) =>
+    run(async () => {
+      onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { escortRules } }));
+      await escort.refresh();
+    });
+  const toggleEscort = (on: boolean) =>
+    run(async () => {
+      onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { modes: on ? [...new Set([...game.modes, 'escort'])] : game.modes.filter((m) => m !== 'escort') } }));
+      await escort.refresh();
+    });
+
   // Pas de temps réel dans cet onglet : le score se relit pendant la partie (D76).
-  const scoringLive = enabled && game.flagRules.scoring.enabled && game.status === 'running';
+  const scoringLive = ((enabled && game.flagRules.scoring.enabled) || escortOn) && game.status === 'running';
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!scoringLive) return;
     const id = window.setInterval(() => {
       setNow(Date.now());
       void flags.refresh();
+      if (escortOn) void escort.refresh();
     }, 5_000);
     return () => window.clearInterval(id);
-  }, [scoringLive, flags.refresh]);
+  }, [scoringLive, flags.refresh, escortOn, escort.refresh]);
 
   // Placement : le prochain clic sur la carte pose (ou déplace) le drapeau.
   useEffect(() => {
@@ -271,8 +300,65 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
         </section>
       )}
 
+      <section className="panel stack">
+        <label className="field-row">
+          <input type="checkbox" checked={escortOn} disabled={readOnly} onChange={(e) => void toggleEscort(e.target.checked)} /> <Icon name="pin" /> {t('escort.mode')}
+        </label>
+        <p className="hint">{t('escort.modeHint')}</p>
+        {escortOn && (
+          <div className="escort-grid">
+            <EscortEditor
+              rules={game.escortRules}
+              members={members.data ?? []}
+              teams={teams}
+              zones={zones.zones}
+              disabled={readOnly || game.status === 'ended'}
+              drawing={drawingZone !== null}
+              onChange={(r) => void saveEscort(r)}
+              onDraw={(shape) => {
+                setPlacing(null);
+                setDrawingZone(shape);
+              }}
+            />
+            <div className="stack">
+              <h3 style={{ margin: 0 }}>{t('escort.progress')}</h3>
+              <EscortStatus
+                state={escort.state}
+                zones={zones.zones}
+                teams={teams}
+                running={game.status === 'running'}
+                now={now}
+                readOnly={readOnly || game.status === 'archived'}
+                onReset={() => void run(() => escort.reset())}
+              />
+            </div>
+          </div>
+        )}
+      </section>
+
       <div className="live-console">
         <div className="live-map panel" style={{ padding: 0 }}>
+          {map && drawingZone && (
+            <ZoneDrawer
+              map={map}
+              shape={drawingZone}
+              onCancel={() => setDrawingZone(null)}
+              onDone={({ geometry, radius }) => {
+                const shape = drawingZone;
+                setDrawingZone(null);
+                void run(async () => {
+                  const z = await zones.create({
+                    name: t('escort.zoneName', { n: zones.zones.length + 1 }),
+                    shape,
+                    type: 'objective',
+                    geometry,
+                    style: { color: ZONE_TYPE_COLORS.objective, fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius, gridSize: null },
+                  });
+                  await saveEscort({ ...game.escortRules, steps: [...game.escortRules.steps, { zoneId: z.id, holdSec: 0, alertEnemies: true }] });
+                });
+              }}
+            />
+          )}
           <TacticalMap basemap={basemap} bounds={game.bounds} fitToBounds onReady={setMap} />
           {placing && <div className="map-toast" role="status">{t(placing.kind === 'new' ? 'flags.placeHint' : 'flags.moveHint')}</div>}
         </div>

@@ -1,4 +1,4 @@
-import { DEFAULT_QUICK_MESSAGES, flagRulesOf, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
+import { DEFAULT_QUICK_MESSAGES, escortRulesOf, flagRulesOf, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Game } from '@bse/shared';
 import type { Db } from '../db/client.js';
@@ -63,6 +63,7 @@ export function toGame(row: GameRow): Game {
     quickMessages: quickMessagesOf(row.settings),
     modes: modesOf(row.settings),
     flagRules: flagRulesOf((row.settings as { flagRules?: unknown } | null)?.flagRules),
+    escortRules: escortRulesOf((row.settings as { escortRules?: unknown } | null)?.escortRules),
     createdAt: iso(row.createdAt)!,
   };
 }

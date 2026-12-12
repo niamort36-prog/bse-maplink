@@ -32,6 +32,9 @@ import { useFlags } from '../flags/useFlags';
 import { useFlagsLayer } from '../map/flagsLayer';
 import { FlagsLivePanel } from '../flags/FlagsLivePanel';
 import { ScorePanel } from '../flags/ScoreBoard';
+import { useEscort } from '../escort/useEscort';
+import { EscortStatus } from '../escort/EscortEditor';
+import { useEscortLayer } from '../map/escortLayer';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -61,7 +64,7 @@ export function LiveTab({ game }: { game: Game }) {
   const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
   const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
   const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
-  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'journal'>('players');
+  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'journal'>('players');
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<ZoneShape | 'grid' | null>(null);
@@ -87,6 +90,9 @@ export function LiveTab({ game }: { game: Game }) {
   const showFlags = game.modes.includes('flags') || flags.flags.length > 0;
   const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
   const zonesFrozen = game.status === 'ended' || game.status === 'archived';
+  // Escorte (D77) : avancement en direct et chemin imposé sur la carte.
+  const escort = useEscort({ socket: live.socket, gameId: game.id, as: 'orga' });
+  useEscortLayer(map, game.modes.includes('escort') ? escort.state : null, zones.zones);
   useZonesLayer(map, zones.zones, zoneId, (id) => {
     if (drawing || !id) return;
     setZoneId(id);
@@ -202,9 +208,9 @@ export function LiveTab({ game }: { game: Game }) {
           </div>
         ))}
         <div className="chat-tabs" role="tablist">
-          {(['players', 'chat', 'orders', 'zones', 'flags', 'journal'] as const).filter((x) => x !== 'flags' || showFlags).map((x) => (
+          {(['players', 'chat', 'orders', 'zones', 'flags', 'escort', 'journal'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort'))).map((x) => (
             <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
-              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', journal: 'journal.title' }[x])}
+              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', journal: 'journal.title' }[x])}
               {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
             </button>
           ))}
@@ -250,6 +256,19 @@ export function LiveTab({ game }: { game: Game }) {
               onSelect={(z) => setZoneId(z.id)}
             />
           ))}
+        {sideTab === 'escort' && (
+          <section className="panel stack">
+            <EscortStatus
+              state={escort.state}
+              zones={zones.zones}
+              teams={teams}
+              running={(live.snapshot?.gameStatus ?? game.status) === 'running'}
+              now={perks.now}
+              readOnly={game.status === 'archived'}
+              onReset={() => void guard(() => escort.reset())}
+            />
+          </section>
+        )}
         {sideTab === 'flags' && game.flagRules.scoring.enabled && (
           <section className="panel stack">
             <ScorePanel

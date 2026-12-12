@@ -98,6 +98,8 @@ server/src
   access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
   flags/              mode « capture de drapeaux » (D71) : service.ts (drapeaux, QR réutilisables au compte,
                       capture contrôlée, verrous), score.ts (points, victoire, D76), routes.ts ; perks verrou/alarme dans perks/service.ts
+  escort/             mode « escorte » (D77) : service.ts (avancement de l'escorté dans les zones d'étape, alertes,
+                      victoire ; état filtré par room), routes.ts
   zones/              zones et géofences (§3.3) : service.ts (CRUD, diffusion sans déclencheurs aux joueurs,
                       évaluation PostGIS à chaque position, alertes ciblées), routes.ts (+ journal)
   live/journal.ts     logEvent : écrit event_log et pousse journal:new aux orgas
@@ -149,6 +151,8 @@ web/src
   flags/              useFlags (synchro + cache), model (couleurs, flèches des conditions ; pur, testé),
                       FlagsTab (onglet « Modes de jeu »), FlagsLivePanel (vue live), FlagPanel + CaptureScanner
                       (joueur), FlagCodePage (/f/CODE) ; couche carte map/flagsLayer.ts
+  escort/             useEscort (synchro + cache), model (flèches de l'ordre ; pur, testé), EscortEditor + EscortStatus
+                      (console), EscortChip (joueur) ; couche carte map/escortLayer.ts
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
                       ZonesPanel, JournalPanel, ZoneAlerts ; couche carte dans map/zonesLayer.ts
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
@@ -240,7 +244,7 @@ assets/references     captures d'inspiration
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.
-- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.mesh.*`, `bse.chat.*`, `bse.backlog`) :
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.mesh.*`, `bse.chat.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
@@ -268,7 +272,8 @@ assets/references     captures d'inspiration
   que le brouilleur doit neutraliser va dans `JAMMABLE_PERKS`. Le code d'un QR de drapeau ne part jamais aux joueurs.
   Délai de capture (D72) : captures en cours en mémoire, suivies par `FlagService.tick` (1 s) ; les règles
   (`flagRules`) vivent dans `games.settings`. Score (D76) : seul `ScoreService` (flags/score.ts) touche aux points ;
-  un changement de statut de partie passe par `applyGameStatus` (games/status.ts), qui le prévient.
+  un changement de statut de partie passe par `applyGameStatus` (games/status.ts), qui le prévient (score et escorte).
+  Escorte (D77) : l'escorté et l'avancement ne partent jamais aux adversaires (`EscortService.emit`, par room).
 - **Meshtastic** (D73) : jamais de bibliothèque `@meshtastic/*` (GPL v3) ; le protocole utile est dans
   `web/src/mesh/proto.ts`. Une donnée de plus à faire passer par radio : nouveau type dans `shared/mesh.ts`
   (format binaire compact, chaque octet compte, `MESH_MAX_PLAIN`) et dans `meshRelaySchema`, vérifié par le serveur.
@@ -306,5 +311,5 @@ sur un vrai téléphone.
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
 | 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
-| 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, conditions propres à chaque équipe (D75), calcul des points (tenue, valeur, bonus, score / temps / tous les drapeaux, corrections de l'orga, D76), perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |
+| 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, conditions propres à chaque équipe (D75), calcul des points (tenue, valeur, bonus, score / temps / tous les drapeaux, corrections de l'orga, D76), perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook ; escorte (D77) : joueur désigné à amener dans une zone d'arrivée par des zones d'étape (ordre imposé ou libre, flèches), temps à tenir avec pause hors zone, alertes aux adversaires, victoire arrivée / hors jeu / temps / fin |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |

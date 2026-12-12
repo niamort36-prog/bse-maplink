@@ -490,6 +490,7 @@ paths:
                         type: string
                         enum:
                           - flags
+                          - escort
                     flagRules:
                       type: object
                       properties:
@@ -609,6 +610,69 @@ paths:
                         - captureDelay
                         - scoring
                       additionalProperties: false
+                    escortRules:
+                      type: object
+                      properties:
+                        vipMembershipId:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        steps:
+                          default: []
+                          maxItems: 10
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              zoneId:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              holdSec:
+                                default: 0
+                                type: integer
+                                minimum: 0
+                                maximum: 3600
+                              alertEnemies:
+                                default: true
+                                type: boolean
+                            required:
+                              - zoneId
+                              - holdSec
+                              - alertEnemies
+                            additionalProperties: false
+                        ordered:
+                          default: true
+                          type: boolean
+                        pauseWhenHit:
+                          default: true
+                          type: boolean
+                        vipOutLoses:
+                          default: false
+                          type: boolean
+                        timeLimitMin:
+                          default: null
+                          nullable: true
+                          type: integer
+                          minimum: 1
+                          maximum: 1440
+                        onVictory:
+                          default: notify
+                          type: string
+                          enum:
+                            - notify
+                            - end
+                      required:
+                        - vipMembershipId
+                        - steps
+                        - ordered
+                        - pauseWhenHit
+                        - vipOutLoses
+                        - timeLimitMin
+                        - onVictory
+                      additionalProperties: false
                     createdAt:
                       type: string
                   required:
@@ -628,6 +692,7 @@ paths:
                     - quickMessages
                     - modes
                     - flagRules
+                    - escortRules
                     - createdAt
                   additionalProperties: false
     post:
@@ -744,6 +809,7 @@ paths:
                       type: string
                       enum:
                         - flags
+                        - escort
                   flagRules:
                     type: object
                     properties:
@@ -863,6 +929,69 @@ paths:
                       - captureDelay
                       - scoring
                     additionalProperties: false
+                  escortRules:
+                    type: object
+                    properties:
+                      vipMembershipId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      steps:
+                        default: []
+                        maxItems: 10
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            holdSec:
+                              default: 0
+                              type: integer
+                              minimum: 0
+                              maximum: 3600
+                            alertEnemies:
+                              default: true
+                              type: boolean
+                          required:
+                            - zoneId
+                            - holdSec
+                            - alertEnemies
+                          additionalProperties: false
+                      ordered:
+                        default: true
+                        type: boolean
+                      pauseWhenHit:
+                        default: true
+                        type: boolean
+                      vipOutLoses:
+                        default: false
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - vipMembershipId
+                      - steps
+                      - ordered
+                      - pauseWhenHit
+                      - vipOutLoses
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -882,6 +1011,7 @@ paths:
                   - quickMessages
                   - modes
                   - flagRules
+                  - escortRules
                   - createdAt
                 additionalProperties: false
   /api/v1/games/{gameId}:
@@ -990,6 +1120,7 @@ paths:
                       type: string
                       enum:
                         - flags
+                        - escort
                   flagRules:
                     type: object
                     properties:
@@ -1109,6 +1240,69 @@ paths:
                       - captureDelay
                       - scoring
                     additionalProperties: false
+                  escortRules:
+                    type: object
+                    properties:
+                      vipMembershipId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      steps:
+                        default: []
+                        maxItems: 10
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            holdSec:
+                              default: 0
+                              type: integer
+                              minimum: 0
+                              maximum: 3600
+                            alertEnemies:
+                              default: true
+                              type: boolean
+                          required:
+                            - zoneId
+                            - holdSec
+                            - alertEnemies
+                          additionalProperties: false
+                      ordered:
+                        default: true
+                        type: boolean
+                      pauseWhenHit:
+                        default: true
+                        type: boolean
+                      vipOutLoses:
+                        default: false
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - vipMembershipId
+                      - steps
+                      - ordered
+                      - pauseWhenHit
+                      - vipOutLoses
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1128,6 +1322,7 @@ paths:
                   - quickMessages
                   - modes
                   - flagRules
+                  - escortRules
                   - createdAt
                 additionalProperties: false
         "404":
@@ -1276,6 +1471,7 @@ paths:
                     type: string
                     enum:
                       - flags
+                      - escort
                 flagRules:
                   type: object
                   properties:
@@ -1374,6 +1570,57 @@ paths:
                           enum:
                             - notify
                             - end
+                escortRules:
+                  type: object
+                  properties:
+                    vipMembershipId:
+                      default: null
+                      nullable: true
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    steps:
+                      default: []
+                      maxItems: 10
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          zoneId:
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          holdSec:
+                            default: 0
+                            type: integer
+                            minimum: 0
+                            maximum: 3600
+                          alertEnemies:
+                            default: true
+                            type: boolean
+                        required:
+                          - zoneId
+                    ordered:
+                      default: true
+                      type: boolean
+                    pauseWhenHit:
+                      default: true
+                      type: boolean
+                    vipOutLoses:
+                      default: false
+                      type: boolean
+                    timeLimitMin:
+                      default: null
+                      nullable: true
+                      type: integer
+                      minimum: 1
+                      maximum: 1440
+                    onVictory:
+                      default: notify
+                      type: string
+                      enum:
+                        - notify
+                        - end
       parameters:
         - schema:
             type: string
@@ -1475,6 +1722,7 @@ paths:
                       type: string
                       enum:
                         - flags
+                        - escort
                   flagRules:
                     type: object
                     properties:
@@ -1594,6 +1842,69 @@ paths:
                       - captureDelay
                       - scoring
                     additionalProperties: false
+                  escortRules:
+                    type: object
+                    properties:
+                      vipMembershipId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      steps:
+                        default: []
+                        maxItems: 10
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            holdSec:
+                              default: 0
+                              type: integer
+                              minimum: 0
+                              maximum: 3600
+                            alertEnemies:
+                              default: true
+                              type: boolean
+                          required:
+                            - zoneId
+                            - holdSec
+                            - alertEnemies
+                          additionalProperties: false
+                      ordered:
+                        default: true
+                        type: boolean
+                      pauseWhenHit:
+                        default: true
+                        type: boolean
+                      vipOutLoses:
+                        default: false
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - vipMembershipId
+                      - steps
+                      - ordered
+                      - pauseWhenHit
+                      - vipOutLoses
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1613,6 +1924,7 @@ paths:
                   - quickMessages
                   - modes
                   - flagRules
+                  - escortRules
                   - createdAt
                 additionalProperties: false
     delete:
@@ -1818,6 +2130,7 @@ paths:
                       type: string
                       enum:
                         - flags
+                        - escort
                   flagRules:
                     type: object
                     properties:
@@ -1937,6 +2250,69 @@ paths:
                       - captureDelay
                       - scoring
                     additionalProperties: false
+                  escortRules:
+                    type: object
+                    properties:
+                      vipMembershipId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      steps:
+                        default: []
+                        maxItems: 10
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            holdSec:
+                              default: 0
+                              type: integer
+                              minimum: 0
+                              maximum: 3600
+                            alertEnemies:
+                              default: true
+                              type: boolean
+                          required:
+                            - zoneId
+                            - holdSec
+                            - alertEnemies
+                          additionalProperties: false
+                      ordered:
+                        default: true
+                        type: boolean
+                      pauseWhenHit:
+                        default: true
+                        type: boolean
+                      vipOutLoses:
+                        default: false
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - vipMembershipId
+                      - steps
+                      - ordered
+                      - pauseWhenHit
+                      - vipOutLoses
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1956,6 +2332,7 @@ paths:
                   - quickMessages
                   - modes
                   - flagRules
+                  - escortRules
                   - createdAt
                 additionalProperties: false
         "409":
@@ -16217,6 +16594,516 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/games/{gameId}/escort-state:
+    get:
+      summary: État de l'escorte
+      tags:
+        - escorte
+      description: Étapes, avancement et victoire. L'équipe qui escorte et les orgas
+        voient tout (escorté, temps passé dans chaque zone) ; les adversaires
+        seulement les étapes faites qui leur sont annoncées.
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a10
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  attackerTeamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  vip:
+                    nullable: true
+                    type: object
+                    properties:
+                      membershipId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        type: string
+                    required:
+                      - membershipId
+                      - name
+                    additionalProperties: false
+                  ordered:
+                    type: boolean
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zoneId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        holdMs:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        alertEnemies:
+                          type: boolean
+                        done:
+                          nullable: true
+                          type: boolean
+                        progressMs:
+                          nullable: true
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - zoneId
+                        - holdMs
+                        - alertEnemies
+                        - done
+                        - progressMs
+                      additionalProperties: false
+                  current:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  paused:
+                    nullable: true
+                    type: string
+                    enum:
+                      - outside
+                      - hit
+                      - signal
+                      - game
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  timeLimitMin:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      side:
+                        type: string
+                        enum:
+                          - attackers
+                          - defenders
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      reason:
+                        type: string
+                        enum:
+                          - arrived
+                          - vipOut
+                          - time
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - side
+                      - teamId
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - attackerTeamId
+                  - vip
+                  - ordered
+                  - steps
+                  - current
+                  - paused
+                  - playedMs
+                  - timeLimitMin
+                  - victory
+                  - at
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/escort/reset:
+    post:
+      summary: "Remettre l'escorte à zéro (orga) : avancement, temps de jeu, victoire"
+      tags:
+        - escorte
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a10
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  attackerTeamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  vip:
+                    nullable: true
+                    type: object
+                    properties:
+                      membershipId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        type: string
+                    required:
+                      - membershipId
+                      - name
+                    additionalProperties: false
+                  ordered:
+                    type: boolean
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zoneId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        holdMs:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        alertEnemies:
+                          type: boolean
+                        done:
+                          nullable: true
+                          type: boolean
+                        progressMs:
+                          nullable: true
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - zoneId
+                        - holdMs
+                        - alertEnemies
+                        - done
+                        - progressMs
+                      additionalProperties: false
+                  current:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  paused:
+                    nullable: true
+                    type: string
+                    enum:
+                      - outside
+                      - hit
+                      - signal
+                      - game
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  timeLimitMin:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      side:
+                        type: string
+                        enum:
+                          - attackers
+                          - defenders
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      reason:
+                        type: string
+                        enum:
+                          - arrived
+                          - vipOut
+                          - time
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - side
+                      - teamId
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - attackerTeamId
+                  - vip
+                  - ordered
+                  - steps
+                  - current
+                  - paused
+                  - playedMs
+                  - timeLimitMin
+                  - victory
+                  - at
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/perks:
     get:
       summary: Dotations et perks en cours visibles par l'appelant
@@ -16233,7 +17120,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a10
+      security: &a11
         - bearer: []
       responses:
         "200":
@@ -16512,7 +17399,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "204":
           description: Default Response
@@ -16777,7 +17664,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "204":
           description: Default Response
@@ -17063,7 +17950,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "201":
           description: Default Response
@@ -17389,7 +18276,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "204":
           description: Default Response
@@ -17637,7 +18524,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a11
+      security: &a12
         - bearer: []
       responses:
         "200":
@@ -17807,7 +18694,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -18133,7 +19020,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -18476,7 +19363,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -18737,7 +19624,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -18992,7 +19879,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -19685,7 +20572,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a12
+      security: &a13
         - bearer: []
       responses:
         "200":
@@ -19861,7 +20748,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a12
+      security: *a13
       responses:
         "201":
           description: Default Response
@@ -20057,7 +20944,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "204":
           description: Default Response
@@ -20193,7 +21080,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a13
+      security: &a14
         - bearer: []
       responses:
         "200":
@@ -20230,6 +21117,8 @@ paths:
                           - flag.captured
                           - flag.score_adjusted
                           - flag.victory
+                          - escort.zone
+                          - escort.victory
                           - message.created
                           - order.created
                     active:
@@ -20506,7 +21395,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 12
+                  maxItems: 14
                   type: array
                   items:
                     type: string
@@ -20521,6 +21410,8 @@ paths:
                       - flag.captured
                       - flag.score_adjusted
                       - flag.victory
+                      - escort.zone
+                      - escort.victory
                       - message.created
                       - order.created
                 active:
@@ -20537,7 +21428,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "201":
           description: Default Response
@@ -20574,6 +21465,8 @@ paths:
                             - flag.captured
                             - flag.score_adjusted
                             - flag.victory
+                            - escort.zone
+                            - escort.victory
                             - message.created
                             - order.created
                       active:
@@ -20855,7 +21748,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 12
+                  maxItems: 14
                   type: array
                   items:
                     type: string
@@ -20870,6 +21763,8 @@ paths:
                       - flag.captured
                       - flag.score_adjusted
                       - flag.victory
+                      - escort.zone
+                      - escort.victory
                       - message.created
                       - order.created
                 active:
@@ -20890,7 +21785,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -20924,6 +21819,8 @@ paths:
                         - flag.captured
                         - flag.score_adjusted
                         - flag.victory
+                        - escort.zone
+                        - escort.victory
                         - message.created
                         - order.created
                   active:
@@ -21200,7 +22097,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "204":
           description: Default Response
@@ -21455,7 +22352,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -21750,7 +22647,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a14
+      security: &a15
         - bearer: []
       responses:
         "200":
@@ -21980,7 +22877,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -22197,7 +23094,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -22403,7 +23300,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -22592,7 +23489,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a15
+      security: &a16
         - bearer: []
       responses:
         "200":
@@ -22889,7 +23786,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -23158,7 +24055,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a16
+      security: &a17
         - bearer: []
       responses:
         "200":
@@ -24489,7 +25386,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a17
       responses:
         "200":
           description: Default Response
@@ -24700,7 +25597,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a17
       responses:
         "200":
           description: Default Response

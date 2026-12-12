@@ -64,6 +64,10 @@ import type { LiveSnapshot, PositionInput } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
 import { ScoreLine, victoryText } from '../flags/ScoreBoard';
+import { useEscort } from '../escort/useEscort';
+import { EscortChip } from '../escort/EscortChip';
+import { escortVictoryText } from '../escort/EscortEditor';
+import { useEscortLayer } from '../map/escortLayer';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
@@ -190,6 +194,18 @@ export function PlayerMapPage() {
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
   const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: zoneAlerts.push });
   useZonesLayer(map, profile ? zones.zones : []);
+  // Escorte (D77) : état filtré par le serveur (l'équipe qui escorte voit l'avancement), chemin imposé.
+  const escort = useEscort({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  useEscortLayer(map, profile && escort.state?.enabled ? escort.state : null, zones.zones);
+  const escortAnnounced = useRef<string | null>(null);
+  useEffect(() => {
+    const v = escort.state?.victory;
+    if (!v || escortAnnounced.current === v.at) return;
+    const known = escortAnnounced.current === null && escort.state!.localAt === 0;
+    escortAnnounced.current = v.at;
+    if (known) return;
+    zoneAlerts.push({ zoneId: `escort-victory-${v.at}`, zoneName: t('escort.title'), event: 'enter', message: escortVictoryText(t, escort.state!, profile?.team?.id ?? null, []) ?? '', at: v.at });
+  }, [escort.state, profile?.team?.id, t, zoneAlerts]);
   // Capture de drapeaux (D71) : objectifs communs, visibles même carte brouillée.
   const flags = useFlags({
     socket: live.socket,
@@ -388,6 +404,9 @@ export function PlayerMapPage() {
       {showTrack && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
       {profile && (
         <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])}>
+          {escort.state?.enabled && (
+            <EscortChip state={escort.state} zones={zones.zones} teamId={profile.team?.id ?? null} me={profile.membershipId} running={gameStatus === 'running'} now={perks.now} />
+          )}
           {flags.score?.enabled && flags.flags.length > 0 && (
             <span className={`perk-chip score-chip${flags.score.victory ? ' score-final' : ''}`} role="status">
               {flags.score.victory ? <strong>{victoryText(t, flags.score, profile.team?.id ?? null, NO_NAMES)}</strong> : null}

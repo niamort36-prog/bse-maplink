@@ -592,7 +592,11 @@
     "score_adjusted": "Score de {{team}} : {{delta}} ({{reason}})",
     "score_reset": "Score remis à zéro",
     "flag_victory": "Victoire de {{team}} ({{reason}})",
-    "flag_draw": "Égalité ({{reason}})"
+    "flag_draw": "Égalité ({{reason}})",
+    "escort_enter": "Escorte : entrée dans « {{zone}} » ({{team}})",
+    "escort_step": "Escorte : zone « {{zone}} » validée ({{team}})",
+    "escort_victory": "Escorte : victoire de {{side}} ({{reason}})",
+    "escort_reset": "Escorte remise à zéro"
   },
   "perks": {
     "title": "Perks",
@@ -1107,5 +1111,60 @@
       "deg": "Degrés",
       "mils": "Millièmes (mils)"
     }
+  },
+  "escort": {
+    "title": "Escorte",
+    "mode": "Escorte",
+    "modeHint": "Un joueur désigné doit être amené dans une zone d'arrivée, en passant éventuellement par des zones d'étape. Les zones se tracent avec l'outil de zones.",
+    "vip": "Escorté :",
+    "noVip": "— choisir un joueur —",
+    "vipHint": "Son équipe ({{team}}) escorte ; les autres défendent.",
+    "steps": "Zones",
+    "stepsHint": "La dernière zone est l'arrivée : elle ne compte qu'une fois les autres validées.",
+    "noSteps": "Aucune zone pour l'instant.",
+    "missingZone": "Zone supprimée",
+    "final": "Arrivée",
+    "hold": "Tenir",
+    "alert": "Alerter l'adversaire",
+    "alertHint": "Les adversaires sont prévenus quand l'escorté entre dans cette zone.",
+    "up": "Monter",
+    "down": "Descendre",
+    "addZone": "+ Ajouter une zone existante",
+    "orDraw": "ou tracer :",
+    "zoneName": "Zone escorte {{n}}",
+    "ordered": "Ordre imposé (flèches sur la carte)",
+    "orderedHint": "Les zones se valident dans l'ordre de la liste.",
+    "freeHint": "Les zones d'étape se valident dans n'importe quel ordre, l'arrivée en dernier.",
+    "rulesTitle": "Règles",
+    "pauseWhenHit": "L'avancement s'arrête quand l'escorté est touché",
+    "vipOutLoses": "Escorté « hors jeu » : la défense gagne",
+    "timeLimit": "Temps de jeu pour la défense (min)",
+    "none": "aucun",
+    "onVictory": "À la victoire :",
+    "endHint": "Sans arrivée, la défense gagne quand vous terminez la partie. Sortir d'une zone met son temps en pause ; il reprend au retour.",
+    "progress": "Avancement",
+    "notReady": "Choisissez un escorté et au moins une zone.",
+    "vipIs": "Escorté : {{name}} ({{team}})",
+    "counting": "compte",
+    "paused": {
+      "outside": "hors zone",
+      "hit": "escorté touché",
+      "signal": "position perdue",
+      "game": "partie en pause"
+    },
+    "reset": "Remettre l'escorte à zéro",
+    "resetConfirm": "Remettre à zéro l'avancement, le temps de jeu et la victoire ?",
+    "reasons": {
+      "arrived": "escorte arrivée",
+      "vipOut": "escorté hors jeu",
+      "time": "temps écoulé",
+      "ended": "fin de partie"
+    },
+    "attackers": "escorte",
+    "defenders": "défense",
+    "next": "Prochaine zone : {{zone}}",
+    "stepsDone": "{{done}} / {{total}} zones",
+    "defend": "Empêchez l'escorte d'arriver",
+    "youAreVip": "Vous êtes escorté"
   }
 }

@@ -2,6 +2,7 @@ import { UNIT_SYMBOLS } from './orbat.js';
 import { z } from 'zod';
 import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
 import { flagRulesSchema, gameModeSchema } from './flags.js';
+import { escortRulesSchema } from './escort.js';
 
 /* Schémas d'échange de l'API publique (§10). */
 
@@ -35,6 +36,8 @@ export const gameSchema = z.object({
   modes: z.array(gameModeSchema),
   /** Règles de la capture de drapeaux (D72). */
   flagRules: flagRulesSchema,
+  /** Mode « escorte » (D77). */
+  escortRules: escortRulesSchema,
   createdAt: z.string(),
 });
 export type Game = z.infer<typeof gameSchema>;
@@ -58,6 +61,7 @@ export const updateGameSchema = z
     quickMessages: z.array(z.string().trim().min(1).max(60)).max(12),
     modes: z.array(gameModeSchema).max(10),
     flagRules: flagRulesSchema,
+    escortRules: escortRulesSchema,
   })
   .partial();
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;

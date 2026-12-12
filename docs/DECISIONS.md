@@ -1164,3 +1164,38 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
 - Remise à zéro par l'orga (points, temps, victoire). Le replay ne montre pas
   encore l'évolution du score : seuls les corrections et la victoire y sont.
 - La barre des perks (et du score) passe à 124 px du haut, sous le bandeau GPS.
+
+## D77 — Mode « escorte »
+
+- Demande du propriétaire : un joueur désigné par l'orga (l'escorté) doit se
+  rendre dans une zone pour gagner, éventuellement en passant par d'autres zones,
+  dans un ordre imposé ou non ; une alerte peut prévenir les adversaires de son
+  entrée dans une zone ; une zone peut demander d'y rester un temps donné, la
+  sortie met l'avancement en pause et il reprend au retour ; les zones se tracent
+  avec l'outil de zones ; l'ordre imposé se voit par des flèches, comme les drapeaux.
+- Mode `escort` (`GAME_MODES`), règles `escortRules` dans `games.settings` :
+  escorté (`vipMembershipId`, son équipe escorte, les autres défendent), étapes
+  (`zoneId`, `holdSec`, `alertEnemies`), la dernière étant l'arrivée (validée
+  après toutes les autres), `ordered`, et nos choix par défaut, réglables :
+  avancement arrêté quand l'escorté est touché ou hors jeu (`pauseWhenHit`, oui),
+  défense gagnante si l'escorté est hors jeu (`vipOutLoses`, non), temps de jeu
+  pour la défense (`timeLimitMin`, aucun), à la victoire prévenir ou terminer.
+  Sans arrivée, la défense gagne quand l'orga termine la partie.
+- Le serveur compte (`EscortService`, escort/service.ts, boucle d'1 s) : dernière
+  position de l'escorté (moins d'une minute, sinon « position perdue »), zones
+  testées en PostGIS comme les géofences, une seule zone avance à la fois, temps
+  gardé par zone. Règles pures et testées : `eligibleSteps`, `advanceEscort`
+  (shared/escort.ts). Table `escort_state` (avancement, temps de jeu, victoire).
+- Cloisonnement : l'équipe qui escorte et les orgas reçoivent tout (escorté,
+  avancement, zone en cours, cause d'attente) ; les adversaires ni l'escorté ni
+  l'avancement, seulement les étapes annoncées. `escort:update` est émis par room.
+  Entrée dans une zone : `zone:alert` à l'équipe qui escorte, aux orgas, et aux
+  adversaires si l'étape le dit. Journal et webhooks : `escort_enter`,
+  `escort_step` (`escort.zone`), `escort_victory` (`escort.victory`), `escort_reset`.
+- Console : section « Escorte » de l'onglet « Modes de jeu » (escorté, zones
+  ajoutées ou tracées sur la carte de l'onglet avec l'outil de zones, ordre,
+  temps, alertes, règles, avancement, remise à zéro) ; onglet « Escorte » de la
+  vue live. Joueur : puce sur la carte (zone et temps pour l'équipe qui escorte,
+  « Vous êtes escorté », temps restant pour la défense), alerte de victoire.
+- Les flèches de l'ordre vont d'une zone à la suivante (grises une fois faites)
+  et ne se dessinent qu'entre zones visibles de l'appelant.

@@ -1,4 +1,5 @@
 import type { Flag, FlagCapture, FlagCaptureEnded, Scoreboard } from './flags.js';
+import type { EscortState } from './escort.js';
 import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
@@ -153,6 +154,10 @@ export interface ServerEvents {
   'flag:captureEnded': (p: FlagCaptureEnded) => void;
   /** Score de la capture de drapeaux (D76), visible de tous. */
   'score:update': (p: Scoreboard & { gameId: string }) => void;
+  /** Escorte (D77) : état filtré pour la room qui le reçoit. */
+  'escort:update': (p: EscortState & { gameId: string }) => void;
+  /** Règles de l'escorte modifiées : chacun relit son état. */
+  'escort:changed': () => void;
 }
 
 export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };

@@ -592,7 +592,11 @@
     "score_adjusted": "{{team}} score: {{delta}} ({{reason}})",
     "score_reset": "Score reset",
     "flag_victory": "{{team}} wins ({{reason}})",
-    "flag_draw": "Draw ({{reason}})"
+    "flag_draw": "Draw ({{reason}})",
+    "escort_enter": "Escort entered “{{zone}}” ({{team}})",
+    "escort_step": "Escort: zone “{{zone}}” done ({{team}})",
+    "escort_victory": "Escort: {{side}} wins ({{reason}})",
+    "escort_reset": "Escort reset"
   },
   "perks": {
     "title": "Perks",
@@ -1107,5 +1111,60 @@
       "deg": "Degrees",
       "mils": "Mils"
     }
+  },
+  "escort": {
+    "title": "Escort",
+    "mode": "Escort",
+    "modeHint": "A designated player must be brought into a finish zone, possibly through waypoint zones. Zones are drawn with the zone tool.",
+    "vip": "Escorted player:",
+    "noVip": "— pick a player —",
+    "vipHint": "Their team ({{team}}) escorts; the others defend.",
+    "steps": "Zones",
+    "stepsHint": "The last zone is the finish: it only counts once the others are done.",
+    "noSteps": "No zone yet.",
+    "missingZone": "Deleted zone",
+    "final": "Finish",
+    "hold": "Hold",
+    "alert": "Alert the enemy",
+    "alertHint": "The enemy is told when the escorted player enters this zone.",
+    "up": "Move up",
+    "down": "Move down",
+    "addZone": "+ Add an existing zone",
+    "orDraw": "or draw:",
+    "zoneName": "Escort zone {{n}}",
+    "ordered": "Set order (arrows on the map)",
+    "orderedHint": "Zones must be done in list order.",
+    "freeHint": "Waypoints can be done in any order, the finish last.",
+    "rulesTitle": "Rules",
+    "pauseWhenHit": "Progress stops while the escorted player is hit",
+    "vipOutLoses": "Escorted player “out”: the defence wins",
+    "timeLimit": "Play time for the defence (min)",
+    "none": "none",
+    "onVictory": "On victory:",
+    "endHint": "Without arrival, the defence wins when you end the game. Leaving a zone pauses its timer; it resumes on return.",
+    "progress": "Progress",
+    "notReady": "Pick an escorted player and at least one zone.",
+    "vipIs": "Escorted: {{name}} ({{team}})",
+    "counting": "counting",
+    "paused": {
+      "outside": "outside the zone",
+      "hit": "escorted player hit",
+      "signal": "position lost",
+      "game": "game paused"
+    },
+    "reset": "Reset the escort",
+    "resetConfirm": "Reset progress, play time and victory?",
+    "reasons": {
+      "arrived": "escort arrived",
+      "vipOut": "escorted player out",
+      "time": "time is up",
+      "ended": "game ended"
+    },
+    "attackers": "escort",
+    "defenders": "defence",
+    "next": "Next zone: {{zone}}",
+    "stepsDone": "{{done}} / {{total}} zones",
+    "defend": "Stop the escort from arriving",
+    "youAreVip": "You are escorted"
   }
 }

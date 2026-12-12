@@ -60,6 +60,13 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return p.teamId
         ? t('journal.flag_victory', { team: teamNameOf(String(p.teamId)), reason: t(`flags.score.reasons.${String(p.reason)}`) })
         : t('journal.flag_draw', { reason: t(`flags.score.reasons.${String(p.reason)}`) });
+    case 'escort_enter':
+    case 'escort_step':
+      return t(`journal.${e.type}`, { zone: String(p.zoneName ?? ''), team: teamNameOf(String(p.teamId ?? '')) });
+    case 'escort_victory':
+      return t('journal.escort_victory', { side: p.teamId ? teamNameOf(String(p.teamId)) : t(p.side === 'attackers' ? 'escort.attackers' : 'escort.defenders'), reason: t(`escort.reasons.${String(p.reason)}`) });
+    case 'escort_reset':
+      return t('journal.escort_reset');
     case 'perk_cancelled':
       return t('journal.perk_cancelled', { perk: t(`perks.ids.${String(p.perkId)}`) });
     default:

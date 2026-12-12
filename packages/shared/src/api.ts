@@ -24,6 +24,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   zones: 'games',
   perks: 'games',
   drapeaux: 'games',
+  escorte: 'games',
   invitations: 'games',
   'temps réel': 'live',
   replay: 'live',
@@ -83,6 +84,8 @@ export const WEBHOOK_EVENTS = [
   'flag.captured',
   'flag.score_adjusted',
   'flag.victory',
+  'escort.zone',
+  'escort.victory',
   'message.created',
   'order.created',
 ] as const;
@@ -131,6 +134,8 @@ export const JOURNAL_WEBHOOK_EVENT: Partial<Record<string, WebhookEvent>> = {
   flag_captured: 'flag.captured',
   score_adjusted: 'flag.score_adjusted',
   flag_victory: 'flag.victory',
+  escort_step: 'escort.zone',
+  escort_victory: 'escort.victory',
   player_removed: 'member.removed',
   player_left: 'member.removed',
 };

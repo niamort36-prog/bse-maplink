@@ -496,6 +496,21 @@ export const flagScores = pgTable(
   (t) => [primaryKey({ columns: [t.gameId, t.teamId] })],
 );
 
+/** Avancement de l'escorte (D77) : une ligne par partie, tenue par le serveur. */
+export const escortState = pgTable('escort_state', {
+  gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),
+  /** Temps passé dans chaque zone d'étape (ms), par identifiant de zone. */
+  progress: jsonb('progress').$type<Record<string, number>>().notNull().default({}),
+  done: jsonb('done').$type<string[]>().notNull().default([]),
+  inside: jsonb('inside').$type<string[]>().notNull().default([]),
+  playedMs: integer('played_ms').notNull().default(0),
+  /** Victoire décidée si `victoryReason` est rempli. */
+  victorySide: text('victory_side'),
+  victoryTeamId: uuid('victory_team_id').references(() => teams.id, { onDelete: 'set null' }),
+  victoryReason: text('victory_reason'),
+  victoryAt: timestamp('victory_at', { withTimezone: true }),
+});
+
 /** Temps de jeu compté et victoire (D76) : une ligne par partie. */
 export const flagScoreState = pgTable('flag_score_state', {
   gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),
