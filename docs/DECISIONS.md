@@ -1199,3 +1199,23 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
   « Vous êtes escorté », temps restant pour la défense), alerte de victoire.
 - Les flèches de l'ordre vont d'une zone à la suivante (grises une fois faites)
   et ne se dessinent qu'entre zones visibles de l'appelant.
+
+## D78 — Icônes surélevées en relief 3D
+
+- Demande du propriétaire (exemple : map.army) : en 3D, les icônes montent
+  au-dessus du sol, reliées à leur point par un trait ; les traits, flèches et
+  autres dessins restent au sol.
+- Relief 3D activé et carte inclinée d'au moins 8° : joueurs et escouades,
+  marqueurs et photos, drapeaux, drones montent d'une hauteur qui suit
+  l'inclinaison (jusqu'à 70 px, par paliers de 8 px), avec un mât et un pied au
+  sol. Vue de dessus ou sans relief : rien ne change. Dessins, zones, flèches,
+  étiquettes de dessin, quadrillage et plaque du suivi restent posés au sol.
+- MapLibre ne sait pas élever un symbole : décalage en pixels d'écran
+  (`icon-offset`, ajouté à celui du calque), mât = symbole ancré en bas sur le
+  point (map/raisedIcons.ts, branché dans TacticalMap, donc aussi console et
+  replay). `icon-translate` est écarté : la perspective le raccourcit et l'icône
+  ne tombe plus en haut du mât. Le mât a la même hauteur à l'écran près ou loin
+  (pas de vraie perspective comme map.army).
+- Les marqueurs et photos ont leur propre calque (`map-objects-markers`) pour
+  monter sans emporter les étiquettes des dessins. Un nouveau calque d'icônes à
+  surélever s'ajoute à la liste `RAISED` ; retirer un calque retire son mât.

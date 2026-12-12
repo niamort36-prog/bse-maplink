@@ -10,6 +10,7 @@ import { basemapStyle, TERRAIN_EXAGGERATION, TERRAIN_SOURCE } from './basemaps';
 import { whenStyleReady } from './whenReady';
 import { registerTileProtocol, tileProtocolEnabled } from '../offline/tileProtocol';
 import { useSettings } from '../state/settings';
+import { enableRaisedIcons } from './raisedIcons';
 import type { Fix } from '../platform/geolocation';
 import type { DistanceUnit } from '../objects/geometry';
 
@@ -108,6 +109,8 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     const scale = new maplibregl.ScaleControl({ unit: scaleUnit(useSettings.getState().distanceUnit) });
     scaleRef.current = scale;
     m.addControl(scale, 'bottom-left');
+    // Relief 3D : icônes surélevées sur un mât, dessins au sol (D78).
+    enableRaisedIcons(m);
     m.on('style.load', () => {
       drawBounds(m, boundsRef.current);
       applyTerrain(m, terrainRef.current);

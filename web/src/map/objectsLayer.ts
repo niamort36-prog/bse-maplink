@@ -17,6 +17,8 @@ const LAYERS = {
   hit: 'map-objects-line-hit',
   selected: 'map-objects-selected',
   points: 'map-objects-points',
+  /** Marqueurs et photos : surélevés en 3D (D78), à part des étiquettes des dessins qui restent au sol. */
+  markers: 'map-objects-markers',
 };
 /** Les objets passent sous les symboles des joueurs. */
 const BELOW = 'live-members-symbols';
@@ -32,7 +34,7 @@ function toFeatures(objects: readonly ShownObject[], selected: string | null) {
     const props = { id: o.id, color: s.color, width: s.width, dashed: s.dashed, fill: s.fill, fillOpacity: s.fillOpacity, selected: o.id === selected, ...patternProps(s) };
     const g = o.geometry;
     if ((o.kind === 'marker' || o.kind === 'photo') && g.type === 'Point') {
-      points.push({ type: 'Feature', properties: { id: o.id, icon: objectImageKey(o) }, geometry: g });
+      points.push({ type: 'Feature', properties: { id: o.id, icon: objectImageKey(o), raise: true }, geometry: g });
       continue;
     }
     let anchor: [number, number] = [0, 0];
@@ -119,12 +121,16 @@ export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly Sh
       // Cible tactile large et invisible : un trait de 3 px est impossible à toucher au doigt.
       map.addLayer({ id: LAYERS.hit, type: 'line', source: SHAPES, paint: { 'line-color': '#000', 'line-width': 22, 'line-opacity': 0 } }, before);
       map.addLayer(
-        { id: LAYERS.points, type: 'symbol', source: POINTS, layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+        { id: LAYERS.points, type: 'symbol', source: POINTS, filter: ['!', ['has', 'raise']], layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
+        before,
+      );
+      map.addLayer(
+        { id: LAYERS.markers, type: 'symbol', source: POINTS, filter: ['has', 'raise'], layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
         before,
       );
     };
 
-    const clickable = [LAYERS.points, LAYERS.hit, LAYERS.fill, LAYERS.fillPattern];
+    const clickable = [LAYERS.markers, LAYERS.points, LAYERS.hit, LAYERS.fill, LAYERS.fillPattern];
     const click = (e: maplibregl.MapMouseEvent) => {
       const layers = clickable.filter((l) => map.getLayer(l));
       const hit = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
