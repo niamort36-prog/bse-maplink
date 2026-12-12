@@ -596,7 +596,10 @@
     "escort_enter": "Escorte : entrée dans « {{zone}} » ({{team}})",
     "escort_step": "Escorte : zone « {{zone}} » validée ({{team}})",
     "escort_victory": "Escorte : victoire de {{side}} ({{reason}})",
-    "escort_reset": "Escorte remise à zéro"
+    "escort_reset": "Escorte remise à zéro",
+    "mortar_shot": "Tir de mortier de {{team}} ({{by}})",
+    "mortar_impact": "Impact de mortier de {{team}} : personne touché",
+    "mortar_impact_hits": "Impact de mortier de {{team}} : {{names}} touché(s)"
   },
   "perks": {
     "title": "Perks",
@@ -727,7 +730,13 @@
       "perk.activated": "Perk lancé",
       "perk.neutralized": "Perk neutralisé",
       "message.created": "Message de chat",
-      "order.created": "Ordre émis"
+      "order.created": "Ordre émis",
+      "flag.captured": "Drapeau pris",
+      "flag.score_adjusted": "Score corrigé",
+      "flag.victory": "Victoire (drapeaux)",
+      "escort.zone": "Escorte : zone validée",
+      "escort.victory": "Victoire (escorte)",
+      "mortar.impact": "Impact de mortier (BSM)"
     },
     "exports": "Exports",
     "exportsHint": "GeoJSON : zones, dessins, positions et traces. GPX : traces des joueurs. KML : zones et traces (Google Earth).",
@@ -1166,5 +1175,26 @@
     "stepsDone": "{{done}} / {{total}} zones",
     "defend": "Empêchez l'escorte d'arriver",
     "youAreVip": "Vous êtes escorté"
+  },
+  "mortar": {
+    "hint": "Reliez une session BravoSierraMortar : chaque mortier apparaît sur la carte de l'équipe associée, la trajectoire des tirs sur celle de l'équipe qui tire, la zone d'impact chez tous, et chaque joueur dans la zone est prévenu qu'il est touché.",
+    "session": "Code de session BSM",
+    "sessionHint": "Le code saisi dans BravoSierraMortar pour rejoindre la partie.",
+    "bsmTeam": {
+      "blue": "Mortier Bleu",
+      "red": "Mortier Rouge"
+    },
+    "noTeam": "— aucune équipe —",
+    "hitSetsStatus": "Passer aussi le joueur au statut « touché »",
+    "connect": "Connecter",
+    "save": "Enregistrer",
+    "disconnect": "Déconnecter",
+    "syncOk": "Session lue à {{at}}.",
+    "syncWaiting": "Lecture de la session en attente…",
+    "syncError": "Lecture impossible : {{error}}",
+    "noMortar": "Aucun mortier placé dans la session pour l'instant.",
+    "inFlight": "en vol",
+    "hits_one": "{{count}} touché",
+    "hits_other": "{{count}} touchés"
   }
 }

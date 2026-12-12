@@ -3,19 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { WEBHOOK_EVENTS, type Game, type Team, type Webhook, type WebhookEvent } from '@bse/shared';
 import { api, apiBase, apiDownload } from '../api/client';
 import { useAsync } from '../ui/useAsync';
+import { MortarLinkPanel } from '../mortar/MortarLinkPanel';
 
 interface Props {
   game: Game;
   teams: Team[];
   readOnly: boolean;
   run: (fn: () => Promise<unknown>) => Promise<void>;
+  onSaved?: (g: Game) => void;
 }
 
 /**
  * Onglet « Intégrations » d'une partie (§10) : webhooks sortants signés,
  * exports (GeoJSON, GPX, KML, CoT) et import de zones en GeoJSON.
  */
-export function IntegrationsTab({ game, teams, readOnly, run }: Props) {
+export function IntegrationsTab({ game, teams, readOnly, run, onSaved }: Props) {
   const { t, i18n } = useTranslation();
   const hooks = useAsync(() => api<Webhook[]>(`/games/${game.id}/webhooks`), [game.id]);
   const [events, setEvents] = useState<Set<WebhookEvent>>(new Set(['game.status', 'zone.enter', 'zone.exit', 'perk.activated']));
@@ -78,6 +80,7 @@ export function IntegrationsTab({ game, teams, readOnly, run }: Props) {
 
   return (
     <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', alignItems: 'start' }}>
+      <MortarLinkPanel game={game} teams={teams} readOnly={readOnly} run={run} onSaved={onSaved} />
       <section className="panel">
         <h2>{t('integrations.webhooks')}</h2>
         <p className="hint">{t('integrations.webhooksHint')}</p>

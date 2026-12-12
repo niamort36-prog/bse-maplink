@@ -22,4 +22,5 @@ export * from './replay.js';
 export * from './drones.js';
 export * from './flags.js';
 export * from './escort.js';
+export * from './mortar.js';
 export * from './mesh.js';

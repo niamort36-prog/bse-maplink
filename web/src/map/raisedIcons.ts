@@ -4,7 +4,7 @@ import type * as maplibregl from 'maplibre-gl';
  * Icônes surélevées en 3D (D78), à la manière de map.army : quand le relief 3D
  * est activé et la carte inclinée, les symboles (joueurs, escouades, marqueurs,
  * photos, drapeaux, drones) montent au-dessus du sol, reliés à leur point par
- * un mât, avec un pied au sol. Les traits, flèches, zones et étiquettes de
+ * un mât, avec un pied au sol. Mortiers BSM compris (D79). Les traits, flèches, zones et étiquettes de
  * dessin restent posés sur le terrain.
  *
  * MapLibre ne sait pas élever un symbole : on le décale vers le haut de l'écran
@@ -20,6 +20,7 @@ const RAISED: ReadonlyArray<{ stem: string; lift: readonly string[] }> = [
   { stem: 'map-objects-markers', lift: ['map-objects-markers'] },
   { stem: 'flags-icon', lift: ['flags-icon'] },
   { stem: 'drones-icon', lift: ['drones-icon', 'drones-label', 'drones-heading'] },
+  { stem: 'mortars-icon', lift: ['mortars-icon'] },
 ];
 /** Hauteur du mât (px) carte inclinée au maximum. */
 const MAX_HEIGHT = 70;

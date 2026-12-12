@@ -41,6 +41,8 @@ import { ScoreService } from './flags/score.js';
 import { flagRoutes } from './flags/routes.js';
 import { EscortService } from './escort/service.js';
 import { escortRoutes } from './escort/routes.js';
+import { MortarService, type BsmFetch } from './mortar/service.js';
+import { mortarRoutes } from './mortar/routes.js';
 import { PerkService } from './perks/service.js';
 import { perkRoutes } from './perks/routes.js';
 import { DroneService } from './drones/service.js';
@@ -69,6 +71,7 @@ declare module 'fastify' {
     flags: FlagService;
     scores: ScoreService;
     escort: EscortService;
+    mortars: MortarService;
     bus: EventBus;
     webhooks: WebhookService;
     replay: ReplayService;
@@ -79,7 +82,7 @@ declare module 'fastify' {
 
 export const API_PREFIX = '/api/v1';
 
-export async function buildApp(config: Config, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
+export async function buildApp(config: Config, opts: { logger?: boolean; /** Lecture de BravoSierraMortar remplacée (tests). */ bsmFetch?: BsmFetch } = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opts.logger === false ? false : { level: config.LOG_LEVEL },
     trustProxy: true,
@@ -175,6 +178,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(zoneRoutes);
       await v1.register(flagRoutes);
       await v1.register(escortRoutes);
+      await v1.register(mortarRoutes);
       await v1.register(perkRoutes);
       await v1.register(droneRoutes);
       await v1.register(meshRoutes);
@@ -208,6 +212,11 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('escort', escort);
   app.addHook('onReady', async () => escort.start());
   app.addHook('onClose', async () => escort.stop());
+  // BravoSierraMortar (D79) : lecture des sessions liées et impacts.
+  const mortars = new MortarService(app, opts.bsmFetch);
+  app.decorate('mortars', mortars);
+  app.addHook('onReady', async () => mortars.start());
+  app.addHook('onClose', async () => mortars.stop());
   // Connecteurs (§10) : le cœur publie sur le bus, chaque connecteur s'y abonne.
   const bus = new EventBus();
   app.decorate('bus', bus);

@@ -31,6 +31,9 @@ const envSchema = z.object({
   DJI_APP_ID: z.string().default(''),
   DJI_APP_KEY: z.string().default(''),
   DJI_APP_LICENSE: z.string().default(''),
+  /* ---------- BravoSierraMortar (D79) ---------- */
+  /** Base Firebase de BSM (Realtime Database, lue en REST) ; vide = connecteur coupé. */
+  BSM_DB_URL: z.string().default('https://bravosierramortar-default-rtdb.europe-west1.firebasedatabase.app'),
 });
 
 export type Config = z.infer<typeof envSchema>;

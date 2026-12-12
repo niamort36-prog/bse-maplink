@@ -1219,3 +1219,28 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
 - Les marqueurs et photos ont leur propre calque (`map-objects-markers`) pour
   monter sans emporter les étiquettes des dessins. Un nouveau calque d'icônes à
   surélever s'ajoute à la liste `RAISED` ; retirer un calque retire son mât.
+
+## D79 — Connecteur BravoSierraMortar
+
+- Demande du propriétaire : relier son app BravoSierraMortar (BSM, simulation de
+  tirs de mortier longue distance) depuis le menu orga ; un mortier associé à une
+  équipe apparaît sur la carte de cette équipe ; un tir montre sa trajectoire et
+  sa zone d'impact ; chaque joueur dans la zone d'impact est prévenu qu'il est touché.
+- BSM est une page statique dont les sessions vivent dans une base Firebase
+  Realtime (`<session>/positions`, `<session>/shots`, mortiers `blue` / `red`).
+  Plutôt que de mettre une clé de MapLink dans BSM (elle serait lisible par tous
+  ses utilisateurs), c'est l'API qui lit la session en REST (`BSM_DB_URL`) toutes
+  les 1,5 s : rien à changer dans BSM. Liaison dans `games.settings.mortarLink`
+  (code de session, équipe de chaque mortier, option « passer en touché »),
+  réglée dans l'onglet « Intégrations » de la console.
+- Chaque tir n'est lu qu'une fois (clé BSM, table `mortar_shots`) ; les tirs
+  d'avant la liaison ou déjà tombés ne sont que de l'historique (pas d'alerte).
+  Heure d'impact = temps de vol restant compté depuis la réception (l'horloge du
+  tireur peut différer). Rayon = celui que dessine BSM (20 m par unité de charge).
+- Visibilité : le mortier et la trajectoire (obus qui avance) pour l'équipe qui
+  tire et les orgas ; la zone d'impact pour tous une fois l'impact passé, sans
+  départ ni tireur pour l'adversaire ; elle s'efface en dix minutes. À l'impact,
+  joueurs (position de moins d'une minute, pas hors jeu) dans la zone : alerte
+  « Touché par un tir de mortier ! », et statut « touché » si l'orga l'a choisi.
+  Journal (`mortar_shot`, `mortar_impact` avec les noms) et webhook `mortar.impact`.
+- Icône : « mortar » du catalogue du propriétaire ; surélevée en 3D (D78).

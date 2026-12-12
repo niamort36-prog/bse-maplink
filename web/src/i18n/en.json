@@ -596,7 +596,10 @@
     "escort_enter": "Escort entered “{{zone}}” ({{team}})",
     "escort_step": "Escort: zone “{{zone}}” done ({{team}})",
     "escort_victory": "Escort: {{side}} wins ({{reason}})",
-    "escort_reset": "Escort reset"
+    "escort_reset": "Escort reset",
+    "mortar_shot": "Mortar shot by {{team}} ({{by}})",
+    "mortar_impact": "Mortar impact by {{team}}: nobody hit",
+    "mortar_impact_hits": "Mortar impact by {{team}}: {{names}} hit"
   },
   "perks": {
     "title": "Perks",
@@ -727,7 +730,13 @@
       "perk.activated": "Perk launched",
       "perk.neutralized": "Perk neutralized",
       "message.created": "Chat message",
-      "order.created": "Order issued"
+      "order.created": "Order issued",
+      "flag.captured": "Flag captured",
+      "flag.score_adjusted": "Score adjusted",
+      "flag.victory": "Victory (flags)",
+      "escort.zone": "Escort: zone done",
+      "escort.victory": "Victory (escort)",
+      "mortar.impact": "Mortar impact (BSM)"
     },
     "exports": "Exports",
     "exportsHint": "GeoJSON: zones, drawings, positions and tracks. GPX: player tracks. KML: zones and tracks (Google Earth).",
@@ -1166,5 +1175,26 @@
     "stepsDone": "{{done}} / {{total}} zones",
     "defend": "Stop the escort from arriving",
     "youAreVip": "You are escorted"
+  },
+  "mortar": {
+    "hint": "Link a BravoSierraMortar session: each mortar shows on its team's map, shot trajectories on the firing team's map, impact zones for everyone, and every player inside the zone is told they are hit.",
+    "session": "BSM session code",
+    "sessionHint": "The code typed in BravoSierraMortar to join the session.",
+    "bsmTeam": {
+      "blue": "Blue mortar",
+      "red": "Red mortar"
+    },
+    "noTeam": "— no team —",
+    "hitSetsStatus": "Also set the player's status to “hit”",
+    "connect": "Connect",
+    "save": "Save",
+    "disconnect": "Disconnect",
+    "syncOk": "Session read at {{at}}.",
+    "syncWaiting": "Waiting to read the session…",
+    "syncError": "Cannot read: {{error}}",
+    "noMortar": "No mortar placed in the session yet.",
+    "inFlight": "in flight",
+    "hits_one": "{{count}} hit",
+    "hits_other": "{{count}} hit"
   }
 }

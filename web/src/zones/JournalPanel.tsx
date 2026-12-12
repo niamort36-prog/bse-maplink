@@ -65,6 +65,12 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t(`journal.${e.type}`, { zone: String(p.zoneName ?? ''), team: teamNameOf(String(p.teamId ?? '')) });
     case 'escort_victory':
       return t('journal.escort_victory', { side: p.teamId ? teamNameOf(String(p.teamId)) : t(p.side === 'attackers' ? 'escort.attackers' : 'escort.defenders'), reason: t(`escort.reasons.${String(p.reason)}`) });
+    case 'mortar_shot':
+      return t('journal.mortar_shot', { team: teamNameOf(String(p.teamId ?? '')), by: String(p.by ?? '?') });
+    case 'mortar_impact': {
+      const hits = Array.isArray(p.hits) ? (p.hits as Array<{ name?: string }>).map((h) => h.name).filter(Boolean) : [];
+      return hits.length ? t('journal.mortar_impact_hits', { team: teamNameOf(String(p.teamId ?? '')), names: hits.join(', ') }) : t('journal.mortar_impact', { team: teamNameOf(String(p.teamId ?? '')) });
+    }
     case 'escort_reset':
       return t('journal.escort_reset');
     case 'perk_cancelled':

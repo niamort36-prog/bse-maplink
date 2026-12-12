@@ -33,6 +33,8 @@ import { useFlagsLayer } from '../map/flagsLayer';
 import { FlagsLivePanel } from '../flags/FlagsLivePanel';
 import { ScorePanel } from '../flags/ScoreBoard';
 import { useEscort } from '../escort/useEscort';
+import { useMortars } from '../mortar/useMortars';
+import { useMortarLayer } from '../map/mortarLayer';
 import { EscortStatus } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
 
@@ -90,6 +92,9 @@ export function LiveTab({ game }: { game: Game }) {
   const showFlags = game.modes.includes('flags') || flags.flags.length > 0;
   const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
   const zonesFrozen = game.status === 'ended' || game.status === 'archived';
+  // BravoSierraMortar (D79) : tous les mortiers et tirs, vus par l'orga.
+  const mortars = useMortars({ socket: live.socket, gameId: game.id, as: 'orga' });
+  useMortarLayer(map, mortars.state, null);
   // Escorte (D77) : avancement en direct et chemin imposé sur la carte.
   const escort = useEscort({ socket: live.socket, gameId: game.id, as: 'orga' });
   useEscortLayer(map, game.modes.includes('escort') ? escort.state : null, zones.zones);

@@ -79,7 +79,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       // Partie archivée : figée, sauf sa durée de conservation (§9), qu'on peut encore allonger ou réduire.
       const onlyRetention = Object.keys(req.body).every((k) => k === 'retentionDays');
       if (!onlyRetention) assertMutable(game);
-      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, ...rest } = req.body;
+      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, mortarLink, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
       const settings = {
         ...(aggregationZoom !== undefined ? { aggregationZoom } : {}),
@@ -87,6 +87,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         ...(modes !== undefined ? { modes: [...new Set(modes)] } : {}),
         ...(flagRules !== undefined ? { flagRules } : {}),
         ...(escortRules !== undefined ? { escortRules: await app.escort.checkRules(game.id, escortRules) } : {}),
+        ...(mortarLink !== undefined ? { mortarLink: await app.mortars.checkLink(game.id, mortarLink) } : {}),
       };
       if (Object.keys(settings).length > 0) {
         patch.settings = sql`${games.settings} || ${JSON.stringify(settings)}::jsonb` as unknown as Record<string, unknown>;
@@ -98,6 +99,11 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       if (modes !== undefined || flagRules !== undefined) app.io?.to(rooms.game(game.id)).emit('flags:changed');
       // Escorte (D77) : règles ou mode changés, chacun relit son état.
       if (modes !== undefined || escortRules !== undefined) app.io?.to(rooms.game(game.id)).emit('escort:changed');
+      // BravoSierraMortar (D79) : liaison changée, chacun relit les mortiers.
+      if (mortarLink !== undefined) {
+        app.mortars.linkChanged(game.id);
+        app.io?.to(rooms.game(game.id)).emit('mortar:changed');
+      }
       return loadGame(app.db, game.id);
     },
   );

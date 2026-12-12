@@ -65,6 +65,8 @@ import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
 import { ScoreLine, victoryText } from '../flags/ScoreBoard';
 import { useEscort } from '../escort/useEscort';
+import { useMortars } from '../mortar/useMortars';
+import { useMortarLayer } from '../map/mortarLayer';
 import { EscortChip } from '../escort/EscortChip';
 import { escortVictoryText } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
@@ -194,6 +196,9 @@ export function PlayerMapPage() {
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
   const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: zoneAlerts.push });
   useZonesLayer(map, profile ? zones.zones : []);
+  // BravoSierraMortar (D79) : mortier de l'équipe, tirs en vol, impacts ; l'alerte « touché » arrive comme une alerte de zone.
+  const mortars = useMortars({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  useMortarLayer(map, mortars.state, profile?.team?.id ?? null);
   // Escorte (D77) : état filtré par le serveur (l'équipe qui escorte voit l'avancement), chemin imposé.
   const escort = useEscort({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   useEscortLayer(map, profile && escort.state?.enabled ? escort.state : null, zones.zones);

@@ -137,6 +137,7 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `flag.score_adjusted` | équipe, points ajoutés ou retirés, motif, nouveau total |
 | `escort.zone` | escorte : zone validée (nom, équipe qui escorte, arrivée ou non) |
 | `escort.victory` | escorte : camp gagnant (`attackers` / `defenders`), équipe, raison (`arrived`, `vipOut`, `time`, `ended`) |
+| `mortar.impact` | BravoSierraMortar : impact (équipe qui tire, point, rayon, joueurs touchés) |
 | `flag.victory` | équipe gagnante (null = égalité), raison (`target`, `allFlags`, `time`, `ended`), scores |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |
 | `order.created` | `{ order }` |
@@ -243,6 +244,10 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
   délai, diamètre de zone, calcul des points), captures en cours et score
   (`score` : points par équipe, temps de jeu compté, victoire ; D76). En
   direct : événement Socket.IO `score:update` ;
+- `GET /games/{gameId}/mortars` : BravoSierraMortar (D79), mortier de l'équipe,
+  tirs en vol (équipe qui tire) et impacts récents ; en direct `mortar:position`,
+  `mortar:shot`, `mortar:impact`. Liaison dans `mortarLink` de `PATCH /games/{gameId}` ;
+  `POST /games/{gameId}/mortar-link/sync` (orga) lit la session tout de suite ;
 - `GET /games/{gameId}/escort-state` : mode escorte (D77), état filtré selon
   l'appelant (l'équipe qui escorte et les orgas voient l'escorté et l'avancement) ;
   en direct `escort:update`. Règles dans `escortRules` de `PATCH /games/{gameId}` ;

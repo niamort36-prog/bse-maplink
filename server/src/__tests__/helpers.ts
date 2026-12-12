@@ -3,7 +3,7 @@ import { loadConfig } from '../config.js';
 
 export const SUPERADMIN = 'chef@bse.test';
 
-export async function testApp() {
+export async function testApp(env: Record<string, string> = {}) {
   const url = new URL(process.env.DATABASE_URL ?? 'postgres://bse:bse@localhost:5433/bse');
   url.pathname = '/bse_test';
   const config = loadConfig({
@@ -16,6 +16,9 @@ export async function testApp() {
     MQTT_PORT: '0',
     MEDIAMTX_API_URL: 'http://127.0.0.1:9',
     MEDIAMTX_HLS_URL: 'http://127.0.0.1:9',
+    // BravoSierraMortar : jamais la vraie base en test.
+    BSM_DB_URL: 'http://127.0.0.1:9',
+    ...env,
   });
   const app = await buildApp(config, { logger: false });
   await app.ready();

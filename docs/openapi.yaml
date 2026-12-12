@@ -673,6 +673,51 @@ paths:
                         - timeLimitMin
                         - onVictory
                       additionalProperties: false
+                    mortarLink:
+                      type: object
+                      properties:
+                        enabled:
+                          default: false
+                          type: boolean
+                        session:
+                          default: ""
+                          anyOf:
+                            - type: string
+                              pattern: ^[A-Za-z0-9_-]{1,64}$
+                            - type: string
+                              enum:
+                                - ""
+                        teams:
+                          default:
+                            blue: null
+                            red: null
+                          type: object
+                          properties:
+                            blue:
+                              default: null
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            red:
+                              default: null
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          required:
+                            - blue
+                            - red
+                          additionalProperties: false
+                        hitSetsStatus:
+                          default: false
+                          type: boolean
+                      required:
+                        - enabled
+                        - session
+                        - teams
+                        - hitSetsStatus
+                      additionalProperties: false
                     createdAt:
                       type: string
                   required:
@@ -693,6 +738,7 @@ paths:
                     - modes
                     - flagRules
                     - escortRules
+                    - mortarLink
                     - createdAt
                   additionalProperties: false
     post:
@@ -992,6 +1038,51 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  mortarLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      session:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default:
+                          blue: null
+                          red: null
+                        type: object
+                        properties:
+                          blue:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          red:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        required:
+                          - blue
+                          - red
+                        additionalProperties: false
+                      hitSetsStatus:
+                        default: false
+                        type: boolean
+                    required:
+                      - enabled
+                      - session
+                      - teams
+                      - hitSetsStatus
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1012,6 +1103,7 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - mortarLink
                   - createdAt
                 additionalProperties: false
   /api/v1/games/{gameId}:
@@ -1303,6 +1395,51 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  mortarLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      session:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default:
+                          blue: null
+                          red: null
+                        type: object
+                        properties:
+                          blue:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          red:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        required:
+                          - blue
+                          - red
+                        additionalProperties: false
+                      hitSetsStatus:
+                        default: false
+                        type: boolean
+                    required:
+                      - enabled
+                      - session
+                      - teams
+                      - hitSetsStatus
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1323,6 +1460,7 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - mortarLink
                   - createdAt
                 additionalProperties: false
         "404":
@@ -1621,6 +1759,41 @@ paths:
                       enum:
                         - notify
                         - end
+                mortarLink:
+                  type: object
+                  properties:
+                    enabled:
+                      default: false
+                      type: boolean
+                    session:
+                      default: ""
+                      anyOf:
+                        - type: string
+                          pattern: ^[A-Za-z0-9_-]{1,64}$
+                        - type: string
+                          enum:
+                            - ""
+                    teams:
+                      default:
+                        blue: null
+                        red: null
+                      type: object
+                      properties:
+                        blue:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        red:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    hitSetsStatus:
+                      default: false
+                      type: boolean
       parameters:
         - schema:
             type: string
@@ -1905,6 +2078,51 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  mortarLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      session:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default:
+                          blue: null
+                          red: null
+                        type: object
+                        properties:
+                          blue:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          red:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        required:
+                          - blue
+                          - red
+                        additionalProperties: false
+                      hitSetsStatus:
+                        default: false
+                        type: boolean
+                    required:
+                      - enabled
+                      - session
+                      - teams
+                      - hitSetsStatus
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -1925,6 +2143,7 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - mortarLink
                   - createdAt
                 additionalProperties: false
     delete:
@@ -2313,6 +2532,51 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  mortarLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      session:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default:
+                          blue: null
+                          red: null
+                        type: object
+                        properties:
+                          blue:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          red:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        required:
+                          - blue
+                          - red
+                        additionalProperties: false
+                      hitSetsStatus:
+                        default: false
+                        type: boolean
+                    required:
+                      - enabled
+                      - session
+                      - teams
+                      - hitSetsStatus
+                    additionalProperties: false
                   createdAt:
                     type: string
                 required:
@@ -2333,6 +2597,7 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - mortarLink
                   - createdAt
                 additionalProperties: false
         "409":
@@ -17104,6 +17369,455 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/games/{gameId}/mortars:
+    get:
+      summary: Mortiers et tirs BravoSierraMortar
+      tags:
+        - mortier
+      description: Le mortier de son équipe, ses tirs en vol (trajectoire), et les
+        impacts des dix dernières minutes de tous (sans départ ni tireur pour
+        les tirs adverses). Les orgas voient tout, et l'état de la liaison.
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a11
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  mortars:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        bsmTeam:
+                          type: string
+                          enum:
+                            - blue
+                            - red
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        position:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        updatedAt:
+                          type: string
+                      required:
+                        - bsmTeam
+                        - teamId
+                        - position
+                        - updatedAt
+                      additionalProperties: false
+                  shots:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        bsmTeam:
+                          type: string
+                          enum:
+                            - blue
+                            - red
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        start:
+                          nullable: true
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        end:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        radius:
+                          type: number
+                        firedAt:
+                          nullable: true
+                          type: string
+                        impactAt:
+                          type: string
+                        by:
+                          nullable: true
+                          type: string
+                        hits:
+                          nullable: true
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - id
+                        - bsmTeam
+                        - teamId
+                        - start
+                        - end
+                        - radius
+                        - firedAt
+                        - impactAt
+                        - by
+                        - hits
+                      additionalProperties: false
+                  sync:
+                    nullable: true
+                    type: object
+                    properties:
+                      at:
+                        nullable: true
+                        type: string
+                      error:
+                        nullable: true
+                        type: string
+                    required:
+                      - at
+                      - error
+                    additionalProperties: false
+                required:
+                  - enabled
+                  - mortars
+                  - shots
+                  - sync
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/mortar-link/sync:
+    post:
+      summary: "Lire la session BravoSierraMortar tout de suite (orga) : vérifie la
+        liaison"
+      tags:
+        - mortier
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a11
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  mortars:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        bsmTeam:
+                          type: string
+                          enum:
+                            - blue
+                            - red
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        position:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        updatedAt:
+                          type: string
+                      required:
+                        - bsmTeam
+                        - teamId
+                        - position
+                        - updatedAt
+                      additionalProperties: false
+                  shots:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        bsmTeam:
+                          type: string
+                          enum:
+                            - blue
+                            - red
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        start:
+                          nullable: true
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        end:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        radius:
+                          type: number
+                        firedAt:
+                          nullable: true
+                          type: string
+                        impactAt:
+                          type: string
+                        by:
+                          nullable: true
+                          type: string
+                        hits:
+                          nullable: true
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - id
+                        - bsmTeam
+                        - teamId
+                        - start
+                        - end
+                        - radius
+                        - firedAt
+                        - impactAt
+                        - by
+                        - hits
+                      additionalProperties: false
+                  sync:
+                    nullable: true
+                    type: object
+                    properties:
+                      at:
+                        nullable: true
+                        type: string
+                      error:
+                        nullable: true
+                        type: string
+                    required:
+                      - at
+                      - error
+                    additionalProperties: false
+                required:
+                  - enabled
+                  - mortars
+                  - shots
+                  - sync
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/perks:
     get:
       summary: Dotations et perks en cours visibles par l'appelant
@@ -17120,7 +17834,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a11
+      security: &a12
         - bearer: []
       responses:
         "200":
@@ -17399,7 +18113,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -17664,7 +18378,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -17950,7 +18664,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "201":
           description: Default Response
@@ -18276,7 +18990,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -18524,7 +19238,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a12
+      security: &a13
         - bearer: []
       responses:
         "200":
@@ -18694,7 +19408,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -19020,7 +19734,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -19363,7 +20077,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -19624,7 +20338,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "204":
           description: Default Response
@@ -19879,7 +20593,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -20572,7 +21286,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a13
+      security: &a14
         - bearer: []
       responses:
         "200":
@@ -20748,7 +21462,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a13
+      security: *a14
       responses:
         "201":
           description: Default Response
@@ -20944,7 +21658,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "204":
           description: Default Response
@@ -21080,7 +21794,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a14
+      security: &a15
         - bearer: []
       responses:
         "200":
@@ -21119,6 +21833,7 @@ paths:
                           - flag.victory
                           - escort.zone
                           - escort.victory
+                          - mortar.impact
                           - message.created
                           - order.created
                     active:
@@ -21395,7 +22110,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 14
+                  maxItems: 15
                   type: array
                   items:
                     type: string
@@ -21412,6 +22127,7 @@ paths:
                       - flag.victory
                       - escort.zone
                       - escort.victory
+                      - mortar.impact
                       - message.created
                       - order.created
                 active:
@@ -21428,7 +22144,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "201":
           description: Default Response
@@ -21467,6 +22183,7 @@ paths:
                             - flag.victory
                             - escort.zone
                             - escort.victory
+                            - mortar.impact
                             - message.created
                             - order.created
                       active:
@@ -21748,7 +22465,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 14
+                  maxItems: 15
                   type: array
                   items:
                     type: string
@@ -21765,6 +22482,7 @@ paths:
                       - flag.victory
                       - escort.zone
                       - escort.victory
+                      - mortar.impact
                       - message.created
                       - order.created
                 active:
@@ -21785,7 +22503,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -21821,6 +22539,7 @@ paths:
                         - flag.victory
                         - escort.zone
                         - escort.victory
+                        - mortar.impact
                         - message.created
                         - order.created
                   active:
@@ -22097,7 +22816,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "204":
           description: Default Response
@@ -22352,7 +23071,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -22647,7 +23366,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a15
+      security: &a16
         - bearer: []
       responses:
         "200":
@@ -22877,7 +23596,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -23094,7 +23813,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -23300,7 +24019,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -23489,7 +24208,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a16
+      security: &a17
         - bearer: []
       responses:
         "200":
@@ -23786,7 +24505,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a16
+      security: *a17
       responses:
         "200":
           description: Default Response
@@ -24055,7 +24774,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a17
+      security: &a18
         - bearer: []
       responses:
         "200":
@@ -25386,7 +26105,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -25597,7 +26316,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response

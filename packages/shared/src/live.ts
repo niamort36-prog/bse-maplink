@@ -1,5 +1,6 @@
 import type { Flag, FlagCapture, FlagCaptureEnded, Scoreboard } from './flags.js';
 import type { EscortState } from './escort.js';
+import type { MortarShot } from './mortar.js';
 import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
@@ -158,6 +159,13 @@ export interface ServerEvents {
   'escort:update': (p: EscortState & { gameId: string }) => void;
   /** Règles de l'escorte modifiées : chacun relit son état. */
   'escort:changed': () => void;
+  /** BravoSierraMortar (D79) : position d'un mortier (son équipe et les orgas). */
+  'mortar:position': (p: { gameId: string; bsmTeam: 'blue' | 'red'; teamId: string | null; position: [number, number]; updatedAt: string }) => void;
+  /** Tir parti (équipe qui tire et orgas), puis impact (toute la partie). */
+  'mortar:shot': (p: MortarShot & { gameId: string }) => void;
+  'mortar:impact': (p: MortarShot & { gameId: string }) => void;
+  /** Liaison modifiée : chacun relit l'état. */
+  'mortar:changed': () => void;
 }
 
 export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };

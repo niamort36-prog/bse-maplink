@@ -496,6 +496,44 @@ export const flagScores = pgTable(
   (t) => [primaryKey({ columns: [t.gameId, t.teamId] })],
 );
 
+/** Mortiers de BravoSierraMortar (D79) : dernière position lue, par partie et mortier BSM. */
+export const mortarPositions = pgTable(
+  'mortar_positions',
+  {
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    bsmTeam: text('bsm_team').notNull(),
+    lon: doublePrecision('lon').notNull(),
+    lat: doublePrecision('lat').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.bsmTeam] })],
+);
+
+/** Tirs lus dans BravoSierraMortar (D79) ; `resolvedAt` : impact traité (alertes envoyées). */
+export const mortarShots = pgTable(
+  'mortar_shots',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    /** Clé du tir dans la base de BSM : un tir n'est lu qu'une fois. */
+    bsmKey: text('bsm_key').notNull(),
+    bsmTeam: text('bsm_team').notNull(),
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+    startLon: doublePrecision('start_lon').notNull(),
+    startLat: doublePrecision('start_lat').notNull(),
+    endLon: doublePrecision('end_lon').notNull(),
+    endLat: doublePrecision('end_lat').notNull(),
+    radius: doublePrecision('radius').notNull(),
+    by: text('by'),
+    impactAt: timestamp('impact_at', { withTimezone: true }).notNull(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    /** Joueurs touchés ; null = tir d'avant la liaison (historique, sans alerte). */
+    hitCount: integer('hit_count'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('mortar_shots_key_idx').on(t.gameId, t.bsmKey), index('mortar_shots_game_idx').on(t.gameId, t.impactAt)],
+);
+
 /** Avancement de l'escorte (D77) : une ligne par partie, tenue par le serveur. */
 export const escortState = pgTable('escort_state', {
   gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),

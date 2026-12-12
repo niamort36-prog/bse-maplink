@@ -106,7 +106,7 @@ export function GamePage() {
       {tab === 'invites' && teams.data && units.data && ranks.data && (
         <InvitePanel gameId={gameId} as="orga" viewerLevel={1} teams={teams.data} units={units.data} ranks={ranks.data} readOnly={readOnly} />
       )}
-      {tab === 'integrations' && <IntegrationsTab game={g} teams={teams.data ?? []} readOnly={readOnly} run={run} />}
+      {tab === 'integrations' && <IntegrationsTab game={g} teams={teams.data ?? []} readOnly={readOnly} run={run} onSaved={(next) => game.setData(next)} />}
       {tab === 'members' && <MembersTab gameId={gameId} teams={teams.data ?? []} ranks={ranks.data ?? []} units={units.data ?? []} />}
     </ConsoleLayout>
   );
