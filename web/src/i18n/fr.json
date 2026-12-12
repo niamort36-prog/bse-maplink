@@ -132,7 +132,8 @@
     "apiUrlHint": "Laisser vide pour l'adresse par défaut",
     "keepAwake": "Maintenir l'écran allumé",
     "keepAwakeHint": "Garde le GPS actif, mais consomme plus de batterie.",
-    "keepAwakeUnsupported": "Non pris en charge par ce navigateur."
+    "keepAwakeUnsupported": "Non pris en charge par ce navigateur.",
+    "privacyPolicy": "Politique de confidentialité"
   },
   "server": {
     "online": "Serveur en ligne",
@@ -172,7 +173,7 @@
     "JAMMED": "Brouillage : impossible d'émettre depuis cette zone.",
     "API_SCOPE": "Cette clé API n'a pas le droit nécessaire."
   },
-  "privacy": "Données minimales : pseudo et positions de jeu, conservées jusqu'à la purge de la partie.",
+  "privacy": "Données minimales : pseudo et positions de jeu, gardées pour le replay de la partie.",
   "invite": {
     "title": "Invitations QR",
     "new": "Nouvelle invitation",
@@ -868,5 +869,17 @@
       "thing": "module de connexion refusé par DJI Pilot 2"
     },
     "privacy": "La position du drone n'est envoyée qu'au serveur BSE MapLink de la partie, puis à votre seule équipe et aux orgas."
+  },
+  "native": {
+    "locationTitle": "Votre position pendant la partie",
+    "locationWhy": "BSE MapLink utilise la position de ce téléphone pour vous placer sur la carte tactique.",
+    "locationWho": "Pendant une partie, elle est envoyée au serveur de la partie, puis montrée à votre équipe et aux organisateurs.",
+    "locationBackground": "Elle continue d'être envoyée écran verrouillé ou app en arrière-plan, signalée par une notification permanente.",
+    "locationStop": "Le suivi s'arrête dès que vous quittez la partie ou fermez l'app.",
+    "locationContinue": "Continuer",
+    "trackingTitle": "Partie en cours · {{game}}",
+    "trackingMessage": "Votre position est partagée avec votre équipe.",
+    "version": "Version de l'app : {{version}}",
+    "openSettings": "Autoriser dans les réglages"
   }
 }

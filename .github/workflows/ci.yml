@@ -37,11 +37,70 @@ jobs:
       - run: npm run build --workspace server
       - run: npm run build --workspace web
 
+  android:
+    name: App Android
+    needs: test
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      # Même version web que celle publiée sur le site : l'app installée ne la retélécharge pas.
+      VITE_APP_VERSION: ${{ github.sha }}
+      VITE_API_URL: ${{ vars.API_URL }}
+      VITE_UPDATE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/native/version.json
+    steps:
+      - uses: actions/checkout@v5
+      # La CLI Capacitor 9 exige Node 24 (le reste du dépôt tourne sous Node 22).
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npx -y npm@11 ci
+      - run: npm run build --workspace packages/shared
+      - run: npm run build:native --workspace web
+      - run: npx cap sync android
+        working-directory: web
+      # Signature : secrets du dépôt (docs/ANDROID.md). Sans eux, seul un APK de test est construit.
+      - name: Clé de signature
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.BSE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "file=$RUNNER_TEMP/upload.jks" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build signé (APK + bundle Play Store)
+        if: steps.key.outputs.file != ''
+        working-directory: web/android
+        env:
+          BSE_KEYSTORE_FILE: ${{ steps.key.outputs.file }}
+          BSE_KEYSTORE_PASSWORD: ${{ secrets.BSE_KEYSTORE_PASSWORD }}
+          BSE_KEY_ALIAS: ${{ secrets.BSE_KEY_ALIAS }}
+          BSE_KEY_PASSWORD: ${{ secrets.BSE_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease bundleRelease --console=plain
+          mkdir -p ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/bse-maplink.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../out/bse-maplink.aab
+      - name: Build de test (non signé pour la publication)
+        if: steps.key.outputs.file == ''
+        working-directory: web/android
+        run: |
+          ./gradlew assembleDebug --console=plain
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/bse-maplink-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: web/out/
+          retention-days: 30
+
   pages:
     name: Déploiement GitHub Pages
-    needs: test
-    # Poussée sur main, ou lancement manuel (après un changement de API_URL).
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: [test, android]
+    # Poussée sur main, ou lancement manuel (après un changement de API_URL). Un échec du
+    # build Android ne bloque pas le site.
+    if: always() && needs.test.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -61,6 +120,32 @@ jobs:
           VITE_BASE: /${{ github.event.repository.name }}/
           # Adresse publique de l'API : variable de dépôt API_URL (Settings › Variables).
           VITE_API_URL: ${{ vars.API_URL }}
+      # App Android (D66) : la version web à jour, que l'app télécharge d'elle-même.
+      - name: Mise à jour de l'app Android
+        env:
+          VITE_APP_VERSION: ${{ github.sha }}
+          VITE_API_URL: ${{ vars.API_URL }}
+          VITE_UPDATE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/native/version.json
+        run: |
+          npm run build:native --workspace web
+          mkdir -p web/dist/native
+          (cd web/dist-native && zip -qr "../dist/native/bundle-$VITE_APP_VERSION.zip" .)
+          node -e '
+            const v = process.env.VITE_APP_VERSION;
+            const base = process.env.VITE_UPDATE_URL.replace(/version\.json$/, "");
+            const fs = require("fs");
+            const minNative = require("./web/native.json").versionCode;
+            const zip = "web/dist/native/bundle-" + v + ".zip";
+            const checksum = require("crypto").createHash("sha256").update(fs.readFileSync(zip)).digest("hex");
+            fs.writeFileSync("web/dist/native/version.json", JSON.stringify({ version: v, url: base + "bundle-" + v + ".zip", checksum, minNative }));
+          '
+      # APK signé téléchargeable depuis le site, pour installer sans le Play Store.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: android, path: android-out }
+      - name: APK sur le site
+        run: |
+          if [ -f android-out/bse-maplink.apk ]; then mkdir -p web/dist/android && cp android-out/bse-maplink.apk web/dist/android/; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }

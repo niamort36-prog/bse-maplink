@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Écran de démarrage avant Android 12 : fond de l'app et hexagone au centre. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/bse_bg" />
+    <item android:drawable="@drawable/ic_bse_mark" android:gravity="center" android:width="160dp" android:height="160dp" />
+</layer-list>

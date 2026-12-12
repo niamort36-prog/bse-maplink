@@ -1,0 +1,157 @@
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
+
+/**
+ * Politique de confidentialité (D66) : exigée par le Play Store, publique sur
+ * le site (/confidentialite). Elle décrit ce que fait réellement l'app : toute
+ * évolution des données collectées doit s'y refléter.
+ */
+const UPDATED = '12 décembre 2026';
+const UPDATED_EN = 'December 12, 2026';
+const CONTACT = 'https://bravosierraevents.com/';
+
+type Section = { title: string; body: string[] };
+
+const FR: { title: string; intro: string; sections: Section[] } = {
+  title: 'Politique de confidentialité',
+  intro:
+    "BSE MapLink est une carte tactique partagée en temps réel pour les parties d'airsoft et de milsim, éditée par Bravo Sierra Events. Cette page décrit les données que l'application (site web et app Android) traite, pourquoi, et combien de temps.",
+  sections: [
+    {
+      title: 'Joueurs',
+      body: [
+        "Pour rejoindre une partie, aucun compte n'est demandé : seulement un pseudo, choisi librement.",
+        "Pendant une partie, l'app envoie la position de l'appareil (et, si le téléphone la donne, sa direction) au serveur de la partie. Elle n'est montrée qu'à votre équipe et aux organisateurs ; les adversaires ne la reçoivent pas, sauf effet de jeu prévu par l'organisateur (drone de reconnaissance, par exemple).",
+        "Dans l'app Android, la position continue d'être envoyée écran verrouillé ou app en arrière-plan tant que vous êtes dans une partie. Une notification permanente l'indique. Le suivi s'arrête quand vous quittez la partie ou fermez l'app. Hors partie, la position sert seulement à afficher votre point sur la carte de l'appareil et n'est envoyée nulle part.",
+        "Ce que vous publiez dans la partie est enregistré : messages, ordres, marqueurs, dessins, photos posées sur la carte, statut (blessé, mort…). Les photos ne sont visibles que par les personnes avec qui vous les partagez.",
+        "Les drones déclarés transmettent leur position et leur vidéo à votre équipe et aux organisateurs. La vidéo est relayée en direct et n'est jamais enregistrée.",
+      ],
+    },
+    {
+      title: 'Organisateurs',
+      body: [
+        "Le compte organisateur demande une adresse e-mail et un mot de passe (enregistré sous forme chiffrée irréversible). L'adresse sert seulement à se connecter.",
+      ],
+    },
+    {
+      title: 'Durée de conservation',
+      body: [
+        "Les données d'une partie (positions, messages, objets, photos, journal) servent au replay et restent sur le serveur de l'organisateur. Une sortie rapide sans compte est effacée d'elle-même à son échéance. Pour faire effacer vos données d'une autre partie, écrivez à l'organisateur (voir « Vos droits »).",
+        "Quand vous quittez une partie, votre accès est supprimé ; votre historique reste dans le replay de la partie.",
+        "Sur l'appareil, l'app garde une copie de la partie pour fonctionner sans réseau ; elle est effacée quand vous quittez la partie.",
+      ],
+    },
+    {
+      title: 'Ce que nous ne faisons pas',
+      body: [
+        "Aucune publicité, aucun outil de mesure d'audience, aucun traceur, aucune revente ni cession de données. Aucune donnée n'est utilisée à d'autres fins que le déroulement et le replay des parties.",
+      ],
+    },
+    {
+      title: 'Services utilisés',
+      body: [
+        "Le serveur des parties est hébergé en France par l'organisateur. L'accès public passe par Tailscale (connexion chiffrée).",
+        "Les fonds de carte et l'altimétrie viennent de l'IGN (Géoplateforme) et d'OpenStreetMap : votre appareil leur demande directement les images de carte, ils voient donc son adresse IP, comme pour tout site de cartographie.",
+        "Le site et les mises à jour de l'app sont servis par GitHub Pages.",
+      ],
+    },
+    {
+      title: 'Permissions de l’app Android',
+      body: [
+        'Position : placer le joueur sur la carte et la partager avec son équipe pendant une partie.',
+        'Notifications : messages, ordres et alertes de zone, et la notification qui signale le suivi de position.',
+        'Caméra : lire le QR code d’invitation à une partie. Aucune image n’est enregistrée.',
+        'Photos : seulement celles que vous choisissez de poser sur la carte.',
+      ],
+    },
+    {
+      title: 'Vos droits',
+      body: [
+        "Vous pouvez demander l'accès à vos données, leur rectification ou leur effacement (RGPD). Un joueur peut aussi quitter une partie à tout moment depuis le menu de l'app, et un organisateur peut retirer un joueur.",
+        `Contact : ${CONTACT}`,
+      ],
+    },
+  ],
+};
+
+const EN: typeof FR = {
+  title: 'Privacy policy',
+  intro:
+    'BSE MapLink is a real-time shared tactical map for airsoft and milsim games, published by Bravo Sierra Events. This page describes the data the application (website and Android app) processes, why, and for how long.',
+  sections: [
+    {
+      title: 'Players',
+      body: [
+        'No account is needed to join a game: only a freely chosen nickname.',
+        "During a game, the app sends the device's position (and its heading, when the phone provides it) to the game's server. It is only shown to your team and the organisers; opponents do not receive it, except for game effects set up by the organiser (a reconnaissance drone, for example).",
+        'In the Android app, the position keeps being sent with the screen locked or the app in the background while you are in a game. A permanent notification shows it. Tracking stops when you leave the game or close the app. Outside a game, the position is only used to show your dot on the map on the device and is sent nowhere.',
+        'What you publish in a game is recorded: messages, orders, markers, drawings, photos placed on the map, status (wounded, dead…). Photos are only visible to the people you share them with.',
+        'Declared drones send their position and video to your team and the organisers. The video is relayed live and never recorded.',
+      ],
+    },
+    {
+      title: 'Organisers',
+      body: ['An organiser account requires an email address and a password (stored irreversibly hashed). The address is only used to sign in.'],
+    },
+    {
+      title: 'Retention',
+      body: [
+        "A game's data (positions, messages, objects, photos, log) is used for the replay and stays on the organiser's server. A quick game without an account deletes itself when it expires. To have your data from another game deleted, write to the organiser (see “Your rights”).",
+        "When you leave a game, your access is removed; your history stays in the game's replay.",
+        'On the device, the app keeps a copy of the game to work offline; it is deleted when you leave the game.',
+      ],
+    },
+    {
+      title: 'What we do not do',
+      body: ['No advertising, no analytics, no trackers, no sale or transfer of data. Data is used for nothing but running and replaying games.'],
+    },
+    {
+      title: 'Services used',
+      body: [
+        "The game server is hosted in France by the organiser. Public access goes through Tailscale (encrypted connection).",
+        'Base maps and elevation come from IGN (Géoplateforme) and OpenStreetMap: your device requests map images from them directly, so they see its IP address, as with any mapping site.',
+        'The website and app updates are served by GitHub Pages.',
+      ],
+    },
+    {
+      title: 'Android app permissions',
+      body: [
+        'Location: place the player on the map and share it with their team during a game.',
+        'Notifications: messages, orders and zone alerts, and the notification showing that position tracking is on.',
+        'Camera: read the QR code inviting you to a game. No image is stored.',
+        'Photos: only those you choose to place on the map.',
+      ],
+    },
+    {
+      title: 'Your rights',
+      body: [
+        'You can ask to access, correct or delete your data (GDPR). A player can also leave a game at any time from the app menu, and an organiser can remove a player.',
+        `Contact: ${CONTACT}`,
+      ],
+    },
+  ],
+};
+
+export function PrivacyPage() {
+  const { t, i18n } = useTranslation();
+  const en = i18n.language.startsWith('en');
+  const doc = en ? EN : FR;
+  return (
+    <main className="page privacy-page">
+      <Link to="/" className="btn">
+        ← {t('common.back')}
+      </Link>
+      <h1>{doc.title}</h1>
+      <p className="hint">{en ? `Last updated: ${UPDATED_EN}` : `Dernière mise à jour : ${UPDATED}`}</p>
+      <p>{doc.intro}</p>
+      {doc.sections.map((s) => (
+        <section key={s.title}>
+          <h2>{s.title}</h2>
+          {s.body.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </section>
+      ))}
+    </main>
+  );
+}

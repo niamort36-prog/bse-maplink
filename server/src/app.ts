@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
+
+/** Origine de l'app Android emballée par Capacitor (D66). */
+export const NATIVE_APP_ORIGIN = 'https://localhost';
 import { routeScope, type ApiScope } from '@bse/shared';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
@@ -92,7 +95,9 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
     }
   });
 
-  const corsOrigins = config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  // L'app Android (Capacitor, D66) a pour origine https://localhost, quel que soit le serveur.
+  // Sans risque : l'API s'authentifie par jeton, jamais par cookie.
+  const corsOrigins = [...new Set([...config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean), NATIVE_APP_ORIGIN])];
   // Méthodes explicites : @fastify/cors 11 n'autorise plus que GET/HEAD/POST par défaut.
   // Content-Disposition exposé : la console lit le nom des fichiers d'export (§10).
   await app.register(cors, { origin: corsOrigins, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], exposedHeaders: ['content-disposition'] });
@@ -135,6 +140,10 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
     const status = (err as { statusCode?: number }).statusCode;
     if (status === 429) {
       return reply.code(429).send({ error: { code: 'RATE_LIMITED', message: 'Trop de requêtes, réessayez dans un instant.' } });
+    }
+    // Requête mal formée refusée par Fastify (JSON vide ou illisible, corps trop gros…) : faute du client, pas du serveur.
+    if (status && status >= 400 && status < 500) {
+      return reply.code(status).send({ error: { code: 'VALIDATION', message: 'Requête invalide.' } });
     }
     req.log.error(err);
     return reply.code(500).send({ error: { code: 'INTERNAL', message: 'Erreur interne du serveur.' } });

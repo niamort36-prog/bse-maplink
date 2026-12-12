@@ -69,6 +69,10 @@ Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
   `docker-compose.prod.yml` = API + PostGIS (image multi-architecture) + sauvegarde quotidienne,
   profil `funnel` pour l'accès public. Le front étant en HTTPS, une API en HTTP simple est
   bloquée par le navigateur.
+- **App Android** (D66, guide [docs/ANDROID.md](docs/ANDROID.md)) : la CI construit l'APK / le bundle
+  Play Store (signés si les secrets `BSE_KEY*` existent) et publie sur Pages la version web de l'app
+  (`native/version.json` + zip), que les apps installées téléchargent seules. Play Store seulement
+  quand le code natif change (`web/native.json`).
 
 ## Structure
 
@@ -125,7 +129,8 @@ web/src
                       Compass, MeasureTool + ProfileChart, Bloodhound — locaux à l'appareil (D38)
   offline/            hors-ligne (§7) : tiles (calcul des tuiles, pur, testé), useOfflineTiles + OfflineMapPanel
                       (télécharger l'emprise), backlog (trace GPS gardée pendant une coupure), localCache
-  sw.ts               service worker (injectManifest) : app en précache, tuiles cache d'abord
+  sw.ts               service worker (injectManifest) : app en précache (site seulement), tuiles cache d'abord
+  app/PrivacyPage     règles de confidentialité (/confidentialite, exigées par le Play Store)
   replay/             lecteur (§3.8) : useReplay (tranches ou fichier), ReplayView (carte reconstituée avec les
                       couches live, vue d'équipe, couleurs, traînées, filtres), Timeline ; couche map/replayLayer.ts
   perks/              usePerks (synchro, révélations), PerksTab (dotations console), PerkBar (comptes à rebours) ;
@@ -134,9 +139,11 @@ web/src
                       ZonesPanel, JournalPanel, ZoneAlerts ; couche carte dans map/zonesLayer.ts
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
   ui/                 thème (theme.css), Icon.tsx (icônes au trait : jamais d'emoji en couleur dans l'interface, D61)
-  platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications (future bascule Capacitor)
+  platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications / fichiers ;
+                      bascule native si `isNative` (native.ts) : suivi écran éteint, HTTP natif, appUpdate (mises à jour)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
   api/                client HTTP unique
+web/android           projet Android Capacitor (D66) ; capacitor.config.ts, native.json (versionCode), native-assets/ (images Play Store)
 assets/icons          catalogue PNG du propriétaire — source de vérité des marqueurs
 assets/references     captures d'inspiration
 ```
@@ -225,6 +232,12 @@ assets/references     captures d'inspiration
   directement les spectateurs ; l'API relaie le HLS sous jeton signé. En production, seuls les ports
   443, 8443 et 10000 passent par Funnel : RTMP sur 10000, MQTT DJI (TLS) sur 8443 (`deploy/tailscale/serve.json`).
   Chrome annonce un HLS natif qui ne lit pas le basse latence : toujours hls.js d'abord.
+- **App Android** : la CLI Capacitor 9 exige **Node 24** (`npm run android:sync` passe par `npx -y node@24`).
+  Gradle ne marche que dans un vrai terminal (pas dans l'outil Bash/PowerShell de Claude : « loopback
+  connection »). Émulateur : `adb reverse tcp:3000 tcp:3000` et API `http://localhost:3000` (HTTP simple
+  admis par les builds de test seulement). Origine de l'app : `https://localhost`, toujours admise par le CORS.
+  Un appel de plugin qui ouvre un écran (ex. notification « exacte ») reste bloqué app en arrière-plan.
+  Deux demandes de permission simultanées : Android refuse la seconde d'office, les enchaîner.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -255,3 +268,4 @@ sur un vrai téléphone.
 | 11. Replay | ✅ carte reconstituée à tout instant (joueurs interpolés, escouades, marqueurs, dessins, zones, perks avec leur durée réelle, éclairs d'événements), frise (curseur, lecture/pause, ±10 s / ±1 min, ×1 à ×60, repères filtrables, horloge), traînées, filtres équipe / escouade / couches, vue globale ou « comme l'équipe X », tirage BLUFOR/REDFOR ou vraies couleurs, journal et chat synchronisés, chargement par tranches, export JSON rouvrable, partie en cours en différé |
 | 12. API ouverte | ✅ clés API par application (droits par ressource déduits des tags, restriction par partie, révocation, console super-admin), webhooks signés HMAC (statut, arrivées, zones, perks, messages, ordres ; nouveaux essais, anti-SSRF), exports GeoJSON / GPX / KML / CoT, import GeoJSON de zones, external_refs, bus de connecteurs, docs/API.md |
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
+| 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |

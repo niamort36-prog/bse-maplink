@@ -853,3 +853,44 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   chargées (seulement le style). Une tuile de fond bloquée (ombrage IGN,
   réseau faible) empêchait jusqu'ici l'affichage de toutes les couches
   métier.
+
+## D66 — App Android (Play Store)
+
+Demande du propriétaire : une app à télécharger sur le Play Store, mise à jour
+aussi souvent que l'app web.
+
+- **Capacitor 9** emballe la même app web (`web/android/`, identifiant
+  `fr.bravosierraevents.maplink`). Pas de second code : seuls les fichiers de
+  `web/src/platform/` changent de comportement quand `isNative` est vrai.
+- **Position écran éteint** : service Android de premier plan de type
+  « location » (plugin background-geolocation), signalé par une notification
+  permanente « Partie en cours ». Démarré app visible, il ne demande pas la
+  permission de position « toujours » (ACCESS_BACKGROUND_LOCATION), plus dure
+  à faire accepter par Google. App en arrière-plan, les positions partent par
+  le HTTP natif (`CapacitorHttp`) vers `/me/position`, car Android ralentit le
+  réseau de la WebView au bout de quelques minutes.
+- Un écran d'information précède les demandes de permission (exigence Google
+  pour la position) ; notifications puis position, l'une après l'autre (Android
+  refuse d'office deux demandes simultanées). Position refusée : lien vers les
+  réglages, nouvel essai au retour dans l'app.
+- Écran allumé (KeepAwake), vibrations (Haptics), notifications locales sans
+  « alarme exacte », exports et photos enregistrés par le menu Partager.
+- **Mises à jour** : l'app embarque le code web de sa version et lit à chaque
+  ouverture `native/version.json` sur le site (écrit par la CI). Elle
+  télécharge la nouvelle version en fond et l'installe au démarrage suivant ou
+  au retour dans l'app hors partie, jamais pendant une partie. Une version qui
+  ne démarre pas est annulée d'elle-même. Module @capgo/capacitor-updater en
+  mode manuel, sans son service en ligne (toutes ses adresses vidées).
+  **Le Play Store n'est nécessaire que si le code natif change** (nouveau
+  plugin, permission) : `web/native.json` (versionCode) monte alors, et
+  `minNative` empêche une version web d'arriver sur une app trop ancienne.
+- Dans l'app, le service worker ne garde que les tuiles : les fichiers de
+  l'app sont déjà sur le téléphone, et une précache ferait servir une ancienne
+  page après une mise à jour.
+- Origine de l'app : `https://localhost`, toujours admise par le CORS de l'API
+  (sans risque : l'API n'utilise pas de cookies, seulement des jetons).
+- **Signature** : clé d'envoi gardée par le propriétaire, fournie à la CI par
+  des secrets GitHub (docs/ANDROID.md). Sans eux, la CI ne construit qu'un APK
+  de test.
+- **iPhone** : reste sur l'app web (PWA). Une app iOS demanderait un compte
+  Apple (99 $/an) et un Mac ; la même base Capacitor le permettra.

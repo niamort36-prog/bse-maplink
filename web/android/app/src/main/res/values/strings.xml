@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BSE MapLink</string>
+    <string name="title_activity_main">BSE MapLink</string>
+    <string name="package_name">fr.bravosierraevents.maplink</string>
+    <string name="custom_url_scheme">fr.bravosierraevents.maplink</string>
+    <!-- Notification du suivi de position pendant une partie (D66). -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Position pendant la partie</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_bse</string>
+    <string name="capacitor_background_geolocation_notification_color">#C9A23A</string>
+</resources>

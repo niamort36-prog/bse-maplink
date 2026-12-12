@@ -35,6 +35,21 @@ describe('CORS', () => {
       expect(res.headers['access-control-allow-methods']).toContain(method);
     }
   });
+
+  it("l'app Android (https://localhost) est acceptée, un site inconnu non (D66)", async () => {
+    const preflight = (origin: string) =>
+      app.inject({ method: 'OPTIONS', url: '/api/v1/me', headers: { origin, 'access-control-request-method': 'GET' } });
+    expect((await preflight('https://localhost')).headers['access-control-allow-origin']).toBe('https://localhost');
+    expect((await preflight('https://exemple.invalid')).headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('requête mal formée', () => {
+  it('un JSON vide est une erreur du client (400), pas du serveur', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/v1/auth/login', headers: { 'content-type': 'application/json' } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe('VALIDATION');
+  });
 });
 
 describe('authentification orga', () => {

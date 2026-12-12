@@ -1,4 +1,5 @@
 import { PHOTO_MAX_BYTES } from '@bse/shared';
+import { safeFileName, saveFile } from '../platform/files';
 import { api, apiBase, ApiRequestError, type Identity } from '../api/client';
 import { useSession } from '../state/session';
 import { usePlayerSession } from '../state/playerSession';
@@ -116,11 +117,6 @@ export const loadedPhotoUrl = (gameId: string, photoId: string, size: 'full' | '
 export async function downloadPhoto(gameId: string, photoId: string, name: string): Promise<boolean> {
   const url = await photoUrl(gameId, photoId, 'full');
   if (!url) return false;
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${(name || 'photo').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'photo'}.jpg`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  return true;
+  const blob = await fetch(url).then((r) => r.blob(), () => null);
+  return blob ? saveFile(blob, `${safeFileName(name, 'photo')}.jpg`) : false;
 }

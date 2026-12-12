@@ -9,17 +9,30 @@ import { isTileRequest, OFFLINE_TILE_CACHE, RUNTIME_TILE_CACHE } from './offline
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<{ url: string; revision: string | null }> };
 
 /**
- * Service worker (§7, hors-ligne) : l'application elle-même en précache, et
- * les tuiles de carte servies depuis le cache d'abord. L'API et le temps
+ * Service worker (§7, hors-ligne) : l'application elle-même en précache (site
+ * web seulement), et les tuiles de carte servies depuis le cache d'abord. L'API et le temps
  * réel ne passent jamais par ici.
  */
 self.skipWaiting();
 clientsClaim();
-cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST);
 
-const base = import.meta.env.BASE_URL;
-registerRoute(new NavigationRoute(createHandlerBoundToURL(`${base}index.html`), { denylist: [/^\/api\//, /^\/realtime/] }));
+/**
+ * App Android (D66, origine https://localhost) : les fichiers de l'app sont sur
+ * le téléphone et changent à chaque mise à jour ; les garder en précache ferait
+ * servir une ancienne page qui réclame des fichiers disparus. Là-bas, le
+ * service worker ne garde que les tuiles.
+ */
+const nativeApp = self.location.origin === 'https://localhost';
+if (nativeApp) {
+  self.addEventListener('activate', (event) => {
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('workbox-precache')).map((k) => caches.delete(k)))));
+  });
+} else {
+  cleanupOutdatedCaches();
+  precacheAndRoute(self.__WB_MANIFEST);
+  const base = import.meta.env.BASE_URL;
+  registerRoute(new NavigationRoute(createHandlerBoundToURL(`${base}index.html`), { denylist: [/^\/api\//, /^\/realtime/] }));
+}
 
 const runtime = new CacheFirst({
   cacheName: RUNTIME_TILE_CACHE,

@@ -1,15 +1,22 @@
 import { useEffect } from 'react';
+import { KeepAwake } from '@capacitor-community/keep-awake';
+import { isNative } from './native';
 
-export const wakeLockSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+export const wakeLockSupported = isNative || (typeof navigator !== 'undefined' && 'wakeLock' in navigator);
 
 /**
  * Maintient l'écran allumé tant que `active` est vrai (§7, choix du joueur).
- * Le navigateur relâche le verrou quand l'onglet passe en arrière-plan : on le
- * reprend au retour.
+ * App Android : verrou natif. Navigateur : le verrou est relâché quand l'onglet
+ * passe en arrière-plan, on le reprend au retour.
  */
 export function useWakeLock(active: boolean): void {
   useEffect(() => {
-    if (!active || !wakeLockSupported) return;
+    if (!active) return;
+    if (isNative) {
+      void KeepAwake.keepAwake().catch(() => {});
+      return () => void KeepAwake.allowSleep().catch(() => {});
+    }
+    if (!wakeLockSupported) return;
     let sentinel: WakeLockSentinel | null = null;
     let cancelled = false;
     const acquire = async () => {

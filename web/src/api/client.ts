@@ -2,6 +2,7 @@ import type { ApiError, ErrorCode } from '@bse/shared';
 import { useSession } from '../state/session';
 import { usePlayerSession } from '../state/playerSession';
 import { useSettings } from '../state/settings';
+import { saveFile } from '../platform/files';
 
 /** Adresse de l'API : réglage local, sinon variable de build, sinon localhost. */
 export function apiBase(): string {
@@ -91,10 +92,5 @@ export async function apiDownload(path: string, fallbackName: string): Promise<v
     throw new ApiRequestError(res.status, err?.code ?? 'INTERNAL', err?.message ?? `HTTP ${res.status}`);
   }
   const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  await saveFile(await res.blob(), name);
 }

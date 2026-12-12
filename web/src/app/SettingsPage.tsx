@@ -4,6 +4,7 @@ import { LANGUAGES, type Language } from '../i18n';
 import { COORD_FORMATS, type CoordFormat } from '../tools/coords';
 import { useSettings } from '../state/settings';
 import { wakeLockSupported } from '../platform/wakeLock';
+import { APP_VERSION } from '../platform/appUpdate';
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
@@ -79,7 +80,12 @@ export function SettingsPage() {
           />
           <span className="hint">{t('settings.apiUrlHint')}</span>
         </div>
-        <p className="hint">{t('privacy')}</p>
+        <p className="hint">
+          {t('privacy')} <Link to="/confidentialite">{t('settings.privacyPolicy')}</Link>
+        </p>
+        <p className="hint data">
+          {t('native.version', { version: APP_VERSION })}
+        </p>
       </div>
     </main>
   );

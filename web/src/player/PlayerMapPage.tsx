@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { BASEMAPS } from '../map/basemaps';
 import { TacticalMap } from '../map/TacticalMap';
-import { useGeolocation } from '../platform/geolocation';
+import { openLocationSettings, useGeolocation } from '../platform/geolocation';
 import { useWakeLock } from '../platform/wakeLock';
 import { useSettings } from '../state/settings';
 import { ServerBadge } from '../ui/ServerBadge';
@@ -45,12 +45,16 @@ import { PerkBar, mmss } from '../perks/PerkBar';
 import { JamStatic } from '../perks/JamStatic';
 import { OfflineMapPanel } from '../offline/OfflineMapPanel';
 import { useDrones } from '../drones/useDrones';
+import { LocationNotice, useLocationNotice } from './LocationNotice';
+import { isNative } from '../platform/native';
+import { nativePost } from '../platform/nativeHttp';
+import { apiBase } from '../api/client';
 import { useDronesLayer } from '../map/dronesLayer';
 import { DronesPanel } from '../drones/DronesPanel';
 import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
-import type { LiveSnapshot } from '@bse/shared';
+import type { LiveSnapshot, PositionInput } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
 
 /** Carte brouillée : aucun marqueur ni dessin affiché (référence stable). */
@@ -65,7 +69,7 @@ export function PlayerMapPage() {
   const settings = useSettings();
   const battery = useBattery();
   const economy = effectiveEconomy(settings, battery);
-  const geo = useGeolocation(true, economy.on);
+  const locationNotice = useLocationNotice();
   const [layersOpen, setLayersOpen] = useState(false);
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
@@ -77,6 +81,16 @@ export function PlayerMapPage() {
   const [inviteFirst, setInviteFirst] = useState(false);
   const { profile, offline, refresh: refreshProfile } = usePlayerProfile();
   const token = usePlayerSession((st) => st.token);
+  // App Android (D66) : pendant une partie, la position continue écran éteint (notification visible).
+  const geo = useGeolocation(
+    !locationNotice.pending,
+    economy.on,
+    profile ? { title: t('native.trackingTitle', { game: profile.game.name }), message: t('native.trackingMessage') } : undefined,
+  );
+  const sendDirect = useMemo(
+    () => (isNative && token ? (p: PositionInput) => nativePost(`${apiBase()}/api/v1/me/position`, token, p) : undefined),
+    [token],
+  );
   const endedReason = usePlayerSession((st) => st.endedReason);
   const [map, setMap] = useState<MlMap | null>(null);
   const [measureFrom, setMeasureFrom] = useState<LonLat | null>(null);
@@ -92,7 +106,7 @@ export function PlayerMapPage() {
     enabled: liveStatus === 'running' || liveStatus === 'paused',
     clockSkew: live.clockSkew,
     sendBacklog: live.sendBacklog,
-  } : undefined);
+  } : undefined, profile ? sendDirect : undefined);
 
   // Profil lu en cache faute de réseau : on le relit dès que le lien revient.
   useEffect(() => {
@@ -324,6 +338,14 @@ export function PlayerMapPage() {
           ) : (
             <span className="dim">
               {geo.kind === 'denied' ? t('map.geoDenied') : geo.kind === 'locating' ? t('map.locating') : t('map.noFix')}
+              {geo.kind === 'denied' && isNative && (
+                <>
+                  {' · '}
+                  <button className="link-button" onClick={openLocationSettings}>
+                    {t('native.openSettings')}
+                  </button>
+                </>
+              )}
             </span>
           )}
         </div>
@@ -496,6 +518,7 @@ export function PlayerMapPage() {
         </div>
       )}
     </div>
+    {locationNotice.pending && <LocationNotice onAccept={locationNotice.accept} />}
     {watched && profile && <DroneVideo gameId={profile.game.id} drone={watched} as="player" onClose={() => setWatching(null)} />}
     </div>
   );
