@@ -9,7 +9,8 @@
     "join": "Rejoindre une partie",
     "joinHint": "Scanner le QR remis par votre chef",
     "map": "Ouvrir la carte",
-    "mapHint": "Carte de terrain, ou sortie rapide : invitez vos amis par QR sans créer de partie"
+    "mapHint": "Carte de terrain, ou sortie rapide : invitez vos amis par QR sans créer de partie",
+    "bseSite": "Ouvrir le site Bravo Sierra Events"
   },
   "auth": {
     "login": "Connexion",

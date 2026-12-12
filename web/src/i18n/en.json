@@ -9,7 +9,8 @@
     "join": "Join a game",
     "joinHint": "Scan the QR code from your leader",
     "map": "Open the map",
-    "mapHint": "Field map, or a quick outing: invite friends by QR without setting up a game"
+    "mapHint": "Field map, or a quick outing: invite friends by QR without setting up a game",
+    "bseSite": "Open the Bravo Sierra Events website"
   },
   "auth": {
     "login": "Sign in",

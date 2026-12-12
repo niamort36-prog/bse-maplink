@@ -777,3 +777,12 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   (`ui/Icon.tsx`, tracés maison) : messagerie (enveloppe), groupe, position,
   radio, batterie, corbeille, réglages, déclencheurs, plein écran, perks.
   Les symboles typographiques monochromes (☰, ⚑, ✕…) restent.
+
+## D62 — Accueil : logo BSE et grand titre
+
+- Le titre de l'accueil devient le logo Bravo Sierra Events à côté de
+  « MAPLINK » en grand, avec la devise dessous (empilés sur téléphone).
+- Le logo est repris de l'en-tête de bravosierraevents.com, recadré sur son
+  contenu (web/src/app/assets/bse-logo.png). Il est embarqué dans l'app,
+  jamais chargé depuis le site, pour rester affiché hors ligne.
+- Toucher le logo ouvre le site BSE dans un nouvel onglet.

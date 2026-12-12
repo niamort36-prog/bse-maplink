@@ -3,6 +3,10 @@ import { Link } from 'react-router';
 import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerSession } from '../state/playerSession';
 import { Icon } from '../ui/Icon';
+import bseLogo from './assets/bse-logo.png';
+
+/** Site de Bravo Sierra Events, ouvert en touchant le logo. */
+const BSE_SITE = 'https://bravosierraevents.com/';
 
 export function HomePage() {
   const { t } = useTranslation();
@@ -16,14 +20,20 @@ export function HomePage() {
   ];
   return (
     <main className="page">
-      <div className="topbar">
-        <span className="brand">BSE <small>MapLink</small></span>
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          <ServerBadge />
-          <Link className="btn btn-icon" to="/settings" aria-label={t('settings.title')}><Icon name="gear" /></Link>
-        </div>
+      <div className="topbar home-topbar">
+        <ServerBadge />
+        <Link className="btn btn-icon" to="/settings" aria-label={t('settings.title')}><Icon name="gear" /></Link>
       </div>
-      <h1>{t('app.tagline')}</h1>
+      {/* Titre de l'accueil : logo BSE (lien vers le site) et « MapLink » en grand. */}
+      <header className="home-hero">
+        <a className="home-logo" href={BSE_SITE} target="_blank" rel="noopener noreferrer" title={t('home.bseSite')}>
+          <img src={bseLogo} alt="Bravo Sierra Events" />
+        </a>
+        <div>
+          <h1 className="home-title">MapLink</h1>
+          <p className="home-tagline">{t('app.tagline')}</p>
+        </div>
+      </header>
       <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginTop: '1.5rem' }}>
         {tiles.map((tile) => (
           <Link key={tile.to} to={tile.to} className="panel" style={{ textDecoration: 'none', color: 'inherit', borderLeft: '4px solid var(--gold)' }}>
