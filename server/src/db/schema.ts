@@ -475,12 +475,36 @@ export const flags = pgTable(
       .notNull()
       .default({ flagIds: [], mode: 'all' }),
     tagId: uuid('tag_id').references(() => flagTags.id, { onDelete: 'set null' }),
+    /** Valeur pour le score (D76), utilisée si l'orga l'active. */
+    value: integer('value').notNull().default(1),
     capturedAt: timestamp('captured_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('flags_game_idx').on(t.gameId), uniqueIndex('flags_game_tag_idx').on(t.gameId, t.tagId)],
 );
+
+/** Score de chaque équipe en capture de drapeaux (D76), tenu par le serveur. */
+export const flagScores = pgTable(
+  'flag_scores',
+  {
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+    points: doublePrecision('points').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.teamId] })],
+);
+
+/** Temps de jeu compté et victoire (D76) : une ligne par partie. */
+export const flagScoreState = pgTable('flag_score_state', {
+  gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),
+  playedMs: integer('played_ms').notNull().default(0),
+  /** Victoire décidée si `victoryReason` est rempli ; équipe nulle = égalité. */
+  victoryTeamId: uuid('victory_team_id').references(() => teams.id, { onDelete: 'set null' }),
+  victoryReason: text('victory_reason'),
+  victoryAt: timestamp('victory_at', { withTimezone: true }),
+});
 
 /** Dotations de perks (§3.5) : une équipe, un perk, quota, grades, cooldown, réglages. */
 export const perkGrants = pgTable(

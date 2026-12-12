@@ -31,6 +31,7 @@ import { perkPhase } from '@bse/shared';
 import { useFlags } from '../flags/useFlags';
 import { useFlagsLayer } from '../map/flagsLayer';
 import { FlagsLivePanel } from '../flags/FlagsLivePanel';
+import { ScorePanel } from '../flags/ScoreBoard';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -249,6 +250,20 @@ export function LiveTab({ game }: { game: Game }) {
               onSelect={(z) => setZoneId(z.id)}
             />
           ))}
+        {sideTab === 'flags' && game.flagRules.scoring.enabled && (
+          <section className="panel stack">
+            <ScorePanel
+              score={flags.score}
+              rules={game.flagRules.scoring}
+              teams={teams}
+              running={(live.snapshot?.gameStatus ?? game.status) === 'running'}
+              now={perks.now}
+              readOnly={game.status === 'archived'}
+              onAdjust={(teamId, delta, reason) => guard(() => flags.adjustScore({ teamId, delta, reason })).then(() => undefined)}
+              onReset={() => guard(() => flags.resetScore()).then(() => undefined)}
+            />
+          </section>
+        )}
         {sideTab === 'flags' && (
           <FlagsLivePanel
             flags={flags.flags}

@@ -1,4 +1,4 @@
-import type { Flag, FlagCapture, FlagCaptureEnded } from './flags.js';
+import type { Flag, FlagCapture, FlagCaptureEnded, Scoreboard } from './flags.js';
 import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
@@ -151,6 +151,8 @@ export interface ServerEvents {
   'flag:capture': (c: FlagCapture) => void;
   /** Capture terminée : drapeau pris, ou annulée (et pourquoi). */
   'flag:captureEnded': (p: FlagCaptureEnded) => void;
+  /** Score de la capture de drapeaux (D76), visible de tous. */
+  'score:update': (p: Scoreboard & { gameId: string }) => void;
 }
 
 export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };

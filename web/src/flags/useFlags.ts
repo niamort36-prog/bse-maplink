@@ -1,10 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_FLAG_RULES, type CaptureResult, type Flag, type FlagAlarm, type FlagCapture, type FlagCaptureEnded, type FlagInput, type FlagPatch, type FlagRules, type FlagState } from '@bse/shared';
+import { DEFAULT_FLAG_RULES, type CaptureResult, type Flag, type FlagAlarm, type FlagCapture, type FlagCaptureEnded, type FlagInput, type FlagPatch, type FlagRules, type FlagState, type ScoreAdjust, type Scoreboard } from '@bse/shared';
 import { api, type Identity } from '../api/client';
 import { writeCache } from '../offline/localCache';
 import type { LiveSocket } from '../live/useLiveGame';
 
 const cacheKey = (as: Identity, gameId: string) => `bse.flags.${as}.${gameId}`;
+/** Score gardé hors ligne (D76) : sous `bse.flags.*`, effacé en quittant la partie. */
+const scoreKey = (as: Identity, gameId: string) => `bse.flags.score.${as}.${gameId}`;
+
+function readScore(as: Identity, gameId: string): LiveScore | null {
+  try {
+    const raw = localStorage.getItem(scoreKey(as, gameId));
+    return raw ? ({ ...(JSON.parse(raw) as Scoreboard), localAt: 0 } as LiveScore) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Score vu d'ici : `localAt` = heure locale de réception, 0 si lu dans le cache (temps de jeu figé). */
+export type LiveScore = Scoreboard & { localAt: number };
 
 function readCache(as: Identity, gameId: string): Flag[] {
   try {
@@ -45,6 +59,7 @@ export function useFlags({
   const [flags, setFlags] = useState<Flag[]>(() => (gameId ? readCache(as, gameId) : []));
   const [rules, setRules] = useState<FlagRules>(DEFAULT_FLAG_RULES);
   const [captures, setCaptures] = useState<LiveCapture[]>([]);
+  const [score, setScore] = useState<LiveScore | null>(() => (gameId ? readScore(as, gameId) : null));
   const onAlarmRef = useRef(onAlarm);
   onAlarmRef.current = onAlarm;
   const onEndedRef = useRef(onCaptureEnded);
@@ -52,7 +67,16 @@ export function useFlags({
 
   useEffect(() => {
     setFlags(gameId ? readCache(as, gameId) : []);
+    setScore(gameId ? readScore(as, gameId) : null);
   }, [gameId, as]);
+  const receiveScore = useCallback(
+    (b: Scoreboard) => {
+      if (!gameId) return;
+      setScore({ ...b, localAt: Date.now() });
+      writeCache(scoreKey(as, gameId), b);
+    },
+    [gameId, as],
+  );
   useEffect(() => {
     if (gameId) writeCache(cacheKey(as, gameId), flags);
   }, [flags, gameId, as]);
@@ -68,8 +92,9 @@ export function useFlags({
       const at = Date.now();
       setRules(state.rules);
       setCaptures(state.captures.map((c) => ({ ...c, localAt: at })));
+      receiveScore(state.score);
     }
-  }, [gameId, as]);
+  }, [gameId, as, receiveScore]);
 
   useEffect(() => {
     if (!socket || !gameId) return;
@@ -86,7 +111,9 @@ export function useFlags({
       setCaptures((list) => list.filter((x) => x.flagId !== e.flagId));
       onEndedRef.current?.(e);
     };
+    const scoreUpdate = ({ gameId: g, ...b }: Scoreboard & { gameId: string }) => g === gameId && receiveScore(b);
     socket.on('connect', onConnect);
+    socket.on('score:update', scoreUpdate);
     socket.on('flag:upserted', upsert);
     socket.on('flag:removed', removed);
     socket.on('flags:changed', onConnect);
@@ -96,6 +123,7 @@ export function useFlags({
     if (socket.connected) onConnect();
     return () => {
       socket.off('connect', onConnect);
+      socket.off('score:update', scoreUpdate);
       socket.off('flag:upserted', upsert);
       socket.off('flag:removed', removed);
       socket.off('flags:changed', onConnect);
@@ -103,7 +131,7 @@ export function useFlags({
       socket.off('flag:capture', capture);
       socket.off('flag:captureEnded', ended);
     };
-  }, [socket, gameId, refresh]);
+  }, [socket, gameId, refresh, receiveScore]);
 
   // La console n'a pas toujours de socket (onglet de préparation) : premier chargement direct.
   useEffect(() => {
@@ -138,5 +166,9 @@ export function useFlags({
     [gameId, as, apply],
   );
 
-  return { flags, rules, captures, refresh, create, update, remove, capture };
+  /** Correction du score par l'orga (D76). */
+  const adjustScore = useCallback(async (body: ScoreAdjust) => receiveScore(await api<Scoreboard>(`/games/${gameId}/flag-score/adjust`, { as, method: 'POST', body })), [gameId, as, receiveScore]);
+  const resetScore = useCallback(async () => receiveScore(await api<Scoreboard>(`/games/${gameId}/flag-score/reset`, { as, method: 'POST' })), [gameId, as, receiveScore]);
+
+  return { flags, rules, captures, score, refresh, create, update, remove, capture, adjustScore, resetScore };
 }

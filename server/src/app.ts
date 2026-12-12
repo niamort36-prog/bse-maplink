@@ -37,6 +37,7 @@ import { orbatRoutes } from './orbat/routes.js';
 import { ZoneService } from './zones/service.js';
 import { zoneRoutes } from './zones/routes.js';
 import { FlagService } from './flags/service.js';
+import { ScoreService } from './flags/score.js';
 import { flagRoutes } from './flags/routes.js';
 import { PerkService } from './perks/service.js';
 import { perkRoutes } from './perks/routes.js';
@@ -64,6 +65,7 @@ declare module 'fastify' {
     orbat: OrbatService;
     zones: ZoneService;
     flags: FlagService;
+    scores: ScoreService;
     bus: EventBus;
     webhooks: WebhookService;
     replay: ReplayService;
@@ -192,6 +194,11 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   // Boucle des captures avec délai (D72).
   app.addHook('onReady', async () => flagsSvc.start());
   app.addHook('onClose', async () => flagsSvc.stop());
+  // Score de la capture de drapeaux (D76) : points de tenue chaque seconde.
+  const scores = new ScoreService(app);
+  app.decorate('scores', scores);
+  app.addHook('onReady', async () => scores.start());
+  app.addHook('onClose', async () => scores.stop());
   // Connecteurs (§10) : le cœur publie sur le bus, chaque connecteur s'y abonne.
   const bus = new EventBus();
   app.decorate('bus', bus);

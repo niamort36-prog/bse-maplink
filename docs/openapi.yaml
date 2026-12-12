@@ -544,10 +544,70 @@ paths:
                             - durationSec
                             - diameter
                           additionalProperties: false
+                        scoring:
+                          default:
+                            enabled: false
+                            holdPointsPerMin: 1
+                            captureBonus: 0
+                            useFlagValues: false
+                            target: null
+                            allFlagsWin: false
+                            timeLimitMin: null
+                            onVictory: notify
+                          type: object
+                          properties:
+                            enabled:
+                              default: false
+                              type: boolean
+                            holdPointsPerMin:
+                              default: 1
+                              type: number
+                              minimum: 0
+                              maximum: 1000
+                            captureBonus:
+                              default: 0
+                              type: integer
+                              minimum: 0
+                              maximum: 100000
+                            useFlagValues:
+                              default: false
+                              type: boolean
+                            target:
+                              default: null
+                              nullable: true
+                              type: integer
+                              minimum: 1
+                              maximum: 1000000
+                            allFlagsWin:
+                              default: false
+                              type: boolean
+                            timeLimitMin:
+                              default: null
+                              nullable: true
+                              type: integer
+                              minimum: 1
+                              maximum: 1440
+                            onVictory:
+                              default: notify
+                              type: string
+                              enum:
+                                - notify
+                                - end
+                          required:
+                            - enabled
+                            - holdPointsPerMin
+                            - captureBonus
+                            - useFlagValues
+                            - target
+                            - allFlagsWin
+                            - timeLimitMin
+                            - onVictory
+                          additionalProperties: false
                       required:
                         - captureLevels
                         - contestLevels
                         - captureDelay
+                        - scoring
                       additionalProperties: false
                     createdAt:
                       type: string
@@ -738,10 +798,70 @@ paths:
                           - durationSec
                           - diameter
                         additionalProperties: false
+                      scoring:
+                        default:
+                          enabled: false
+                          holdPointsPerMin: 1
+                          captureBonus: 0
+                          useFlagValues: false
+                          target: null
+                          allFlagsWin: false
+                          timeLimitMin: null
+                          onVictory: notify
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          holdPointsPerMin:
+                            default: 1
+                            type: number
+                            minimum: 0
+                            maximum: 1000
+                          captureBonus:
+                            default: 0
+                            type: integer
+                            minimum: 0
+                            maximum: 100000
+                          useFlagValues:
+                            default: false
+                            type: boolean
+                          target:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1000000
+                          allFlagsWin:
+                            default: false
+                            type: boolean
+                          timeLimitMin:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1440
+                          onVictory:
+                            default: notify
+                            type: string
+                            enum:
+                              - notify
+                              - end
+                        required:
+                          - enabled
+                          - holdPointsPerMin
+                          - captureBonus
+                          - useFlagValues
+                          - target
+                          - allFlagsWin
+                          - timeLimitMin
+                          - onVictory
+                        additionalProperties: false
                     required:
                       - captureLevels
                       - contestLevels
                       - captureDelay
+                      - scoring
                     additionalProperties: false
                   createdAt:
                     type: string
@@ -924,10 +1044,70 @@ paths:
                           - durationSec
                           - diameter
                         additionalProperties: false
+                      scoring:
+                        default:
+                          enabled: false
+                          holdPointsPerMin: 1
+                          captureBonus: 0
+                          useFlagValues: false
+                          target: null
+                          allFlagsWin: false
+                          timeLimitMin: null
+                          onVictory: notify
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          holdPointsPerMin:
+                            default: 1
+                            type: number
+                            minimum: 0
+                            maximum: 1000
+                          captureBonus:
+                            default: 0
+                            type: integer
+                            minimum: 0
+                            maximum: 100000
+                          useFlagValues:
+                            default: false
+                            type: boolean
+                          target:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1000000
+                          allFlagsWin:
+                            default: false
+                            type: boolean
+                          timeLimitMin:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1440
+                          onVictory:
+                            default: notify
+                            type: string
+                            enum:
+                              - notify
+                              - end
+                        required:
+                          - enabled
+                          - holdPointsPerMin
+                          - captureBonus
+                          - useFlagValues
+                          - target
+                          - allFlagsWin
+                          - timeLimitMin
+                          - onVictory
+                        additionalProperties: false
                     required:
                       - captureLevels
                       - contestLevels
                       - captureDelay
+                      - scoring
                     additionalProperties: false
                   createdAt:
                     type: string
@@ -1145,6 +1325,55 @@ paths:
                           type: number
                           minimum: 5
                           maximum: 500
+                    scoring:
+                      default:
+                        enabled: false
+                        holdPointsPerMin: 1
+                        captureBonus: 0
+                        useFlagValues: false
+                        target: null
+                        allFlagsWin: false
+                        timeLimitMin: null
+                        onVictory: notify
+                      type: object
+                      properties:
+                        enabled:
+                          default: false
+                          type: boolean
+                        holdPointsPerMin:
+                          default: 1
+                          type: number
+                          minimum: 0
+                          maximum: 1000
+                        captureBonus:
+                          default: 0
+                          type: integer
+                          minimum: 0
+                          maximum: 100000
+                        useFlagValues:
+                          default: false
+                          type: boolean
+                        target:
+                          default: null
+                          nullable: true
+                          type: integer
+                          minimum: 1
+                          maximum: 1000000
+                        allFlagsWin:
+                          default: false
+                          type: boolean
+                        timeLimitMin:
+                          default: null
+                          nullable: true
+                          type: integer
+                          minimum: 1
+                          maximum: 1440
+                        onVictory:
+                          default: notify
+                          type: string
+                          enum:
+                            - notify
+                            - end
       parameters:
         - schema:
             type: string
@@ -1300,10 +1529,70 @@ paths:
                           - durationSec
                           - diameter
                         additionalProperties: false
+                      scoring:
+                        default:
+                          enabled: false
+                          holdPointsPerMin: 1
+                          captureBonus: 0
+                          useFlagValues: false
+                          target: null
+                          allFlagsWin: false
+                          timeLimitMin: null
+                          onVictory: notify
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          holdPointsPerMin:
+                            default: 1
+                            type: number
+                            minimum: 0
+                            maximum: 1000
+                          captureBonus:
+                            default: 0
+                            type: integer
+                            minimum: 0
+                            maximum: 100000
+                          useFlagValues:
+                            default: false
+                            type: boolean
+                          target:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1000000
+                          allFlagsWin:
+                            default: false
+                            type: boolean
+                          timeLimitMin:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1440
+                          onVictory:
+                            default: notify
+                            type: string
+                            enum:
+                              - notify
+                              - end
+                        required:
+                          - enabled
+                          - holdPointsPerMin
+                          - captureBonus
+                          - useFlagValues
+                          - target
+                          - allFlagsWin
+                          - timeLimitMin
+                          - onVictory
+                        additionalProperties: false
                     required:
                       - captureLevels
                       - contestLevels
                       - captureDelay
+                      - scoring
                     additionalProperties: false
                   createdAt:
                     type: string
@@ -1583,10 +1872,70 @@ paths:
                           - durationSec
                           - diameter
                         additionalProperties: false
+                      scoring:
+                        default:
+                          enabled: false
+                          holdPointsPerMin: 1
+                          captureBonus: 0
+                          useFlagValues: false
+                          target: null
+                          allFlagsWin: false
+                          timeLimitMin: null
+                          onVictory: notify
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          holdPointsPerMin:
+                            default: 1
+                            type: number
+                            minimum: 0
+                            maximum: 1000
+                          captureBonus:
+                            default: 0
+                            type: integer
+                            minimum: 0
+                            maximum: 100000
+                          useFlagValues:
+                            default: false
+                            type: boolean
+                          target:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1000000
+                          allFlagsWin:
+                            default: false
+                            type: boolean
+                          timeLimitMin:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1440
+                          onVictory:
+                            default: notify
+                            type: string
+                            enum:
+                              - notify
+                              - end
+                        required:
+                          - enabled
+                          - holdPointsPerMin
+                          - captureBonus
+                          - useFlagValues
+                          - target
+                          - allFlagsWin
+                          - timeLimitMin
+                          - onVictory
+                        additionalProperties: false
                     required:
                       - captureLevels
                       - contestLevels
                       - captureDelay
+                      - scoring
                     additionalProperties: false
                   createdAt:
                     type: string
@@ -12383,6 +12732,10 @@ paths:
                       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                     hasQr:
                       type: boolean
+                    value:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
                     capturedAt:
                       nullable: true
                       type: string
@@ -12398,6 +12751,7 @@ paths:
                     - prerequisites
                     - tagId
                     - hasQr
+                    - value
                     - capturedAt
                     - updatedAt
                   additionalProperties: false
@@ -12540,6 +12894,11 @@ paths:
                   type: string
                   format: uuid
                   pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                value:
+                  default: 1
+                  type: integer
+                  minimum: 1
+                  maximum: 100
               required:
                 - name
                 - position
@@ -12642,6 +13001,10 @@ paths:
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   hasQr:
                     type: boolean
+                  value:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
                   capturedAt:
                     nullable: true
                     type: string
@@ -12657,6 +13020,7 @@ paths:
                   - prerequisites
                   - tagId
                   - hasQr
+                  - value
                   - capturedAt
                   - updatedAt
                 additionalProperties: false
@@ -12962,6 +13326,10 @@ paths:
                   type: string
                   format: uuid
                   pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                value:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
       parameters:
         - schema:
             type: string
@@ -13068,6 +13436,10 @@ paths:
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   hasQr:
                     type: boolean
+                  value:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
                   capturedAt:
                     nullable: true
                     type: string
@@ -13083,6 +13455,7 @@ paths:
                   - prerequisites
                   - tagId
                   - hasQr
+                  - value
                   - capturedAt
                   - updatedAt
                 additionalProperties: false
@@ -13699,6 +14072,10 @@ paths:
                         pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                       hasQr:
                         type: boolean
+                      value:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
                       capturedAt:
                         nullable: true
                         type: string
@@ -13714,6 +14091,7 @@ paths:
                       - prerequisites
                       - tagId
                       - hasQr
+                      - value
                       - capturedAt
                       - updatedAt
                     additionalProperties: false
@@ -14003,11 +14381,12 @@ paths:
                 additionalProperties: false
   /api/v1/games/{gameId}/flag-state:
     get:
-      summary: Règles du mode et captures en cours (délai de capture)
+      summary: Règles du mode, captures en cours et score
       tags:
         - drapeaux
-      description: Grades autorisés, délai et zone de capture, et captures en cours.
-        Le nom du joueur qui capture n'est donné qu'à son équipe et aux orgas.
+      description: Grades autorisés, délai et zone de capture, score des équipes (D76,
+        visible de tous) et captures en cours. Le nom du joueur qui capture
+        n'est donné qu'à son équipe et aux orgas.
       parameters:
         - schema:
             type: string
@@ -14079,10 +14458,70 @@ paths:
                           - durationSec
                           - diameter
                         additionalProperties: false
+                      scoring:
+                        default:
+                          enabled: false
+                          holdPointsPerMin: 1
+                          captureBonus: 0
+                          useFlagValues: false
+                          target: null
+                          allFlagsWin: false
+                          timeLimitMin: null
+                          onVictory: notify
+                        type: object
+                        properties:
+                          enabled:
+                            default: false
+                            type: boolean
+                          holdPointsPerMin:
+                            default: 1
+                            type: number
+                            minimum: 0
+                            maximum: 1000
+                          captureBonus:
+                            default: 0
+                            type: integer
+                            minimum: 0
+                            maximum: 100000
+                          useFlagValues:
+                            default: false
+                            type: boolean
+                          target:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1000000
+                          allFlagsWin:
+                            default: false
+                            type: boolean
+                          timeLimitMin:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1440
+                          onVictory:
+                            default: notify
+                            type: string
+                            enum:
+                              - notify
+                              - end
+                        required:
+                          - enabled
+                          - holdPointsPerMin
+                          - captureBonus
+                          - useFlagValues
+                          - target
+                          - allFlagsWin
+                          - timeLimitMin
+                          - onVictory
+                        additionalProperties: false
                     required:
                       - captureLevels
                       - contestLevels
                       - captureDelay
+                      - scoring
                     additionalProperties: false
                   captures:
                     type: array
@@ -14141,11 +14580,693 @@ paths:
                         - startedAt
                         - at
                       additionalProperties: false
+                  score:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                      scores:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            teamId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            points:
+                              type: number
+                          required:
+                            - teamId
+                            - points
+                          additionalProperties: false
+                      playedMs:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      victory:
+                        nullable: true
+                        type: object
+                        properties:
+                          teamId:
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          reason:
+                            type: string
+                            enum:
+                              - target
+                              - allFlags
+                              - time
+                              - ended
+                          at:
+                            type: string
+                        required:
+                          - teamId
+                          - reason
+                          - at
+                        additionalProperties: false
+                      at:
+                        type: string
+                    required:
+                      - enabled
+                      - scores
+                      - playedMs
+                      - victory
+                      - at
+                    additionalProperties: false
                 required:
                   - rules
                   - captures
+                  - score
                 additionalProperties: false
         "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/flag-score/adjust:
+    post:
+      summary: "Corriger le score d'une équipe (orga) : pénalité ou bonus, avec un
+        motif"
+      tags:
+        - drapeaux
+      description: Ajoute (ou retire, nombre négatif) des points. Noté au journal et
+        visible de tous ; peut déclencher la victoire si un score à atteindre
+        est réglé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                teamId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                delta:
+                  type: integer
+                  minimum: -1000000
+                  maximum: 1000000
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+              required:
+                - teamId
+                - delta
+                - reason
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a9
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  scores:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        points:
+                          type: number
+                      required:
+                        - teamId
+                        - points
+                      additionalProperties: false
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      reason:
+                        type: string
+                        enum:
+                          - target
+                          - allFlags
+                          - time
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - teamId
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - scores
+                  - playedMs
+                  - victory
+                  - at
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/flag-score/reset:
+    post:
+      summary: "Remettre le score à zéro (orga) : points, temps de jeu et victoire"
+      tags:
+        - drapeaux
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a9
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  scores:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        points:
+                          type: number
+                      required:
+                        - teamId
+                        - points
+                      additionalProperties: false
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      reason:
+                        type: string
+                        enum:
+                          - target
+                          - allFlags
+                          - time
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - teamId
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - scores
+                  - playedMs
+                  - victory
+                  - at
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
           description: Default Response
           content:
             application/json:
@@ -19107,6 +20228,8 @@ paths:
                           - perk.activated
                           - perk.neutralized
                           - flag.captured
+                          - flag.score_adjusted
+                          - flag.victory
                           - message.created
                           - order.created
                     active:
@@ -19383,7 +20506,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 10
+                  maxItems: 12
                   type: array
                   items:
                     type: string
@@ -19396,6 +20519,8 @@ paths:
                       - perk.activated
                       - perk.neutralized
                       - flag.captured
+                      - flag.score_adjusted
+                      - flag.victory
                       - message.created
                       - order.created
                 active:
@@ -19447,6 +20572,8 @@ paths:
                             - perk.activated
                             - perk.neutralized
                             - flag.captured
+                            - flag.score_adjusted
+                            - flag.victory
                             - message.created
                             - order.created
                       active:
@@ -19728,7 +20855,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 10
+                  maxItems: 12
                   type: array
                   items:
                     type: string
@@ -19741,6 +20868,8 @@ paths:
                       - perk.activated
                       - perk.neutralized
                       - flag.captured
+                      - flag.score_adjusted
+                      - flag.victory
                       - message.created
                       - order.created
                 active:
@@ -19793,6 +20922,8 @@ paths:
                         - perk.activated
                         - perk.neutralized
                         - flag.captured
+                        - flag.score_adjusted
+                        - flag.victory
                         - message.created
                         - order.created
                   active:
@@ -23036,6 +24167,10 @@ paths:
                               pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                             hasQr:
                               type: boolean
+                            value:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
                             capturedAt:
                               nullable: true
                               type: string
@@ -23051,6 +24186,7 @@ paths:
                             - prerequisites
                             - tagId
                             - hasQr
+                            - value
                             - capturedAt
                             - updatedAt
                           additionalProperties: false
@@ -24585,6 +25721,10 @@ paths:
                                   pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                                 hasQr:
                                   type: boolean
+                                value:
+                                  type: integer
+                                  minimum: -9007199254740991
+                                  maximum: 9007199254740991
                                 capturedAt:
                                   nullable: true
                                   type: string
@@ -24600,6 +25740,7 @@ paths:
                                 - prerequisites
                                 - tagId
                                 - hasQr
+                                - value
                                 - capturedAt
                                 - updatedAt
                               additionalProperties: false

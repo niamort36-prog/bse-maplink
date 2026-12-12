@@ -12,6 +12,7 @@ import { Icon } from '../ui/Icon';
 import { useAsync } from '../ui/useAsync';
 import { useFlags } from './useFlags';
 import { conditionsSummary, FlagConditions } from './FlagConditions';
+import { ScorePanel } from './ScoreBoard';
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
 const NO_LOCKS = new Set<string>();
@@ -75,6 +76,75 @@ function FlagRulesEditor({ rules, disabled, onChange }: { rules: FlagRules; disa
           {levels('contestLevels')}
         </>
       )}
+      <ScoringEditor rules={rules} disabled={disabled} onChange={onChange} />
+    </div>
+  );
+}
+
+/**
+ * Calcul des points (D76) : points de tenue par défaut, valeur par drapeau et
+ * bonus de prise au choix ; fins de partie combinables (score, tous les
+ * drapeaux, temps de jeu) ; à la victoire, prévenir ou terminer.
+ */
+function ScoringEditor({ rules, disabled, onChange }: { rules: FlagRules; disabled: boolean; onChange: (r: FlagRules) => void }) {
+  const { t } = useTranslation();
+  const sc = rules.scoring;
+  const set = (patch: Partial<FlagRules['scoring']>) => onChange({ ...rules, scoring: { ...sc, ...patch } });
+  /** Champ numérique ; vide = réglage désactivé (null) quand `optional`. */
+  const num = (key: 'holdPointsPerMin' | 'captureBonus' | 'target' | 'timeLimitMin', min: number, max: number, optional = false) => (
+    <label className="field">
+      <span>{t(`flags.scoring.${key}`)}</span>
+      <input
+        key={String(sc[key])}
+        type="number"
+        min={min}
+        max={max}
+        step={key === 'holdPointsPerMin' ? 0.5 : 1}
+        defaultValue={sc[key] ?? ''}
+        placeholder={optional ? t('flags.scoring.none') : undefined}
+        disabled={disabled}
+        onBlur={(e) => {
+          const raw = e.target.value.trim();
+          const v = raw === '' && optional ? null : Math.min(max, Math.max(min, key === 'holdPointsPerMin' ? Number(raw) || 0 : Math.round(Number(raw) || 0)));
+          if (v !== sc[key]) set({ [key]: v } as Partial<FlagRules['scoring']>);
+          else e.target.value = v === null ? '' : String(v);
+        }}
+      />
+    </label>
+  );
+  return (
+    <div className="stack">
+      <label className="field-row">
+        <input type="checkbox" checked={sc.enabled} disabled={disabled} onChange={(e) => set({ enabled: e.target.checked })} /> {t('flags.scoring.enabled')}
+      </label>
+      <p className="hint" style={{ margin: 0 }}>{t('flags.scoring.hint')}</p>
+      {sc.enabled && (
+        <>
+          <div className="field-row">
+            {num('holdPointsPerMin', 0, 1000)}
+            {num('captureBonus', 0, 100_000)}
+          </div>
+          <label className="field-row">
+            <input type="checkbox" checked={sc.useFlagValues} disabled={disabled} onChange={(e) => set({ useFlagValues: e.target.checked })} /> {t('flags.scoring.useFlagValues')}
+          </label>
+          <p className="hint" style={{ margin: 0 }}>{t('flags.scoring.endTitle')}</p>
+          <div className="field-row">
+            {num('target', 1, 1_000_000, true)}
+            {num('timeLimitMin', 1, 1440, true)}
+          </div>
+          <label className="field-row">
+            <input type="checkbox" checked={sc.allFlagsWin} disabled={disabled} onChange={(e) => set({ allFlagsWin: e.target.checked })} /> {t('flags.scoring.allFlagsWin')}
+          </label>
+          <label className="field-row">
+            {t('flags.scoring.onVictory')}{' '}
+            <select value={sc.onVictory} disabled={disabled} onChange={(e) => set({ onVictory: e.target.value as 'notify' | 'end' })}>
+              <option value="notify">{t('flags.scoring.notify')}</option>
+              <option value="end">{t('flags.scoring.end')}</option>
+            </select>
+          </label>
+          <p className="hint" style={{ margin: 0 }}>{t('flags.scoring.endHint')}</p>
+        </>
+      )}
     </div>
   );
 }
@@ -109,6 +179,18 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
     },
     { captures: [], zoneDiameter: enabled && game.flagRules.captureDelay.enabled ? game.flagRules.captureDelay.diameter : null },
   );
+
+  // Pas de temps réel dans cet onglet : le score se relit pendant la partie (D76).
+  const scoringLive = enabled && game.flagRules.scoring.enabled && game.status === 'running';
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!scoringLive) return;
+    const id = window.setInterval(() => {
+      setNow(Date.now());
+      void flags.refresh();
+    }, 5_000);
+    return () => window.clearInterval(id);
+  }, [scoringLive, flags.refresh]);
 
   // Placement : le prochain clic sur la carte pose (ou déplace) le drapeau.
   useEffect(() => {
@@ -173,6 +255,21 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
           />
         )}
       </section>
+      {enabled && game.flagRules.scoring.enabled && (
+        <section className="panel stack">
+          <h3 style={{ margin: 0 }}>{t('flags.score.title')}</h3>
+          <ScorePanel
+            score={flags.score}
+            rules={game.flagRules.scoring}
+            teams={teams}
+            running={game.status === 'running'}
+            now={now}
+            readOnly={readOnly || game.status === 'archived'}
+            onAdjust={(teamId, delta, reason) => run(() => flags.adjustScore({ teamId, delta, reason }))}
+            onReset={() => run(() => flags.resetScore())}
+          />
+        </section>
+      )}
 
       <div className="live-console">
         <div className="live-map panel" style={{ padding: 0 }}>
@@ -216,6 +313,25 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
                     <label>
                       <input type="checkbox" checked={f.orgaLocked} disabled={frozen} onChange={(e) => void patch(f.id, { orgaLocked: e.target.checked })} /> <Icon name="lock" /> {t('flags.lock')}
                     </label>
+                    {game.flagRules.scoring.enabled && game.flagRules.scoring.useFlagValues && (
+                      <label>
+                        {t('flags.scoring.value')}{' '}
+                        <input
+                          key={f.value}
+                          type="number"
+                          min={1}
+                          max={100}
+                          defaultValue={f.value}
+                          disabled={frozen}
+                          style={{ width: '4.5rem' }}
+                          onBlur={(e) => {
+                            const v = Math.min(100, Math.max(1, Math.round(Number(e.target.value) || 1)));
+                            if (v !== f.value) void patch(f.id, { value: v });
+                            else e.target.value = String(v);
+                          }}
+                        />
+                      </label>
+                    )}
                   </div>
                   {flags.flags.length > 1 && (
                     <details className="fold">

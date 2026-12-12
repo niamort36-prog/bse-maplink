@@ -588,7 +588,11 @@
     "flag_deleted": "Drapeau « {{flag}} » retiré",
     "flag_alarm": "Alarme : ennemi près du drapeau « {{flag}} » ({{team}})",
     "flag_capture_started": "{{name}} commence la capture du drapeau « {{flag}} » pour {{team}}",
-    "flag_capture_cancelled": "Capture du drapeau « {{flag}} » par {{team}} annulée ({{reason}})"
+    "flag_capture_cancelled": "Capture du drapeau « {{flag}} » par {{team}} annulée ({{reason}})",
+    "score_adjusted": "Score de {{team}} : {{delta}} ({{reason}})",
+    "score_reset": "Score remis à zéro",
+    "flag_victory": "Victoire de {{team}} ({{reason}})",
+    "flag_draw": "Égalité ({{reason}})"
   },
   "perks": {
     "title": "Perks",
@@ -1018,7 +1022,50 @@
     "allTeams": "Toutes les équipes",
     "ownConditions": "Conditions propres à {{team}}",
     "followsCommon": "{{team}} suit les conditions de toutes les équipes. Cochez la case pour lui donner les siennes.",
-    "ownConditionsList": "Ont leurs propres conditions : {{teams}}."
+    "ownConditionsList": "Ont leurs propres conditions : {{teams}}.",
+    "scoring": {
+      "enabled": "Calcul des points",
+      "hint": "Par défaut, chaque drapeau tenu rapporte des points à chaque minute de jeu (les pauses ne comptent pas). Le score est visible de tous.",
+      "holdPointsPerMin": "Points par drapeau et par minute",
+      "captureBonus": "Bonus à chaque prise (0 = aucun)",
+      "useFlagValues": "Valeur par drapeau (multiplie ses points et son bonus)",
+      "value": "Valeur",
+      "endTitle": "Fin de partie (combinables) :",
+      "target": "Score à atteindre",
+      "timeLimitMin": "Durée de jeu (min)",
+      "none": "aucun",
+      "allFlagsWin": "Victoire immédiate de l'équipe qui tient tous les drapeaux",
+      "onVictory": "À la victoire :",
+      "notify": "prévenir tout le monde, la partie continue",
+      "end": "terminer la partie",
+      "endHint": "Sans victoire avant, l'équipe en tête gagne quand vous terminez la partie."
+    },
+    "score": {
+      "title": "Score",
+      "us": "Nous",
+      "enemy": "Adversaire",
+      "enemyN": "Adversaire {{n}}",
+      "won": "VICTOIRE",
+      "lost": "DÉFAITE",
+      "draw": "ÉGALITÉ",
+      "winner": "Victoire : {{team}}",
+      "reasons": {
+        "target": "score atteint",
+        "allFlags": "tous les drapeaux tenus",
+        "time": "temps écoulé",
+        "ended": "fin de partie"
+      },
+      "ahead": "En tête : {{team}}",
+      "even": "Égalité",
+      "played": "temps de jeu {{t}}",
+      "adjust": "Corriger le score",
+      "points": "Points",
+      "reason": "Motif (pénalité, mission…)",
+      "add": "Ajouter",
+      "remove": "Retirer",
+      "reset": "Remettre le score à zéro",
+      "resetConfirm": "Remettre à zéro les points, le temps de jeu et la victoire ?"
+    }
   },
   "mesh": {
     "title": "Meshtastic",

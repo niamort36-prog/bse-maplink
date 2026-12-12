@@ -71,6 +71,7 @@ export function toFlag(r: FlagRow, orga: boolean): Flag {
     prerequisites: normalizePrerequisites(r.prerequisites),
     tagId: orga ? r.tagId : null,
     hasQr: r.tagId !== null,
+    value: r.value ?? 1,
     capturedAt: r.capturedAt?.toISOString() ?? null,
     updatedAt: r.updatedAt.toISOString(),
   };
@@ -172,6 +173,7 @@ export class FlagService {
         orgaLocked: input.orgaLocked,
         prerequisites: prerequisites ?? normalizePrerequisites(undefined),
         tagId: input.tagId,
+        value: input.value ?? 1,
       })
       .returning();
     await this.journal(row!, 'flag_created');
@@ -194,6 +196,7 @@ export class FlagService {
         ...(patch.orgaLocked !== undefined ? { orgaLocked: patch.orgaLocked } : {}),
         ...(prerequisites ? { prerequisites } : {}),
         ...(patch.tagId !== undefined ? { tagId: patch.tagId } : {}),
+        ...(patch.value !== undefined ? { value: patch.value } : {}),
         updatedAt: new Date(),
       })
       .where(eq(flags.id, flagId))
@@ -354,6 +357,8 @@ export class FlagService {
       isKeyEvent: true,
     });
     await this.broadcast(row!);
+    // Score (D76) : bonus de prise, et peut-être la victoire (tous les drapeaux).
+    await this.app.scores?.onCaptured(row!, now);
     return toFlag(row!, false);
   }
 

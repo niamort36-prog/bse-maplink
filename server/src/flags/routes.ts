@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, captureFlagSchema, captureResultSchema, flagInputSchema, flagStateSchema, flagPatchSchema, flagSchema, flagTagInputSchema, flagTagSchema } from '@bse/shared';
+import { apiErrorSchema, scoreAdjustSchema, scoreboardSchema, captureFlagSchema, captureResultSchema, flagInputSchema, flagStateSchema, flagPatchSchema, flagSchema, flagTagInputSchema, flagTagSchema } from '@bse/shared';
 import { requireAccount, requireSession } from '../auth/guard.js';
 import { actorFor } from '../access/actor.js';
 import { requireGameOrga } from '../access/games.js';
@@ -105,8 +105,8 @@ export const flagRoutes: FastifyPluginAsyncZod = async (app) => {
       preHandler: requireSession,
       schema: {
         tags: ['drapeaux'],
-        summary: 'Règles du mode et captures en cours (délai de capture)',
-        description: 'Grades autorisés, délai et zone de capture, et captures en cours. Le nom du joueur qui capture n\'est donné qu\'à son équipe et aux orgas.',
+        summary: 'Règles du mode, captures en cours et score',
+        description: 'Grades autorisés, délai et zone de capture, score des équipes (D76, visible de tous) et captures en cours. Le nom du joueur qui capture n\'est donné qu\'à son équipe et aux orgas.',
         security,
         params: gameParams,
         response: { 200: flagStateSchema, 404: apiErrorSchema },
@@ -116,8 +116,50 @@ export const flagRoutes: FastifyPluginAsyncZod = async (app) => {
       const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
       return {
         rules: await app.flags.rules(req.params.gameId),
+        score: await app.scores.board(req.params.gameId),
         captures: app.flags.currentCaptures(req.params.gameId, actor.kind === 'orga' ? actor : { kind: 'member', teamId: actor.teamId }),
       };
+    },
+  );
+
+  /* ---------- Score (D76) ---------- */
+
+  app.post(
+    '/games/:gameId/flag-score/adjust',
+    {
+      preHandler: requireSession,
+      schema: {
+        tags: ['drapeaux'],
+        summary: 'Corriger le score d\'une équipe (orga) : pénalité ou bonus, avec un motif',
+        description: 'Ajoute (ou retire, nombre négatif) des points. Noté au journal et visible de tous ; peut déclencher la victoire si un score à atteindre est réglé.',
+        security,
+        params: gameParams,
+        body: scoreAdjustSchema,
+        response: { 200: scoreboardSchema, ...errors },
+      },
+    },
+    async (req) => {
+      const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
+      if (game.status === 'archived') throw new HttpError(409, 'GAME_ARCHIVED', 'Partie archivée : score figé.');
+      return app.scores.adjust(game.id, req.body, req.principal?.kind === 'account' ? req.principal.accountId : null);
+    },
+  );
+
+  app.post(
+    '/games/:gameId/flag-score/reset',
+    {
+      preHandler: requireSession,
+      schema: {
+        tags: ['drapeaux'],
+        summary: 'Remettre le score à zéro (orga) : points, temps de jeu et victoire',
+        security,
+        params: gameParams,
+        response: { 200: scoreboardSchema, ...errors },
+      },
+    },
+    async (req) => {
+      await writableGame(req.principal, req.params.gameId);
+      return app.scores.reset(req.params.gameId);
     },
   );
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { captureProgressAt, captureRefusal, captureStep, flagCodeFromText, flagRulesOf, flagsAt, conditionsFor, prerequisitesCycle, prerequisitesLoop, prerequisitesMet, type Flag } from '../flags.js';
+import { captureProgressAt, captureRefusal, captureStep, flagCodeFromText, flagRulesOf, flagsAt, conditionsFor, holdRate, captureBonusOf, leader, victoryCheck, DEFAULT_FLAG_RULES, prerequisitesCycle, prerequisitesLoop, prerequisitesMet, type Flag } from '../flags.js';
 import { markerKind } from '../replay.js';
 import { perkAudienceTeams, perkRadius, perkTiming } from '../perks.js';
 
@@ -130,5 +130,28 @@ describe('délai de capture (D72)', () => {
     expect(captureStep({ ...base, capturerInside: null })).toEqual({ paused: 'signal' });
     expect(captureStep({ ...base, gameStatus: 'paused' })).toEqual({ paused: 'game' });
     expect(captureStep({ ...base, gameStatus: 'ended' })).toEqual({ cancel: 'game' });
+  });
+});
+
+describe('score de la capture de drapeaux (D76)', () => {
+  const rules = { ...DEFAULT_FLAG_RULES.scoring, enabled: true, holdPointsPerMin: 2 };
+  const flags = [{ ownerTeamId: A, value: 3 }, { ownerTeamId: A, value: 1 }, { ownerTeamId: B, value: 5 }, { ownerTeamId: null, value: 1 }];
+
+  it('points de tenue par drapeau tenu, multipliés par la valeur si activée', () => {
+    expect(holdRate(flags, A, rules)).toBe(4);
+    expect(holdRate(flags, A, { ...rules, useFlagValues: true })).toBe(8);
+    expect(holdRate(flags, B, { ...rules, useFlagValues: true })).toBe(10);
+    expect(captureBonusOf({ value: 3 }, { ...rules, captureBonus: 10, useFlagValues: true })).toBe(30);
+    expect(captureBonusOf({ value: 3 }, rules)).toBe(0);
+  });
+
+  it('victoire : tous les drapeaux, score atteint, temps écoulé (égalité possible)', () => {
+    const scores = [{ teamId: A, points: 40.2 }, { teamId: B, points: 40.9 }];
+    expect(leader(scores)).toBeNull();
+    expect(victoryCheck({ rules, scores, flags, playedMs: 0 })).toBeNull();
+    expect(victoryCheck({ rules: { ...rules, allFlagsWin: true }, scores, flags: [{ ownerTeamId: B }, { ownerTeamId: B }], playedMs: 0 })).toEqual({ teamId: B, reason: 'allFlags' });
+    expect(victoryCheck({ rules: { ...rules, target: 40 }, scores: [{ teamId: A, points: 45 }, { teamId: B, points: 41 }], flags, playedMs: 0 })).toEqual({ teamId: A, reason: 'target' });
+    expect(victoryCheck({ rules: { ...rules, timeLimitMin: 1 }, scores, flags, playedMs: 59_999 })).toBeNull();
+    expect(victoryCheck({ rules: { ...rules, timeLimitMin: 1 }, scores, flags, playedMs: 60_000 })).toEqual({ teamId: null, reason: 'time' });
   });
 });

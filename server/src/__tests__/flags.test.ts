@@ -153,6 +153,84 @@ describe('capture de drapeaux (D71)', () => {
     expect(after.prerequisites.byTeam[s.redId].flagIds).toEqual([q.id]);
   });
 
+  it("score (D76) : points de tenue hors pauses, valeur des drapeaux, bonus, correction, victoire au score", async () => {
+    app.scores.stop(); // la boucle est menée à la main, horloge comprise
+    const s = await scenario();
+    await s.enable();
+    const rules = (scoring: object) => app.inject({ method: 'PATCH', url: G(s), headers: orga, payload: { flagRules: { scoring: { enabled: true, ...scoring } } } });
+    expect((await rules({ holdPointsPerMin: 10, captureBonus: 5, useFlagValues: true, target: 100, onVictory: 'end' })).statusCode).toBe(200);
+    const t1 = await s.tag('Haut');
+    const t2 = await s.tag('Bas');
+    const f1 = (await s.flag({ name: 'Haut', tagId: t1.id, value: 2 })).json();
+    const f2 = (await s.flag({ name: 'Bas', tagId: t2.id, ownerTeamId: s.redId })).json();
+    expect(f1.value).toBe(2);
+    await s.setStatus('running');
+    const cr = await client(s.r);
+    // Bleu prend « Haut » (valeur 2) : bonus 5 × 2.
+    await s.capture(s.a, f1.id, t1.code);
+    const board = async () => (await app.inject({ method: 'GET', url: `${G(s)}/flag-state`, headers: s.r })).json().score;
+    const pts = async (team: string) => (await board()).scores.find((x: { teamId: string }) => x.teamId === team).points;
+    expect(await pts(s.blueId)).toBe(10);
+    // Une minute de jeu, par pas de 5 s : Bleu 10 × 2 / min, Rouge 10 × 1 / min.
+    const t0 = Date.now();
+    await app.scores.tick(t0);
+    for (let i = 1; i <= 12; i++) await app.scores.tick(t0 + i * 5000);
+    expect(await pts(s.blueId)).toBeCloseTo(30);
+    expect(await pts(s.redId)).toBeCloseTo(10);
+    expect((await board()).playedMs).toBe(60_000);
+    // En pause, rien ne s'ajoute, même longtemps après.
+    await s.setStatus('paused');
+    await app.scores.tick(t0 + 600_000);
+    await s.setStatus('running');
+    await app.scores.tick(t0 + 601_000);
+    await app.scores.tick(t0 + 602_000);
+    expect(await pts(s.blueId)).toBeCloseTo(30 + 20 / 60);
+    // Pénalité de l'orga, notée au journal et visible des joueurs ; un joueur ne peut pas corriger.
+    const adj = (h: Record<string, string>, body: object) => app.inject({ method: 'POST', url: `${G(s)}/flag-score/adjust`, headers: h, payload: body });
+    expect((await adj(s.a, { teamId: s.blueId, delta: 50, reason: 'Triche' })).statusCode).not.toBe(200);
+    expect((await adj(orga, { teamId: s.redId, delta: -5, reason: 'Hors zone' })).json().scores.find((x: { teamId: string }) => x.teamId === s.redId).points).toBeCloseTo(5 + 10 / 60);
+    await settle();
+    expect(cr.of('score:update').length).toBeGreaterThan(0);
+    // Bonus de mission : Bleu dépasse 100, gagne, et la partie se termine (choix « terminer »).
+    const won = (await adj(orga, { teamId: s.blueId, delta: 80, reason: 'Mission radio' })).json();
+    expect(won.victory).toMatchObject({ teamId: s.blueId, reason: 'target' });
+    expect((await app.inject({ method: 'GET', url: G(s), headers: orga })).json().status).toBe('ended');
+    const journal = (await app.inject({ method: 'GET', url: `${G(s)}/journal`, headers: orga })).json();
+    expect(journal.map((e: { type: string }) => e.type)).toEqual(expect.arrayContaining(['score_adjusted', 'flag_victory']));
+    void f2;
+    cr.socket.close();
+  });
+
+  it("score (D76) : tous les drapeaux tenus, ou l'équipe en tête quand l'orga termine", async () => {
+    app.scores.stop();
+    const s = await scenario();
+    await s.enable();
+    await app.inject({ method: 'PATCH', url: G(s), headers: orga, payload: { flagRules: { scoring: { enabled: true, allFlagsWin: true } } } });
+    const t1 = await s.tag('A');
+    const t2 = await s.tag('B');
+    const f1 = (await s.flag({ name: 'A', tagId: t1.id })).json();
+    const f2 = (await s.flag({ name: 'B', tagId: t2.id, ownerTeamId: s.redId })).json();
+    await s.setStatus('running');
+    await s.capture(s.a, f1.id, t1.code);
+    const state = async (gs: { gameId: string }) => (await app.inject({ method: 'GET', url: `${G(gs)}/flag-state`, headers: orga })).json().score;
+    expect((await state(s)).victory).toBeNull();
+    await s.capture(s.a, f2.id, t2.code);
+    // Prévenir seulement (par défaut) : la partie continue.
+    expect((await state(s)).victory).toMatchObject({ teamId: s.blueId, reason: 'allFlags' });
+    expect((await app.inject({ method: 'GET', url: G(s), headers: orga })).json().status).toBe('running');
+
+    // Autre partie : pas de seuil ; l'orga termine, l'équipe en tête gagne.
+    const o = await scenario();
+    await o.enable();
+    await app.inject({ method: 'PATCH', url: G(o), headers: orga, payload: { flagRules: { scoring: { enabled: true } } } });
+    await o.setStatus('running');
+    await app.inject({ method: 'POST', url: `${G(o)}/flag-score/adjust`, headers: orga, payload: { teamId: o.redId, delta: 3, reason: 'Bonus' } });
+    await o.setStatus('ended');
+    expect((await state(o)).victory).toMatchObject({ teamId: o.redId, reason: 'ended' });
+    // Remise à zéro.
+    expect((await app.inject({ method: 'POST', url: `${G(s)}/flag-score/reset`, headers: orga })).json()).toMatchObject({ victory: null, playedMs: 0 });
+  });
+
   it("les QR appartiennent au compte : ils resservent dans une autre partie, pas chez un autre orga", async () => {
     const s1 = await scenario();
     const t = await s1.tag('Réutilisable');

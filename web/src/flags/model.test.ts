@@ -14,6 +14,7 @@ const flag = (id: string, owner: string | null, prereq: string[] = [], position:
   prerequisites: { flagIds: prereq, mode: 'all', byTeam },
   tagId: null,
   hasQr: true,
+  value: 1,
   capturedAt: null,
   updatedAt: '',
 });

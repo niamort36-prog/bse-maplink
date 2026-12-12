@@ -22,6 +22,7 @@ import { assertMutable, listGamesForAccount, loadGame, requireGameOrga } from '.
 import { HttpError, notFound } from '../errors.js';
 import { logEvent } from '../live/journal.js';
 import { deleteGames } from './purge.js';
+import { applyGameStatus } from './status.js';
 import { rooms } from '../live/rooms.js';
 
 const gameParams = z.object({ gameId: z.uuid() });
@@ -110,13 +111,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!canTransition(game.status, to)) {
         throw new HttpError(409, 'BAD_TRANSITION', `Impossible de passer de « ${game.status} » à « ${to} ».`);
       }
-      const now = new Date();
-      // Fin de partie : départ de la durée de conservation (§9). Une partie archivée sans avoir été jouée part de l'archivage.
-      const ended = to === 'ended' || (to === 'archived' && !game.endedAt) ? { endedAt: now } : {};
-      await app.db.update(games).set({ status: to, updatedAt: now, ...ended }).where(eq(games.id, game.id));
-      app.live.gameStatusChanged(game.id, to);
-      // Repère du replay (§3.8 : début et fin de phase).
-      await logEvent(app, { gameId: game.id, type: 'game_status', payload: { from: game.status, status: to }, isKeyEvent: true });
+      await applyGameStatus(app, game, to);
       return loadGame(app.db, game.id);
     },
   );

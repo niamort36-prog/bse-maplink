@@ -134,6 +134,8 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `zone.enter` / `zone.exit` | zone, joueur, équipe |
 | `perk.activated` / `perk.neutralized` | perk, équipe, position |
 | `flag.captured` | drapeau, équipe qui le prend, équipe qui le perd, joueur |
+| `flag.score_adjusted` | équipe, points ajoutés ou retirés, motif, nouveau total |
+| `flag.victory` | équipe gagnante (null = égalité), raison (`target`, `allFlags`, `time`, `ended`), scores |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |
 | `order.created` | `{ order }` |
 
@@ -236,7 +238,11 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
   `{ flag, capture }` : `capture` nul si le drapeau est pris aussitôt, sinon la
   capture avec délai qui démarre (D72) ;
 - `GET /games/{gameId}/flag-state` : règles du mode (`flagRules` : grades,
-  délai, diamètre de zone) et captures en cours ;
+  délai, diamètre de zone, calcul des points), captures en cours et score
+  (`score` : points par équipe, temps de jeu compté, victoire ; D76). En
+  direct : événement Socket.IO `score:update` ;
+- `POST /games/{gameId}/flag-score/adjust` (orga) : `{ teamId, delta, reason }`,
+  pénalité ou bonus noté au journal ; `POST …/flag-score/reset` : remise à zéro ;
 - `GET`, `POST /games/{gameId}/flag-tags`, `PATCH`, `DELETE …/flag-tags/{tagId}` :
   QR réutilisables, rattachés au compte de l'orga (pas à la partie).
 

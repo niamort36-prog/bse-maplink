@@ -32,8 +32,28 @@ export const flagRulesSchema = z.object({
       diameter: z.number().min(5).max(500).default(30),
     })
     .default({ enabled: false, durationSec: 60, diameter: 30 }),
+  scoring: z
+    .object({
+      enabled: z.boolean().default(false),
+      /** Points de tenue (par défaut) : par drapeau tenu et par minute de jeu. 0 = pas de points de tenue. */
+      holdPointsPerMin: z.number().min(0).max(1000).default(1),
+      /** Bonus d'un coup à chaque prise. 0 = pas de bonus. */
+      captureBonus: z.number().int().min(0).max(100_000).default(0),
+      /** La valeur de chaque drapeau multiplie ses points de tenue et son bonus. */
+      useFlagValues: z.boolean().default(false),
+      /** Victoire au premier à ce score. */
+      target: z.number().int().min(1).max(1_000_000).nullable().default(null),
+      /** Victoire immédiate de l'équipe qui tient tous les drapeaux. */
+      allFlagsWin: z.boolean().default(false),
+      /** Fin au bout de ce temps de jeu (pauses non comptées) : l'équipe en tête gagne. */
+      timeLimitMin: z.number().int().min(1).max(1440).nullable().default(null),
+      /** À la victoire : prévenir seulement, ou terminer la partie. */
+      onVictory: z.enum(['notify', 'end']).default('notify'),
+    })
+    .default({ enabled: false, holdPointsPerMin: 1, captureBonus: 0, useFlagValues: false, target: null, allFlagsWin: false, timeLimitMin: null, onVictory: 'notify' }),
 });
 export type FlagRules = z.infer<typeof flagRulesSchema>;
+export type ScoringRules = FlagRules['scoring'];
 export const DEFAULT_FLAG_RULES: FlagRules = flagRulesSchema.parse({});
 
 /** Règles lues dans les réglages d'une partie (valeurs par défaut si absentes ou invalides). Pur. */
@@ -133,6 +153,8 @@ export const flagInputSchema = z.object({
   prerequisites: flagPrerequisitesSchema.default({ flagIds: [], mode: 'all', byTeam: {} }),
   /** QR réutilisable (compte de l'orga) qui sert à le capturer. */
   tagId: z.uuid().nullable().default(null),
+  /** Valeur du drapeau pour le score (D76), si l'orga l'active. */
+  value: z.number().int().min(1).max(100).default(1),
 });
 export type FlagInput = z.input<typeof flagInputSchema>;
 export const flagPatchSchema = z
@@ -143,6 +165,7 @@ export const flagPatchSchema = z
     orgaLocked: z.boolean(),
     prerequisites: flagPrerequisitesSchema,
     tagId: z.uuid().nullable(),
+    value: flagInputSchema.shape.value.removeDefault(),
   })
   .partial();
 export type FlagPatch = z.infer<typeof flagPatchSchema>;
@@ -158,6 +181,7 @@ export const flagSchema = z.object({
   /** Orga seulement : le QR associé. Les joueurs savent juste s'il y en a un. */
   tagId: z.uuid().nullable(),
   hasQr: z.boolean(),
+  value: z.number().int(),
   /** Dernière prise : qui, quand (serveur). */
   capturedAt: z.string().nullable(),
   updatedAt: z.string(),
@@ -168,8 +192,74 @@ export const captureFlagSchema = z.object({ code: z.string().trim().min(4).max(3
 /** Réponse d'un scan : le drapeau, et la capture lancée si le délai est activé (sinon déjà pris). */
 export const captureResultSchema = z.object({ flag: flagSchema, capture: flagCaptureSchema.nullable() });
 export type CaptureResult = z.infer<typeof captureResultSchema>;
+/* ---------- Score (D76) ---------- */
+
+/** Pourquoi la partie est gagnée : score atteint, tous les drapeaux, temps écoulé, partie terminée par l'orga. */
+export const VICTORY_REASONS = ['target', 'allFlags', 'time', 'ended'] as const;
+export type VictoryReason = (typeof VICTORY_REASONS)[number];
+
+export const scoreboardSchema = z.object({
+  enabled: z.boolean(),
+  scores: z.array(z.object({ teamId: z.uuid(), points: z.number() })),
+  /** Temps de jeu compté (partie en cours, pauses exclues), en millisecondes. */
+  playedMs: z.number().int(),
+  /** Première victoire ; `teamId: null` = égalité. */
+  victory: z.object({ teamId: z.uuid().nullable(), reason: z.enum(VICTORY_REASONS), at: z.string() }).nullable(),
+  at: z.string(),
+});
+export type Scoreboard = z.infer<typeof scoreboardSchema>;
+
+export const scoreAdjustSchema = z.object({
+  teamId: z.uuid(),
+  delta: z.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, 'Le nombre de points ne peut pas être nul.'),
+  reason: z.string().trim().min(1).max(120),
+});
+export type ScoreAdjust = z.infer<typeof scoreAdjustSchema>;
+
+/** Valeur d'un drapeau pour le score : 1 si l'orga n'utilise pas les valeurs. Pur. */
+export const flagWorth = (flag: { value?: number }, rules: ScoringRules) => (rules.useFlagValues ? (flag.value ?? 1) : 1);
+
+/** Points de tenue gagnés par minute par une équipe, selon les drapeaux qu'elle tient. Pur. */
+export function holdRate(flags: ReadonlyArray<{ ownerTeamId: string | null; value?: number }>, teamId: string, rules: ScoringRules): number {
+  return flags.reduce((sum, f) => (f.ownerTeamId === teamId ? sum + rules.holdPointsPerMin * flagWorth(f, rules) : sum), 0);
+}
+
+/** Bonus d'une prise. Pur. */
+export const captureBonusOf = (flag: { value?: number }, rules: ScoringRules) => rules.captureBonus * flagWorth(flag, rules);
+
+/** L'équipe en tête, ou null en cas d'égalité (ou sans équipe). Pur. */
+export function leader(scores: ReadonlyArray<{ teamId: string; points: number }>): string | null {
+  const sorted = [...scores].sort((a, b) => b.points - a.points);
+  if (sorted.length === 0) return null;
+  if (sorted.length > 1 && Math.floor(sorted[0]!.points) === Math.floor(sorted[1]!.points)) return null;
+  return sorted[0]!.teamId;
+}
+
+/**
+ * Une équipe a-t-elle gagné ? Dans l'ordre : tous les drapeaux tenus, score
+ * atteint (le plus haut s'il y en a deux), temps écoulé (l'équipe en tête). Pur.
+ */
+export function victoryCheck(s: {
+  rules: ScoringRules;
+  scores: ReadonlyArray<{ teamId: string; points: number }>;
+  flags: ReadonlyArray<{ ownerTeamId: string | null }>;
+  playedMs: number;
+}): { teamId: string | null; reason: VictoryReason } | null {
+  const { rules } = s;
+  if (rules.allFlagsWin && s.flags.length > 0) {
+    const owner = s.flags[0]!.ownerTeamId;
+    if (owner && s.flags.every((f) => f.ownerTeamId === owner)) return { teamId: owner, reason: 'allFlags' };
+  }
+  if (rules.target !== null) {
+    const reached = s.scores.filter((x) => x.points >= rules.target!);
+    if (reached.length > 0) return { teamId: leader(reached) ?? reached.sort((a, b) => b.points - a.points)[0]!.teamId, reason: 'target' };
+  }
+  if (rules.timeLimitMin !== null && s.playedMs >= rules.timeLimitMin * 60_000) return { teamId: leader(s.scores), reason: 'time' };
+  return null;
+}
+
 /** Règles du mode et captures en cours, pour l'écran du joueur (qui ne lit pas les réglages de la partie). */
-export const flagStateSchema = z.object({ rules: flagRulesSchema, captures: z.array(flagCaptureSchema) });
+export const flagStateSchema = z.object({ rules: flagRulesSchema, captures: z.array(flagCaptureSchema), score: scoreboardSchema });
 export type FlagState = z.infer<typeof flagStateSchema>;
 
 /* ---------- QR réutilisables ---------- */

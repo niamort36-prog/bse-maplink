@@ -81,6 +81,8 @@ export const WEBHOOK_EVENTS = [
   'perk.activated',
   'perk.neutralized',
   'flag.captured',
+  'flag.score_adjusted',
+  'flag.victory',
   'message.created',
   'order.created',
 ] as const;
@@ -127,6 +129,8 @@ export const JOURNAL_WEBHOOK_EVENT: Partial<Record<string, WebhookEvent>> = {
   perk_activated: 'perk.activated',
   perk_neutralized: 'perk.neutralized',
   flag_captured: 'flag.captured',
+  score_adjusted: 'flag.score_adjusted',
+  flag_victory: 'flag.victory',
   player_removed: 'member.removed',
   player_left: 'member.removed',
 };

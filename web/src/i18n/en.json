@@ -588,7 +588,11 @@
     "flag_deleted": "Flag \"{{flag}}\" removed",
     "flag_alarm": "Alarm: enemy near the flag \"{{flag}}\" ({{team}})",
     "flag_capture_started": "{{name}} starts capturing flag “{{flag}}” for {{team}}",
-    "flag_capture_cancelled": "Capture of flag “{{flag}}” by {{team}} cancelled ({{reason}})"
+    "flag_capture_cancelled": "Capture of flag “{{flag}}” by {{team}} cancelled ({{reason}})",
+    "score_adjusted": "{{team}} score: {{delta}} ({{reason}})",
+    "score_reset": "Score reset",
+    "flag_victory": "{{team}} wins ({{reason}})",
+    "flag_draw": "Draw ({{reason}})"
   },
   "perks": {
     "title": "Perks",
@@ -1018,7 +1022,50 @@
     "allTeams": "All teams",
     "ownConditions": "Conditions specific to {{team}}",
     "followsCommon": "{{team}} follows the all-teams conditions. Tick the box to give it its own.",
-    "ownConditionsList": "Have their own conditions: {{teams}}."
+    "ownConditionsList": "Have their own conditions: {{teams}}.",
+    "scoring": {
+      "enabled": "Scoring",
+      "hint": "By default, every flag held earns points for each minute of play (pauses don't count). Everyone sees the score.",
+      "holdPointsPerMin": "Points per flag per minute",
+      "captureBonus": "Bonus per capture (0 = none)",
+      "useFlagValues": "Per-flag value (multiplies its points and bonus)",
+      "value": "Value",
+      "endTitle": "Game end (can be combined):",
+      "target": "Score to reach",
+      "timeLimitMin": "Play time (min)",
+      "none": "none",
+      "allFlagsWin": "Instant win for the team holding every flag",
+      "onVictory": "On victory:",
+      "notify": "tell everyone, the game goes on",
+      "end": "end the game",
+      "endHint": "If nobody has won before, the leading team wins when you end the game."
+    },
+    "score": {
+      "title": "Score",
+      "us": "Us",
+      "enemy": "Enemy",
+      "enemyN": "Enemy {{n}}",
+      "won": "VICTORY",
+      "lost": "DEFEAT",
+      "draw": "DRAW",
+      "winner": "Winner: {{team}}",
+      "reasons": {
+        "target": "score reached",
+        "allFlags": "all flags held",
+        "time": "time is up",
+        "ended": "game ended"
+      },
+      "ahead": "Leading: {{team}}",
+      "even": "Tied",
+      "played": "play time {{t}}",
+      "adjust": "Adjust the score",
+      "points": "Points",
+      "reason": "Reason (penalty, mission…)",
+      "add": "Add",
+      "remove": "Remove",
+      "reset": "Reset the score",
+      "resetConfirm": "Reset points, play time and victory?"
+    }
   },
   "mesh": {
     "title": "Meshtastic",

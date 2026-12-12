@@ -97,7 +97,7 @@ server/src
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
   flags/              mode « capture de drapeaux » (D71) : service.ts (drapeaux, QR réutilisables au compte,
-                      capture contrôlée, verrous), routes.ts ; perks verrou/alarme dans perks/service.ts
+                      capture contrôlée, verrous), score.ts (points, victoire, D76), routes.ts ; perks verrou/alarme dans perks/service.ts
   zones/              zones et géofences (§3.3) : service.ts (CRUD, diffusion sans déclencheurs aux joueurs,
                       évaluation PostGIS à chaque position, alertes ciblées), routes.ts (+ journal)
   live/journal.ts     logEvent : écrit event_log et pousse journal:new aux orgas
@@ -267,7 +267,8 @@ assets/references     captures d'inspiration
   jeu ». Les perks de drapeau (`FLAG_PERKS`) se lancent depuis la fenêtre du drapeau, pas depuis la roue ; un perk
   que le brouilleur doit neutraliser va dans `JAMMABLE_PERKS`. Le code d'un QR de drapeau ne part jamais aux joueurs.
   Délai de capture (D72) : captures en cours en mémoire, suivies par `FlagService.tick` (1 s) ; les règles
-  (`flagRules`) vivent dans `games.settings`.
+  (`flagRules`) vivent dans `games.settings`. Score (D76) : seul `ScoreService` (flags/score.ts) touche aux points ;
+  un changement de statut de partie passe par `applyGameStatus` (games/status.ts), qui le prévient.
 - **Meshtastic** (D73) : jamais de bibliothèque `@meshtastic/*` (GPL v3) ; le protocole utile est dans
   `web/src/mesh/proto.ts`. Une donnée de plus à faire passer par radio : nouveau type dans `shared/mesh.ts`
   (format binaire compact, chaque octet compte, `MESH_MAX_PLAIN`) et dans `meshRelaySchema`, vérifié par le serveur.
@@ -305,5 +306,5 @@ sur un vrai téléphone.
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
 | 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
-| 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, conditions propres à chaque équipe (D75), perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |
+| 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, conditions propres à chaque équipe (D75), calcul des points (tenue, valeur, bonus, score / temps / tous les drapeaux, corrections de l'orga, D76), perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |

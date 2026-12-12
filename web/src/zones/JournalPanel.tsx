@@ -50,6 +50,16 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.flag_capture_cancelled', { flag: String(p.name ?? ''), team: teamNameOf(String(p.teamId ?? '')), reason: t(`flags.cancelReason.${String(p.reason ?? 'flag')}`) });
     case 'flag_alarm':
       return t('journal.flag_alarm', { flag: String(p.flagName ?? ''), team: teamNameOf(String(p.teamId ?? '')) });
+    case 'score_adjusted': {
+      const delta = Number(p.delta ?? 0);
+      return t('journal.score_adjusted', { team: teamNameOf(String(p.teamId ?? '')), delta: `${delta > 0 ? '+' : ''}${delta}`, reason: String(p.reason ?? '') });
+    }
+    case 'score_reset':
+      return t('journal.score_reset');
+    case 'flag_victory':
+      return p.teamId
+        ? t('journal.flag_victory', { team: teamNameOf(String(p.teamId)), reason: t(`flags.score.reasons.${String(p.reason)}`) })
+        : t('journal.flag_draw', { reason: t(`flags.score.reasons.${String(p.reason)}`) });
     case 'perk_cancelled':
       return t('journal.perk_cancelled', { perk: t(`perks.ids.${String(p.perkId)}`) });
     default:

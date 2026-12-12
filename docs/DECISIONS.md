@@ -1137,3 +1137,30 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
 - Les conditions ne sont pas secrètes (règles du terrain, comme le camp d'un
   drapeau) : elles partent entières à tous les joueurs, l'app n'affiche que
   celles de leur équipe. Le serveur vérifie toujours celles de l'équipe qui capture.
+
+## D76 — Calcul des points en capture de drapeaux
+
+- Réponses du propriétaire : points de tenue par défaut, avec en option une
+  valeur par drapeau et un bonus de prise ; les trois fins de partie
+  (score à atteindre, fin au temps, tous les drapeaux) ; score visible de tous ;
+  l'orga peut corriger le score (+ / −) avec un motif.
+- Règles dans `flagRules.scoring` (games.settings) : `enabled` (désactivé par
+  défaut), `holdPointsPerMin` (1), `captureBonus` (0 = aucun), `useFlagValues`
+  (valeur `flags.value`, 1 à 100, multiplie tenue et bonus), `target`,
+  `timeLimitMin` (temps de jeu, pauses exclues), `allFlagsWin`, et `onVictory`
+  (`notify` par défaut : tout le monde est prévenu, la partie continue ; `end` :
+  la partie se termine). Fins combinables ; sans victoire avant, l'équipe en tête
+  gagne quand l'orga termine la partie (égalité possible).
+- Le serveur compte (`ScoreService`, flags/score.ts, boucle d'1 s) : points de
+  tenue des parties en cours seulement, au plus 5 s d'un coup (redémarrage),
+  bonus à la prise, corrections. Tables `flag_scores` (points par équipe) et
+  `flag_score_state` (temps de jeu compté, première victoire). Règles pures et
+  testées dans shared/flags.ts (`holdRate`, `captureBonusOf`, `victoryCheck`).
+- Diffusion `score:update` à toute la partie (quand un point entier change, au
+  moins toutes les 5 s) ; aussi dans `GET …/flag-state`. Journal et webhooks :
+  `score_adjusted` (`flag.score_adjusted`), `flag_victory` (`flag.victory`),
+  `score_reset`. Les noms des équipes adverses n'étant pas donnés aux joueurs,
+  leur app affiche « Nous » et « Adversaire ».
+- Remise à zéro par l'orga (points, temps, victoire). Le replay ne montre pas
+  encore l'évolution du score : seuls les corrections et la victoire y sont.
+- La barre des perks (et du score) passe à 124 px du haut, sous le bandeau GPS.

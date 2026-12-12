@@ -63,6 +63,10 @@ import { errorMessage } from '../ui/errors';
 import type { LiveSnapshot, PositionInput } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
+import { ScoreLine, victoryText } from '../flags/ScoreBoard';
+
+/** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
+const NO_NAMES: ReadonlyMap<string, string> = new Map();
 
 /** Carte brouillée : aucun marqueur ni dessin affiché (référence stable). */
 const NO_OBJECTS: ShownObject[] = [];
@@ -200,6 +204,16 @@ export function PlayerMapPage() {
       else zoneAlerts.push({ zoneId: e.flagId, zoneName: name, event: 'exit', message: t(`flags.cancelled.${e.reason ?? 'flag'}`, { name }), at: new Date().toISOString() });
     },
   });
+  // Victoire (D76) : alerte forte une fois, à tout le monde.
+  const announced = useRef<string | null>(null);
+  useEffect(() => {
+    const v = flags.score?.victory;
+    if (!v || announced.current === v.at) return;
+    const first = announced.current === null && flags.score!.localAt === 0;
+    announced.current = v.at;
+    if (first) return; // déjà connue (lue dans le cache) : pas de nouvelle alerte
+    zoneAlerts.push({ zoneId: `victory-${v.at}`, zoneName: t('flags.score.title'), event: 'enter', message: victoryText(t, flags.score!, profile?.team?.id ?? null, NO_NAMES) ?? '', at: v.at });
+  }, [flags.score, profile?.team?.id, t, zoneAlerts]);
   const flagNames = useRef(new Map<string, string>());
   flagNames.current = new Map(flags.flags.map((f) => [f.id, f.name]));
   // Un de nos drapeaux commence à être capturé : alerte (une fois par capture).
@@ -374,6 +388,12 @@ export function PlayerMapPage() {
       {showTrack && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
       {profile && (
         <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])}>
+          {flags.score?.enabled && flags.flags.length > 0 && (
+            <span className={`perk-chip score-chip${flags.score.victory ? ' score-final' : ''}`} role="status">
+              {flags.score.victory ? <strong>{victoryText(t, flags.score, profile.team?.id ?? null, NO_NAMES)}</strong> : null}
+              <ScoreLine score={flags.score} rules={flags.rules.scoring} viewer={{ teamId: profile.team?.id ?? null }} names={NO_NAMES} running={gameStatus === 'running'} now={perks.now} />
+            </span>
+          )}
           {flags.captures.map((c) => {
             const flag = flags.flags.find((f) => f.id === c.flagId);
             const ours = c.teamId === profile.team?.id;
