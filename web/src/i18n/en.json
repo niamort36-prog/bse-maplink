@@ -875,6 +875,7 @@
     "locationWhy": "BSE MapLink uses this phone's position to place you on the tactical map.",
     "locationWho": "During a game, it is sent to the game's server, then shown to your team and the organisers.",
     "locationBackground": "It keeps being sent with the screen locked or the app in the background, shown by a permanent notification.",
+    "locationBackgroundIos": "It keeps being sent with the screen locked or the app in the background, shown by the blue location indicator at the top of the screen.",
     "locationStop": "Tracking stops as soon as you leave the game or close the app.",
     "locationContinue": "Continue",
     "trackingTitle": "Game in progress · {{game}}",

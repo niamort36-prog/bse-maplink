@@ -3,7 +3,7 @@
 L'app Android est la même app web, emballée avec Capacitor (DECISIONS D66).
 Elle ajoute : position envoyée écran éteint (notification « Partie en cours »),
 notifications natives, écran allumé, enregistrement des photos et exports par
-le menu Partager. L'iPhone reste sur l'app web (PWA).
+le menu Partager. Pour l'iPhone, voir [IOS.md](IOS.md).
 
 ## Mises à jour : quand faut-il passer par le Play Store ?
 

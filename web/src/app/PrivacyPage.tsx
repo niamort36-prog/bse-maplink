@@ -15,14 +15,14 @@ type Section = { title: string; body: string[] };
 const FR: { title: string; intro: string; sections: Section[] } = {
   title: 'Politique de confidentialité',
   intro:
-    "BSE MapLink est une carte tactique partagée en temps réel pour les parties d'airsoft et de milsim, éditée par Bravo Sierra Events. Cette page décrit les données que l'application (site web et app Android) traite, pourquoi, et combien de temps.",
+    "BSE MapLink est une carte tactique partagée en temps réel pour les parties d'airsoft et de milsim, éditée par Bravo Sierra Events. Cette page décrit les données que l'application (site web, apps Android et iPhone) traite, pourquoi, et combien de temps.",
   sections: [
     {
       title: 'Joueurs',
       body: [
         "Pour rejoindre une partie, aucun compte n'est demandé : seulement un pseudo, choisi librement.",
         "Pendant une partie, l'app envoie la position de l'appareil (et, si le téléphone la donne, sa direction) au serveur de la partie. Elle n'est montrée qu'à votre équipe et aux organisateurs ; les adversaires ne la reçoivent pas, sauf effet de jeu prévu par l'organisateur (drone de reconnaissance, par exemple).",
-        "Dans l'app Android, la position continue d'être envoyée écran verrouillé ou app en arrière-plan tant que vous êtes dans une partie. Une notification permanente l'indique. Le suivi s'arrête quand vous quittez la partie ou fermez l'app. Hors partie, la position sert seulement à afficher votre point sur la carte de l'appareil et n'est envoyée nulle part.",
+        "Dans les apps Android et iPhone, la position continue d'être envoyée écran verrouillé ou app en arrière-plan tant que vous êtes dans une partie. Une notification permanente (Android) ou l'indicateur de position bleu (iPhone) le signale. Le suivi s'arrête quand vous quittez la partie ou fermez l'app. Hors partie, la position sert seulement à afficher votre point sur la carte de l'appareil et n'est envoyée nulle part.",
         "Ce que vous publiez dans la partie est enregistré : messages, ordres, marqueurs, dessins, photos posées sur la carte, statut (blessé, mort…). Les photos ne sont visibles que par les personnes avec qui vous les partagez.",
         "Les drones déclarés transmettent leur position et leur vidéo à votre équipe et aux organisateurs. La vidéo est relayée en direct et n'est jamais enregistrée.",
       ],
@@ -56,12 +56,12 @@ const FR: { title: string; intro: string; sections: Section[] } = {
       ],
     },
     {
-      title: 'Permissions de l’app Android',
+      title: 'Permissions des apps Android et iPhone',
       body: [
         'Position : placer le joueur sur la carte et la partager avec son équipe pendant une partie.',
-        'Notifications : messages, ordres et alertes de zone, et la notification qui signale le suivi de position.',
+        'Notifications : messages, ordres et alertes de zone, et, sur Android, la notification qui signale le suivi de position.',
         'Caméra : lire le QR code d’invitation à une partie. Aucune image n’est enregistrée.',
-        'Photos : seulement celles que vous choisissez de poser sur la carte.',
+        'Photos : seulement celles que vous choisissez de poser sur la carte ; sur iPhone, l’ajout à la photothèque quand vous enregistrez une photo ou un export.',
       ],
     },
     {
@@ -77,14 +77,14 @@ const FR: { title: string; intro: string; sections: Section[] } = {
 const EN: typeof FR = {
   title: 'Privacy policy',
   intro:
-    'BSE MapLink is a real-time shared tactical map for airsoft and milsim games, published by Bravo Sierra Events. This page describes the data the application (website and Android app) processes, why, and for how long.',
+    'BSE MapLink is a real-time shared tactical map for airsoft and milsim games, published by Bravo Sierra Events. This page describes the data the application (website, Android and iPhone apps) processes, why, and for how long.',
   sections: [
     {
       title: 'Players',
       body: [
         'No account is needed to join a game: only a freely chosen nickname.',
         "During a game, the app sends the device's position (and its heading, when the phone provides it) to the game's server. It is only shown to your team and the organisers; opponents do not receive it, except for game effects set up by the organiser (a reconnaissance drone, for example).",
-        'In the Android app, the position keeps being sent with the screen locked or the app in the background while you are in a game. A permanent notification shows it. Tracking stops when you leave the game or close the app. Outside a game, the position is only used to show your dot on the map on the device and is sent nowhere.',
+        'In the Android and iPhone apps, the position keeps being sent with the screen locked or the app in the background while you are in a game. A permanent notification (Android) or the blue location indicator (iPhone) shows it. Tracking stops when you leave the game or close the app. Outside a game, the position is only used to show your dot on the map on the device and is sent nowhere.',
         'What you publish in a game is recorded: messages, orders, markers, drawings, photos placed on the map, status (wounded, dead…). Photos are only visible to the people you share them with.',
         'Declared drones send their position and video to your team and the organisers. The video is relayed live and never recorded.',
       ],
@@ -114,12 +114,12 @@ const EN: typeof FR = {
       ],
     },
     {
-      title: 'Android app permissions',
+      title: 'Android and iPhone app permissions',
       body: [
         'Location: place the player on the map and share it with their team during a game.',
-        'Notifications: messages, orders and zone alerts, and the notification showing that position tracking is on.',
+        'Notifications: messages, orders and zone alerts, and, on Android, the notification showing that position tracking is on.',
         'Camera: read the QR code inviting you to a game. No image is stored.',
-        'Photos: only those you choose to place on the map.',
+        'Photos: only those you choose to place on the map; on iPhone, adding to the photo library when you save a photo or an export.',
       ],
     },
     {

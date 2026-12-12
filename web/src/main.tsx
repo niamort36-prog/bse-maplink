@@ -8,7 +8,7 @@ import './ui/theme.css';
 import './map/map.css';
 
 initI18n(useSettings.getState().language);
-// App Android (D66) : version web la plus récente publiée sur le site.
+// Apps Android et iPhone (D66, D67) : version web la plus récente publiée sur le site.
 void startAppUpdates();
 
 createRoot(document.getElementById('root')!).render(

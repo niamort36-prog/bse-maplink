@@ -3,12 +3,12 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { isNative } from './native';
 
 /*
- * Mise à jour de l'app Android sans le Play Store (D66). L'app embarque le code
+ * Mise à jour des apps Android et iPhone sans passer par les stores (D66, D67). L'app embarque le code
  * web de sa version ; à chaque ouverture, elle lit sur le site la dernière
  * version publiée (native/version.json, écrit par la CI), la télécharge en
  * fond et l'installe au démarrage suivant — jamais au milieu d'une partie.
  * Une version qui exige une coquille native plus récente (`minNative`) attend
- * la mise à jour du Play Store. Une version qui ne démarre pas est annulée
+ * la mise à jour du store (Play Store, TestFlight / App Store). Une version qui ne démarre pas est annulée
  * d'elle-même (notifyAppReady non appelé à temps).
  */
 
@@ -70,7 +70,8 @@ async function check(): Promise<void> {
     const m = (await res.json()) as Manifest;
     if (!m.version || m.version === APP_VERSION || pending()?.version === m.version) return;
     const native = Number((await App.getInfo()).build) || 0;
-    if (native < (m.minNative ?? 0)) return; // il faut d'abord la nouvelle version du Play Store
+    // Android : versionCode ; iPhone : « versionCode.build » (ios.yml), Number() le compare pareil.
+    if (native < (m.minNative ?? 0)) return; // il faut d'abord la nouvelle version du store
     const bundle = await CapacitorUpdater.download({ url: m.url, version: m.version, checksum: m.checksum });
     localStorage.setItem(PENDING, JSON.stringify({ id: bundle.id, version: m.version }));
   } catch {
@@ -80,7 +81,7 @@ async function check(): Promise<void> {
   }
 }
 
-/** Au démarrage de l'app Android ; sans effet dans le navigateur. */
+/** Au démarrage de l'app Android ou iPhone ; sans effet dans le navigateur. */
 export async function startAppUpdates(): Promise<void> {
   if (!isNative) return;
   // Cette version démarre bien : sinon le module revient seul à la précédente.

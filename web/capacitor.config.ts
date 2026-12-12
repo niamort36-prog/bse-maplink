@@ -1,9 +1,10 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
- * App Android (D66) : la web app emballée par Capacitor. Le code web est
- * embarqué (démarrage hors ligne) puis remplacé par la dernière version publiée
- * sur le site (platform/appUpdate.ts) ; seul un changement natif repasse par le Play Store.
+ * Apps Android (D66) et iPhone (D67) : la web app emballée par Capacitor. Le code
+ * web est embarqué (démarrage hors ligne) puis remplacé par la dernière version
+ * publiée sur le site (platform/appUpdate.ts) ; seul un changement natif repasse
+ * par le Play Store ou TestFlight / App Store.
  */
 const config: CapacitorConfig = {
   appId: 'fr.bravosierraevents.maplink',

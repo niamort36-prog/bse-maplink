@@ -8,9 +8,11 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { BasemapId, Polygon } from '@bse/shared';
 import { basemapStyle } from './basemaps';
 import { whenStyleReady } from './whenReady';
+import { registerTileProtocol, tileProtocolEnabled } from '../offline/tileProtocol';
 import type { Fix } from '../platform/geolocation';
 
 maplibregl.setWorkerUrl(workerUrl);
+registerTileProtocol();
 
 /** Centre par défaut : la France métropolitaine, faute d'emprise de partie. */
 const DEFAULT_VIEW = { center: [2.5, 46.6] as [number, number], zoom: 5 };
@@ -72,7 +74,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     if (!container.current) return;
     const m = new maplibregl.Map({
       container: container.current,
-      style: basemapStyle(basemap),
+      style: basemapStyle(basemap, tileProtocolEnabled),
       ...DEFAULT_VIEW,
       attributionControl: { compact: true },
       maxPitch: 0,
@@ -93,7 +95,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
 
   useEffect(() => {
     // diff:false garantit l'événement style.load, qui retrace les couches métier.
-    map?.setStyle(basemapStyle(basemap), { diff: false });
+    map?.setStyle(basemapStyle(basemap, tileProtocolEnabled), { diff: false });
   }, [map, basemap]);
 
   useEffect(() => {

@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 
-/** Origine de l'app Android emballée par Capacitor (D66). */
-export const NATIVE_APP_ORIGIN = 'https://localhost';
+/** Origines des apps emballées par Capacitor : Android (D66) et iPhone (D67). */
+export const NATIVE_APP_ORIGINS = ['https://localhost', 'capacitor://localhost'];
 import { routeScope, type ApiScope } from '@bse/shared';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
@@ -95,9 +95,10 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
     }
   });
 
-  // L'app Android (Capacitor, D66) a pour origine https://localhost, quel que soit le serveur.
-  // Sans risque : l'API s'authentifie par jeton, jamais par cookie.
-  const corsOrigins = [...new Set([...config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean), NATIVE_APP_ORIGIN])];
+  // Les apps Capacitor ont une origine fixe, quel que soit le serveur : https://localhost
+  // (Android, D66), capacitor://localhost (iPhone, D67). Sans risque : l'API s'authentifie
+  // par jeton, jamais par cookie.
+  const corsOrigins = [...new Set([...config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean), ...NATIVE_APP_ORIGINS])];
   // Méthodes explicites : @fastify/cors 11 n'autorise plus que GET/HEAD/POST par défaut.
   // Content-Disposition exposé : la console lit le nom des fichiers d'export (§10).
   await app.register(cors, { origin: corsOrigins, methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'], exposedHeaders: ['content-disposition'] });

@@ -892,5 +892,35 @@ aussi souvent que l'app web.
 - **Signature** : clé d'envoi gardée par le propriétaire, fournie à la CI par
   des secrets GitHub (docs/ANDROID.md). Sans eux, la CI ne construit qu'un APK
   de test.
-- **iPhone** : reste sur l'app web (PWA). Une app iOS demanderait un compte
-  Apple (99 $/an) et un Mac ; la même base Capacitor le permettra.
+- **iPhone** : voir D67.
+
+## D67 — App iPhone (TestFlight, puis App Store)
+
+Demande du propriétaire : une version iPhone distribuée par TestFlight.
+
+- **Même base Capacitor que D66** (`web/ios/`, même identifiant
+  `fr.bravosierraevents.maplink`, même code web, mêmes mises à jour depuis le
+  site). `isIos` (platform/native.ts) ne sert qu'aux rares différences.
+- **Pas de Mac chez le propriétaire** : l'app est construite par la CI sur une
+  machine macOS de GitHub (gratuite, dépôt public), workflow `ios.yml`. À
+  chaque changement natif elle compile une archive non signée (vérifie que
+  l'app se construit) ; l'envoi sur TestFlight se lance à la main (« Run
+  workflow »), car chaque envoi crée un build chez Apple.
+- **Signature sans certificat à gérer** : une clé API App Store Connect (rôle
+  Admin) en secrets GitHub. Xcode crée lui-même le certificat de distribution
+  géré par Apple et le profil, signe à l'export et envoie (docs/IOS.md). Rien
+  à renouveler à la main.
+- **Numéro de build** : `versionCode.numéro d'exécution` (ex. `1.57`), toujours
+  croissant pour Apple ; `Number()` le compare à `minNative` comme le
+  versionCode Android.
+- **Position écran éteint** : mode d'arrière-plan « location » (Info.plist) et
+  permission « pendant l'utilisation » ; iOS l'affiche par l'indicateur bleu,
+  sans notification permanente (texte de l'écran d'information adapté).
+- **Hors ligne sans service worker** : WKWebView n'en a pas sur l'origine
+  `capacitor://localhost`. La carte y demande ses tuiles par un protocole
+  MapLibre (`bsetile://`, offline/tileProtocol.ts) qui lit les mêmes caches que
+  sw.ts (zone téléchargée, puis tuiles vues, puis réseau).
+- Origine `capacitor://localhost` ajoutée au CORS de l'API (même raisonnement
+  que D66).
+- Mises à jour du code web sans App Store : admises par Apple pour du code
+  JavaScript qui ne change pas la nature de l'app (règle 3.3.2).

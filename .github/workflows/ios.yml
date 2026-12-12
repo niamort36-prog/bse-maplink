@@ -1,0 +1,96 @@
+name: App iPhone
+
+# App iPhone (D67, docs/IOS.md). Comme pour Android, le code web se met à jour seul depuis le
+# site : une nouvelle version TestFlight / App Store ne sert que si la partie native change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - web/ios/**
+      - web/native.json
+      - web/capacitor.config.ts
+      - web/package.json
+      - .github/workflows/ios.yml
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Envoyer cette version sur TestFlight
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: App iPhone
+    runs-on: macos-15
+    env:
+      VITE_APP_VERSION: ${{ github.sha }}
+      VITE_API_URL: ${{ vars.API_URL }}
+      VITE_UPDATE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/native/version.json
+    steps:
+      - uses: actions/checkout@v5
+      # La CLI Capacitor 9 exige Node 24.
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npx -y npm@11 ci
+      - run: npm run build --workspace packages/shared
+      - run: npm run build:native --workspace web
+      # Sur Mac seulement : écrit Package.swift et les liens vers les plugins (impossible sous Windows).
+      - run: npx cap sync ios
+        working-directory: web
+      - name: Numéros de version
+        run: |
+          echo "MARKETING_VERSION=$(node -p "require('./web/native.json').versionName")" >> "$GITHUB_ENV"
+          # versionCode.numéro de build : croissant pour TestFlight, et Number(…) reste comparable à minNative.
+          echo "BUILD_NUMBER=$(node -p "require('./web/native.json').versionCode").${{ github.run_number }}" >> "$GITHUB_ENV"
+      - name: Compilation pour iPhone (archive non signée)
+        working-directory: web/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO archive | tail -n 40
+          test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+      # Clé API App Store Connect (rôle Admin) : Xcode crée lui-même le certificat de
+      # distribution (géré par Apple) et le profil, signe l'archive et l'envoie (docs/IOS.md).
+      - name: Signature et envoi sur TestFlight
+        if: github.event_name == 'workflow_dispatch' && inputs.testflight
+        working-directory: web/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$ASC_KEY_BASE64" ] || [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "::error::Secrets Apple absents (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_BASE64, APPLE_TEAM_ID) : voir docs/IOS.md"
+            exit 1
+          fi
+          echo "$ASC_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Build $MARKETING_VERSION ($BUILD_NUMBER) envoyé : il apparaît dans TestFlight après le traitement d'Apple (10 à 30 min)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Nettoyage de la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getBasemap } from '../map/basemaps';
-import { bboxOf, countTiles, isTileRequest, offlineUrls, tileOf, tilesForBbox, type Bbox } from './tiles';
+import { basemapStyle, getBasemap } from '../map/basemaps';
+import { bboxOf, countTiles, isTileRequest, networkUrl, offlineUrls, tileOf, tilesForBbox, tileSourceUrl, type Bbox } from './tiles';
 
 describe('tuiles hors ligne (§7)', () => {
   it('tuile d\'un point : valeurs de référence Web Mercator', () => {
@@ -33,5 +33,17 @@ describe('tuiles hors ligne (§7)', () => {
     expect(isTileRequest(new URL('https://data.geopf.fr/wmts?SERVICE=WMTS'))).toBe(true);
     expect(isTileRequest(new URL('https://data.geopf.fr/altimetrie/1.0/calcul'))).toBe(false);
     expect(isTileRequest(new URL('http://localhost:3000/api/v1/me'))).toBe(false);
+  });
+
+  it("protocole de l'app iPhone : l'adresse réseau (clé de cache) se retrouve à l'identique (D67)", () => {
+    const osm = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    expect(tileSourceUrl(osm, false)).toBe(osm);
+    const via = tileSourceUrl(osm, true);
+    expect(via).toBe('bsetile://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    expect(networkUrl(via)).toBe(osm);
+    expect(networkUrl(osm)).toBe(osm);
+    const sources = Object.values(basemapStyle('ign-relief', true).sources) as Array<{ tiles: string[] }>;
+    expect(sources.length).toBeGreaterThan(1);
+    for (const src of sources) expect(src.tiles[0]).toMatch(/^bsetile:\/\/data\.geopf\.fr\/wmts\?/);
   });
 });

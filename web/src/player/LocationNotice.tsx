@@ -1,15 +1,15 @@
 import './locationNotice.css';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isNative } from '../platform/native';
+import { isIos, isNative } from '../platform/native';
 import { requestNotifications } from '../platform/notify';
 
 const KEY = 'bse.locationNotice';
 
 /**
- * App Android (D66) : avant la première demande de permission, on explique ce
+ * Apps Android et iPhone (D66, D67) : avant la première demande de permission, on explique ce
  * que devient la position (règle du Play Store sur l'usage visible de la
- * position). Une seule fois par appareil.
+ * position, reprise par Apple). Une seule fois par appareil.
  */
 export function useLocationNotice(): { pending: boolean; accept: () => void } {
   const [pending, setPending] = useState(() => isNative && localStorage.getItem(KEY) !== '1');
@@ -33,7 +33,7 @@ export function LocationNotice({ onAccept }: { onAccept: () => void }) {
         <p>{t('native.locationWhy')}</p>
         <ul>
           <li>{t('native.locationWho')}</li>
-          <li>{t('native.locationBackground')}</li>
+          <li>{t(isIos ? 'native.locationBackgroundIos' : 'native.locationBackground')}</li>
           <li>{t('native.locationStop')}</li>
         </ul>
         <button className="btn btn-primary" onClick={onAccept}>

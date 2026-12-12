@@ -36,10 +36,11 @@ describe('CORS', () => {
     }
   });
 
-  it("l'app Android (https://localhost) est acceptée, un site inconnu non (D66)", async () => {
+  it("les apps Android (https://localhost) et iPhone (capacitor://localhost) sont acceptées, un site inconnu non (D66, D67)", async () => {
     const preflight = (origin: string) =>
       app.inject({ method: 'OPTIONS', url: '/api/v1/me', headers: { origin, 'access-control-request-method': 'GET' } });
     expect((await preflight('https://localhost')).headers['access-control-allow-origin']).toBe('https://localhost');
+    expect((await preflight('capacitor://localhost')).headers['access-control-allow-origin']).toBe('capacitor://localhost');
     expect((await preflight('https://exemple.invalid')).headers['access-control-allow-origin']).toBeUndefined();
   });
 });

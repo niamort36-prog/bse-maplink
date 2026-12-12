@@ -73,3 +73,16 @@ export function offlineUrls(basemap: Basemap, bbox: Bbox, minZoom: number, maxZo
 
 /** Les tuiles relèvent-elles du cache de carte ? (utilisé par le service worker) */
 export const isTileRequest = (url: URL) => url.hostname === 'data.geopf.fr' ? url.pathname.startsWith('/wmts') : url.hostname === 'tile.openstreetmap.org';
+
+/** Protocole de carte qui remplace le service worker dans l'app iPhone (offline/tileProtocol.ts, D67). */
+export const TILE_PROTOCOL = 'bsetile';
+
+/** Adresse d'une tuile telle que la carte doit la demander : par le protocole ou en direct. Pur. */
+export function tileSourceUrl(template: string, viaProtocol: boolean): string {
+  return viaProtocol && template.startsWith('https://') ? `${TILE_PROTOCOL}://${template.slice('https://'.length)}` : template;
+}
+
+/** Adresse réseau (et clé de cache) d'une demande faite par ce protocole. Pur. */
+export function networkUrl(url: string): string {
+  return url.startsWith(`${TILE_PROTOCOL}://`) ? `https://${url.slice(TILE_PROTOCOL.length + 3)}` : url;
+}

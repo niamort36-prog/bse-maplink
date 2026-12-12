@@ -1,5 +1,6 @@
 import type { BasemapId } from '@bse/shared';
 import type { StyleSpecification } from 'maplibre-gl';
+import { tileSourceUrl } from '../offline/tiles';
 
 /**
  * Registre des fonds de carte (§4.2, DECISIONS D7). Ajouter un fond = ajouter
@@ -69,8 +70,11 @@ export function getBasemap(id: BasemapId): Basemap {
   return BASEMAPS.find((b) => b.id === id) ?? BASEMAPS[0]!;
 }
 
-/** Style MapLibre complet pour un fond donné. Les couches métier viennent par-dessus. */
-export function basemapStyle(id: BasemapId): StyleSpecification {
+/**
+ * Style MapLibre complet pour un fond donné. Les couches métier viennent par-dessus.
+ * `viaProtocol` : tuiles demandées par le protocole hors ligne de l'app iPhone (D67).
+ */
+export function basemapStyle(id: BasemapId, viaProtocol = false): StyleSpecification {
   const basemap = getBasemap(id);
   const style: StyleSpecification = {
     version: 8,
@@ -81,7 +85,7 @@ export function basemapStyle(id: BasemapId): StyleSpecification {
     const sourceId = `basemap-${layer.id}`;
     style.sources[sourceId] = {
       type: 'raster',
-      tiles: [layer.tiles],
+      tiles: [tileSourceUrl(layer.tiles, viaProtocol)],
       tileSize: 256,
       maxzoom: layer.maxzoom,
       attribution: layer.attribution,

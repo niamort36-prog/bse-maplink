@@ -73,6 +73,9 @@ Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
   Play Store (signés si les secrets `BSE_KEY*` existent) et publie sur Pages la version web de l'app
   (`native/version.json` + zip), que les apps installées téléchargent seules. Play Store seulement
   quand le code natif change (`web/native.json`).
+- **App iPhone** (D67, guide [docs/IOS.md](docs/IOS.md)) : workflow `ios.yml` sur macOS (GitHub) ;
+  archive non signée à chaque changement natif, envoi TestFlight à la main (« Run workflow »,
+  secrets `ASC_*` + `APPLE_TEAM_ID`). Mêmes mises à jour web que l'app Android.
 
 ## Structure
 
@@ -128,7 +131,8 @@ web/src
   tools/              outils (§4.7) : coords (UTM/MGRS, grille ; pur, testé), measure, profile (IGN elevationLine),
                       Compass, MeasureTool + ProfileChart, Bloodhound — locaux à l'appareil (D38)
   offline/            hors-ligne (§7) : tiles (calcul des tuiles, pur, testé), useOfflineTiles + OfflineMapPanel
-                      (télécharger l'emprise), backlog (trace GPS gardée pendant une coupure), localCache
+                      (télécharger l'emprise), backlog (trace GPS gardée pendant une coupure), localCache,
+                      tileProtocol (tuiles cache d'abord sans service worker : app iPhone, D67)
   sw.ts               service worker (injectManifest) : app en précache (site seulement), tuiles cache d'abord
   app/PrivacyPage     règles de confidentialité (/confidentialite, exigées par le Play Store)
   replay/             lecteur (§3.8) : useReplay (tranches ou fichier), ReplayView (carte reconstituée avec les
@@ -144,6 +148,7 @@ web/src
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
   api/                client HTTP unique
 web/android           projet Android Capacitor (D66) ; capacitor.config.ts, native.json (versionCode), native-assets/ (images Play Store)
+web/ios               projet iPhone Capacitor (D67) ; Info.plist (permissions), CapApp-SPM réécrit par `cap sync ios` (Mac seulement)
 assets/icons          catalogue PNG du propriétaire — source de vérité des marqueurs
 assets/references     captures d'inspiration
 ```
@@ -238,6 +243,10 @@ assets/references     captures d'inspiration
   admis par les builds de test seulement). Origine de l'app : `https://localhost`, toujours admise par le CORS.
   Un appel de plugin qui ouvre un écran (ex. notification « exacte ») reste bloqué app en arrière-plan.
   Deux demandes de permission simultanées : Android refuse la seconde d'office, les enchaîner.
+- **App iPhone** : `cap sync ios` / `cap add ios` échouent sous Windows (liens symboliques de Swift
+  Package Manager) : seule la CI macOS les fait. Pas de service worker sur `capacitor://localhost` :
+  les tuiles passent par le protocole `bsetile://` (offline/tileProtocol.ts) ; une nouvelle source de
+  tuiles doit passer par `tileSourceUrl`. Essai sur PC : `localStorage['bse.tileProtocol'] = '1'`.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -269,3 +278,4 @@ sur un vrai téléphone.
 | 12. API ouverte | ✅ clés API par application (droits par ressource déduits des tags, restriction par partie, révocation, console super-admin), webhooks signés HMAC (statut, arrivées, zones, perks, messages, ordres ; nouveaux essais, anti-SSRF), exports GeoJSON / GPX / KML / CoT, import GeoJSON de zones, external_refs, bus de connecteurs, docs/API.md |
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
+| 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
