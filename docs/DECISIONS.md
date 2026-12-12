@@ -747,7 +747,11 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
     touché, avec le partage par défaut.
   - On le modifie ensuite comme tout marqueur (roue d'édition).
 - Suivi (bloodhound) :
-  - Sur la carte : trait pointillé vert sur noir de soi à la cible, et
-    étiquette « distance · azimut (0,1°) » au milieu (map/trackLayer.ts,
-    image dessinée, sans glyphes).
-  - Bandeau du bas : nom de la cible, millièmes et arrêt.
+  - Sur la carte, en charte BSE (et non dans le style d'une autre
+    application) : trait pointillé or sur liseré sombre de soi à la cible,
+    anneau d'or autour de la cible (map/trackLayer.ts).
+  - Au milieu, une plaque sombre à barre d'or : distance en or condensé,
+    azimut au dixième de degré en chiffres mono (image dessinée, sans
+    glyphes).
+  - Bandeau du bas : nom de la cible, millièmes et arrêt, avec la même barre
+    d'or à gauche.

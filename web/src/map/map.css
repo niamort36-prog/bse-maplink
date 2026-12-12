@@ -199,7 +199,7 @@
 .profile-dot { fill: #E02424; }
 .bloodhound {
   position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom));
-  display: flex; align-items: center; gap: 8px; background: var(--bg-panel); border: 1px solid #4BE36B; border-radius: var(--radius); padding: 4px 4px 4px 10px;
+  display: flex; align-items: center; gap: 8px; background: var(--bg-panel); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: 4px 4px 4px 10px;
   white-space: nowrap; max-width: calc(100vw - 24px);
 }
 .bloodhound > .dim { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
