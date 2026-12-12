@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FILL_PATTERNS, MARKER_AFFILIATIONS, type FillPattern, type LinePattern, type MapObjectKind, type MapObjectStyle, type ShareScope } from '@bse/shared';
+import { ARROW_STYLES, FILL_PATTERNS, MARKER_AFFILIATIONS, type ArrowStyle, type FillPattern, type LinePattern, type MapObjectKind, type MapObjectStyle, type ShareScope } from '@bse/shared';
 import { iconEntry, iconFile } from './render';
 import { iconUrl } from '../icons';
 
@@ -124,6 +124,14 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
               {STROKES.map((s) => <option key={s} value={s}>{t(`objects.stroke.${s}`)}</option>)}
             </select>
           </div>
+          {kind === 'arrow' && (
+            <div className="field">
+              <label htmlFor="o-arrow">{t('objects.arrowStyle')}</label>
+              <select id="o-arrow" value={v.style.arrowStyle ?? 'line'} onChange={(e) => setStyle({ arrowStyle: e.target.value as ArrowStyle })}>
+                {ARROW_STYLES.map((a) => <option key={a} value={a}>{t(`objects.arrowStyles.${a}`)}</option>)}
+              </select>
+            </div>
+          )}
           {isZone && (
             <div className="field">
               <label htmlFor="o-fill">{t('objects.fill')}</label>

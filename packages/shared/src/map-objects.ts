@@ -33,6 +33,9 @@ export type LinePattern = (typeof LINE_PATTERNS)[number];
 /** Remplissage d'une surface : plein, grillagé ou hachuré. */
 export const FILL_PATTERNS = ['solid', 'grid', 'hatch'] as const;
 export type FillPattern = (typeof FILL_PATTERNS)[number];
+/** Forme d'une flèche : trait simple avec pointe pleine, ou axe d'effort (double trait, pointe en contour). */
+export const ARROW_STYLES = ['line', 'axis'] as const;
+export type ArrowStyle = (typeof ARROW_STYLES)[number];
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
 export const pointGeometrySchema = z.object({ type: z.literal('Point'), coordinates: lonLat });
@@ -65,6 +68,7 @@ export const mapObjectStyleSchema = z.object({
   pattern: z.enum(LINE_PATTERNS).default('none'),
   fill: z.boolean().default(false),
   fillPattern: z.enum(FILL_PATTERNS).default('solid'),
+  arrowStyle: z.enum(ARROW_STYLES).default('line'),
   fillOpacity: z.number().min(0).max(1).default(0.2),
   /** Rayon d'un cercle, en mètres. */
   radius: z.number().min(1).max(50_000).nullable().default(null),

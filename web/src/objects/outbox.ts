@@ -63,6 +63,7 @@ export function applyOutbox(
           pattern: 'none',
           fill: false,
           fillPattern: 'solid',
+          arrowStyle: 'line',
           fillOpacity: 0.2,
           radius: null,
           ...b.style,

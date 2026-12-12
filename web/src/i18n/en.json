@@ -344,7 +344,12 @@
       "grid": "Grid",
       "hatch": "Hatched"
     },
-    "structures": "Structures"
+    "structures": "Structures",
+    "arrowStyle": "Shape",
+    "arrowStyles": {
+      "line": "Simple",
+      "axis": "Axis of advance"
+    }
   },
   "chat": {
     "title": "Messages",
@@ -409,6 +414,7 @@
     "deleteConfirm": "Delete {{name}}? Its sub-units move up one level, its players are left without a unit.",
     "hint": "Drag the ⠿ handle of a player or unit onto the target unit. Tap a unit to edit it; tap a player to move them without dragging.",
     "symbols": {
+      "command": "Command",
       "infantry": "Infantry",
       "recon": "Recon",
       "sniper": "Snipers",

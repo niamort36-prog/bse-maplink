@@ -39,9 +39,11 @@ export type UnitKind = (typeof UNIT_KINDS)[number];
  * Symboles d'unité proposés : uniquement des codes d'entité APP-6D déjà
  * vérifiés (voir symbology.ts). Rien n'est inventé.
  */
-export const UNIT_SYMBOLS = ['infantry', 'recon', 'sniper', 'medic', 'radio', 'engineer', 'drone'] as const;
+export const UNIT_SYMBOLS = ['command', 'infantry', 'recon', 'sniper', 'medic', 'radio', 'engineer', 'drone'] as const;
 export type UnitSymbol = (typeof UNIT_SYMBOLS)[number];
 export const UNIT_SYMBOL_ENTITY: Record<UnitSymbol, string> = {
+  // Entité non spécifiée (000000) : le cadre vide, pour un commandement.
+  command: '000000',
   infantry: ROLE_ENTITY.rifleman!,
   recon: ROLE_ENTITY.recon!,
   sniper: ROLE_ENTITY.sniper!,

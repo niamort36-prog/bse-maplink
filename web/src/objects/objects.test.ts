@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapObject } from '@bse/shared';
 import { applyOutbox, newId, type OutboxOp } from './outbox';
-import { arrowHead, bearing, circlePolygon, distance, rectangle, toMils } from './geometry';
+import { arrowHead, axisArrow, bearing, circlePolygon, distance, rectangle, toMils } from './geometry';
 
 const G = 'game';
 const owner = { membershipId: 'me', name: 'MOI', teamId: 't', unitId: null };
@@ -10,7 +10,7 @@ const obj = (id: string, over: Partial<MapObject> = {}): MapObject => ({
   gameId: G,
   kind: 'marker',
   geometry: { type: 'Point', coordinates: [2, 47] },
-  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D', width: 3, dashed: false, pattern: 'none', fill: false, fillPattern: 'solid', fillOpacity: 0.2, radius: null },
+  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D', width: 3, dashed: false, pattern: 'none', fill: false, fillPattern: 'solid', arrowStyle: 'line', fillOpacity: 0.2, radius: null },
   label: '',
   comment: '',
   shareScope: 'team',
@@ -85,5 +85,25 @@ describe('géométrie', () => {
   it('millièmes OTAN', () => {
     expect(toMils(90)).toBe(1600);
     expect(toMils(360)).toBe(0);
+  });
+});
+
+describe('flèche axe d\'effort', () => {
+  it('deux bords parallèles, une pointe plus large, arrière ouvert', () => {
+    const line: [number, number][] = [[2, 47], [2, 47.01]];
+    const out = axisArrow(line)!;
+    // gauche (2) + aile, pointe, aile + droite (2)
+    expect(out).toHaveLength(7);
+    expect(out[3]).toEqual(line[1]);
+    const halfBody = distance(out[0]!, line[0]!);
+    const wing = distance(out[2]!, out[4]!) / 2;
+    expect(halfBody).toBeGreaterThan(10);
+    expect(wing).toBeGreaterThan(halfBody * 2);
+    // L'arrière n'est pas refermé.
+    expect(out[0]).not.toEqual(out.at(-1));
+    expect(axisArrow([[2, 47]])).toBeNull();
+  });
+  it('suit les coudes du tracé', () => {
+    expect(axisArrow([[2, 47], [2, 47.01], [2.01, 47.02]])!.length).toBe(9);
   });
 });

@@ -53,6 +53,70 @@ export function arrowHead(line: readonly LonLat[]): LonLat[] | null {
   return [tip, destination(tip, back - 25, len), destination(tip, back + 25, len), tip];
 }
 
+/**
+ * Flèche « axe d'effort » : deux traits parallèles qui suivent le tracé et se
+ * referment en une pointe en contour, l'arrière restant ouvert. Rend une ligne
+ * (le contour) ; largeur proportionnée à la longueur de la flèche.
+ */
+export function axisArrow(line: readonly LonLat[]): LonLat[] | null {
+  if (line.length < 2) return null;
+  const [lon0, lat0] = line[0]!;
+  // Plan local en mètres : suffisant à l'échelle d'un terrain.
+  const kx = Math.cos(lat0 * rad) * 111_320;
+  const ky = 110_540;
+  const raw = line.map(([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * ky] as [number, number]);
+  const pts = raw.filter((p, i) => i === 0 || Math.hypot(p[0] - raw[i - 1]![0], p[1] - raw[i - 1]![1]) > 0.01);
+  if (pts.length < 2) return null;
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]);
+  const half = Math.max(total * 0.035, 2);
+  const headLen = Math.min(half * 3.2, total * 0.6);
+  const headHalf = half * 2.4;
+
+  // Corps : le tracé raccourci de la longueur de la pointe.
+  const body = pts.map((p) => [...p] as [number, number]);
+  let rest = headLen;
+  while (body.length >= 2) {
+    const a = body[body.length - 2]!;
+    const b = body[body.length - 1]!;
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (d > rest) {
+      const t = (d - rest) / d;
+      body[body.length - 1] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      break;
+    }
+    rest -= d;
+    body.pop();
+  }
+  if (body.length < 2) body.unshift(pts[0]!);
+  const tip = pts[pts.length - 1]!;
+  const base = body[body.length - 1]!;
+  const unit = (x: number, y: number): [number, number] => {
+    const n = Math.hypot(x, y) || 1;
+    return [x / n, y / n];
+  };
+  const normalOf = (a: [number, number], b: [number, number]) => {
+    const [dx, dy] = unit(b[0] - a[0], b[1] - a[1]);
+    return [-dy, dx] as [number, number];
+  };
+  const headNormal = normalOf(base, tip);
+  // Décalage de chaque point du corps, à onglet aux coudes (borné pour les virages serrés).
+  const offsets = body.map((p, i) => {
+    if (i === body.length - 1) return headNormal;
+    const n1 = i > 0 ? normalOf(body[i - 1]!, p) : null;
+    const n2 = normalOf(p, body[i + 1]!);
+    if (!n1) return n2;
+    const m = unit(n1[0] + n2[0], n1[1] + n2[1]);
+    const scale = 1 / Math.max(m[0] * n2[0] + m[1] * n2[1], 0.4);
+    return [m[0] * scale, m[1] * scale] as [number, number];
+  });
+  const at = (p: [number, number], n: [number, number], d: number): [number, number] => [p[0] + n[0] * d, p[1] + n[1] * d];
+  const left = body.map((p, i) => at(p, offsets[i]!, half));
+  const right = body.map((p, i) => at(p, offsets[i]!, -half));
+  const outline = [...left, at(base, headNormal, headHalf), tip, at(base, headNormal, -headHalf), ...right.reverse()];
+  return outline.map(([x, y]) => [lon0 + x / kx, lat0 + y / ky] as LonLat);
+}
+
 /** Rectangle aligné nord-sud à partir de deux coins opposés. */
 export function rectangle(a: LonLat, b: LonLat): LonLat[] {
   return [a, [b[0], a[1]], b, [a[0], b[1]], a];

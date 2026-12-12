@@ -344,7 +344,12 @@
       "grid": "Grillagé",
       "hatch": "Hachuré"
     },
-    "structures": "Structures"
+    "structures": "Structures",
+    "arrowStyle": "Forme",
+    "arrowStyles": {
+      "line": "Simple",
+      "axis": "Axe d'effort"
+    }
   },
   "chat": {
     "title": "Messages",
@@ -409,6 +414,7 @@
     "deleteConfirm": "Supprimer {{name}} ? Ses sous-unités remontent d'un cran, ses joueurs restent sans unité.",
     "hint": "Glissez la poignée ⠿ d'un joueur ou d'une unité sur l'unité voulue. Touchez une unité pour la régler ; touchez un joueur pour le placer sans glisser.",
     "symbols": {
+      "command": "Commandement",
       "infantry": "Infanterie",
       "recon": "Reco",
       "sniper": "Tireurs",

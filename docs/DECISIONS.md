@@ -652,3 +652,13 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   coordination, puis structures (`structure …`).
 - Le liseré de couleur des mesures de coordination épouse la forme de l'icône
   (silhouette teintée) au lieu d'un rectangle plein.
+
+## D56 — Flèche « axe d'effort » et symbole de commandement
+
+- Une flèche a une forme (`style.arrowStyle`) : `line` (trait et pointe
+  pleine) ou `axis` (axe d'effort : deux traits parallèles qui suivent le
+  tracé, pointe en contour, arrière ouvert), d'après le modèle map.army fourni
+  par le propriétaire. Largeur proportionnée à la longueur ; le tracé
+  enregistré reste l'axe central (objects/geometry.ts `axisArrow`).
+- ORBAT : symbole `command`, entité APP-6D non spécifiée (000000) que
+  milsymbol dessine en cadre vide.

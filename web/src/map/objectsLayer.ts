@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { whenStyleReady } from './whenReady';
 import type * as maplibregl from 'maplibre-gl';
-import { anchorOf, arrowHead, circlePolygon } from '../objects/geometry';
+import { anchorOf, arrowHead, axisArrow, circlePolygon } from '../objects/geometry';
 import type { ShownObject } from '../objects/outbox';
 import { objectImageKey, renderObjectImage } from '../objects/render';
 import { ensurePatternImages, patternFillLayer, patternLineLayer, patternProps } from './patterns';
@@ -43,6 +43,10 @@ function toFeatures(objects: readonly ShownObject[], selected: string | null) {
     } else if (g.type === 'Polygon') {
       shapes.push({ type: 'Feature', properties: props, geometry: g });
       anchor = anchorOf(g.coordinates[0]!);
+    } else if (g.type === 'LineString' && o.kind === 'arrow' && s.arrowStyle === 'axis') {
+      const outline = axisArrow(g.coordinates);
+      shapes.push({ type: 'Feature', properties: { ...props, fill: false }, geometry: { type: 'LineString', coordinates: outline ?? g.coordinates } });
+      anchor = anchorOf(g.coordinates);
     } else if (g.type === 'LineString') {
       shapes.push({ type: 'Feature', properties: { ...props, fill: false }, geometry: g });
       if (o.kind === 'arrow') {
