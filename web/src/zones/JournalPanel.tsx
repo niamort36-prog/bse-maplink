@@ -12,7 +12,9 @@ const ZONE_TYPES = new Set(['zone_enter', 'zone_exit', 'zone_created', 'zone_upd
 /** Phrase affichée pour une entrée du journal. Pur. */
 export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t: TFunction): string {
   const p = e.payload as Record<string, unknown>;
-  const who = typeof p.membershipId === 'string' ? nameOf(p.membershipId) : '';
+  // Un joueur sorti n'est plus dans la photo live : le serveur joint alors son pseudo (D63).
+  const known = typeof p.membershipId === 'string' ? nameOf(p.membershipId) : '';
+  const who = known && known !== '?' ? known : typeof p.nickname === 'string' ? p.nickname : known;
   switch (e.type) {
     case 'zone_enter':
     case 'zone_exit':
@@ -28,6 +30,8 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.gps_anomaly', { name: who });
     case 'player_removed':
       return t('journal.player_removed', { name: who });
+    case 'player_left':
+      return t('journal.player_left', { name: who });
     case 'perk_activated':
       return t('journal.perk_activated', { name: who, perk: t(`perks.ids.${String(p.perkId)}`) });
     case 'perk_neutralized':

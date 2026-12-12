@@ -124,6 +124,7 @@ export const JOURNAL_WEBHOOK_EVENT: Partial<Record<string, WebhookEvent>> = {
   perk_activated: 'perk.activated',
   perk_neutralized: 'perk.neutralized',
   player_removed: 'member.removed',
+  player_left: 'member.removed',
 };
 
 /* ---------- Références externes (§10) ---------- */

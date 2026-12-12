@@ -10,6 +10,7 @@ import { forbidden, notFound } from '../errors.js';
 import type { Principal } from '../auth/sessions.js';
 import { rooms } from './rooms.js';
 import { buildSnapshot } from './snapshot.js';
+import { removeMember } from './removal.js';
 
 const security = [{ bearer: [] }];
 const gameParams = z.object({ gameId: z.uuid() });
@@ -102,17 +103,7 @@ export const liveRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req, reply) => {
       const { gameId, membershipId } = req.params;
       await requireGameOrga(app.db, req.principal, gameId);
-      const [m] = await app.db
-        .update(memberships)
-        .set({ removedAt: new Date() })
-        .where(and(eq(memberships.id, membershipId), eq(memberships.gameId, gameId), isNull(memberships.removedAt)))
-        .returning({ teamId: memberships.teamId });
-      if (!m) throw notFound('Joueur introuvable.');
-      await app.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.membershipId, membershipId));
-      await logEvent(app, { gameId, type: 'player_removed', payload: { membershipId } });
-      app.live.forget(membershipId);
-      app.io.to(rooms.orga(gameId)).to(m.teamId ? rooms.team(m.teamId) : rooms.player(membershipId)).emit('member:removed', { membershipId });
-      app.io.in(rooms.player(membershipId)).disconnectSockets(true);
+      if (!(await removeMember(app, gameId, membershipId, 'player_removed'))) throw notFound('Joueur introuvable.');
       return reply.code(204).send(null);
     },
   );

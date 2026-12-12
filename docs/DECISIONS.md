@@ -786,3 +786,17 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   contenu (web/src/app/assets/bse-logo.png). Il est embarqué dans l'app,
   jamais chargé depuis le site, pour rester affiché hors ligne.
 - Toucher le logo ouvre le site BSE dans un nouvel onglet.
+
+## D63 — « Quitter » sort le joueur de la partie
+
+- Avant, « Quitter » ne révoquait que la session de l'appareil : le joueur
+  restait membre. En revenant par un nouveau QR, un second membre était créé
+  et l'ancien restait dans l'ORBAT et sur la carte (un double fantôme).
+- Désormais `POST /me/logout` retire aussi le membre, comme un retrait par
+  l'orga (`live/removal.ts`, partagé) : sessions révoquées, symbole effacé
+  (`member:removed`), entrée `player_left` au journal (« X a quitté la
+  partie »), webhook `member.removed`. L'historique reste pour le replay.
+- Le journal garde le pseudo du joueur sorti (`nickname` dans l'entrée), car
+  il n'est plus dans la photo live.
+- Les doubles déjà présents dans une partie se retirent depuis l'onglet
+  Joueurs de la console.

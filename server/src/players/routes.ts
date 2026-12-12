@@ -9,6 +9,7 @@ import { requireSession } from '../auth/guard.js';
 import { revokeSession } from '../auth/sessions.js';
 import { forbidden } from '../errors.js';
 import { loadProfile } from './profile.js';
+import { removeMember } from '../live/removal.js';
 
 const security = [{ bearer: [] }];
 
@@ -48,11 +49,14 @@ export const playerRoutes: FastifyPluginAsyncZod = async (app) => {
     '/me/logout',
     {
       preHandler: requireSession,
-      // Quitter l'appareil ne retire pas le joueur de la partie (membre ≠ connecté).
-      schema: { tags: ['joueur'], summary: 'Révoquer la session de cet appareil', security, response: { 204: z.null() } },
+      // « Quitter » (D63) : le joueur sort de la partie. Sinon, revenir par un nouveau QR
+      // créait un second membre et l'ancien restait dans l'ORBAT et sur la carte.
+      schema: { tags: ['joueur'], summary: 'Quitter la partie : session révoquée, joueur retiré (historique conservé)', security, response: { 204: z.null() } },
     },
     async (req, reply) => {
-      await revokeSession(app.db, req.principal!.sessionId);
+      const p = req.principal!;
+      await revokeSession(app.db, p.sessionId);
+      if (p.kind === 'player') await removeMember(app, p.gameId, p.membershipId, 'player_left');
       return reply.code(204).send(null);
     },
   );

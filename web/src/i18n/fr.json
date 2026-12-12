@@ -104,8 +104,8 @@
     "orgaAccept": "Devenir orga de cette partie",
     "notOpen": "La partie n'est pas encore ouverte. Réessayez quand l'orga l'aura ouverte.",
     "resume": "Reprendre la partie",
-    "leave": "Quitter cet appareil",
-    "leaveConfirm": "Quitter la partie sur cet appareil ? Il faudra un nouveau QR pour revenir."
+    "leave": "Quitter la partie",
+    "leaveConfirm": "Quitter la partie ? Vous en sortez (ORBAT et carte) ; il faudra un nouveau QR pour revenir."
   },
   "map": {
     "layers": "Fond de carte",
@@ -542,6 +542,7 @@
     "player_status": "{{name}} : {{status}}",
     "gps_anomaly": "{{name}} : saut GPS ignoré",
     "player_removed": "{{name}} retiré de la partie",
+    "player_left": "{{name}} a quitté la partie",
     "perk_activated": "{{name}} lance : {{perk}}",
     "perk_neutralized": "Drone brouillé : signal perdu",
     "perk_cancelled": "{{perk}} arrêté par l'orga",

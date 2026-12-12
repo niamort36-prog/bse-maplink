@@ -212,6 +212,20 @@ describe('statuts, présence, arrivées, retrait', () => {
     expect((await app.inject({ method: 'GET', url: '/api/v1/me', headers: s.r })).statusCode).toBe(401);
   });
 
+  it('« Quitter » sort le joueur de la partie : plus de double en revenant (D63)', async () => {
+    const s = await scenario();
+    const cb = await client(s.b);
+    const res = await app.inject({ method: 'POST', url: '/api/v1/me/logout', headers: s.a });
+    expect(res.statusCode).toBe(204);
+    await settle();
+    expect(cb.of('member:removed')).toContainEqual({ membershipId: s.aId });
+    expect((await app.inject({ method: 'GET', url: '/api/v1/me', headers: s.a })).statusCode).toBe(401);
+    const live = (await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/live`, headers: orga })).json();
+    expect(live.members.some((m: { membershipId: string }) => m.membershipId === s.aId)).toBe(false);
+    const journal = (await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/journal`, headers: orga })).json();
+    expect(JSON.stringify(journal)).toContain('player_left');
+  });
+
   it('le passage en pause est diffusé à tous les membres', async () => {
     const s = await scenario();
     const cr = await client(s.r);

@@ -124,7 +124,7 @@ Réglés par partie (Console → partie → Intégrations, ou
 |---|---|
 | `game.status` | `{ status }` |
 | `member.joined` | `{ member }` |
-| `member.removed` | entrée du journal (`membershipId`, pseudo…) |
+| `member.removed` | entrée du journal (`membershipId`, `nickname`) : retiré par l'orga (`player_removed`) ou parti par « Quitter » (`player_left`) |
 | `zone.enter` / `zone.exit` | zone, joueur, équipe |
 | `perk.activated` / `perk.neutralized` | perk, équipe, position |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |

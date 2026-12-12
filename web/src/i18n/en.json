@@ -104,8 +104,8 @@
     "orgaAccept": "Become organiser of this game",
     "notOpen": "The game is not open yet. Try again once the organiser opens it.",
     "resume": "Resume game",
-    "leave": "Leave on this device",
-    "leaveConfirm": "Leave the game on this device? You will need a new QR code to come back."
+    "leave": "Leave the game",
+    "leaveConfirm": "Leave the game? You will be removed (ORBAT and map); you will need a new QR code to come back."
   },
   "map": {
     "layers": "Base map",
@@ -542,6 +542,7 @@
     "player_status": "{{name}}: {{status}}",
     "gps_anomaly": "{{name}}: GPS jump ignored",
     "player_removed": "{{name}} removed from the game",
+    "player_left": "{{name}} left the game",
     "perk_activated": "{{name}} launches: {{perk}}",
     "perk_neutralized": "Drone jammed: signal lost",
     "perk_cancelled": "{{perk}} stopped by the organizer",

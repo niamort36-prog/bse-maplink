@@ -334,7 +334,7 @@ export function markerKind(e: Pick<ReplayEvent, 'type' | 'isKeyEvent'>): ReplayM
   if (e.type === 'game_status') return 'game';
   if (e.type.startsWith('perk_')) return 'perk';
   if (e.type === 'zone_enter' || e.type === 'zone_exit') return 'zone';
-  if (e.type === 'player_status' || e.type === 'player_removed') return 'status';
+  if (e.type === 'player_status' || e.type === 'player_removed' || e.type === 'player_left') return 'status';
   if (e.type === 'gps_anomaly') return 'alert';
   return e.isKeyEvent ? 'alert' : null;
 }

@@ -2698,7 +2698,8 @@ paths:
                 additionalProperties: false
   /api/v1/me/logout:
     post:
-      summary: Révoquer la session de cet appareil
+      summary: "Quitter la partie : session révoquée, joueur retiré (historique
+        conservé)"
       tags:
         - joueur
       security: *a3
