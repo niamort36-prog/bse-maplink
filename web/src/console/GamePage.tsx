@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import type { Map as MlMap } from 'maplibre-gl';
@@ -40,7 +40,19 @@ function toLocalInput(iso: string | null): string {
 export function GamePage() {
   const { gameId = '' } = useParams();
   const { t, i18n } = useTranslation();
-  const [tab, setTab] = useState<Tab>('general');
+  // L'onglet ouvert est gardé dans l'adresse (#live…) : un rechargement y revient.
+  const [tab, setTabState] = useState<Tab>(() => {
+    const h = window.location.hash.slice(1);
+    return (TABS as readonly string[]).includes(h) ? (h as Tab) : 'general';
+  });
+  const setTab = (id: Tab) => {
+    setTabState(id);
+    window.history.replaceState(null, '', `#${id}`);
+  };
+  // Sur téléphone les onglets défilent sur une ligne : l'onglet ouvert reste visible.
+  useEffect(() => {
+    document.querySelector('.tabs [aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
   const game = useAsync(() => api<Game>(`/games/${gameId}`), [gameId]);
   const teams = useAsync(() => api<Team[]>(`/games/${gameId}/teams`), [gameId]);
   const units = useAsync(() => api<Unit[]>(`/games/${gameId}/units`), [gameId]);
@@ -63,9 +75,9 @@ export function GamePage() {
 
   return (
     <ConsoleLayout>
-      <p><Link to="/console">← {t('console.games')}</Link></p>
-      <div className="topbar">
-        <h1 style={{ margin: 0 }}>{g.name}</h1>
+      <div className="game-head">
+        <Link to="/console" className="back-link">← {t('console.games')}</Link>
+        <h1>{g.name}</h1>
         <span className="status-pill">{t(`status.${g.status}`)}</span>
         {g.status !== 'draft' && g.status !== 'open' && <Link className="btn" to={`/console/games/${g.id}/replay`}>{t('replay.open')}</Link>}
       </div>

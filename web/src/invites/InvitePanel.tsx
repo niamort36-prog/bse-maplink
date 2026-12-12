@@ -102,6 +102,40 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
   };
 
   const active = (invites.data ?? []).filter((i) => state(i) === 'active');
+  const inactive = (invites.data ?? []).filter((i) => state(i) !== 'active');
+  const inviteRow = (inv: Invite) => {
+    const s = state(inv);
+    return (
+      <li key={inv.id} className="row" data-state={s}>
+        <div>
+          <strong>{describe(inv)}</strong>
+          <div className="dim data">
+            {t(`invite.${s}`)} ·{' '}
+            {inv.maxUses !== null ? t('invite.uses', { uses: inv.uses, max: inv.maxUses }) : t('invite.usesUnlimited', { uses: inv.uses })}
+            {inv.expiresAt && ` · ${new Date(inv.expiresAt).toLocaleString(i18n.language)}`}
+          </div>
+        </div>
+        <div className="row-actions">
+          {s === 'active' && <button className="btn" onClick={() => setShown(inv)}>{t('invite.show')}</button>}
+          {s === 'active' && <button className="btn" onClick={() => void copy(inv)}>{copied === inv.id ? t('invite.copied') : t('invite.copy')}</button>}
+          {s === 'active' && !readOnly && <button className="btn" onClick={() => void revoke(inv)}>{t('invite.revoke')}</button>}
+        </div>
+      </li>
+    );
+  };
+
+  const limits = (
+    <>
+      <div className="field">
+        <label htmlFor="inv-exp">{t('invite.expiresAt')}</label>
+        <input id="inv-exp" name="expiresAt" type="datetime-local" />
+      </div>
+      <div className="field">
+        <label htmlFor="inv-max">{t('invite.maxUses')}</label>
+        <input id="inv-max" name="maxUses" type="number" min={1} max={1000} inputMode="numeric" />
+      </div>
+    </>
+  );
 
   return (
     <div className="stack">
@@ -119,7 +153,7 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
             </div>
             {level !== LEVEL.orga && (
               <>
-                <div className="field">
+                <div className="field" hidden={teams.length <= 1}>
                   <label htmlFor="inv-team">{t('invite.team')}</label>
                   <select id="inv-team" value={teamId} onChange={(e) => setTeamId(e.target.value)} disabled={teams.length <= 1}>
                     {teams.map((team) => (
@@ -138,15 +172,15 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
                 </div>
               </>
             )}
-            <div className="field">
-              <label htmlFor="inv-exp">{t('invite.expiresAt')}</label>
-              <input id="inv-exp" name="expiresAt" type="datetime-local" />
-            </div>
-            <div className="field">
-              <label htmlFor="inv-max">{t('invite.maxUses')}</label>
-              <input id="inv-max" name="maxUses" type="number" min={1} max={1000} inputMode="numeric" />
-            </div>
+            {as === 'orga' && limits}
           </div>
+          {/* Téléphone : les limites facultatives sont repliées pour garder le formulaire court. */}
+          {as === 'player' && (
+            <details className="fold">
+              <summary>{t('invite.limits')}</summary>
+              <div className="grid-form">{limits}</div>
+            </details>
+          )}
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn btn-primary" type="submit" disabled={level !== LEVEL.orga && !teamId}>
             {t('invite.create')}
@@ -160,28 +194,14 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
           {active.length > 0 && <button className="btn" onClick={print}>{t('invite.print')}</button>}
         </div>
         {invites.data?.length === 0 && <p className="dim">{t('invite.none_yet')}</p>}
-        <ul className="rows">
-          {invites.data?.map((inv) => {
-            const s = state(inv);
-            return (
-              <li key={inv.id} className="row" data-state={s}>
-                <div>
-                  <strong>{describe(inv)}</strong>
-                  <div className="dim data">
-                    {t(`invite.${s}`)} ·{' '}
-                    {inv.maxUses !== null ? t('invite.uses', { uses: inv.uses, max: inv.maxUses }) : t('invite.usesUnlimited', { uses: inv.uses })}
-                    {inv.expiresAt && ` · ${new Date(inv.expiresAt).toLocaleString(i18n.language)}`}
-                  </div>
-                </div>
-                <div className="row-actions">
-                  {s === 'active' && <button className="btn" onClick={() => setShown(inv)}>{t('invite.show')}</button>}
-                  {s === 'active' && <button className="btn" onClick={() => void copy(inv)}>{copied === inv.id ? t('invite.copied') : t('invite.copy')}</button>}
-                  {s === 'active' && !readOnly && <button className="btn" onClick={() => void revoke(inv)}>{t('invite.revoke')}</button>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        {/* Actives d'abord ; expirées, épuisées et révoquées repliées : la liste reste courte. */}
+        <ul className="rows">{active.map(inviteRow)}</ul>
+        {inactive.length > 0 && (
+          <details className="fold">
+            <summary>{t('invite.inactive', { n: inactive.length })}</summary>
+            <ul className="rows">{inactive.map(inviteRow)}</ul>
+          </details>
+        )}
       </section>
 
       {shown &&

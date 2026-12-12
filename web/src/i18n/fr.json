@@ -195,7 +195,9 @@
     "active": "Active",
     "none_yet": "Aucune invitation.",
     "scanHint": "Scannez pour rejoindre",
-    "fullscreenClose": "Touchez pour fermer"
+    "fullscreenClose": "Touchez pour fermer",
+    "inactive": "Expirées ou révoquées ({{n}})",
+    "limits": "Expiration et nombre d’utilisations"
   },
   "roles": {
     "rifleman": "Fusilier",

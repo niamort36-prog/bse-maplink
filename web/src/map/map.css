@@ -114,7 +114,7 @@
 .chat-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-composer { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 .chat-input-row { display: flex; gap: 6px; align-items: center; }
-.chat-input-row input { min-height: var(--touch); }
+.chat-input-row input { min-height: var(--touch); flex: 1 1 auto; min-width: 0; width: 0; }
 .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .quick-row .btn { white-space: nowrap; min-height: 40px; flex: 0 0 auto; padding: 0 12px; }
 .chat-tabs .btn { flex: 0 0 auto; }

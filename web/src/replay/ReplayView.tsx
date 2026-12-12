@@ -207,7 +207,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
   );
 
   return (
-    <div className="stack">
+    <div className="stack replay-view">
       <div className="replay-bar">
         <label className="field-inline">
           {tr('replay.view')}

@@ -662,3 +662,27 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   enregistré reste l'axe central (objects/geometry.ts `axisArrow`).
 - ORBAT : symbole `command`, entité APP-6D non spécifiée (000000) que
   milsymbol dessine en cadre vide.
+
+## D57 — Mise en page : console dense sur PC, en-têtes courts sur téléphone
+
+- Les cibles tactiles de 56 px (gants, §4.2) restent la règle sur téléphone.
+  Sur grand écran à souris (`min-width: 1000px` et `pointer: fine`), la console
+  passe à 40 px et resserre marges et champs : chaque onglet tient sur un écran
+  1440×900.
+- Console sur PC : largeur portée à 1680 px ; titre, statut et retour sur une
+  ligne ; barre d'onglets collée en haut ; carte Direct à la hauteur de
+  l'écran ; frise du replay visible sans défiler ; ORBAT et perks en une
+  colonne par équipe.
+- L'onglet ouvert est gardé dans l'adresse (`#live`…) : un rechargement y
+  revient.
+- Invitations : les actives d'abord, les expirées, épuisées ou révoquées
+  repliées.
+- Téléphone :
+  - En-tête de console compact, onglets sur une ligne qu'on fait glisser et
+    collés en haut : l'en-tête passe de ~650 px à ~190 px.
+  - Champs de la console à 48 px.
+  - Cases à cocher à leur taille.
+  - Ligne de saisie du chat et des ordres sans débordement.
+  - Menu joueur : « Inviter » ouvre une vue séparée avec retour, les limites
+    facultatives sont repliées.
+  - Les fenêtres du joueur montent jusque sous le bandeau.

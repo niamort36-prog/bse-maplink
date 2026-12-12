@@ -195,7 +195,9 @@
     "active": "Active",
     "none_yet": "No invitations.",
     "scanHint": "Scan to join",
-    "fullscreenClose": "Tap to close"
+    "fullscreenClose": "Tap to close",
+    "inactive": "Expired or revoked ({{n}})",
+    "limits": "Expiry and number of uses"
   },
   "roles": {
     "rifleman": "Rifleman",

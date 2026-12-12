@@ -177,6 +177,9 @@ assets/references     captures d'inspiration
 - **Coupure décidée par le serveur** (`io server disconnect`) : Socket.IO ne
   se reconnecte pas de lui-même. Le client vérifie sa session (`/me`) puis se
   reconnecte ou l'oublie (voir `useLiveGame`).
+- **Densité d'interface** (D57) : 56 px tactiles par défaut ; la console se resserre seulement sous
+  `.console` + `(min-width: 1000px) and (pointer: fine)` (ui/theme.css). Ne pas réduire `--touch` ailleurs.
+  Une nouvelle fenêtre du joueur (`.player-panel`) doit tenir sur ~600 px : replier l'accessoire (`<details className="fold">`).
 - **Textes sur la carte** : les fonds sont raster, sans glyphes. Les libellés
   (indicatif, nom et fréquence d'escouade) sont dessinés dans l'image du
   symbole (`symbolImage.ts`) avec les polices embarquées, jamais via

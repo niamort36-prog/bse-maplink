@@ -39,6 +39,31 @@ export function PlayerMenu({ profile, onClose, onOpenOrbat }: { profile: PlayerP
 
   const team: Team | null = profile.team ? { id: profile.team.id, gameId, name: profile.team.name, color: '', defaultSidc: null } : null;
 
+  // Inviter remplace le profil dans la même fenêtre (sinon deux écrans à faire défiler sur téléphone).
+  if (inviting && canInvite) {
+    return (
+      <div className="player-panel" role="dialog" aria-label={t('player.invite')}>
+        <div className="topbar" style={{ marginBottom: '0.5rem' }}>
+          <button className="btn" onClick={() => setInviting(false)}>← {t('common.back')}</button>
+          <button className="btn btn-icon" onClick={onClose} aria-label={t('common.close')}>✕</button>
+        </div>
+        {team && units.data && ranks.data ? (
+          <InvitePanel
+            gameId={gameId}
+            as="player"
+            viewerLevel={profile.level}
+            viewerUnitId={profile.level > LEVEL.commander ? (profile.unit?.id ?? null) : null}
+            teams={[team]}
+            units={units.data}
+            ranks={ranks.data}
+          />
+        ) : (
+          <p className="dim">{t('common.loading')}</p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="player-panel" role="dialog" aria-label={t('player.menu')}>
       <div className="topbar" style={{ marginBottom: '0.5rem' }}>
@@ -60,24 +85,11 @@ export function PlayerMenu({ profile, onClose, onOpenOrbat }: { profile: PlayerP
         </li>
         {roleError && <li className="error" role="alert">{roleError}</li>}
       </ul>
-      <div className="row-actions" style={{ margin: '1rem 0' }}>
+      <div className="row-actions" style={{ margin: '1rem 0 0' }}>
         {profile.team && <button className="btn" onClick={onOpenOrbat}>{t('orbat.open')}</button>}
-        {canInvite && (
-          <button className="btn btn-primary" aria-pressed={inviting} onClick={() => setInviting((v) => !v)}>{t('player.invite')}</button>
-        )}
+        {canInvite && <button className="btn btn-primary" onClick={() => setInviting(true)}>{t('player.invite')}</button>}
         <button className="btn" onClick={() => void quit()}>{t('join.leave')}</button>
       </div>
-      {inviting && team && units.data && ranks.data && (
-        <InvitePanel
-          gameId={gameId}
-          as="player"
-          viewerLevel={profile.level}
-          viewerUnitId={profile.level > LEVEL.commander ? (profile.unit?.id ?? null) : null}
-          teams={[team]}
-          units={units.data}
-          ranks={ranks.data}
-        />
-      )}
     </div>
   );
 }

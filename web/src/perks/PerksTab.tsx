@@ -32,7 +32,7 @@ export function PerksTab({ gameId, teams, readOnly, run }: { gameId: string; tea
   if (!grants) return <p className="dim">{t('common.loading')}</p>;
   if (teams.length === 0) return <p className="dim">{t('console.noTeams')}</p>;
   return (
-    <div className="stack">
+    <div className="stack team-columns">
       <p className="hint">{t('perks.tabHint')}</p>
       {teams.map((team) => (
         <section key={team.id} className="panel">
