@@ -1055,3 +1055,38 @@ bloquent une capture.
   (« impossible de le capturer avant 1:27 »).
 - Journal : `flag_capture_started`, `flag_capture_cancelled` (avec la raison).
 
+## D73 — Relais Meshtastic hors réseau
+
+Demande du propriétaire : relier des modules Meshtastic (radio LoRa) pour
+garder la carte à jour entre joueurs équipés quand le réseau tombe.
+
+- **Où** : menu ☰ du joueur, à côté des drones (fenêtre « Meshtastic »). La
+  liaison Bluetooth reste ouverte quand la fenêtre se ferme.
+- **Liaison** : Bluetooth basse consommation par `@capacitor-community/bluetooth-le`,
+  qui passe par Web Bluetooth dans le navigateur (Chrome, Edge ; pas Safari sur
+  iPhone) et par le plugin natif dans les apps Android et iPhone. Ajouter ce
+  plugin est un changement natif : nouvelle version Play Store (`versionCode` 2)
+  et TestFlight.
+- **Protocole** : seul le nécessaire de l'interface « client » des modules
+  (demande de configuration, lecture des paquets, diffusion sur le port des
+  applications privées 256) est réécrit dans `web/src/mesh/proto.ts` d'après
+  les numéros de champs publics. Les bibliothèques officielles sont sous GPL v3 :
+  les embarquer imposerait cette licence à l'app.
+- **Ce qui passe** : positions (31 octets : membre, lon/lat au mètre, précision,
+  heure à la seconde) et statuts (vivant, touché…). Pas encore les messages ni
+  les marqueurs. Position émise à l'intervalle choisi (2 min par défaut, réglable
+  de 30 s à 10 min), plus tôt après 50 m de déplacement : le canal LoRa est lent et
+  partagé par toute l'équipe.
+- **Chiffrement** : AES-GCM avec une clé par équipe (16 octets, `teams.mesh_key`,
+  créée à la première demande, `GET /games/{id}/mesh-key`, joueurs seulement),
+  liée à l'équipe. Un adversaire sur le même maillage ne lit ni ne fabrique de
+  trame. La clé est gardée sur l'appareil pour servir hors réseau (cache
+  `bse.mesh.*`, effacé en quittant la partie).
+- **Relais** : ce qu'un joueur entend s'affiche sur sa carte (si plus récent que
+  ce qu'il sait), et part au serveur (`mesh:relay`) s'il a du réseau, sinon dès
+  qu'il le retrouve. Le serveur reste l'arbitre : même équipe seulement, 15 min au
+  plus, doublons écartés (plusieurs joueurs entendent la même trame), heure du
+  relevé bornée par la sienne. Plus récente que la dernière connue, la position
+  devient courante (équipe et orgas) ; sinon elle ne va qu'au replay.
+- Pas essayé sur de vrais modules : vérifié avec des trames simulées.
+

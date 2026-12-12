@@ -115,6 +115,7 @@ Chacun accepte un accusé `(res) => …` : `{ ok: true }` ou
 | `orga:watch` | `{ gameId }` : suivre une partie (orga ou clé) |
 | `sync` | redemander la photo complète |
 | `position`, `position:backlog`, `status` | réservés aux joueurs |
+| `mesh:relay` | joueur : position `{ kind: 'position', membershipId, lon, lat, accuracy, at }` ou statut `{ kind: 'status', membershipId, status, at }` d'un équipier entendu par radio Meshtastic (D73) ; même équipe, 15 min au plus |
 
 Un changement d'unité ou de grade coupe les sockets du joueur concerné
 (`io server disconnect`) pour le reconnecter avec ses nouveaux droits.

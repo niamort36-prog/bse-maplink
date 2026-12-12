@@ -16,6 +16,8 @@ export function PlayerMenu({
   onOpenOrbat,
   onOpenDrones,
   droneCount = 0,
+  onOpenMesh,
+  meshOn = false,
   startInviting = false,
 }: {
   profile: PlayerProfile;
@@ -24,6 +26,9 @@ export function PlayerMenu({
   /** Drones de l'équipe (D65) : position et vidéo. */
   onOpenDrones?: () => void;
   droneCount?: number;
+  /** Module Meshtastic (D73) : relais radio hors réseau. */
+  onOpenMesh?: () => void;
+  meshOn?: boolean;
   startInviting?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -123,6 +128,11 @@ export function PlayerMenu({
         {profile.team && onOpenDrones && (
           <button className="btn" onClick={onOpenDrones}>
             <Icon name="drone" /> {t('drones.title')}{droneCount > 0 && <span className="data"> ({droneCount})</span>}
+          </button>
+        )}
+        {profile.team && onOpenMesh && (
+          <button className="btn" onClick={onOpenMesh}>
+            <Icon name="mesh" /> {t('mesh.title')}{meshOn && <span className="data"> · {t('mesh.on')}</span>}
           </button>
         )}
         {canInvite && <button className="btn btn-primary" onClick={() => setInviting(true)}>{t('player.invite')}</button>}

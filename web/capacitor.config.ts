@@ -31,6 +31,10 @@ const config: CapacitorConfig = {
       // en HTTP depuis le PC (docs/ANDROID.md) ; jamais posé par la CI.
       httpsOnly: process.env.BSE_UPDATE_HTTP !== '1',
     },
+    // Choix du module Meshtastic (D73).
+    BluetoothLe: {
+      displayStrings: { scanning: 'Recherche des modules…', cancel: 'Annuler', availableDevices: 'Modules à portée', noDeviceFound: 'Aucun module trouvé' },
+    },
     LocalNotifications: {
       smallIcon: 'ic_stat_bse',
       iconColor: '#C9A23A',

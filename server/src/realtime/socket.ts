@@ -71,6 +71,9 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
       if (!parsed.success) return reply(ack, new HttpError(400, 'VALIDATION', 'Statut inconnu.'));
       live.setStatus(sender, parsed.data).then(() => reply(ack), (err: unknown) => reply(ack, err));
     });
+    socket.on('mesh:relay', (input, ack) => {
+      live.recordRelayed(sender, input).then(() => reply(ack), (err: unknown) => reply(ack, err));
+    });
     socket.on('sync', (_input, ack) => {
       sendSnapshot().then(() => reply(ack), (err: unknown) => reply(ack, err));
     });

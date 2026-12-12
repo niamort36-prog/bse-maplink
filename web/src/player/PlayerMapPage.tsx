@@ -54,6 +54,9 @@ import { nativePost } from '../platform/nativeHttp';
 import { apiBase } from '../api/client';
 import { useDronesLayer } from '../map/dronesLayer';
 import { DronesPanel } from '../drones/DronesPanel';
+import { useMesh } from '../mesh/useMesh';
+import { useMeshState } from '../mesh/meshSession';
+import { MeshPanel } from '../mesh/MeshPanel';
 import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
@@ -77,7 +80,7 @@ export function PlayerMapPage() {
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -273,6 +276,19 @@ export function PlayerMapPage() {
   useTrackLayer(map, showTrack ? myPosition : null, showTrack ? trackTarget : null);
   // Drones de l'équipe (D65) : cachés aussi quand la carte est brouillée.
   const drones = useDrones(live.socket, profile?.game.id ?? null, 'player');
+  // Relais Meshtastic (D73) : positions et statuts de l'équipe par radio quand le réseau manque.
+  const mesh = useMesh({
+    gameId: profile?.game.id ?? null,
+    teamId: profile?.team?.id ?? null,
+    membershipId: profile?.membershipId ?? null,
+    socket: live.socket,
+    online: live.connection === 'online',
+    fix,
+    clockSkew: live.clockSkew,
+    snapshot: live.snapshot,
+    dispatch: live.dispatch,
+  });
+  const meshOn = useMeshState((s) => s.status === 'on');
   const shownDrones = jammed ? [] : drones.drones;
   useDronesLayer(map, shownDrones, { stale: t('drones.lostShort'), live: t('drones.liveShort') }, setWatching);
   const watched = watching ? (shownDrones.find((d) => d.id === watching) ?? null) : null;
@@ -363,6 +379,7 @@ export function PlayerMapPage() {
           status={me?.status ?? 'alive'}
           onChange={(status) => {
             live.sendStatus(status);
+            mesh.sendStatus(status);
             // Affichage immédiat, même hors ligne : le serveur confirmera (ou corrigera) à la reconnexion.
             if (me) live.dispatch({ type: 'status', membershipId: me.membershipId, status });
           }}
@@ -466,6 +483,11 @@ export function PlayerMapPage() {
             setPanel('drones');
           }}
           droneCount={drones.drones.length}
+          onOpenMesh={() => {
+            setMenuOpen(false);
+            setPanel('mesh');
+          }}
+          meshOn={meshOn}
         />
       )}
       {panel === 'quick' && !profile && (
@@ -478,6 +500,7 @@ export function PlayerMapPage() {
           }}
         />
       )}
+      {panel === 'mesh' && profile && <MeshPanel hasKey={mesh.hasKey} onClose={() => setPanel(null)} />}
       {panel === 'drones' && profile && (
         <DronesPanel
           gameId={profile.game.id}

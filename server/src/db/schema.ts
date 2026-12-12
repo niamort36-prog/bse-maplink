@@ -96,6 +96,8 @@ export const teams = pgTable('teams', {
   logoUrl: text('logo_url'),
   /** Code SIDC milsymbol par défaut des membres. */
   defaultSidc: text('default_sidc'),
+  /** Clé du maillage Meshtastic de l'équipe (D73), 16 octets en base64, créée à la première demande. */
+  meshKey: text('mesh_key'),
   externalRefs: externalRefs(),
   createdAt: createdAt(),
 });

@@ -11,3 +11,4 @@ pas.
 - `notify.ts`, `wakeLock.ts` : notifications, vibrations, écran allumé.
 - `files.ts` : téléchargement (web) ou menu Partager (Android).
 - `appUpdate.ts` : mise à jour de l'app Android depuis le site.
+- `meshRadio.ts` : liaison Bluetooth avec un module Meshtastic (D73), Web Bluetooth ou plugin natif.

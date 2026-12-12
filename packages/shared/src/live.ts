@@ -165,6 +165,8 @@ export interface ClientEvents {
   status: (p: { status: PlayerStatus }, ack?: Ack) => void;
   'orga:watch': (p: { gameId: string }, ack?: Ack) => void;
   sync: (p: Record<string, never>, ack?: Ack) => void;
+  /** Relais Meshtastic (D73) : position ou statut d'un équipier entendu à la radio. */
+  'mesh:relay': (p: unknown, ack?: Ack) => void;
 }
 
 /** Ce que le joueur peut changer lui-même (§4.4 : son symbole). */

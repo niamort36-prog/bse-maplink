@@ -192,7 +192,8 @@
     "MODE_DISABLED": "This game mode is not on.",
     "FLAG_LEVEL": "Your rank cannot capture flags.",
     "FLAG_TOO_FAR": "You are outside the flag's capture zone.",
-    "FLAG_BUSY": "A capture is already in progress on this flag."
+    "FLAG_BUSY": "A capture is already in progress on this flag.",
+    "MESH_STALE": "Radio data too old."
   },
   "privacy": "Minimal data: nickname and game positions, kept for the game's replay.",
   "invite": {
@@ -1011,5 +1012,31 @@
       "durationSec": "Duration (seconds)",
       "diameter": "Zone diameter (m)"
     }
+  },
+  "mesh": {
+    "title": "Meshtastic",
+    "on": "linked",
+    "intro": "Link a Meshtastic radio over Bluetooth: without network, equipped teammates keep seeing each other's positions and statuses on the map. As soon as a player has network, they forward what they hear to the server. Messages are encrypted with your team's key.",
+    "unsupported": "Bluetooth is not available in this browser: use Chrome or Edge (Android or computer), or the BSE MapLink app.",
+    "unsupportedApp": "Bluetooth is not available on this device.",
+    "noKey": "Team key not received yet: get online once during the game.",
+    "connect": "Link a radio",
+    "connecting": "Connecting…",
+    "disconnect": "Disconnect",
+    "connected": "Linked to {{name}}",
+    "nodes": "Radios on the mesh",
+    "sent": "Frames sent",
+    "heard": "Teammate frames received",
+    "relayed": "Forwarded to the server",
+    "ago": "{{s}} s ago",
+    "lost": "Bluetooth link lost: link the radio again.",
+    "error": "Cannot connect: {{message}}",
+    "settings": "Settings",
+    "share": "Send my position and status over the radio",
+    "interval": "Interval between positions",
+    "intervalHint": "The radio channel is slow and shared by everyone: the bigger the team, the longer the interval. A large move is sent sooner.",
+    "relay": "Forward what I hear to the server (when I have network)",
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min"
   }
 }

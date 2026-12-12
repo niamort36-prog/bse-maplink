@@ -1,6 +1,16 @@
-import { and, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { cleanBacklog, isTeleport, positionBacklogSchema, positionInputSchema, type PlayerStatus, type PositionBacklog, type PositionInput } from '@bse/shared';
+import {
+  cleanBacklog,
+  isTeleport,
+  MESH_RELAY_MAX_AGE_MS,
+  meshRelaySchema,
+  positionBacklogSchema,
+  positionInputSchema,
+  type PlayerStatus,
+  type PositionBacklog,
+  type PositionInput,
+} from '@bse/shared';
 import { games, memberships, positionHistory, positions } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { memberAudience, rooms } from './rooms.js';
@@ -32,6 +42,10 @@ export class LiveService {
   /** Saut rejeté en attente de confirmation : si la position suivante le confirme, il était réel. */
   private suspect = new Map<string, { lon: number; lat: number; at: number }>();
   private gameStatus = new Map<string, { status: string; at: number }>();
+  /** Relais Meshtastic déjà reçus (plusieurs joueurs entendent la même trame) : clé → heure de réception. */
+  private relayed = new Map<string, number>();
+  /** Heure du dernier statut appliqué par membre, pour qu'un vieux statut relayé n'écrase pas un plus récent. */
+  private statusAt = new Map<string, number>();
 
   constructor(private readonly app: FastifyInstance) {}
 
@@ -80,6 +94,13 @@ export class LiveService {
       throw new HttpError(422, 'VALIDATION', message);
     }
 
+    await this.store(sender, status, input, now, false);
+    return true;
+  }
+
+  /** Position courante : base, historique, diffusion à l'équipe et aux orgas, géofences. */
+  private async store(sender: Sender, status: string, input: { lon: number; lat: number; accuracy?: number | null; heading?: number | null; speed?: number | null }, now: number, viaMesh: boolean) {
+    const next = { lon: input.lon, lat: input.lat, at: now };
     const recordedAt = new Date(now);
     const point = { type: 'Point', coordinates: [input.lon, input.lat] };
     await this.app.db
@@ -104,22 +125,68 @@ export class LiveService {
         accuracy: input.accuracy,
         heading: input.heading,
         recordedAt,
+        offline: viaMesh,
       });
     }
     this.last.set(sender.membershipId, next);
 
     this.app.io.to(memberAudience(sender.gameId, sender.teamId, sender.membershipId)).emit('member:position', {
       membershipId: sender.membershipId,
-      position: { lon: input.lon, lat: input.lat, accuracy: input.accuracy, heading: input.heading, recordedAt: recordedAt.toISOString() },
+      position: { lon: input.lon, lat: input.lat, accuracy: input.accuracy ?? null, heading: input.heading ?? null, recordedAt: recordedAt.toISOString() },
     });
     // Géofences (§3.3) : seulement en jeu. Une erreur ici ne doit pas faire perdre la position.
     if (status === 'running') {
       await this.app.zones.evaluate(sender.gameId, sender.membershipId, input.lon, input.lat, now).catch((err: unknown) => this.app.log.error(err));
     }
+  }
+
+  /**
+   * Relais Meshtastic (D73) : un joueur qui a du réseau reverse la position ou
+   * le statut d'un équipier entendu à la radio. Même équipe seulement ; l'heure
+   * est celle du relevé (bornée par l'heure du serveur). Plus récente que la
+   * dernière connue, la position devient courante et part à l'équipe ; sinon
+   * elle ne va qu'à l'historique (replay). Renvoie `false` si déjà reçue.
+   */
+  async recordRelayed(relayer: Sender, raw: unknown, now = Date.now()): Promise<boolean> {
+    const input = meshRelaySchema.parse(raw);
+    if (!relayer.teamId) throw new HttpError(403, 'FORBIDDEN', 'Vous n\'êtes dans aucune équipe.');
+    const at = Math.min(input.at, now);
+    if (now - at > MESH_RELAY_MAX_AGE_MS) throw new HttpError(409, 'MESH_STALE', 'Donnée radio trop ancienne.');
+    const key = input.kind === 'position' ? `${input.membershipId}|p|${input.at}|${input.lon}|${input.lat}` : `${input.membershipId}|s|${input.at}|${input.status}`;
+    if (this.relayed.has(key)) return false;
+    this.relayed.set(key, now);
+    if (this.relayed.size > 5000) for (const [k, t] of this.relayed) if (now - t > MESH_RELAY_MAX_AGE_MS) this.relayed.delete(k);
+
+    const [member] = await this.app.db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(and(eq(memberships.id, input.membershipId), eq(memberships.gameId, relayer.gameId), eq(memberships.teamId, relayer.teamId), isNull(memberships.removedAt)));
+    if (!member) throw new HttpError(403, 'FORBIDDEN', 'Ce joueur n\'est pas de votre équipe.');
+    const sender: Sender = { membershipId: input.membershipId, gameId: relayer.gameId, teamId: relayer.teamId };
+    const status = await this.statusOf(sender.gameId);
+    if (!TRACKED.has(status)) throw new HttpError(409, 'GAME_NOT_JOINABLE', "La partie n'est pas en cours : relais ignoré.");
+
+    if (input.kind === 'status') {
+      if ((this.statusAt.get(sender.membershipId) ?? 0) >= at) return false;
+      await this.setStatus(sender, input.status, at);
+      return true;
+    }
+    const prev = this.last.get(sender.membershipId) ?? (await this.loadLast(sender.membershipId));
+    const point = { lon: input.lon, lat: input.lat, accuracy: input.accuracy };
+    if (prev && at <= prev.at) {
+      // Plus vieille que ce qu'on sait déjà : seulement pour le replay.
+      if (RECORDED.has(status)) {
+        await this.app.db.insert(positionHistory).values({ gameId: sender.gameId, membershipId: sender.membershipId, ...point, recordedAt: new Date(at), offline: true });
+      }
+      return true;
+    }
+    if (prev && isTeleport(prev, { lon: input.lon, lat: input.lat, at })) throw new HttpError(422, 'VALIDATION', 'Saut de position GPS invraisemblable ignoré.');
+    await this.store(sender, status, point, at, true);
     return true;
   }
 
-  async setStatus(sender: Sender, status: PlayerStatus): Promise<void> {
+  async setStatus(sender: Sender, status: PlayerStatus, at = Date.now()): Promise<void> {
+    this.statusAt.set(sender.membershipId, at);
     await this.app.db.update(memberships).set({ status }).where(eq(memberships.id, sender.membershipId));
     await logEvent(this.app, {
       gameId: sender.gameId,

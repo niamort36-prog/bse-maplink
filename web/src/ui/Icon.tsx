@@ -132,6 +132,15 @@ const PATHS = {
       <path d="M12 2.5v2M3.5 6l1.5 1.2M20.5 6L19 7.2" />
     </>
   ),
+  /** Module radio Meshtastic (D73) : antenne et ondes. */
+  mesh: (
+    <>
+      <path d="M12 21V9" />
+      <circle cx="12" cy="7.5" r="1.5" />
+      <path d="M8.5 4a5 5 0 000 7M15.5 4a5 5 0 010 7M5.5 2a9 9 0 000 11M18.5 2a9 9 0 010 11" />
+      <path d="M9 21h6" />
+    </>
+  ),
   qr: (
     <>
       <rect x="3.5" y="3.5" width="6.5" height="6.5" />

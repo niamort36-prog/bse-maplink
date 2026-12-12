@@ -31,6 +31,7 @@ export const ERROR_CODES = [
   'FLAG_LEVEL',
   'FLAG_TOO_FAR',
   'FLAG_BUSY',
+  'MESH_STALE',
   'MODE_DISABLED',
   'PERK_LEVEL',
   'PERK_QUOTA',

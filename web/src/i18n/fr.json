@@ -192,7 +192,8 @@
     "MODE_DISABLED": "Ce mode de jeu n'est pas activé.",
     "FLAG_LEVEL": "Votre grade ne permet pas de capturer les drapeaux.",
     "FLAG_TOO_FAR": "Vous êtes hors de la zone de capture du drapeau.",
-    "FLAG_BUSY": "Une capture est déjà en cours sur ce drapeau."
+    "FLAG_BUSY": "Une capture est déjà en cours sur ce drapeau.",
+    "MESH_STALE": "Donnée radio trop ancienne."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, gardées pour le replay de la partie.",
   "invite": {
@@ -1011,5 +1012,31 @@
       "durationSec": "Durée (secondes)",
       "diameter": "Diamètre de la zone (m)"
     }
+  },
+  "mesh": {
+    "title": "Meshtastic",
+    "on": "relié",
+    "intro": "Reliez un module radio Meshtastic en Bluetooth : sans réseau, les équipiers équipés continuent de voir leurs positions et statuts sur la carte. Dès qu'un joueur a du réseau, il transmet au serveur ce qu'il entend. Les messages sont chiffrés avec la clé de votre équipe.",
+    "unsupported": "Bluetooth indisponible dans ce navigateur : utilisez Chrome ou Edge (Android ou ordinateur), ou l'app BSE MapLink.",
+    "unsupportedApp": "Bluetooth indisponible sur cet appareil.",
+    "noKey": "Clé de l'équipe pas encore reçue : connectez-vous une fois au réseau pendant la partie.",
+    "connect": "Relier un module",
+    "connecting": "Connexion…",
+    "disconnect": "Déconnecter",
+    "connected": "Relié à {{name}}",
+    "nodes": "Modules du maillage",
+    "sent": "Trames émises",
+    "heard": "Trames d'équipiers reçues",
+    "relayed": "Relayées au serveur",
+    "ago": "il y a {{s}} s",
+    "lost": "Liaison Bluetooth perdue : reliez de nouveau le module.",
+    "error": "Connexion impossible : {{message}}",
+    "settings": "Réglages",
+    "share": "Émettre ma position et mon statut par la radio",
+    "interval": "Intervalle entre deux positions",
+    "intervalHint": "Le canal radio est lent et partagé par tous : plus l'équipe est nombreuse, plus l'intervalle doit être long. Un grand déplacement est envoyé plus tôt.",
+    "relay": "Transmettre au serveur ce que j'entends (quand j'ai du réseau)",
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min"
   }
 }

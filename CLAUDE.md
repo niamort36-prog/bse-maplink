@@ -108,6 +108,8 @@ server/src
                       refs/ (external_refs)
   quick/              sortie rapide sans compte (D59) : création depuis la carte libre, fin par le créateur, purge à échéance (games/purge.ts)
   admin/              super-admin : clés API (création, révocation)
+  mesh/routes.ts      relais Meshtastic (D73) : clé de chiffrement radio de l'équipe ; le relais lui-même est
+                      `mesh:relay` → LiveService.recordRelayed
   drones/             drones (D65) : service.ts (déclaration, code d'appairage, position, autorisation MediaMTX,
                       jetons vidéo), mqtt.ts (serveur MQTT DJI Cloud API intégré, aedes), routes.ts (+ relais HLS)
   replay/             replay (§3.8) : métadonnées (journal, versions d'objets et de zones, perks, chat),
@@ -124,6 +126,9 @@ web/src
   objects/            marqueurs et dessins : MapObjectTools (roue, tracé, édition), outbox (file hors ligne),
                       useMapObjects (synchro), geometry (cercle, flèche, azimut), render (icône + heure),
                       photos (réduction sur l'appareil, envoi, cache) + PhotoViewer (D64)
+  mesh/               relais Meshtastic (D73) : proto (protocole des modules, pur, testé), crypto (AES-GCM d'équipe),
+                      meshSession (liaison unique + réglages), useMesh (émission, réception, relais), MeshPanel ;
+                      Bluetooth dans platform/meshRadio.ts
   drones/             useDrones, DronesPanel (fenêtre du menu ☰), DroneVideo (hls.js, écran scindé),
                       DronePilotPage (page /drone ouverte dans DJI Pilot 2) ; couche carte map/dronesLayer.ts
   chat/               chat et ordres : useChat (synchro + file hors ligne + notifications), model (pur, testé),
@@ -235,7 +240,7 @@ assets/references     captures d'inspiration
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.
-- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.chat.*`, `bse.backlog`) :
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.mesh.*`, `bse.chat.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
@@ -263,6 +268,10 @@ assets/references     captures d'inspiration
   que le brouilleur doit neutraliser va dans `JAMMABLE_PERKS`. Le code d'un QR de drapeau ne part jamais aux joueurs.
   Délai de capture (D72) : captures en cours en mémoire, suivies par `FlagService.tick` (1 s) ; les règles
   (`flagRules`) vivent dans `games.settings`.
+- **Meshtastic** (D73) : jamais de bibliothèque `@meshtastic/*` (GPL v3) ; le protocole utile est dans
+  `web/src/mesh/proto.ts`. Une donnée de plus à faire passer par radio : nouveau type dans `shared/mesh.ts`
+  (format binaire compact, chaque octet compte) et dans `meshRelaySchema`, vérifié par le serveur.
+  En dev, `window.__bseMeshFrame(octets)` simule une trame reçue du module.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -296,3 +305,4 @@ sur un vrai téléphone.
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
 | 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
 | 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |
+| 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions et statuts chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
