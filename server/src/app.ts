@@ -36,6 +36,8 @@ import { OrbatService } from './orbat/service.js';
 import { orbatRoutes } from './orbat/routes.js';
 import { ZoneService } from './zones/service.js';
 import { zoneRoutes } from './zones/routes.js';
+import { FlagService } from './flags/service.js';
+import { flagRoutes } from './flags/routes.js';
 import { PerkService } from './perks/service.js';
 import { perkRoutes } from './perks/routes.js';
 import { DroneService } from './drones/service.js';
@@ -60,6 +62,7 @@ declare module 'fastify' {
     chat: ChatService;
     orbat: OrbatService;
     zones: ZoneService;
+    flags: FlagService;
     bus: EventBus;
     webhooks: WebhookService;
     replay: ReplayService;
@@ -164,6 +167,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(chatRoutes);
       await v1.register(orbatRoutes);
       await v1.register(zoneRoutes);
+      await v1.register(flagRoutes);
       await v1.register(perkRoutes);
       await v1.register(droneRoutes);
       await v1.register(adminRoutes);
@@ -181,6 +185,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   app.decorate('chat', new ChatService(app));
   app.decorate('orbat', new OrbatService(app));
   app.decorate('zones', new ZoneService(app));
+  app.decorate('flags', new FlagService(app));
   // Connecteurs (§10) : le cœur publie sur le bus, chaque connecteur s'y abonne.
   const bus = new EventBus();
   app.decorate('bus', bus);

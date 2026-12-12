@@ -69,6 +69,11 @@ export function joinUrl(token: string): string {
   return `${window.location.origin}${import.meta.env.BASE_URL}join/${token}`;
 }
 
+/** Lien encodé dans le QR d'un drapeau (D71) : ouvert hors de l'app, il explique quoi faire. */
+export function flagQrUrl(code: string): string {
+  return `${window.location.origin}${import.meta.env.BASE_URL}f/${code}`;
+}
+
 /** Extrait le jeton d'un lien d'invitation, d'où qu'il vienne. */
 export function tokenFromText(text: string): string | null {
   const match = /join\/([\w-]+\.[\w-]+)/.exec(text.trim()) ?? /^([\w-]+\.[\w-]+)$/.exec(text.trim());

@@ -87,7 +87,7 @@ export const perkRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req, reply) => {
       const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
       if (actor.kind !== 'member') throw new HttpError(403, 'FORBIDDEN', 'Réservé aux joueurs.');
-      return reply.code(201).send(await app.perks.activate(req.params.gameId, actor, req.params.perkId, req.body.center));
+      return reply.code(201).send(await app.perks.activate(req.params.gameId, actor, req.params.perkId, req.body.center, Date.now(), req.body.flagId));
     },
   );
 

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { distanceMeters } from './geo.js';
 import { liveTeamSchema, liveUnitSchema, type LiveMember, type LiveSnapshot, type LiveUnit, type PlayerStatus } from './live.js';
 import { mapObjectSchema, type MapObject } from './map-objects.js';
+import { replayFlagVersionSchema } from './flags.js';
 import { perkActivationSchema, perkAudienceTeams, type PerkActivation, type PerkId } from './perks.js';
 import { INDIVIDUAL_ROLES, polygonSchema } from './schemas.js';
 import { BASEMAP_IDS } from './game.js';
@@ -66,6 +67,8 @@ export const replayMetaSchema = z.object({
   objects: z.array(replayObjectVersionSchema),
   zones: z.array(replayZoneVersionSchema),
   perks: z.array(perkActivationSchema),
+  /** Drapeaux (D71) : chaque version notée au journal. Absent des exports plus anciens. */
+  flags: z.array(replayFlagVersionSchema).default([]),
   messages: z.array(messageSchema),
 });
 export type ReplayMeta = z.infer<typeof replayMetaSchema>;
@@ -326,12 +329,13 @@ export function frameAt(input: ReplayFrameInput): LiveSnapshot {
 
 /* ---------- Repères de la frise ---------- */
 
-export const REPLAY_MARKER_KINDS = ['game', 'perk', 'zone', 'status', 'alert'] as const;
+export const REPLAY_MARKER_KINDS = ['game', 'flag', 'perk', 'zone', 'status', 'alert'] as const;
 export type ReplayMarkerKind = (typeof REPLAY_MARKER_KINDS)[number];
 
 /** Famille d'un événement pour les repères et le filtre (§3.8), ou null s'il ne mérite pas de repère. */
 export function markerKind(e: Pick<ReplayEvent, 'type' | 'isKeyEvent'>): ReplayMarkerKind | null {
   if (e.type === 'game_status') return 'game';
+  if (e.type === 'flag_captured') return 'flag';
   if (e.type.startsWith('perk_')) return 'perk';
   if (e.type === 'zone_enter' || e.type === 'zone_exit') return 'zone';
   if (e.type === 'player_status' || e.type === 'player_removed' || e.type === 'player_left') return 'status';

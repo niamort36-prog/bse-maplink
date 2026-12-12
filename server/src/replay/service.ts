@@ -1,6 +1,6 @@
 import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import type { Game, MapObject, ReplayChunk, ReplayEvent, ReplayMember, ReplayMeta, ReplayObjectVersion, ReplayZoneVersion, TrackPoint, Zone } from '@bse/shared';
+import type { Flag, Game, ReplayFlagVersion, MapObject, ReplayChunk, ReplayEvent, ReplayMember, ReplayMeta, ReplayObjectVersion, ReplayZoneVersion, TrackPoint, Zone } from '@bse/shared';
 import { objectStyleWithDefaults, REPLAY_HIDE_AFTER_MS, zoneStyleWithDefaults } from '@bse/shared';
 
 const withObjectDefaults = (o: MapObject): MapObject => ({ ...o, style: objectStyleWithDefaults(o.style) });
@@ -14,6 +14,18 @@ import { toZone, zoneColumns } from '../zones/service.js';
  * métadonnées (objets, zones, perks, journal, chat) partent d'un coup ; les
  * positions, volumineuses, par tranches de temps.
  */
+/** Versions des drapeaux (D71), lues dans le journal : chaque pose, modification et prise y garde le drapeau entier. */
+export function flagVersions(events: readonly ReplayEvent[]): ReplayFlagVersion[] {
+  const out: ReplayFlagVersion[] = [];
+  for (const e of events) {
+    const p = e.payload as { flagId?: string; flag?: Flag };
+    if (!p.flagId) continue;
+    if (e.type === 'flag_deleted') out.push({ flagId: p.flagId, at: e.occurredAt, flag: null });
+    else if ((e.type === 'flag_created' || e.type === 'flag_updated' || e.type === 'flag_captured') && p.flag) out.push({ flagId: p.flagId, at: e.occurredAt, flag: p.flag });
+  }
+  return out;
+}
+
 export class ReplayService {
   constructor(private readonly app: FastifyInstance) {}
 
@@ -93,6 +105,7 @@ export class ReplayService {
       objects,
       zones: await this.zoneVersions(gameId, events),
       perks,
+      flags: flagVersions(events),
       messages,
     };
   }

@@ -9,6 +9,7 @@ import {
   objectsAt,
   objectVisibleTo,
   perksAt,
+  flagsAt,
   perkVisibleTo,
   positionAt,
   replayTeamColors,
@@ -25,6 +26,7 @@ import { Terrain3dToggle } from '../map/Terrain3dToggle';
 import { useLiveLayer } from '../map/liveLayer';
 import { useZonesLayer } from '../map/zonesLayer';
 import { usePerksLayer } from '../map/perksLayer';
+import { useFlagsLayer } from '../map/flagsLayer';
 import { useObjectsLayer } from '../map/objectsLayer';
 import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
 import { useSettings } from '../state/settings';
@@ -68,7 +70,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
   const [hiddenKinds, setHiddenKinds] = useState<Set<ReplayMarkerKind>>(new Set(['status']));
   const [hiddenTeams, setHiddenTeams] = useState<Set<string>>(new Set());
   const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
-  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, perks: true });
+  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, perks: true });
   const [side, setSide] = useState<'journal' | 'chat' | 'filters'>('journal');
 
   // Lecture : le curseur avance de FRAME_MS × vitesse à chaque image.
@@ -141,6 +143,12 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
   const replayClock = useCallback(() => clock.current, []);
   usePerksLayer(map, shownPerks, effectiveBlufor, colors, replayClock);
 
+  // Drapeaux (D71) : leur camp à l'instant t, verrous de perk compris.
+  const flags = useMemo(() => (layers.flags ? flagsAt(meta.flags ?? [], t) : []), [meta.flags, t, layers.flags]);
+  const flagViewer = useMemo(() => ({ teamId: effectiveBlufor, colors }), [effectiveBlufor, colors]);
+  const flagLocks = useMemo(() => new Set(activePerks.filter((a) => a.perkId === 'flagLock' && a.flagId && !(a.neutralizedAt && Date.parse(a.neutralizedAt) <= t)).map((a) => a.flagId!)), [activePerks, t]);
+  useFlagsLayer(map, flags, flagViewer, flagLocks);
+
   // Traînées des joueurs affichés.
   const trails = useMemo<Trail[]>(() => {
     if (trailMin === 0) return [];
@@ -151,6 +159,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
     }));
   }, [snapshot.members, tracks, t, trailMin, colors]);
 
+  const teamNameOf = useCallback((id: string) => meta.teams.find((x) => x.id === id)?.name ?? '', [meta.teams]);
   const nameOf = useCallback(
     (id: string) => {
       const m = meta.members.find((x) => x.membershipId === id);
@@ -165,7 +174,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
     () =>
       events.flatMap((e) => {
         const kind = markerKind(e);
-        return kind ? [{ id: e.id, at: Date.parse(e.occurredAt), kind, label: describeEntry(e, nameOf, tr) }] : [];
+        return kind ? [{ id: e.id, at: Date.parse(e.occurredAt), kind, label: describeEntry(e, nameOf, tr, teamNameOf) }] : [];
       }),
     [events, nameOf, tr],
   );
@@ -283,7 +292,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
                   <li key={e.id} className="row">
                     <button className="link-button" onClick={() => seek(Date.parse(e.occurredAt))}>
                       <span className="data dim">{hms(e.occurredAt)}</span>{' '}
-                      {kind && <span className="replay-dot" style={{ background: MARKER_COLORS[kind] }} />} {describeEntry(e, nameOf, tr)}
+                      {kind && <span className="replay-dot" style={{ background: MARKER_COLORS[kind] }} />} {describeEntry(e, nameOf, tr, teamNameOf)}
                     </button>
                   </li>
                 );
@@ -307,7 +316,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
             <div className="panel stack">
               <fieldset className="field">
                 <legend>{tr('replay.layers')}</legend>
-                {(['markers', 'drawings', 'zones', 'perks'] as const).map((k) => (
+                {(['markers', 'drawings', 'zones', 'flags', 'perks'] as const).map((k) => (
                   <label key={k} className="check">
                     <input type="checkbox" checked={layers[k]} onChange={() => setLayers((l) => ({ ...l, [k]: !l[k] }))} /> {tr(`replay.layer.${k}`)}
                   </label>

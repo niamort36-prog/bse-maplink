@@ -19,7 +19,10 @@ import { LiveBadge } from '../live/LiveBadge';
 import { useBattery } from '../platform/battery';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { canEditObject, LEVEL } from '@bse/shared';
+import { canEditObject, FLAG_PERKS, LEVEL } from '@bse/shared';
+import { useFlags } from '../flags/useFlags';
+import { useFlagsLayer } from '../map/flagsLayer';
+import { FlagPanel } from '../flags/FlagPanel';
 import { useMapObjects } from '../objects/useMapObjects';
 import { MapObjectTools } from '../objects/MapObjectTools';
 import type { ShownObject } from '../objects/outbox';
@@ -179,6 +182,22 @@ export function PlayerMapPage() {
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
   const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: zoneAlerts.push });
   useZonesLayer(map, profile ? zones.zones : []);
+  // Capture de drapeaux (D71) : objectifs communs, visibles même carte brouillée.
+  const flags = useFlags({
+    socket: live.socket,
+    gameId: profile?.game.id ?? null,
+    as: 'player',
+    onAlarm: (a) => zoneAlerts.push({ zoneId: a.flagId ?? a.activationId, zoneName: a.flagName, event: 'enter', message: t('flags.alarmMessage', { name: a.flagName, count: a.count }), at: a.at }),
+  });
+  const [flagId, setFlagId] = useState<string | null>(null);
+  const flagLocks = useMemo(() => new Set(perks.activations.filter((a) => a.perkId === 'flagLock' && !a.neutralizedAt && a.flagId).map((a) => a.flagId!)), [perks.activations]);
+  const flagViewer = useMemo(() => ({ teamId: profile?.team?.id ?? null }), [profile?.team?.id]);
+  useFlagsLayer(map, profile ? flags.flags : [], flagViewer, flagLocks, (id) => {
+    setMenuOpen(false);
+    setPanel(null);
+    setFlagId(id);
+  });
+  const openFlag = flags.flags.find((f) => f.id === flagId) ?? null;
   const members = live.snapshot?.members ?? [];
   const units = live.snapshot?.units ?? [];
   // Même règle que le serveur, pour ne proposer que ce qui sera accepté (le serveur tranche).
@@ -271,7 +290,7 @@ export function PlayerMapPage() {
             setMenuOpen(false);
             setMeasureFrom(at);
           }}
-          perks={profile.game.quick ? undefined : perks.grants.map((g) => {
+          perks={profile.game.quick ? undefined : perks.grants.filter((g) => !FLAG_PERKS.includes(g.perkId)).map((g) => {
             const left = g.uses === null ? null : g.uses - g.used;
             const wait = g.readyAt ? Date.parse(g.readyAt) - perks.now : 0;
             const allowed = g.allowedLevels.includes(profile.level);
@@ -438,6 +457,34 @@ export function PlayerMapPage() {
             setPanel(null);
           }}
           onClose={() => setPanel(null)}
+        />
+      )}
+      {openFlag && profile && !panel && !menuOpen && (
+        <FlagPanel
+          flag={openFlag}
+          flags={flags.flags}
+          teamId={profile.team?.id ?? null}
+          canPlay={gameStatus === 'running'}
+          grants={perks.grants}
+          activations={perks.activations}
+          level={profile.level}
+          now={perks.now}
+          onCapture={async (code) => {
+            try {
+              await flags.capture(openFlag.id, code);
+              flash(t('flags.captured', { name: openFlag.name }));
+            } catch (err) {
+              flash(errorMessage(err, t, i18n.language));
+              throw err;
+            }
+          }}
+          onLaunch={(perkId) =>
+            void perks.launch(perkId, openFlag.position, openFlag.id).then(
+              () => flash(t('perks.launched', { name: t(`perks.ids.${perkId}`) })),
+              (err: unknown) => flash(errorMessage(err, t, i18n.language)),
+            )
+          }
+          onClose={() => setFlagId(null)}
         />
       )}
       {panel === 'orbat' && profile && <OrbatPanel profile={profile} snapshot={live.snapshot} onClose={() => setPanel(null)} />}

@@ -112,6 +112,34 @@ const PATHS = {
       <path d="M4 20a4 4 0 004-4" />
     </>
   ),
+  /** Capture de drapeaux (D71). */
+  flag: (
+    <>
+      <path d="M6 21V3.5" />
+      <path d="M6 4l12 4.5L6 13" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="1.5" />
+      <path d="M8 10.5V7.5a4 4 0 018 0v3" />
+    </>
+  ),
+  alarm: (
+    <>
+      <path d="M6 17V11a6 6 0 0112 0v6" />
+      <path d="M4 17h16M10 20.5h4" />
+      <path d="M12 2.5v2M3.5 6l1.5 1.2M20.5 6L19 7.2" />
+    </>
+  ),
+  qr: (
+    <>
+      <rect x="3.5" y="3.5" width="6.5" height="6.5" />
+      <rect x="14" y="3.5" width="6.5" height="6.5" />
+      <rect x="3.5" y="14" width="6.5" height="6.5" />
+      <path d="M14 14h2.5v2.5M20.5 14v6.5H14M17.5 17.5v3" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
@@ -125,4 +153,5 @@ export function Icon({ name, size = '1.15em' }: { name: IconName; size?: string 
 }
 
 /** Icône d'un perk (roue, bandeau des perks en cours). */
-export const perkIcon = (perkId: string): IconName => (perkId === 'drone' ? 'drone' : perkId === 'satellite' ? 'satellite' : 'jammer');
+const PERK_ICONS: Record<string, IconName> = { drone: 'drone', satellite: 'satellite', jammer: 'jammer', flagLock: 'lock', flagAlarm: 'alarm' };
+export const perkIcon = (perkId: string): IconName => PERK_ICONS[perkId] ?? 'perks';

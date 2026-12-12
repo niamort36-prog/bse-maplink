@@ -22,11 +22,12 @@ import { ConsoleLayout } from './ConsoleLayout';
 import { LiveTab } from './LiveTab';
 import { PerksTab } from '../perks/PerksTab';
 import { IntegrationsTab } from './IntegrationsTab';
+import { FlagsTab } from '../flags/FlagsTab';
 import { OrbatEditor, type OrbatActions } from '../orbat/OrbatEditor';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
-const TABS = ['general', 'live', 'teams', 'ranks', 'units', 'perks', 'invites', 'members', 'integrations'] as const;
+const TABS = ['general', 'live', 'teams', 'ranks', 'units', 'perks', 'modes', 'invites', 'members', 'integrations'] as const;
 type Tab = (typeof TABS)[number];
 
 /** ISO → valeur d'un champ datetime-local (heure locale de l'appareil). */
@@ -101,6 +102,7 @@ export function GamePage() {
         <UnitsTab gameId={gameId} teams={teams.data ?? []} units={units.data ?? []} ranks={ranks.data ?? []} readOnly={readOnly} run={run} reload={units.reload} />
       )}
       {tab === 'perks' && <PerksTab gameId={gameId} teams={teams.data ?? []} readOnly={readOnly || g.status === 'ended'} run={run} />}
+      {tab === 'modes' && <FlagsTab game={g} teams={teams.data ?? []} readOnly={readOnly} run={run} onSaved={(next) => game.setData(next)} />}
       {tab === 'invites' && teams.data && units.data && ranks.data && (
         <InvitePanel gameId={gameId} as="orga" viewerLevel={1} teams={teams.data} units={units.data} ranks={ranks.data} readOnly={readOnly} />
       )}

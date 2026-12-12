@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { captureRefusal, flagCodeFromText, flagsAt, prerequisitesCycle, prerequisitesMet, type Flag } from '../flags.js';
+import { markerKind } from '../replay.js';
+import { perkAudienceTeams, perkRadius, perkTiming } from '../perks.js';
+
+const A = '00000000-0000-4000-8000-00000000000a';
+const B = '00000000-0000-4000-8000-00000000000b';
+const F1 = '00000000-0000-4000-8000-000000000001';
+const F2 = '00000000-0000-4000-8000-000000000002';
+const F3 = '00000000-0000-4000-8000-000000000003';
+
+describe('capture de drapeau (D71)', () => {
+  const owners = new Map<string, string | null>([[F1, A], [F2, B], [F3, null]]);
+  const ownerOf = (id: string) => owners.get(id);
+  const flag = (over: Partial<{ ownerTeamId: string | null; orgaLocked: boolean; flagIds: string[]; mode: 'all' | 'any' }> = {}) => ({
+    ownerTeamId: over.ownerTeamId ?? null,
+    orgaLocked: over.orgaLocked ?? false,
+    prerequisites: { flagIds: over.flagIds ?? [], mode: over.mode ?? 'all' },
+  });
+
+  it('neutre ou adverse : capturable ; déjà à soi : non', () => {
+    expect(captureRefusal(flag(), A, ownerOf, false)).toBeNull();
+    expect(captureRefusal(flag({ ownerTeamId: B }), A, ownerOf, false)).toBeNull();
+    expect(captureRefusal(flag({ ownerTeamId: A }), A, ownerOf, false)).toBe('FLAG_OWN');
+  });
+
+  it("verrou de l'orga ou du perk", () => {
+    expect(captureRefusal(flag({ orgaLocked: true }), A, ownerOf, false)).toBe('FLAG_LOCKED');
+    expect(captureRefusal(flag({ ownerTeamId: B }), A, ownerOf, true)).toBe('FLAG_LOCKED');
+  });
+
+  it('conditions : tous les drapeaux précédents, ou l\'un d\'eux', () => {
+    expect(prerequisitesMet(flag({ flagIds: [F1, F2] }), A, ownerOf)).toBe(false);
+    expect(prerequisitesMet(flag({ flagIds: [F1, F2], mode: 'any' }), A, ownerOf)).toBe(true);
+    expect(prerequisitesMet(flag({ flagIds: [F1] }), A, ownerOf)).toBe(true);
+    expect(captureRefusal(flag({ flagIds: [F3] }), A, ownerOf, false)).toBe('FLAG_PREREQUISITES');
+    // Un drapeau supprimé depuis ne bloque plus personne.
+    expect(prerequisitesMet(flag({ flagIds: ['00000000-0000-4000-8000-0000000000ff'] }), A, ownerOf)).toBe(true);
+  });
+
+  it('refuse une boucle de conditions', () => {
+    const all = new Map([[F1, [F2]], [F2, [F3]], [F3, []]]);
+    expect(prerequisitesCycle(F3, [F1], all)).toBe(true);
+    expect(prerequisitesCycle(F3, [], all)).toBe(false);
+    expect(prerequisitesCycle(F1, [F2], all)).toBe(false);
+  });
+
+  it('lit le code dans un lien de QR ou tapé à la main', () => {
+    expect(flagCodeFromText('https://exemple.fr/bse/f/ab3cd4ef5g')).toBe('AB3CD4EF5G');
+    expect(flagCodeFromText(' AB3C-D4EF-5G ')).toBe('AB3CD4EF5G');
+    expect(flagCodeFromText('https://exemple.fr/join/xyz.abc')).toBeNull();
+  });
+
+  it('replay : état des drapeaux à un instant', () => {
+    const f = (owner: string | null) => ({ id: F1, gameId: A, name: 'Alpha', position: [2, 47], ownerTeamId: owner, orgaLocked: false, prerequisites: { flagIds: [], mode: 'all' }, tagId: null, hasQr: true, capturedAt: null, updatedAt: '' }) as Flag;
+    const v = [
+      { flagId: F1, at: '2026-01-01T10:00:00Z', flag: f(null) },
+      { flagId: F1, at: '2026-01-01T10:30:00Z', flag: f(A) },
+      { flagId: F1, at: '2026-01-01T11:00:00Z', flag: null },
+    ];
+    expect(flagsAt(v, Date.parse('2026-01-01T09:00:00Z'))).toEqual([]);
+    expect(flagsAt(v, Date.parse('2026-01-01T10:10:00Z'))[0]!.ownerTeamId).toBeNull();
+    expect(flagsAt(v, Date.parse('2026-01-01T10:40:00Z'))[0]!.ownerTeamId).toBe(A);
+    expect(flagsAt(v, Date.parse('2026-01-01T11:10:00Z'))).toEqual([]);
+    expect(markerKind({ type: 'flag_captured', isKeyEvent: true })).toBe('flag');
+  });
+
+  it('perks de drapeau : durée, rayon, le verrou se voit de tous', () => {
+    expect(perkTiming('flagLock', {})).toEqual({ arrivalSec: 0, durationSec: 300 });
+    expect(perkRadius('flagAlarm', { radius: 80 })).toBe(80);
+    expect(perkRadius('flagLock', {})).toBe(0);
+    expect(perkAudienceTeams({ perkId: 'flagLock', teamId: A, params: {} }, [A, B])).toEqual([A, B]);
+    expect(perkAudienceTeams({ perkId: 'flagAlarm', teamId: A, params: {} }, [A, B])).toEqual([A]);
+  });
+});

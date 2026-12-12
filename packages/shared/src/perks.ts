@@ -55,21 +55,40 @@ export const satelliteParamsSchema = z.object({
 });
 export type SatelliteParams = z.infer<typeof satelliteParamsSchema>;
 
+/** Verrou (D71) : un drapeau tenu par l'équipe ne peut plus être pris pendant un temps. */
+export const flagLockParamsSchema = z.object({
+  durationSec: z.number().int().min(10).max(3600).default(300),
+});
+export type FlagLockParams = z.infer<typeof flagLockParamsSchema>;
+
+/** Alarme (D71) : l'équipe est prévenue quand un ennemi entre près de son drapeau. */
+export const flagAlarmParamsSchema = z.object({
+  radius: z.number().min(10).max(500).default(50),
+  durationSec: z.number().int().min(10).max(3600).default(600),
+});
+export type FlagAlarmParams = z.infer<typeof flagAlarmParamsSchema>;
+
 export const PERK_REGISTRY = {
   drone: { params: droneParamsSchema, icon: 'uav' },
   jammer: { params: jammerParamsSchema, icon: null },
   satellite: { params: satelliteParamsSchema, icon: null },
+  flagLock: { params: flagLockParamsSchema, icon: null },
+  flagAlarm: { params: flagAlarmParamsSchema, icon: null },
 } as const;
-export const PERK_IDS = ['drone', 'jammer', 'satellite'] as const;
+export const PERK_IDS = ['drone', 'jammer', 'satellite', 'flagLock', 'flagAlarm'] as const;
 export type PerkId = (typeof PERK_IDS)[number];
-export type PerkParams = { drone: DroneParams; jammer: JammerParams; satellite: SatelliteParams };
+export type PerkParams = { drone: DroneParams; jammer: JammerParams; satellite: SatelliteParams; flagLock: FlagLockParams; flagAlarm: FlagAlarmParams };
 
 /** Perks qui révèlent les ennemis à l'équipe lanceuse. */
 export const REVEALING_PERKS: readonly PerkId[] = ['drone', 'satellite'];
+/** Perks lancés sur un drapeau de l'équipe (D71) plutôt que sur un point de la carte. */
+export const FLAG_PERKS: readonly PerkId[] = ['flagLock', 'flagAlarm'];
+/** Perks qu'un brouilleur adverse qui les recouvre neutralise. */
+export const JAMMABLE_PERKS: readonly PerkId[] = ['drone', 'flagLock', 'flagAlarm'];
 
 /** Délai d'arrivée et durée d'effet d'un perk, en secondes. */
 export function perkTiming(id: PerkId, params: unknown): { arrivalSec: number; durationSec: number } {
-  if (id === 'jammer') return { arrivalSec: 0, durationSec: perkParams('jammer', params).durationSec };
+  if (id === 'jammer' || id === 'flagLock' || id === 'flagAlarm') return { arrivalSec: 0, durationSec: perkParams(id, params).durationSec };
   const p = perkParams(id, params);
   return { arrivalSec: p.arrivalSec, durationSec: p.durationSec };
 }
@@ -83,7 +102,8 @@ export function perkParams<P extends PerkId>(id: P, raw: unknown): PerkParams[P]
 
 /** Rayon d'effet d'un perk, en mètres ; 0 pour le satellite, qui couvre toute la carte. */
 export function perkRadius(id: PerkId, params: unknown): number {
-  if (id === 'satellite') return 0;
+  if (id === 'satellite' || id === 'flagLock') return 0;
+  if (id === 'flagAlarm') return perkParams('flagAlarm', params).radius;
   return id === 'drone' ? perkParams('drone', params).diameter / 2 : perkParams('jammer', params).radius;
 }
 
@@ -116,7 +136,11 @@ export const perkGrantSchema = z.object({
 });
 export type PerkGrant = z.infer<typeof perkGrantSchema>;
 
-export const activatePerkSchema = z.object({ center: lonLat });
+export const activatePerkSchema = z.object({
+  center: lonLat,
+  /** Perks de drapeau (D71) : le drapeau visé, tenu par l'équipe. */
+  flagId: z.uuid().optional(),
+});
 
 export const perkActivationSchema = z.object({
   id: z.uuid(),
@@ -129,6 +153,8 @@ export const perkActivationSchema = z.object({
   radius: z.number(),
   params: z.record(z.string(), z.unknown()),
   createdAt: z.string(),
+  /** Perks de drapeau (D71) : le drapeau visé. */
+  flagId: z.uuid().nullable(),
   /** Arrivée sur zone (drone) ; effet actif de startsAt à endsAt. */
   startsAt: z.string(),
   endsAt: z.string(),
@@ -198,6 +224,8 @@ export function perkAudienceTeams(a: { perkId: PerkId; teamId: string; params: u
     if (v.mode === 'all') return [...allTeamIds];
     if (v.mode === 'teams') return [...new Set([a.teamId, ...v.teamIds])];
   }
+  // Verrou : tout le monde voit le cadenas sur le drapeau (l'alarme, elle, reste secrète).
+  if (a.perkId === 'flagLock') return [...allTeamIds];
   // Drone « personne » : l'icône est cachée, mais l'équipe lanceuse garde son cercle et le compte à rebours.
   return [a.teamId];
 }

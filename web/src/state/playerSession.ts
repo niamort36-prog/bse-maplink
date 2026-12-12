@@ -24,7 +24,7 @@ export const usePlayerSession = create<PlayerSessionState>()(
       setProfile: (profile) => set({ profile }),
       leave: (reason) => {
         // Photo, marqueurs, zones et trace de la session : effacés avec elle.
-        purgeCache(['bse.live.', 'bse.objects.', 'bse.zones.', 'bse.chat.', 'bse.backlog']);
+        purgeCache(['bse.live.', 'bse.objects.', 'bse.zones.', 'bse.flags.', 'bse.chat.', 'bse.backlog']);
         set({ token: null, profile: null, endedReason: reason ?? null });
       },
     }),

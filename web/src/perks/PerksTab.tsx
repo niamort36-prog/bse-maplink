@@ -138,6 +138,19 @@ function GrantRow({ perkId, grant, teams, readOnly, onSave }: { perkId: PerkId; 
                     ))}
                 </div>
               </>
+            ) : perkId === 'flagLock' ? (
+              <>
+                <p className="hint">{t('perks.flagLockHint')}</p>
+                <div className="field-row">{num('durationSec', t('perks.p.duration'), 10, 3600, 's')}</div>
+              </>
+            ) : perkId === 'flagAlarm' ? (
+              <>
+                <p className="hint">{t('perks.flagAlarmHint')}</p>
+                <div className="field-row">
+                  {num('radius', t('perks.p.radius'), 10, 500, 'm')}
+                  {num('durationSec', t('perks.p.duration'), 10, 3600, 's')}
+                </div>
+              </>
             ) : perkId === 'satellite' ? (
               <>
                 <p className="hint">{t('perks.satelliteHint')}</p>

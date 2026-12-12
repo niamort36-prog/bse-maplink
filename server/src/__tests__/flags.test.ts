@@ -1,0 +1,175 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { io as connect, type Socket } from 'socket.io-client';
+import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
+
+let app: FastifyInstance;
+let base: string;
+let orga: Headers;
+let orga2: Headers;
+const sockets: Socket[] = [];
+
+beforeAll(async () => {
+  app = await testApp();
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  const addr = app.server.address();
+  if (!addr || typeof addr === 'string') throw new Error('adresse inattendue');
+  base = `http://127.0.0.1:${addr.port}`;
+  orga = await newOrga(app);
+  orga2 = await newOrga(app);
+});
+afterAll(async () => {
+  sockets.forEach((s) => s.close());
+  await app.close();
+});
+
+async function client(headers: Headers) {
+  const received: Array<{ event: string; data: any }> = [];
+  const socket = connect(base, { path: '/realtime', auth: { token: headers.authorization.slice(7) }, transports: ['websocket'] });
+  sockets.push(socket);
+  socket.onAny((event, data) => received.push({ event, data }));
+  await new Promise<void>((resolve, reject) => {
+    socket.on('hello', () => resolve());
+    socket.on('connect_error', reject);
+  });
+  return { socket, received, of: (event: string) => received.filter((r) => r.event === event).map((r) => r.data) };
+}
+const emit = (socket: Socket, event: string, data: object) => new Promise<{ ok: boolean }>((resolve) => socket.emit(event, data, resolve));
+const settle = (ms = 300) => new Promise((r) => setTimeout(r, ms));
+
+const G = (s: { gameId: string }) => `/api/v1/games/${s.gameId}`;
+
+async function scenario() {
+  const ids = await openGameWithTeams(app, orga);
+  const invite = async (teamId: string) => (await createInvite(app, orga, ids.gameId, { teamId, level: 5 })).json().token as string;
+  const a = (await join(app, await invite(ids.blueId), 'Bleu-A')).headers!;
+  const r = (await join(app, await invite(ids.redId), 'Rouge-R')).headers!;
+  const tag = async (name: string) => (await app.inject({ method: 'POST', url: `${G(ids)}/flag-tags`, headers: orga, payload: { name } })).json() as { id: string; code: string };
+  const flag = async (body: object) => app.inject({ method: 'POST', url: `${G(ids)}/flags`, headers: orga, payload: { position: [2.35, 48.85], ...body } });
+  const capture = (h: Headers, flagId: string, code: string) => app.inject({ method: 'POST', url: `${G(ids)}/flags/${flagId}/capture`, headers: h, payload: { code } });
+  const patch = (flagId: string, body: object) => app.inject({ method: 'PATCH', url: `${G(ids)}/flags/${flagId}`, headers: orga, payload: body });
+  const setStatus = (status: string) => app.inject({ method: 'POST', url: `${G(ids)}/status`, headers: orga, payload: { status } });
+  const enable = () => app.inject({ method: 'PATCH', url: G(ids), headers: orga, payload: { modes: ['flags'] } });
+  return { ...ids, a, r, tag, flag, capture, patch, setStatus, enable };
+}
+
+describe('capture de drapeaux (D71)', () => {
+  it("l'orga pose des drapeaux dès le brouillon ; les joueurs ne les voient qu'une fois le mode activé, sans le QR", async () => {
+    const s = await scenario();
+    const t = await s.tag('Alpha');
+    const f = (await s.flag({ name: 'Alpha', tagId: t.id, ownerTeamId: s.blueId })).json();
+    expect(f).toMatchObject({ name: 'Alpha', ownerTeamId: s.blueId, tagId: t.id, hasQr: true });
+    expect((await app.inject({ method: 'GET', url: `${G(s)}/flags`, headers: s.a })).json()).toEqual([]);
+    expect((await s.enable()).json().modes).toEqual(['flags']);
+    const seen = (await app.inject({ method: 'GET', url: `${G(s)}/flags`, headers: s.r })).json();
+    expect(seen).toEqual([expect.objectContaining({ id: f.id, ownerTeamId: s.blueId, tagId: null, hasQr: true })]);
+    // Un joueur ne pose ni ne modifie rien.
+    expect((await app.inject({ method: 'POST', url: `${G(s)}/flags`, headers: s.a, payload: { name: 'X', position: [2, 47] } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'PATCH', url: `${G(s)}/flags/${f.id}`, headers: s.a, payload: { ownerTeamId: null } })).statusCode).toBe(404);
+  });
+
+  it('capture par le bon QR, en partie en cours seulement ; diffusée à tous et notée au journal', async () => {
+    const s = await scenario();
+    await s.enable();
+    const t = await s.tag('Bravo');
+    const other = await s.tag('Charlie');
+    const f = (await s.flag({ name: 'Bravo', tagId: t.id })).json();
+    expect((await s.capture(s.a, f.id, t.code)).json().error.code).toBe('GAME_NOT_RUNNING');
+    await s.setStatus('running');
+    const cr = await client(s.r);
+    expect((await s.capture(s.a, f.id, other.code)).json().error.code).toBe('FLAG_CODE');
+    const ok = await s.capture(s.a, f.id, `https://exemple.fr/f/${t.code.toLowerCase()}`);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ ownerTeamId: s.blueId });
+    expect(ok.json().capturedAt).not.toBeNull();
+    expect((await s.capture(s.a, f.id, t.code)).json().error.code).toBe('FLAG_OWN');
+    // L'adversaire le reprend.
+    expect((await s.capture(s.r, f.id, t.code)).json().ownerTeamId).toBe(s.redId);
+    await settle();
+    expect(cr.of('flag:upserted').map((x: { ownerTeamId: string }) => x.ownerTeamId)).toEqual([s.blueId, s.redId]);
+    expect(JSON.stringify(cr.received)).not.toContain(t.code);
+    const journal = (await app.inject({ method: 'GET', url: `${G(s)}/journal`, headers: orga })).json();
+    expect(journal.filter((e: { type: string }) => e.type === 'flag_captured')).toHaveLength(2);
+    // Replay : chaque version y est.
+    const meta = (await app.inject({ method: 'GET', url: `${G(s)}/replay`, headers: orga })).json();
+    expect(meta.flags.map((v: { flag: { ownerTeamId: string | null } }) => v.flag.ownerTeamId)).toEqual([null, s.blueId, s.redId]);
+  });
+
+  it("conditions : il faut tenir le drapeau précédent ; pas de boucle ; verrou de l'orga", async () => {
+    const s = await scenario();
+    await s.enable();
+    const t1 = await s.tag('Un');
+    const t2 = await s.tag('Deux');
+    const f1 = (await s.flag({ name: 'Un', tagId: t1.id })).json();
+    const f2 = (await s.flag({ name: 'Deux', tagId: t2.id, prerequisites: { flagIds: [f1.id] } })).json();
+    expect((await s.patch(f1.id, { prerequisites: { flagIds: [f2.id], mode: 'all' } })).statusCode).toBe(400);
+    await s.setStatus('running');
+    expect((await s.capture(s.a, f2.id, t2.code)).json().error.code).toBe('FLAG_PREREQUISITES');
+    await s.capture(s.a, f1.id, t1.code);
+    expect((await s.capture(s.a, f2.id, t2.code)).statusCode).toBe(200);
+    // L'orga change le camp et bloque la capture à tout moment.
+    expect((await s.patch(f2.id, { ownerTeamId: s.redId, orgaLocked: true })).json()).toMatchObject({ ownerTeamId: s.redId, orgaLocked: true });
+    expect((await s.capture(s.a, f2.id, t2.code)).json().error.code).toBe('FLAG_LOCKED');
+    // Un QR ne sert qu'à un drapeau par partie.
+    expect((await s.patch(f2.id, { tagId: t1.id })).statusCode).toBe(409);
+  });
+
+  it("les QR appartiennent au compte : ils resservent dans une autre partie, pas chez un autre orga", async () => {
+    const s1 = await scenario();
+    const t = await s1.tag('Réutilisable');
+    const s2 = await scenario();
+    const tags = (await app.inject({ method: 'GET', url: `${G(s2)}/flag-tags`, headers: orga })).json();
+    expect(tags.map((x: { id: string }) => x.id)).toContain(t.id);
+    expect((await s2.flag({ name: 'Encore', tagId: t.id })).statusCode).toBe(201);
+    // Un autre orga ne voit pas ces QR et ne peut pas s'en servir.
+    const other = await openGameWithTeams(app, orga2);
+    expect((await app.inject({ method: 'GET', url: `${G(other)}/flag-tags`, headers: orga2 })).json()).toEqual([]);
+    const res = await app.inject({ method: 'POST', url: `${G(other)}/flags`, headers: orga2, payload: { name: 'Vol', position: [2, 47], tagId: t.id } });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("perk verrou : l'adversaire ne prend plus le drapeau, sauf si un brouilleur le neutralise", async () => {
+    const s = await scenario();
+    await s.enable();
+    const t = await s.tag('Delta');
+    const f = (await s.flag({ name: 'Delta', tagId: t.id, ownerTeamId: s.blueId, position: [2.35, 48.85] })).json();
+    const other = (await s.flag({ name: 'Echo', ownerTeamId: s.redId, position: [2.4, 48.9] })).json();
+    await s.setStatus('running');
+    const grant = (teamId: string, perkId: string, params: object = {}) =>
+      app.inject({ method: 'PUT', url: `${G(s)}/teams/${teamId}/perks/${perkId}`, headers: orga, payload: { allowedLevels: [5], cooldownSec: 0, uses: null, params } });
+    await grant(s.blueId, 'flagLock', { durationSec: 120 });
+    await grant(s.redId, 'jammer', { radius: 100 });
+    const launch = (h: Headers, perkId: string, body: object) => app.inject({ method: 'POST', url: `${G(s)}/perks/${perkId}/activate`, headers: h, payload: { center: [0, 0], ...body } });
+    expect((await launch(s.a, 'flagLock', { flagId: other.id })).json().error.code).toBe('FLAG_NOT_OWNED');
+    const lock = await launch(s.a, 'flagLock', { flagId: f.id });
+    expect(lock.statusCode).toBe(201);
+    expect(lock.json()).toMatchObject({ flagId: f.id, center: [2.35, 48.85] });
+    // Le verrou se voit de l'adversaire.
+    const seen = (await app.inject({ method: 'GET', url: `${G(s)}/perks`, headers: s.r })).json();
+    expect(seen.activations.map((x: { id: string }) => x.id)).toContain(lock.json().id);
+    expect((await s.capture(s.r, f.id, t.code)).json().error.code).toBe('FLAG_LOCKED');
+    expect((await launch(s.r, 'jammer', { center: [2.3505, 48.85] })).statusCode).toBe(201);
+    await settle(1600);
+    expect((await s.capture(s.r, f.id, t.code)).json().ownerTeamId).toBe(s.redId);
+  }, 15_000);
+
+  it("perk alarme : l'équipe est prévenue à l'entrée d'un ennemi, une seule fois ; l'ennemi n'en sait rien", async () => {
+    const s = await scenario();
+    await s.enable();
+    const f = (await s.flag({ name: 'Foxtrot', ownerTeamId: s.blueId, position: [2.35, 48.85] })).json();
+    await s.setStatus('running');
+    await app.inject({ method: 'PUT', url: `${G(s)}/teams/${s.blueId}/perks/flagAlarm`, headers: orga, payload: { allowedLevels: [5], cooldownSec: 0, params: { radius: 60 } } });
+    const ca = await client(s.a);
+    const cr = await client(s.r);
+    const alarm = await app.inject({ method: 'POST', url: `${G(s)}/perks/flagAlarm/activate`, headers: s.a, payload: { center: [0, 0], flagId: f.id } });
+    expect(alarm.statusCode).toBe(201);
+    await emit(cr.socket, 'position', { lon: 2.3512, lat: 48.85, accuracy: 5 });
+    await settle(1300);
+    expect(ca.of('flag:alarm')).toEqual([]);
+    await emit(cr.socket, 'position', { lon: 2.3502, lat: 48.8501, accuracy: 5 });
+    await settle(2300);
+    expect(ca.of('flag:alarm')).toEqual([expect.objectContaining({ flagId: f.id, flagName: 'Foxtrot', count: 1 })]);
+    expect(cr.of('flag:alarm')).toEqual([]);
+    expect(JSON.stringify(cr.received)).not.toContain(alarm.json().id);
+  }, 15_000);
+});

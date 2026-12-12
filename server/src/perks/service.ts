@@ -2,6 +2,8 @@ import { and, count, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm
 import type { FastifyInstance } from 'fastify';
 import {
   activationRefusal,
+  FLAG_PERKS,
+  JAMMABLE_PERKS,
   jammedBy,
   mapJammedAt,
   perkAudienceTeams,
@@ -20,7 +22,7 @@ import {
   type PerkId,
   type RevealedMember,
 } from '@bse/shared';
-import { games, memberships, perkActivations, perkGrants, players, positions, teams } from '../db/schema.js';
+import { flags, games, memberships, perkActivations, perkGrants, players, positions, teams } from '../db/schema.js';
 import { HttpError, notFound } from '../errors.js';
 import { logEvent } from '../live/journal.js';
 import { rooms } from '../live/rooms.js';
@@ -44,6 +46,7 @@ export function toActivation(r: ActivationRow, showLauncher: boolean): PerkActiv
     center: [r.lon, r.lat],
     radius: r.radius,
     params: r.params,
+    flagId: r.flagId,
     createdAt: r.createdAt.toISOString(),
     startsAt: r.startsAt.toISOString(),
     endsAt: r.endsAt.toISOString(),
@@ -74,6 +77,8 @@ export class PerkService {
   /** Un lancement à la fois par équipe et par perk : pas de double tap qui passerait le quota. */
   private locks = new Set<string>();
   private ticking = false;
+  /** Alarmes de drapeau (D71) : ennemis déjà signalés dans chaque cercle, pour ne prévenir qu'à l'entrée. */
+  private alarmPresent = new Map<string, Set<string>>();
 
   constructor(private readonly app: FastifyInstance) {}
 
@@ -184,7 +189,15 @@ export class PerkService {
     if (others.length) this.app.io.to(others).except(rooms.orga(r.gameId)).emit('perk:upserted', toActivation(r, false));
   }
 
-  async activate(gameId: string, actor: { membershipId: string; teamId: string | null; level: number }, perkId: PerkId, center: [number, number], now = Date.now()): Promise<PerkActivation> {
+  async activate(
+    gameId: string,
+    actor: { membershipId: string; teamId: string | null; level: number },
+    perkId: PerkId,
+    target: [number, number],
+    now = Date.now(),
+    flagId?: string,
+  ): Promise<PerkActivation> {
+    let center = target;
     const [game] = await this.db.select({ status: games.status }).from(games).where(eq(games.id, gameId));
     if (game?.status !== 'running') throw new HttpError(409, 'GAME_NOT_RUNNING', 'La partie n\'est pas en cours.');
     if (!actor.teamId) throw new HttpError(403, 'PERK_LEVEL', 'Vous n\'êtes dans aucune équipe.');
@@ -197,6 +210,14 @@ export class PerkService {
       const { used, lastAt } = await this.usage(actor.teamId, perkId);
       const refusal = activationRefusal(grant, actor.level, used, lastAt, now);
       if (refusal) throw new HttpError(...REFUSALS[refusal]);
+      // Perks de drapeau (D71) : posés sur un drapeau que l'équipe tient, pas sur un point libre.
+      let onFlag: string | null = null;
+      if (FLAG_PERKS.includes(perkId)) {
+        if (!flagId) throw new HttpError(400, 'VALIDATION', 'Choisissez un drapeau de votre équipe.');
+        const flag = await this.app.flags.ownedFlag(gameId, flagId, actor.teamId);
+        onFlag = flag.id;
+        center = [flag.lon, flag.lat];
+      }
 
       const params = perkParams(perkId, grant.params) as Record<string, unknown>;
       const { arrivalSec: arrival, durationSec: duration } = perkTiming(perkId, params);
@@ -218,6 +239,7 @@ export class PerkService {
           lat: center[1],
           radius: perkRadius(perkId, params),
           params,
+          flagId: onFlag,
           createdAt: new Date(now),
           startsAt,
           endsAt: new Date(startsAt.getTime() + duration * 1000),
@@ -226,7 +248,7 @@ export class PerkService {
       await logEvent(this.app, {
         gameId,
         type: 'perk_activated',
-        payload: { activationId: row!.id, perkId, teamId: actor.teamId, membershipId: actor.membershipId, center },
+        payload: { activationId: row!.id, perkId, teamId: actor.teamId, membershipId: actor.membershipId, center, ...(onFlag ? { flagId: onFlag } : {}) },
         visibleToTeamIds: [actor.teamId],
         isKeyEvent: true,
       });
@@ -254,6 +276,7 @@ export class PerkService {
   private end(row: ActivationRow) {
     this.live.delete(row.id);
     this.lastReveal.delete(row.id);
+    this.alarmPresent.delete(row.id);
     if (row.perkId === 'drone' || row.perkId === 'satellite') this.app.io.to(rooms.team(row.teamId)).emit('perk:reveal', { activationId: row.id, members: [] });
   }
 
@@ -332,15 +355,21 @@ export class PerkService {
         this.lastReveal.set(sat.id, now);
         await this.reveal(sat, now);
       }
-      for (const drone of rows.filter((r) => r.perkId === 'drone')) {
+      const circle = (r: ActivationRow) => ({ teamId: r.teamId, center: [r.lon, r.lat] as [number, number], radius: r.radius, row: r });
+      for (const drone of rows.filter((r) => JAMMABLE_PERKS.includes(r.perkId as PerkId))) {
         const phase = perkPhase({ startsAt: drone.startsAt.toISOString(), endsAt: drone.endsAt.toISOString(), neutralizedAt: drone.neutralizedAt?.toISOString() ?? null, cancelledAt: null }, now);
         if (phase !== 'active') continue;
-        const circle = (r: ActivationRow) => ({ teamId: r.teamId, center: [r.lon, r.lat] as [number, number], radius: r.radius, row: r });
+        // Brouilleur adverse sur la zone : drone, verrou et alarme de drapeau tombent (D71).
         const jam = jammedBy(circle(drone), jammers.filter((j) => j.gameId === drone.gameId).map(circle));
         if (jam) {
           await this.neutralize(drone, jam.row, now);
           continue;
         }
+        if (drone.perkId === 'flagAlarm') {
+          await this.watchFlag(drone, now);
+          continue;
+        }
+        if (drone.perkId !== 'drone') continue;
         const last = this.lastReveal.get(drone.id);
         if (last !== undefined && now - last < perkParams('drone', drone.params).refreshSec * 1000) continue;
         this.lastReveal.set(drone.id, now);
@@ -354,12 +383,48 @@ export class PerkService {
   private async neutralize(drone: ActivationRow, jammer: ActivationRow, now: number) {
     const [row] = await this.db.update(perkActivations).set({ neutralizedAt: new Date(now) }).where(eq(perkActivations.id, drone.id)).returning();
     this.live.set(row!.id, row!);
-    this.app.io.to(rooms.team(drone.teamId)).emit('perk:reveal', { activationId: drone.id, members: [] });
-    await logEvent(this.app, { gameId: drone.gameId, type: 'perk_neutralized', payload: { activationId: drone.id, jammerId: jammer.id, teamId: drone.teamId }, isKeyEvent: true });
+    this.alarmPresent.delete(drone.id);
+    if (drone.perkId === 'drone') this.app.io.to(rooms.team(drone.teamId)).emit('perk:reveal', { activationId: drone.id, members: [] });
+    await logEvent(this.app, {
+      gameId: drone.gameId,
+      type: 'perk_neutralized',
+      payload: { activationId: drone.id, perkId: drone.perkId, jammerId: jammer.id, teamId: drone.teamId, ...(drone.flagId ? { flagId: drone.flagId } : {}) },
+      isKeyEvent: true,
+    });
     if (perkParams('jammer', jammer.params).notifyDroneOwner && drone.membershipId) {
       this.app.io.to(rooms.player(drone.membershipId)).emit('perk:jammed', { activationId: drone.id });
     }
     await this.broadcast(row!);
+  }
+
+  /**
+   * Alarme de drapeau (D71) : l'équipe est prévenue quand un ennemi entre dans
+   * le cercle (position fraîche). Un seul message par entrée, pas à chaque seconde.
+   */
+  private async watchFlag(alarm: ActivationRow, now: number) {
+    const center = sql`ST_SetSRID(ST_MakePoint(${alarm.lon}, ${alarm.lat}), 4326)::geography`;
+    const rows = await this.db
+      .select({ membershipId: memberships.id })
+      .from(positions)
+      .innerJoin(memberships, eq(memberships.id, positions.membershipId))
+      .where(
+        and(
+          eq(positions.gameId, alarm.gameId),
+          isNull(memberships.removedAt),
+          sql`${memberships.teamId} is not null and ${memberships.teamId} <> ${alarm.teamId}`,
+          gt(positions.recordedAt, new Date(now - STALE_AFTER_MS)),
+          sql`ST_DWithin(${positions.point}::geography, ${center}, ${alarm.radius})`,
+        ),
+      );
+    const inside = new Set(rows.map((r) => r.membershipId));
+    const before = this.alarmPresent.get(alarm.id) ?? new Set<string>();
+    const entered = [...inside].filter((id) => !before.has(id));
+    this.alarmPresent.set(alarm.id, inside);
+    if (entered.length === 0) return;
+    const [flag] = alarm.flagId ? await this.db.select({ name: flags.name }).from(flags).where(eq(flags.id, alarm.flagId)) : [];
+    const payload = { activationId: alarm.id, flagId: alarm.flagId, flagName: flag?.name ?? '', count: inside.size, at: new Date(now).toISOString() };
+    this.app.io.to(rooms.team(alarm.teamId)).emit('flag:alarm', payload);
+    await logEvent(this.app, { gameId: alarm.gameId, type: 'flag_alarm', payload: { ...payload, teamId: alarm.teamId, entered }, visibleToTeamIds: [alarm.teamId] });
   }
 
   /**

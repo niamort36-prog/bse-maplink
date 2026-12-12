@@ -1,4 +1,4 @@
-import { DEFAULT_QUICK_MESSAGES, purgeDate } from '@bse/shared';
+import { DEFAULT_QUICK_MESSAGES, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Game } from '@bse/shared';
 import type { Db } from '../db/client.js';
@@ -18,6 +18,12 @@ export const DEFAULT_AGGREGATION_ZOOM = 15;
 export function quickMessagesOf(settings: unknown): string[] {
   const list = (settings as { quickMessages?: unknown } | null)?.quickMessages;
   return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : DEFAULT_QUICK_MESSAGES;
+}
+
+/** Modes de jeu activés (D71), lus dans les réglages de la partie. */
+export function modesOf(settings: unknown): GameMode[] {
+  const list = (settings as { modes?: unknown } | null)?.modes;
+  return Array.isArray(list) ? list.filter((x): x is GameMode => (GAME_MODES as readonly unknown[]).includes(x)) : [];
 }
 
 const gameColumns = {
@@ -55,6 +61,7 @@ export function toGame(row: GameRow): Game {
     purgeAt: iso(purgeDate((row.endedAt as Date | null) ?? null, row.retentionDays as number)),
     aggregationZoom: Number((row.settings as { aggregationZoom?: number } | null)?.aggregationZoom ?? DEFAULT_AGGREGATION_ZOOM),
     quickMessages: quickMessagesOf(row.settings),
+    modes: modesOf(row.settings),
     createdAt: iso(row.createdAt)!,
   };
 }

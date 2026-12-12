@@ -44,7 +44,8 @@
       "members": "Joueurs",
       "live": "Direct",
       "perks": "Perks",
-      "integrations": "Intégrations"
+      "integrations": "Intégrations",
+      "modes": "Modes de jeu"
     },
     "description": "Description",
     "startsAt": "Début",
@@ -154,7 +155,8 @@
     "close": "Fermer",
     "save": "Enregistrer",
     "loading": "Chargement…",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "delete": "Supprimer"
   },
   "errors": {
     "VALIDATION": "Champs invalides.",
@@ -181,7 +183,13 @@
     "PERK_QUOTA": "Plus aucune utilisation disponible pour ce perk.",
     "PERK_COOLDOWN": "Perk en rechargement : réessayez plus tard.",
     "JAMMED": "Brouillage : impossible d'émettre depuis cette zone.",
-    "API_SCOPE": "Cette clé API n'a pas le droit nécessaire."
+    "API_SCOPE": "Cette clé API n'a pas le droit nécessaire.",
+    "FLAG_CODE": "Ce QR n'est pas celui de ce drapeau.",
+    "FLAG_OWN": "Ce drapeau est déjà à votre équipe.",
+    "FLAG_LOCKED": "Ce drapeau est verrouillé pour l'instant.",
+    "FLAG_PREREQUISITES": "Votre équipe doit d'abord tenir les drapeaux qui y mènent.",
+    "FLAG_NOT_OWNED": "Ce perk se lance sur un drapeau de votre équipe.",
+    "MODE_DISABLED": "Ce mode de jeu n'est pas activé."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, gardées pour le replay de la partie.",
   "invite": {
@@ -567,14 +575,21 @@
     "perk_activated": "{{name}} lance : {{perk}}",
     "perk_neutralized": "Drone brouillé : signal perdu",
     "perk_cancelled": "{{perk}} arrêté par l'orga",
-    "game_status": "Partie : {{status}}"
+    "game_status": "Partie : {{status}}",
+    "flag_captured": "{{name}} prend le drapeau « {{flag}} » pour {{team}}",
+    "flag_created": "Drapeau « {{flag}} » posé",
+    "flag_updated": "Drapeau « {{flag}} » modifié",
+    "flag_deleted": "Drapeau « {{flag}} » retiré",
+    "flag_alarm": "Alarme : ennemi près du drapeau « {{flag}} » ({{team}})"
   },
   "perks": {
     "title": "Perks",
     "ids": {
       "drone": "Drone",
       "jammer": "Brouilleur",
-      "satellite": "Satellite"
+      "satellite": "Satellite",
+      "flagLock": "Verrou",
+      "flagAlarm": "Alarme"
     },
     "inbound": "arrive dans {{t}}",
     "jammedShort": "signal perdu",
@@ -611,7 +626,9 @@
       "teams": "Certaines équipes"
     },
     "mapJammed": "Carte brouillée",
-    "satelliteHint": "Révèle tous les ennemis de la carte à l'équipe pendant son passage. Ne peut pas être brouillé."
+    "satelliteHint": "Révèle tous les ennemis de la carte à l'équipe pendant son passage. Ne peut pas être brouillé.",
+    "flagLockHint": "Lancé sur un drapeau de l'équipe (en le touchant) : personne ne peut le prendre pendant la durée. Un brouilleur adverse qui le couvre l'annule.",
+    "flagAlarmHint": "Lancé sur un drapeau de l'équipe : elle est prévenue quand un ennemi entre dans le rayon. Un brouilleur adverse qui recoupe le cercle l'annule."
   },
   "offline": {
     "title": "Carte hors ligne",
@@ -743,7 +760,8 @@
       "perk": "Perks",
       "zone": "Zones",
       "status": "Statuts",
-      "alert": "Alertes"
+      "alert": "Alertes",
+      "flag": "Drapeaux"
     },
     "side": {
       "journal": "Journal",
@@ -755,7 +773,8 @@
       "markers": "Marqueurs",
       "drawings": "Dessins",
       "zones": "Zones",
-      "perks": "Perks"
+      "perks": "Perks",
+      "flags": "Drapeaux"
     }
   },
   "quick": {
@@ -893,5 +912,59 @@
     "trackingMessage": "Votre position est partagée avec votre équipe.",
     "version": "Version de l'app : {{version}}",
     "openSettings": "Autoriser dans les réglages"
+  },
+  "flags": {
+    "title": "Drapeaux",
+    "modesTitle": "Modes de jeu",
+    "modeFlags": "Capture de drapeaux",
+    "modeHint": "Les joueurs voient les drapeaux sur leur carte et les prennent en scannant leur QR sur place. Vous pouvez préparer les drapeaux avant d'activer le mode.",
+    "modeOffHint": "Mode désactivé : les joueurs ne voient pas encore ces drapeaux.",
+    "place": "Poser un drapeau",
+    "placeHint": "Cliquez sur la carte pour poser le drapeau.",
+    "moveHint": "Cliquez sur la nouvelle position du drapeau.",
+    "empty": "Aucun drapeau. « Poser un drapeau » puis cliquez sur la carte.",
+    "liveEmpty": "Aucun drapeau dans cette partie.",
+    "defaultName": "Drapeau {{n}}",
+    "name": "Nom du drapeau",
+    "move": "Déplacer",
+    "locate": "Voir",
+    "owner": "Équipe",
+    "neutral": "Neutre",
+    "ours": "Tenu par votre équipe",
+    "theirs": "Tenu par l'adversaire",
+    "lock": "Capture bloquée",
+    "conditions": "Conditions de capture",
+    "conditionsHint": "Cochez les drapeaux qu'une équipe doit tenir avant de pouvoir prendre celui-ci. Une flèche les relie sur la carte.",
+    "modeAll": "Tous ces drapeaux",
+    "modeAny": "Au moins un de ces drapeaux",
+    "qr": "QR",
+    "noQrOption": "Aucun QR",
+    "newQr": "Nouveau QR",
+    "deleteConfirm": "Retirer le drapeau « {{name}} » ?",
+    "qrTitle": "Mes QR de drapeaux",
+    "printQr": "Imprimer les QR",
+    "qrHint": "Ils appartiennent à votre compte : imprimés une fois, ils resservent dans vos autres parties. Associez-en un à chaque drapeau.",
+    "usedBy": "Sert au drapeau « {{name}} »",
+    "deleteQrConfirm": "Supprimer le QR « {{name}} » ? Les drapeaux qui s'en servent n'auront plus de QR.",
+    "printHint": "Capture : touchez le drapeau sur la carte BSE, « Capturer », puis scannez ce QR. Code {{code}}",
+    "capture": "Capturer",
+    "scanHint": "Visez le QR du drapeau.",
+    "code": "Code du drapeau",
+    "codePlaceholder": "Code écrit sous le QR",
+    "captureTyped": "Valider",
+    "captured": "Drapeau « {{name}} » capturé !",
+    "orgaLocked": "Capture bloquée par l'orga.",
+    "perkLocked": "Verrouillé encore {{t}}.",
+    "alarmOn": "Alarme active encore {{t}}.",
+    "needAll": "Il faut d'abord tenir : {{names}}.",
+    "needAny": "Il faut d'abord tenir l'un de : {{names}}.",
+    "notYet": "Votre équipe ne peut pas encore le prendre.",
+    "noQr": "Ce drapeau n'a pas encore de QR : voyez l'orga.",
+    "alarmMessage": "Ennemi près du drapeau « {{name}} » ({{count}} dans la zone).",
+    "qrPageTitle": "Drapeau BSE MapLink",
+    "qrPageText": "Pour capturer ce drapeau : ouvrez la carte de la partie, touchez le drapeau, « Capturer », puis scannez ce QR depuis l'app.",
+    "openMap": "Ouvrir la carte",
+    "cameraError": "Caméra indisponible : tapez le code écrit sous le QR.",
+    "unlocked": "Accessible : votre équipe tient {{names}}."
   }
 }

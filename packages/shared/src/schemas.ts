@@ -1,6 +1,7 @@
 import { UNIT_SYMBOLS } from './orbat.js';
 import { z } from 'zod';
 import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
+import { gameModeSchema } from './flags.js';
 
 /* Schémas d'échange de l'API publique (§10). */
 
@@ -30,6 +31,8 @@ export const gameSchema = z.object({
   /** Sous ce zoom, les membres se replient en symboles d'escouade (§4.4). */
   aggregationZoom: z.number(),
   quickMessages: z.array(z.string()),
+  /** Modes de jeu activés (D71). */
+  modes: z.array(gameModeSchema),
   createdAt: z.string(),
 });
 export type Game = z.infer<typeof gameSchema>;
@@ -51,6 +54,7 @@ export const updateGameSchema = z
     retentionDays: z.number().int().min(1).max(3650),
     aggregationZoom: z.number().min(10).max(20),
     quickMessages: z.array(z.string().trim().min(1).max(60)).max(12),
+    modes: z.array(gameModeSchema).max(10),
   })
   .partial();
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;

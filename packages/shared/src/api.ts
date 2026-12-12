@@ -23,6 +23,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   orbat: 'games',
   zones: 'games',
   perks: 'games',
+  drapeaux: 'games',
   invitations: 'games',
   'temps réel': 'live',
   replay: 'live',
@@ -79,6 +80,7 @@ export const WEBHOOK_EVENTS = [
   'zone.exit',
   'perk.activated',
   'perk.neutralized',
+  'flag.captured',
   'message.created',
   'order.created',
 ] as const;
@@ -124,6 +126,7 @@ export const JOURNAL_WEBHOOK_EVENT: Partial<Record<string, WebhookEvent>> = {
   zone_exit: 'zone.exit',
   perk_activated: 'perk.activated',
   perk_neutralized: 'perk.neutralized',
+  flag_captured: 'flag.captured',
   player_removed: 'member.removed',
   player_left: 'member.removed',
 };

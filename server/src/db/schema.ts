@@ -440,6 +440,42 @@ export const zones = pgTable(
   (t) => [index('zones_game_idx').on(t.gameId)],
 );
 
+/**
+ * QR de drapeaux (D71) : appartiennent au compte de l'orga, pas à une partie,
+ * pour resservir d'une partie à l'autre. Le code est ce qu'encode le QR.
+ */
+export const flagTags = pgTable(
+  'flag_tags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    code: text('code').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('flag_tags_account_idx').on(t.accountId)],
+);
+
+/** Drapeaux du mode « capture » (D71). Chaque version est notée au journal (replay). */
+export const flags = pgTable(
+  'flags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    lon: doublePrecision('lon').notNull(),
+    lat: doublePrecision('lat').notNull(),
+    ownerTeamId: uuid('owner_team_id').references(() => teams.id, { onDelete: 'set null' }),
+    orgaLocked: boolean('orga_locked').notNull().default(false),
+    prerequisites: jsonb('prerequisites').$type<{ flagIds: string[]; mode: 'all' | 'any' }>().notNull().default({ flagIds: [], mode: 'all' }),
+    tagId: uuid('tag_id').references(() => flagTags.id, { onDelete: 'set null' }),
+    capturedAt: timestamp('captured_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('flags_game_idx').on(t.gameId), uniqueIndex('flags_game_tag_idx').on(t.gameId, t.tagId)],
+);
+
 /** Dotations de perks (§3.5) : une équipe, un perk, quota, grades, cooldown, réglages. */
 export const perkGrants = pgTable(
   'perk_grants',
@@ -471,6 +507,8 @@ export const perkActivations = pgTable(
     lat: doublePrecision('lat').notNull(),
     radius: doublePrecision('radius').notNull(),
     params: jsonb('params').$type<Record<string, unknown>>().notNull().default({}),
+    /** Perks de drapeau (D71) : le drapeau visé. */
+    flagId: uuid('flag_id').references(() => flags.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),

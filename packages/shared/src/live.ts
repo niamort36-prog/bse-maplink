@@ -1,3 +1,4 @@
+import type { Flag } from './flags.js';
 import { z } from 'zod';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
@@ -139,7 +140,16 @@ export interface ServerEvents {
   /** Ma carte est brouillée jusqu'à `until` (null : plus brouillée), D61. */
   'perk:mapJammed': (p: { until: string | null }) => void;
   'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;
+  /** Drapeau posé, modifié ou pris (D71), envoyé à toute la partie (le QR aux orgas seulement). */
+  'flag:upserted': (f: Flag) => void;
+  'flag:removed': (p: { id: string }) => void;
+  /** Mode de jeu activé ou retiré : relire les drapeaux. */
+  'flags:changed': () => void;
+  /** Alarme de drapeau (perk, D71) : un ennemi vient d'entrer près de notre drapeau. */
+  'flag:alarm': (p: FlagAlarm) => void;
 }
+
+export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };
 
 export type Ack = (res: { ok: true } | { ok: false; code: string; message: string }) => void;
 

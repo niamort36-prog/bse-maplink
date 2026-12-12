@@ -63,7 +63,8 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
     .flatMap(([, list]) => list);
 
   const launch = useCallback(
-    (perkId: string, center: [number, number]) => api<PerkActivation>(`/games/${gameId}/perks/${perkId}/activate`, { as, method: 'POST', body: { center } }),
+    (perkId: string, center: [number, number], flagId?: string) =>
+      api<PerkActivation>(`/games/${gameId}/perks/${perkId}/activate`, { as, method: 'POST', body: flagId ? { center, flagId } : { center } }),
     [gameId, as],
   );
 

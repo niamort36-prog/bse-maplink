@@ -28,6 +28,9 @@ import { usePerks } from '../perks/usePerks';
 import { usePerksLayer } from '../map/perksLayer';
 import { mmss } from '../perks/PerkBar';
 import { perkPhase } from '@bse/shared';
+import { useFlags } from '../flags/useFlags';
+import { useFlagsLayer } from '../map/flagsLayer';
+import { FlagsLivePanel } from '../flags/FlagsLivePanel';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -57,13 +60,23 @@ export function LiveTab({ game }: { game: Game }) {
   const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
   const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
   const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
-  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'journal'>('players');
+  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'journal'>('players');
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<ZoneShape | 'grid' | null>(null);
   const perks = usePerks({ socket: live.socket, gameId: game.id, as: 'orga' });
   const teamColors = useMemo(() => new Map((live.snapshot?.teams ?? []).map((tm) => [tm.id, tm.color])), [live.snapshot?.teams]);
   usePerksLayer(map, perks.activations, null, teamColors);
+  // Drapeaux (D71) : vraies couleurs d'équipe ; un clic ouvre leur liste à côté.
+  const flags = useFlags({ socket: live.socket, gameId: game.id, as: 'orga' });
+  const [flagId, setFlagId] = useState<string | null>(null);
+  const flagViewer = useMemo(() => ({ teamId: null, colors: teamColors }), [teamColors]);
+  const flagLocks = useMemo(() => new Set(perks.activations.filter((a) => a.perkId === 'flagLock' && !a.neutralizedAt && a.flagId).map((a) => a.flagId!)), [perks.activations]);
+  useFlagsLayer(map, flags.flags, flagViewer, flagLocks, (id) => {
+    setFlagId(id);
+    setSideTab('flags');
+  });
+  const showFlags = game.modes.includes('flags') || flags.flags.length > 0;
   const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
   const zonesFrozen = game.status === 'ended' || game.status === 'archived';
   useZonesLayer(map, zones.zones, zoneId, (id) => {
@@ -181,9 +194,9 @@ export function LiveTab({ game }: { game: Game }) {
           </div>
         ))}
         <div className="chat-tabs" role="tablist">
-          {(['players', 'chat', 'orders', 'zones', 'journal'] as const).map((x) => (
+          {(['players', 'chat', 'orders', 'zones', 'flags', 'journal'] as const).filter((x) => x !== 'flags' || showFlags).map((x) => (
             <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
-              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', journal: 'journal.title' }[x])}
+              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', journal: 'journal.title' }[x])}
               {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
             </button>
           ))}
@@ -229,7 +242,22 @@ export function LiveTab({ game }: { game: Game }) {
               onSelect={(z) => setZoneId(z.id)}
             />
           ))}
-        {sideTab === 'journal' && <JournalPanel gameId={game.id} socket={live.socket} members={members} />}
+        {sideTab === 'flags' && (
+          <FlagsLivePanel
+            flags={flags.flags}
+            teams={teams}
+            selected={flagId}
+            activations={perks.activations}
+            now={perks.now}
+            readOnly={zonesFrozen}
+            onPatch={(id, patch) => void guard(() => flags.update(id, patch))}
+            onLocate={(f) => {
+              setFlagId(f.id);
+              locate(f.position[0], f.position[1]);
+            }}
+          />
+        )}
+        {sideTab === 'journal' && <JournalPanel gameId={game.id} socket={live.socket} members={members} teams={teams} />}
         {sideTab === 'players' && perks.activations.length > 0 && (
           <section className="panel">
             <h3 style={{ margin: '0 0 0.5rem' }}>{t('perks.running')}</h3>

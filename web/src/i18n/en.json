@@ -44,7 +44,8 @@
       "members": "Players",
       "live": "Live",
       "perks": "Perks",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "modes": "Game modes"
     },
     "description": "Description",
     "startsAt": "Start",
@@ -154,7 +155,8 @@
     "close": "Close",
     "save": "Save",
     "loading": "Loading…",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "delete": "Delete"
   },
   "errors": {
     "VALIDATION": "Invalid fields.",
@@ -181,7 +183,13 @@
     "PERK_QUOTA": "No uses left for this perk.",
     "PERK_COOLDOWN": "Perk recharging: try again later.",
     "JAMMED": "Jammed: you cannot transmit from this area.",
-    "API_SCOPE": "This API key lacks the required scope."
+    "API_SCOPE": "This API key lacks the required scope.",
+    "FLAG_CODE": "This QR is not this flag's.",
+    "FLAG_OWN": "This flag already belongs to your team.",
+    "FLAG_LOCKED": "This flag is locked for now.",
+    "FLAG_PREREQUISITES": "Your team must first hold the flags leading to it.",
+    "FLAG_NOT_OWNED": "This perk is launched on one of your team's flags.",
+    "MODE_DISABLED": "This game mode is not on."
   },
   "privacy": "Minimal data: nickname and game positions, kept for the game's replay.",
   "invite": {
@@ -567,14 +575,21 @@
     "perk_activated": "{{name}} launches: {{perk}}",
     "perk_neutralized": "Drone jammed: signal lost",
     "perk_cancelled": "{{perk}} stopped by the organizer",
-    "game_status": "Game: {{status}}"
+    "game_status": "Game: {{status}}",
+    "flag_captured": "{{name}} takes the flag \"{{flag}}\" for {{team}}",
+    "flag_created": "Flag \"{{flag}}\" placed",
+    "flag_updated": "Flag \"{{flag}}\" changed",
+    "flag_deleted": "Flag \"{{flag}}\" removed",
+    "flag_alarm": "Alarm: enemy near the flag \"{{flag}}\" ({{team}})"
   },
   "perks": {
     "title": "Perks",
     "ids": {
       "drone": "Drone",
       "jammer": "Jammer",
-      "satellite": "Satellite"
+      "satellite": "Satellite",
+      "flagLock": "Lock",
+      "flagAlarm": "Alarm"
     },
     "inbound": "arrives in {{t}}",
     "jammedShort": "signal lost",
@@ -611,7 +626,9 @@
       "teams": "Some teams"
     },
     "mapJammed": "Map jammed",
-    "satelliteHint": "Reveals every enemy on the map to the team during its pass. Cannot be jammed."
+    "satelliteHint": "Reveals every enemy on the map to the team during its pass. Cannot be jammed.",
+    "flagLockHint": "Launched on one of the team's flags (by tapping it): nobody can take it for the duration. An enemy jammer covering it cancels it.",
+    "flagAlarmHint": "Launched on one of the team's flags: the team is warned when an enemy enters the radius. An enemy jammer overlapping the circle cancels it."
   },
   "offline": {
     "title": "Offline map",
@@ -743,7 +760,8 @@
       "perk": "Perks",
       "zone": "Zones",
       "status": "Statuses",
-      "alert": "Alerts"
+      "alert": "Alerts",
+      "flag": "Flags"
     },
     "side": {
       "journal": "Log",
@@ -755,7 +773,8 @@
       "markers": "Markers",
       "drawings": "Drawings",
       "zones": "Zones",
-      "perks": "Perks"
+      "perks": "Perks",
+      "flags": "Flags"
     }
   },
   "quick": {
@@ -893,5 +912,59 @@
     "trackingMessage": "Your position is shared with your team.",
     "version": "App version: {{version}}",
     "openSettings": "Allow in settings"
+  },
+  "flags": {
+    "title": "Flags",
+    "modesTitle": "Game modes",
+    "modeFlags": "Capture the flag",
+    "modeHint": "Players see the flags on their map and take them by scanning their QR code on site. You can prepare the flags before turning the mode on.",
+    "modeOffHint": "Mode off: players cannot see these flags yet.",
+    "place": "Place a flag",
+    "placeHint": "Click the map to place the flag.",
+    "moveHint": "Click the flag's new position.",
+    "empty": "No flags. \"Place a flag\" then click the map.",
+    "liveEmpty": "No flags in this game.",
+    "defaultName": "Flag {{n}}",
+    "name": "Flag name",
+    "move": "Move",
+    "locate": "Show",
+    "owner": "Team",
+    "neutral": "Neutral",
+    "ours": "Held by your team",
+    "theirs": "Held by the enemy",
+    "lock": "Capture blocked",
+    "conditions": "Capture conditions",
+    "conditionsHint": "Tick the flags a team must hold before it can take this one. An arrow links them on the map.",
+    "modeAll": "All these flags",
+    "modeAny": "At least one of these flags",
+    "qr": "QR",
+    "noQrOption": "No QR",
+    "newQr": "New QR",
+    "deleteConfirm": "Remove the flag \"{{name}}\"?",
+    "qrTitle": "My flag QR codes",
+    "printQr": "Print the QR codes",
+    "qrHint": "They belong to your account: print them once and reuse them in your other games. Link one to each flag.",
+    "usedBy": "Used by the flag \"{{name}}\"",
+    "deleteQrConfirm": "Delete the QR \"{{name}}\"? Flags using it will have no QR.",
+    "printHint": "Capture: tap the flag on the BSE map, \"Capture\", then scan this QR. Code {{code}}",
+    "capture": "Capture",
+    "scanHint": "Aim at the flag's QR code.",
+    "code": "Flag code",
+    "codePlaceholder": "Code written under the QR",
+    "captureTyped": "Confirm",
+    "captured": "Flag \"{{name}}\" captured!",
+    "orgaLocked": "Capture blocked by the organiser.",
+    "perkLocked": "Locked for {{t}}.",
+    "alarmOn": "Alarm on for {{t}}.",
+    "needAll": "You must first hold: {{names}}.",
+    "needAny": "You must first hold one of: {{names}}.",
+    "notYet": "Your team cannot take it yet.",
+    "noQr": "This flag has no QR yet: ask the organiser.",
+    "alarmMessage": "Enemy near the flag \"{{name}}\" ({{count}} in the area).",
+    "qrPageTitle": "BSE MapLink flag",
+    "qrPageText": "To capture this flag: open the game map, tap the flag, \"Capture\", then scan this QR from the app.",
+    "openMap": "Open the map",
+    "cameraError": "Camera unavailable: type the code written under the QR.",
+    "unlocked": "Open: your team holds {{names}}."
   }
 }

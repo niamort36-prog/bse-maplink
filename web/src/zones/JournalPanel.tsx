@@ -10,7 +10,7 @@ type Filter = 'all' | 'zones' | 'players';
 const ZONE_TYPES = new Set(['zone_enter', 'zone_exit', 'zone_created', 'zone_updated', 'zone_deleted']);
 
 /** Phrase affichée pour une entrée du journal. Pur. */
-export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t: TFunction): string {
+export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t: TFunction, teamNameOf: (id: string) => string = () => ''): string {
   const p = e.payload as Record<string, unknown>;
   // Un joueur sorti n'est plus dans la photo live : le serveur joint alors son pseudo (D63).
   const known = typeof p.membershipId === 'string' ? nameOf(p.membershipId) : '';
@@ -38,6 +38,14 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.perk_neutralized');
     case 'game_status':
       return t('journal.game_status', { status: t(`status.${String(p.status)}`) });
+    case 'flag_captured':
+      return t('journal.flag_captured', { name: who, flag: String(p.name ?? ''), team: teamNameOf(String(p.teamId ?? '')) });
+    case 'flag_created':
+    case 'flag_updated':
+    case 'flag_deleted':
+      return t(`journal.${e.type}`, { flag: String(p.name ?? '') });
+    case 'flag_alarm':
+      return t('journal.flag_alarm', { flag: String(p.flagName ?? ''), team: teamNameOf(String(p.teamId ?? '')) });
     case 'perk_cancelled':
       return t('journal.perk_cancelled', { perk: t(`perks.ids.${String(p.perkId)}`) });
     default:
@@ -46,7 +54,7 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
 }
 
 /** Journal d'événements de la partie (§3.7) : historique + nouvelles entrées en direct. */
-export function JournalPanel({ gameId, socket, members }: { gameId: string; socket: LiveSocket | null; members: LiveMember[] }) {
+export function JournalPanel({ gameId, socket, members, teams = [] }: { gameId: string; socket: LiveSocket | null; members: LiveMember[]; teams?: ReadonlyArray<{ id: string; name: string }> }) {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
@@ -89,7 +97,7 @@ export function JournalPanel({ gameId, socket, members }: { gameId: string; sock
         <ol className="journal">
           {shown.map((e) => (
             <li key={e.id} className={e.isKeyEvent ? 'key' : undefined}>
-              <span className="data dim">{hhmm(e.occurredAt)}</span> {describeEntry(e, nameOf, t)}
+              <span className="data dim">{hhmm(e.occurredAt)}</span> {describeEntry(e, nameOf, t, (id) => teams.find((x) => x.id === id)?.name ?? '')}
             </li>
           ))}
         </ol>

@@ -96,6 +96,8 @@ server/src
   chat/               messages (canaux, privés, accusés de lecture) et ordres (destinataires figés, accusés)
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
+  flags/              mode « capture de drapeaux » (D71) : service.ts (drapeaux, QR réutilisables au compte,
+                      capture contrôlée, verrous), routes.ts ; perks verrou/alarme dans perks/service.ts
   zones/              zones et géofences (§3.3) : service.ts (CRUD, diffusion sans déclencheurs aux joueurs,
                       évaluation PostGIS à chaque position, alertes ciblées), routes.ts (+ journal)
   live/journal.ts     logEvent : écrit event_log et pousse journal:new aux orgas
@@ -139,6 +141,9 @@ web/src
                       couches live, vue d'équipe, couleurs, traînées, filtres), Timeline ; couche map/replayLayer.ts
   perks/              usePerks (synchro, révélations), PerksTab (dotations console), PerkBar (comptes à rebours) ;
                       couche carte dans map/perksLayer.ts (cercles, drone UAV en orbite)
+  flags/              useFlags (synchro + cache), model (couleurs, flèches des conditions ; pur, testé),
+                      FlagsTab (onglet « Modes de jeu »), FlagsLivePanel (vue live), FlagPanel + CaptureScanner
+                      (joueur), FlagCodePage (/f/CODE) ; couche carte map/flagsLayer.ts
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
                       ZonesPanel, JournalPanel, ZoneAlerts ; couche carte dans map/zonesLayer.ts
   icons/              catalogue déduit de assets/icons (catalog.ts, testé)
@@ -230,7 +235,7 @@ assets/references     captures d'inspiration
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.
-- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.chat.*`, `bse.backlog`) :
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.chat.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
@@ -253,6 +258,9 @@ assets/references     captures d'inspiration
   Package Manager) : seule la CI macOS les fait. Pas de service worker sur `capacitor://localhost` :
   les tuiles passent par le protocole `bsetile://` (offline/tileProtocol.ts) ; une nouvelle source de
   tuiles doit passer par `tileSourceUrl`. Essai sur PC : `localStorage['bse.tileProtocol'] = '1'`.
+- **Modes de jeu** (D71) : un nouveau mode s'ajoute à `GAME_MODES` (shared/flags.ts) et à l'onglet « Modes de
+  jeu ». Les perks de drapeau (`FLAG_PERKS`) se lancent depuis la fenêtre du drapeau, pas depuis la roue ; un perk
+  que le brouilleur doit neutraliser va dans `JAMMABLE_PERKS`. Le code d'un QR de drapeau ne part jamais aux joueurs.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -285,3 +293,4 @@ sur un vrai téléphone.
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
 | 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
+| 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place, flèches des conditions aux couleurs BLUFOR/REDFOR, perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook |

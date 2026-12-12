@@ -981,3 +981,43 @@ doivent pas porter d'heure, sauf s'il le demande.
   détails de l'objet, l'historique, le replay et les exports. Un objet en file
   d'attente garde son « ⟳ ».
 
+## D71 — Modes de jeu : capture de drapeaux
+
+Demande du propriétaire : l'orga crée des modes de jeu, le premier étant la
+capture de drapeaux par QR, avec conditions, perks de verrou et d'alarme.
+
+- **Registre de modes** (`GAME_MODES`, shared/flags.ts) gardé dans les réglages
+  de la partie (`settings.modes`) ; l'onglet « Modes de jeu » de la console les
+  active. Un joueur ne reçoit les drapeaux que si le mode est actif ; l'orga
+  peut les préparer avant.
+- **Drapeaux** (table `flags`) : position, équipe (null = neutre, gris),
+  verrou de l'orga, conditions, QR. L'orga change tout à tout moment, y compris
+  l'équipe de départ dès le brouillon. Chaque version est notée au journal
+  (`flag_created`, `flag_updated`, `flag_captured`, `flag_deleted`), d'où le
+  replay les tire.
+- **QR réutilisables** (table `flag_tags`) : rattachés au **compte** de l'orga,
+  pas à la partie. Le QR encode un lien `…/f/CODE` (10 caractères sans 0/O/1/I/L) ;
+  ouvert par l'appareil photo hors de l'app, la page explique quoi faire. Les
+  orgas d'une partie voient les QR de tous ses orgas. Un QR ne sert qu'à un
+  drapeau par partie. Le code n'est jamais envoyé aux joueurs.
+- **Capture** : toucher le drapeau → « Capturer » → scan (ou code tapé si la
+  caméra manque). Le serveur vérifie le QR, puis refuse si le drapeau est déjà à
+  l'équipe, verrouillé (orga ou perk), ou si l'équipe ne tient pas les drapeaux
+  requis (tous, ou l'un d'eux selon le réglage). Pas de vérification GPS : le QR
+  prouve la présence. Le drapeau passe directement à l'équipe qui scanne.
+- **Conditions** : pas de boucle (refusée). Sur la carte, une flèche va de
+  chaque drapeau requis vers celui qu'il ouvre, de la couleur de l'équipe qui
+  tient le drapeau requis ; elle est pleine quand elle part d'un drapeau de
+  l'équipe vers un drapeau qu'elle peut prendre, et ce dernier porte un anneau doré.
+- **Couleurs** : joueurs en BLUFOR (bleu à soi) / REDFOR (rouge adverse), gris
+  neutre ; console aux vraies couleurs d'équipe. Pas de drapeau dans le
+  catalogue d'icônes : le fanion est dessiné (mât et fanion uni), à remplacer
+  si le propriétaire fournit une icône.
+- **Perks** `flagLock` (verrou : personne ne prend le drapeau pendant la durée,
+  cadenas visible de tous) et `flagAlarm` (alarme : l'équipe est prévenue à
+  l'entrée d'un ennemi dans le rayon, secrète). Lancés depuis la fenêtre d'un
+  drapeau de l'équipe, pas depuis la roue. Un brouilleur adverse qui les
+  recouvre les neutralise (comme le drone). Si le drapeau change de camp, les
+  perks de l'ancienne équipe dessus s'arrêtent.
+- Webhook `flag.captured`.
+

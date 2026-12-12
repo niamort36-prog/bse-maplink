@@ -98,6 +98,9 @@ jamais ce qu'il n'a pas le droit de voir.
 | `zone:alert` | alerte de géofence ciblée |
 | `journal:new` | entrée du journal d'événements (orgas) |
 | `perk:upserted`, `perk:reveal`, `perk:grants`, `perk:jammed` | perks (§5) |
+| `flag:upserted` / `flag:removed` | drapeau (mode capture, D71) / `{ id }` ; le QR (`tagId`) n'est envoyé qu'aux orgas |
+| `flags:changed` | un mode de jeu a été activé ou retiré : relire `GET /games/{gameId}/flags` |
+| `flag:alarm` | `{ flagId, flagName, count, at }` : ennemi près d'un drapeau (perk alarme), à l'équipe seulement |
 | `orga:alert` | alerte pour les orgas (anomalie GPS…) |
 
 ### Événements client → serveur
@@ -127,6 +130,7 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `member.removed` | entrée du journal (`membershipId`, `nickname`) : retiré par l'orga (`player_removed`) ou parti par « Quitter » (`player_left`) |
 | `zone.enter` / `zone.exit` | zone, joueur, équipe |
 | `perk.activated` / `perk.neutralized` | perk, équipe, position |
+| `flag.captured` | drapeau, équipe qui le prend, équipe qui le perd, joueur |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |
 | `order.created` | `{ order }` |
 
@@ -213,3 +217,21 @@ connecteur **s'abonne** (`app.bus.subscribe`). Un connecteur qui plante ne
 gêne ni le jeu ni les autres. Les webhooks sont le premier ; une passerelle
 ATAK (CoT en flux) ou Meshtastic s'ajouterait à côté sans toucher au cœur.
 Les formats d'échange purs sont dans `packages/shared/src/formats.ts`.
+
+## Mode « capture de drapeaux » (D71)
+
+Activé par partie (`PATCH /games/{gameId}` avec `modes: ["flags"]`). Routes
+sous le tag `drapeaux` (droit `games:*` pour une clé) :
+
+- `GET /games/{gameId}/flags` : drapeaux, équipe qui les tient, conditions ;
+- `POST`, `PATCH`, `DELETE /games/{gameId}/flags/{flagId}` : orga, à tout moment
+  (équipe, verrou `orgaLocked`, conditions `prerequisites`, QR `tagId`) ;
+- `POST /games/{gameId}/flags/{flagId}/capture` `{ code }` : joueur, avec le
+  texte lu dans le QR (lien `…/f/CODE` ou code seul). Refus : `FLAG_CODE`,
+  `FLAG_OWN`, `FLAG_LOCKED`, `FLAG_PREREQUISITES`, `GAME_NOT_RUNNING` ;
+- `GET`, `POST /games/{gameId}/flag-tags`, `PATCH`, `DELETE …/flag-tags/{tagId}` :
+  QR réutilisables, rattachés au compte de l'orga (pas à la partie).
+
+Les perks `flagLock` et `flagAlarm` se lancent avec `flagId` dans le corps de
+`POST /games/{gameId}/perks/{perkId}/activate`, sur un drapeau de l'équipe.
+

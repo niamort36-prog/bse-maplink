@@ -3,6 +3,7 @@ import { REPLAY_MARKER_KINDS, REPLAY_SPEEDS, type ReplayMarkerKind } from '@bse/
 
 export const MARKER_COLORS: Record<ReplayMarkerKind, string> = {
   game: '#C9A23A',
+  flag: '#3DDC97',
   perk: '#B57CFF',
   zone: '#FF9F1C',
   status: '#FF4D4D',
