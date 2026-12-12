@@ -34,6 +34,9 @@ import { ZoneService } from './zones/service.js';
 import { zoneRoutes } from './zones/routes.js';
 import { PerkService } from './perks/service.js';
 import { perkRoutes } from './perks/routes.js';
+import { DroneService } from './drones/service.js';
+import { droneRoutes } from './drones/routes.js';
+import { startDroneMqtt } from './drones/mqtt.js';
 import { adminRoutes } from './admin/routes.js';
 import { EventBus } from './integrations/bus.js';
 import { WebhookService } from './integrations/webhooks/service.js';
@@ -57,6 +60,7 @@ declare module 'fastify' {
     webhooks: WebhookService;
     replay: ReplayService;
     perks: PerkService;
+    drones: DroneService;
   }
 }
 
@@ -150,6 +154,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
       await v1.register(orbatRoutes);
       await v1.register(zoneRoutes);
       await v1.register(perkRoutes);
+      await v1.register(droneRoutes);
       await v1.register(adminRoutes);
       await v1.register(webhookRoutes);
       await v1.register(exportRoutes);
@@ -178,6 +183,18 @@ export async function buildApp(config: Config, opts: { logger?: boolean } = {}):
   // Boucle d'effets des perks (§5) : démarrée avec le serveur, arrêtée à sa fermeture.
   app.addHook('onReady', async () => perks.start());
   app.addHook('onClose', async () => perks.stop());
+  // Drones (D65) : état des flux vidéo auprès de MediaMTX, et MQTT de DJI Pilot 2.
+  const dronesSvc = new DroneService(app);
+  app.decorate('drones', dronesSvc);
+  let stopMqtt: (() => Promise<void>) | null = null;
+  app.addHook('onReady', async () => {
+    dronesSvc.start();
+    if (config.MQTT_PORT > 0) stopMqtt = await startDroneMqtt(app, config.MQTT_PORT);
+  });
+  app.addHook('onClose', async () => {
+    dronesSvc.stop();
+    await stopMqtt?.();
+  });
   app.decorate('io', attachRealtime(app, corsOrigins, live));
   return app;
 }

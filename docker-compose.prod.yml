@@ -33,6 +33,15 @@ services:
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:?SUPERADMIN_EMAIL manquant}
       INVITE_SECRET: ${INVITE_SECRET:?INVITE_SECRET manquant}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Drones (D65) : vidéo relayée depuis MediaMTX, position DJI par MQTT (port 1883 interne).
+      MEDIAMTX_HLS_URL: http://mediamtx:8888
+      MEDIAMTX_API_URL: http://mediamtx:9997
+      RTMP_PUBLIC_PORT: ${RTMP_PUBLIC_PORT:-10000}
+      MQTT_PUBLIC_PORT: ${MQTT_PUBLIC_PORT:-8443}
+      MQTT_PUBLIC_TLS: ${MQTT_PUBLIC_TLS:-true}
+      DJI_APP_ID: ${DJI_APP_ID:-}
+      DJI_APP_KEY: ${DJI_APP_KEY:-}
+      DJI_APP_LICENSE: ${DJI_APP_LICENSE:-}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health >/dev/null || exit 1"]
       interval: 15s
@@ -41,6 +50,16 @@ services:
     # Joignable seulement depuis la machine elle-même : le public passe par le tunnel.
     ports:
       - "127.0.0.1:${API_LOCAL_PORT:-3000}:3000"
+
+  # Vidéo des drones (D65) : reçoit le RTMP, le sert en HLS à l'API seule.
+  # Chaque diffusion est autorisée par l'API (/media/auth) ; aucun port exposé sur la machine.
+  mediamtx:
+    image: bluenviron/mediamtx:1
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    volumes:
+      - ./deploy/mediamtx.yml:/mediamtx.yml:ro
 
   # Sauvegarde quotidienne de la base, gardée 14 jours, dans ./backups.
   backup:
@@ -70,6 +89,7 @@ services:
     restart: unless-stopped
     depends_on:
       api: { condition: service_healthy }
+      mediamtx: { condition: service_started }
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:?TS_AUTHKEY manquant (profil funnel)}
       TS_HOSTNAME: ${TS_HOSTNAME:-bse}

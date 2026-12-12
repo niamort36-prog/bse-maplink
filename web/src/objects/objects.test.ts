@@ -10,7 +10,7 @@ const obj = (id: string, over: Partial<MapObject> = {}): MapObject => ({
   gameId: G,
   kind: 'marker',
   geometry: { type: 'Point', coordinates: [2, 47] },
-  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D', width: 3, dashed: false, pattern: 'none', fill: false, fillPattern: 'solid', arrowStyle: 'line', fillOpacity: 0.2, radius: null },
+  style: { iconKey: 'infantry', affiliation: 'hostile', color: '#FFD24D', width: 3, dashed: false, pattern: 'none', fill: false, fillPattern: 'solid', arrowStyle: 'line', fillOpacity: 0.2, radius: null, photoId: null },
   label: '',
   comment: '',
   shareScope: 'team',

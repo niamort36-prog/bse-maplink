@@ -59,6 +59,32 @@ const PATHS = {
   /** Déclencheurs de zone. */
   bolt: <path d="M13 2.5L5 13.5h6l-1 8 8-11h-6l1-8z" />,
   fullscreen: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
+  /** Photo sur la carte (D64). */
+  camera: (
+    <>
+      <path d="M3 8.5A1.5 1.5 0 014.5 7h3l1.5-2.5h6L16.5 7h3A1.5 1.5 0 0121 8.5v9a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 17.5z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  /** Enregistrer sur l'appareil. */
+  download: <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
+  /** Vidéo en direct (D65). */
+  video: (
+    <>
+      <rect x="3" y="7" width="12.5" height="10" rx="1.5" />
+      <path d="M15.5 10.5L21 7.5v9l-5.5-3" />
+    </>
+  ),
+  /** Son coupé / activé (vidéo). */
+  muted: <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9.5l5 5M21 9.5l-5 5" />,
+  sound: <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9a4.2 4.2 0 010 6M18.5 6.5a7.8 7.8 0 010 11" />,
+  /** Copier un lien ou un code. */
+  copy: (
+    <>
+      <rect x="8" y="8" width="12" height="12" rx="1.5" />
+      <path d="M16 8V5.5A1.5 1.5 0 0014.5 4h-9A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16H8" />
+    </>
+  ),
   /** Perks (entrée de la roue). */
   perks: <path d="M12 3l2.2 6.8H21l-5.5 4 2.1 6.7L12 16.4l-5.6 4.1 2.1-6.7L3 9.8h6.8z" />,
   drone: (

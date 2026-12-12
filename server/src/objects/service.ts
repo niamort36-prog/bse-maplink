@@ -115,6 +115,18 @@ export class ObjectService {
     return rows.filter((r) => canSeeObject(actor, r.facts, unitList)).map((r) => r.object);
   }
 
+  /**
+   * Une photo (D64) se voit si l'on voit un objet qui la porte. L'orga la voit
+   * aussi sur un objet supprimé (replay) ; l'auteur voit toujours la sienne.
+   */
+  async canSeePhoto(gameId: string, photoId: string, actor: ObjectActor): Promise<boolean> {
+    if (actor.kind === 'orga') return true;
+    const rows = (await baseQuery(this.db).where(and(eq(mapObjects.gameId, gameId), sql`${mapObjects.style}->>'photoId' = ${photoId}`, isNull(mapObjects.deletedAt)))).map(toStored);
+    if (!rows.length) return false;
+    const unitList = await loadUnits(this.db, gameId);
+    return rows.some((r) => canSeeObject(actor, r.facts, unitList));
+  }
+
   private async find(id: string): Promise<StoredObject | null> {
     const [row] = await baseQuery(this.db).where(eq(mapObjects.id, id));
     return row ? toStored(row) : null;

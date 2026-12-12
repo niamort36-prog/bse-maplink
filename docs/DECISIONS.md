@@ -800,3 +800,56 @@ fraîche. Plus simple et plus sûr que de recalculer les rooms à chaud.
   il n'est plus dans la photo live.
 - Les doubles déjà présents dans une partie se retirent depuis l'onglet
   Joueurs de la console.
+
+## D64 — Photos sur la carte
+
+- La roue propose « Photo » : on choisit une image (appareil photo ou
+  galerie), puis un nom et une couleur, comme pour un marqueur. Elle apparaît
+  en vignette cadrée de la couleur ; la toucher l'ouvre en grand, avec
+  « Télécharger » et les actions habituelles (modifier, déplacer, supprimer…).
+- C'est un objet de carte comme les autres (`kind: 'photo'`, un point,
+  `style.photoId`) : même partage (moi / escouade / équipe / personne), mêmes
+  droits, même historique, même replay.
+- L'appareil réduit l'image (JPEG, 1600 px au plus) et fabrique la vignette
+  (160 px) lui-même : le serveur ne décode rien, il vérifie seulement le type
+  (signatures JPEG / PNG / WebP) et la taille (3 Mo, 150 Ko).
+- Stockage en base (`photos`, bytea) : pas de volume de fichiers à gérer ni à
+  sauvegarder à part. L'envoi est idempotent (identifiant choisi par
+  l'appareil) ; la photo part avant l'objet qui la porte.
+- `GET /games/:g/photos/:id` ne sert une photo qu'à qui voit un objet qui la
+  porte (l'orga et l'auteur toujours) : une photo partagée « moi » ne fuit pas.
+
+## D65 — Drones : position et vidéo en direct
+
+- Fenêtre « Drones » dans le menu ☰ du joueur : chaque membre d'une équipe
+  peut déclarer un drone (DJI, Parrot, autre). L'équipe et les orgas le voient
+  sur la carte (icône UAV du catalogue, pointe de cap, nom et hauteur ; grisé
+  au-delà de 30 s sans position) et peuvent ouvrir sa vidéo : l'écran se
+  partage en deux, vidéo en bas en portrait, à droite en paysage.
+- **Vidéo** : l'application du drone diffuse en RTMP (DJI Fly, DJI Pilot 2,
+  FreeFlight 8, ou toute appli/caméra RTMP) vers MediaMTX. Chaque diffusion
+  est autorisée par l'API (`/media/auth`) : clé du drone valide, partie ni
+  terminée ni archivée. Les spectateurs lisent du HLS basse latence relayé par
+  l'API sous un jeton signé de 6 h (`/video/<jeton>/…`) : MediaMTX n'est
+  jamais exposé en lecture, et seuls l'équipe du drone et les orgas obtiennent
+  un jeton. Latence attendue : 2 à 4 s.
+- **Position** : seulement DJI Pilot 2 (gamme Enterprise), par la DJI Cloud
+  API : la radiocommande ouvre la page `/drone` dans « Open Platform », y
+  tape un code à 6 chiffres (10 min) obtenu dans l'app, et se branche ensuite
+  sur le serveur MQTT intégré à l'API (aedes). Chaque radiocommande n'a accès
+  qu'à ses propres sujets ; les abonnements génériques sont refusés.
+  Nécessite une licence développeur DJI (variables `DJI_*`).
+- **Pas de position** pour DJI Fly (drones grand public), FreeFlight 8
+  (Parrot) ni les autres appareils : ces applications ne la partagent pas.
+  Le Remote ID (diffusion radio légale) demanderait un récepteur dédié : écarté.
+- Pas d'historique des drones ni de la vidéo : ils ne se revoient pas au
+  replay. Aucun enregistrement vidéo n'est fait.
+- Testé : chaîne vidéo complète avec un faux drone (ffmpeg → RTMP → MediaMTX →
+  API → lecteur), appairage et position via un client MQTT de test. **Pas
+  encore testé sur un vrai drone DJI ou Parrot.**
+- Production : ports Funnel 10000 (RTMP) et 8443 (MQTT en TLS), voir
+  docs/DEPLOY.md.
+- Au passage : `whenStyleReady` n'attend plus que toutes les tuiles soient
+  chargées (seulement le style). Une tuile de fond bloquée (ombrage IGN,
+  réseau faible) empêchait jusqu'ici l'affichage de toutes les couches
+  métier.

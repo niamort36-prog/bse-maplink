@@ -67,6 +67,7 @@ export function applyOutbox(
           fillOpacity: 0.2,
           radius: null,
           ...b.style,
+          photoId: b.style.photoId ?? null,
         },
         label: b.label ?? '',
         comment: b.comment ?? '',

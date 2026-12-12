@@ -44,6 +44,10 @@ import { usePerksLayer } from '../map/perksLayer';
 import { PerkBar, mmss } from '../perks/PerkBar';
 import { JamStatic } from '../perks/JamStatic';
 import { OfflineMapPanel } from '../offline/OfflineMapPanel';
+import { useDrones } from '../drones/useDrones';
+import { useDronesLayer } from '../map/dronesLayer';
+import { DronesPanel } from '../drones/DronesPanel';
+import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
 import type { LiveSnapshot } from '@bse/shared';
@@ -66,7 +70,9 @@ export function PlayerMapPage() {
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | null>(null);
+  /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
+  const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
   const [inviteFirst, setInviteFirst] = useState(false);
   const { profile, offline, refresh: refreshProfile } = usePlayerProfile();
@@ -207,6 +213,11 @@ export function PlayerMapPage() {
   // Suivi : trait pointillé et distance / azimut sur la carte (masqué pendant une mesure).
   const showTrack = !!track && !measureFrom && !jammed;
   useTrackLayer(map, showTrack ? myPosition : null, showTrack ? trackTarget : null);
+  // Drones de l'équipe (D65) : cachés aussi quand la carte est brouillée.
+  const drones = useDrones(live.socket, profile?.game.id ?? null, 'player');
+  const shownDrones = jammed ? [] : drones.drones;
+  useDronesLayer(map, shownDrones, { stale: t('drones.lostShort'), live: t('drones.liveShort') }, setWatching);
+  const watched = watching ? (shownDrones.find((d) => d.id === watching) ?? null) : null;
   const cycleCoords = () => settings.set({ coordFormat: COORD_FORMATS[(COORD_FORMATS.indexOf(settings.coordFormat) + 1) % COORD_FORMATS.length]! });
 
   const toggleFullscreen = () => {
@@ -215,7 +226,8 @@ export function PlayerMapPage() {
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0 }}>
+    <div className={`player-split${watched ? ' with-video' : ''}`}>
+    <div className="map-pane">
       <TacticalMap
         basemap={settings.basemap}
         fix={fix}
@@ -228,6 +240,7 @@ export function PlayerMapPage() {
 
       {profile && (
         <MapObjectTools
+          gameId={profile.game.id}
           map={map}
           objects={jammed ? NO_OBJECTS : objects.objects}
           create={objects.create}
@@ -371,6 +384,11 @@ export function PlayerMapPage() {
             setMenuOpen(false);
             setPanel('orbat');
           }}
+          onOpenDrones={() => {
+            setMenuOpen(false);
+            setPanel('drones');
+          }}
+          droneCount={drones.drones.length}
         />
       )}
       {panel === 'quick' && !profile && (
@@ -381,6 +399,23 @@ export function PlayerMapPage() {
             setInviteFirst(true);
             setMenuOpen(true);
           }}
+        />
+      )}
+      {panel === 'drones' && profile && (
+        <DronesPanel
+          gameId={profile.game.id}
+          myMembershipId={profile.membershipId}
+          drones={shownDrones}
+          canAdd={profile.team !== null && gameStatus !== 'ended' && gameStatus !== 'archived'}
+          onWatch={(id) => {
+            setWatching(id);
+            setPanel(null);
+          }}
+          onCenter={(d) => {
+            if (d.position) map?.flyTo({ center: [d.position.lon, d.position.lat], zoom: Math.max(map.getZoom(), 16) });
+            setPanel(null);
+          }}
+          onClose={() => setPanel(null)}
         />
       )}
       {panel === 'orbat' && profile && <OrbatPanel profile={profile} snapshot={live.snapshot} onClose={() => setPanel(null)} />}
@@ -460,6 +495,8 @@ export function PlayerMapPage() {
           </button>
         </div>
       )}
+    </div>
+    {watched && profile && <DroneVideo gameId={profile.game.id} drone={watched} as="player" onClose={() => setWatching(null)} />}
     </div>
   );
 }

@@ -7,9 +7,25 @@ import { usePlayerSession } from '../state/playerSession';
 import { InvitePanel } from '../invites/InvitePanel';
 import { useAsync } from '../ui/useAsync';
 import { errorMessage } from '../ui/errors';
+import { Icon } from '../ui/Icon';
 
 /** Panneau du joueur : profil, invitations de grade inférieur (§4.9), quitter. */
-export function PlayerMenu({ profile, onClose, onOpenOrbat, startInviting = false }: { profile: PlayerProfile; onClose: () => void; onOpenOrbat: () => void; startInviting?: boolean }) {
+export function PlayerMenu({
+  profile,
+  onClose,
+  onOpenOrbat,
+  onOpenDrones,
+  droneCount = 0,
+  startInviting = false,
+}: {
+  profile: PlayerProfile;
+  onClose: () => void;
+  onOpenOrbat: () => void;
+  /** Drones de l'équipe (D65) : position et vidéo. */
+  onOpenDrones?: () => void;
+  droneCount?: number;
+  startInviting?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const leave = usePlayerSession((s) => s.leave);
@@ -104,6 +120,11 @@ export function PlayerMenu({ profile, onClose, onOpenOrbat, startInviting = fals
       )}
       <div className="row-actions" style={{ margin: '1rem 0 0' }}>
         {profile.team && <button className="btn" onClick={onOpenOrbat}>{t('orbat.open')}</button>}
+        {profile.team && onOpenDrones && (
+          <button className="btn" onClick={onOpenDrones}>
+            <Icon name="drone" /> {t('drones.title')}{droneCount > 0 && <span className="data"> ({droneCount})</span>}
+          </button>
+        )}
         {canInvite && <button className="btn btn-primary" onClick={() => setInviting(true)}>{t('player.invite')}</button>}
         <button className="btn" onClick={() => void quit()}>{t('join.leave')}</button>
         {quickHost && <button className="btn btn-danger" onClick={() => void endQuick()}>{t('quick.end')}</button>}

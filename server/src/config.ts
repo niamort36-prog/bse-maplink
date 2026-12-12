@@ -13,6 +13,24 @@ const envSchema = z.object({
     .string()
     .default('false')
     .transform((s) => s === 'true' || s === '1'),
+  /* ---------- Drones (D65) ---------- */
+  /** MediaMTX, joint en interne : lecture HLS (relayée par l'API) et état des flux. */
+  MEDIAMTX_HLS_URL: z.string().default('http://localhost:8888'),
+  MEDIAMTX_API_URL: z.string().default('http://localhost:9997'),
+  /** Port RTMP vu du drone (Tailscale Funnel : 10000). */
+  RTMP_PUBLIC_PORT: z.coerce.number().int().default(1935),
+  /** Serveur MQTT de DJI Pilot 2 dans l'API ; 0 = désactivé. */
+  MQTT_PORT: z.coerce.number().int().default(1883),
+  /** Port MQTT vu de la radiocommande, et s'il est chiffré (Funnel : 8443 en TLS). */
+  MQTT_PUBLIC_PORT: z.coerce.number().int().default(1883),
+  MQTT_PUBLIC_TLS: z
+    .string()
+    .default('false')
+    .transform((s) => s === 'true' || s === '1'),
+  /** Licence DJI (developer.dji.com) pour DJI Pilot 2 ; vide = appairage DJI Pilot indisponible. */
+  DJI_APP_ID: z.string().default(''),
+  DJI_APP_KEY: z.string().default(''),
+  DJI_APP_LICENSE: z.string().default(''),
 });
 
 export type Config = z.infer<typeof envSchema>;

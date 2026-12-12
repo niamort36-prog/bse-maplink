@@ -4,6 +4,7 @@ import type { MapObject } from './map-objects.js';
 import type { Message, Order } from './chat.js';
 import type { JournalEntry, Zone, ZoneAlert } from './zones.js';
 import type { PerkActivation, RevealedMember } from './perks.js';
+import type { Drone } from './drones.js';
 
 /* Temps réel (§7) : ce qui circule entre le serveur et les clients. */
 
@@ -110,6 +111,9 @@ export interface ServerEvents {
   'object:upserted': (o: MapObject) => void;
   /** Objet supprimé, ou qui n'est plus visible pour ce destinataire. */
   'object:removed': (p: { id: string }) => void;
+  /** Drone de l'équipe (D65) : ajouté, déplacé, vidéo en direct ou non. */
+  'drone:upserted': (d: Drone) => void;
+  'drone:removed': (p: { id: string }) => void;
   /** L'ORBAT d'une équipe a changé : liste complète de ses unités. */
   'units:changed': (p: { teamId: string; units: LiveUnit[] }) => void;
   'message:new': (m: Message) => void;

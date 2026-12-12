@@ -248,3 +248,69 @@
   border-radius: var(--radius); padding: 8px 16px; text-align: center;
 }
 .jam-static-label strong { font: 700 1.05rem var(--font-nav); text-transform: uppercase; letter-spacing: 0.08em; color: #FF6B6B; }
+
+/* ---------- Photos sur la carte (D64) ---------- */
+.photo-preview {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 3px solid var(--gold);
+}
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: rgba(5, 8, 8, 0.96);
+  padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  gap: 0.6rem;
+}
+.photo-viewer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.photo-viewer-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.photo-viewer-title strong {
+  font-family: var(--font-title, inherit);
+  font-size: 1.25rem;
+  color: var(--gold);
+  text-transform: uppercase;
+  border-left: 4px solid var(--gold);
+  padding-left: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.photo-viewer-title .dim {
+  padding-left: calc(0.5rem + 4px);
+}
+.photo-viewer-image {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.photo-viewer-image img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border: 1px solid var(--line);
+}
+.photo-viewer-comment {
+  margin: 0;
+  text-align: center;
+}
+.photo-viewer-actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}

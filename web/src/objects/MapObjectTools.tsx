@@ -13,6 +13,9 @@ import { RadialMenu, type WheelItem } from './RadialMenu';
 import { ICON_CATALOG } from '../icons';
 import { iconUrl } from '../icons/catalog';
 import { Icon } from '../ui/Icon';
+import { newId } from './outbox';
+import { preparePhoto, uploadPhoto, type PreparedPhoto } from './photos';
+import { PhotoViewer } from './PhotoViewer';
 
 /** Pose rapide depuis la roue : infanterie ennemie, modifiable ensuite. */
 const ENEMY_FILE = ICON_CATALOG.find((e) => e.key === 'infantry')?.files.hostile ?? null;
@@ -23,7 +26,8 @@ type Mode =
   | { kind: 'wheel'; at: LonLat; x: number; y: number; sub?: 'lines' | 'zones' | 'perks' }
   | { kind: 'icons'; at: LonLat }
   | { kind: 'create'; objectKind: MapObjectKind; geometry: MapGeometry; style: FormValue['style'] }
-  | { kind: 'draw'; objectKind: Exclude<MapObjectKind, 'marker'>; points: LonLat[] }
+  | { kind: 'draw'; objectKind: Exclude<MapObjectKind, 'marker' | 'photo'>; points: LonLat[] }
+  | { kind: 'photo'; id: string }
   | { kind: 'selected'; id: string; x: number; y: number }
   | { kind: 'info'; id: string }
   | { kind: 'edit'; id: string }
@@ -52,13 +56,15 @@ interface Props {
   perks?: Array<{ id: string; label: string; icon: ReactNode; disabled: boolean; onLaunch: (at: LonLat) => void }>;
   /** Un autre outil occupe les touches sur la carte (mesure en cours). */
   paused?: boolean;
+  /** Partie courante : permet de poser des photos (D64). */
+  gameId?: string | null;
 }
 
 const LONG_PRESS_MS = 550;
 const DRAFT = 'draw-draft';
 const DEFAULT_STYLE = { color: '#FFD24D', width: 3, dashed: false, fill: false, fillOpacity: 0.2 };
 
-function draftGeometry(kind: Exclude<MapObjectKind, 'marker'>, pts: LonLat[]): MapGeometry | null {
+function draftGeometry(kind: Exclude<MapObjectKind, 'marker' | 'photo'>, pts: LonLat[]): MapGeometry | null {
   if (kind === 'line' || kind === 'arrow') return pts.length >= 2 ? { type: 'LineString', coordinates: pts } : null;
   if (kind === 'rectangle') return pts.length >= 2 ? { type: 'Polygon', coordinates: [rectangle(pts[0]!, pts[1]!)] } : null;
   if (kind === 'circle') return pts.length >= 2 ? { type: 'Point', coordinates: pts[0]! } : null;
@@ -79,11 +85,17 @@ export function MapObjectTools(props: Props) {
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const objectsRef = useRef(objects);
+  objectsRef.current = objects;
   const pausedRef = useRef(props.paused);
   pausedRef.current = props.paused;
   const [toast, setToast] = useState<string | null>(null);
+  // Photo (D64) : point visé, puis image réduite en attendant la validation du formulaire.
+  const fileInput = useRef<HTMLInputElement>(null);
+  const photoAt = useRef<LonLat | null>(null);
+  const photo = useRef<PreparedPhoto | null>(null);
 
-  const selectedId = mode.kind === 'selected' || mode.kind === 'info' || mode.kind === 'edit' || mode.kind === 'move' ? mode.id : null;
+  const selectedId = mode.kind === 'selected' || mode.kind === 'info' || mode.kind === 'edit' || mode.kind === 'move' || mode.kind === 'photo' ? mode.id : null;
   const selected = selectedId ? objects.find((o) => o.id === selectedId) : undefined;
 
   /** Point de la carte → coordonnées écran (la roue est en position fixe ; la carte peut ne pas remplir l'écran). */
@@ -96,6 +108,9 @@ export function MapObjectTools(props: Props) {
     const m = modeRef.current.kind;
     if (pausedRef.current) return;
     if (m === 'draw' || m === 'move' || m === 'wheel') return;
+    // Toucher une photo l'agrandit ; ses actions sont dans la visionneuse.
+    const o = id ? objectsRef.current.find((x) => x.id === id) : undefined;
+    if (o?.kind === 'photo') return setMode({ kind: 'photo', id: o.id });
     setMode(id ? { kind: 'selected', id, ...toScreen(at) } : { kind: 'idle' });
   });
 
@@ -230,6 +245,43 @@ export function MapObjectTools(props: Props) {
   };
 
   const close = () => setMode({ kind: 'idle' });
+
+  async function pickPhoto(file: File | undefined) {
+    const at = photoAt.current;
+    if (!file || !at) return;
+    try {
+      photo.current = await preparePhoto(file);
+    } catch {
+      return flash(t('objects.photoUnreadable'));
+    }
+    setMode({ kind: 'create', objectKind: 'photo', geometry: { type: 'Point', coordinates: at }, style: { color: '#FFD24D', photoId: newId() } });
+  }
+
+  /** L'image part d'abord (il faut du réseau), puis l'objet passe par la file comme les autres. */
+  async function submitPhoto(v: FormValue, geometry: MapGeometry, style: FormValue['style']) {
+    const prepared = photo.current;
+    const gameId = props.gameId;
+    if (!prepared || !gameId || !style.photoId) return;
+    close();
+    flash(t('objects.photoSending'));
+    try {
+      await uploadPhoto(gameId, style.photoId, prepared);
+    } catch {
+      return flash(t('objects.photoFailed'));
+    }
+    photo.current = null;
+    props.create({
+      kind: 'photo',
+      geometry,
+      style: { ...v.style, photoId: style.photoId },
+      label: v.label,
+      comment: v.comment,
+      shareScope: v.shareScope,
+      recipientMembershipId: v.recipientMembershipId,
+      ...(props.orgaTeams ? { teamId: v.shareScope === 'team' ? (v.teamId ?? null) : null } : {}),
+    });
+    flash(t('objects.photoPlaced'));
+  }
   const scopeLabel = (o: ShownObject) => {
     if (o.ownerMembershipId === null && o.shareScope === 'self') return t('objects.scope.orga');
     if (o.shareScope === 'team' && props.orgaTeams) {
@@ -257,6 +309,21 @@ export function MapObjectTools(props: Props) {
       },
       // Sans perks du tout (console, sortie rapide D59) : l'entrée disparaît de la roue.
       ...(props.perks ? [{ id: 'perks', label: t('perks.title'), icon: <Icon name="perks" />, disabled: !props.perks.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) }] : []),
+      ...(props.gameId
+        ? [
+            {
+              id: 'photo',
+              label: t('objects.photo'),
+              icon: <Icon name="camera" />,
+              onSelect: () => {
+                // Le sélecteur s'ouvre dans le geste du doigt (sinon le navigateur le bloque) : appareil photo ou galerie.
+                photoAt.current = mode.at;
+                fileInput.current?.click();
+                close();
+              },
+            },
+          ]
+        : []),
       // Un geste : un ennemi signalé là où on a appuyé, avec le partage par défaut. On le modifie ensuite comme tout marqueur.
       ...(ENEMY_FILE
         ? [
@@ -394,7 +461,9 @@ export function MapObjectTools(props: Props) {
           orgaTeams={props.orgaTeams}
           submitLabel={t('objects.place')}
           onCancel={close}
+          preview={mode.objectKind === 'photo' ? photo.current?.preview : undefined}
           onSubmit={(v) => {
+            if (mode.objectKind === 'photo') return void submitPhoto(v, mode.geometry, mode.style);
             props.create({
               kind: mode.objectKind,
               geometry: mode.geometry,
@@ -468,6 +537,25 @@ export function MapObjectTools(props: Props) {
           <span className="hint">{t('objects.moveHint')}</span>
           <button className="btn" onClick={close}>{t('common.cancel')}</button>
         </div>
+      )}
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          void pickPhoto(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+
+      {mode.kind === 'photo' && selected && (
+        <PhotoViewer
+          object={selected}
+          onClose={close}
+          onActions={() => setMode({ kind: 'selected', id: selected.id, x: window.innerWidth / 2, y: window.innerHeight / 2 })}
+        />
       )}
 
       {toast && <div className="map-toast" role="status" onClick={() => setToast(null)}>{toast}</div>}

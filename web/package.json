@@ -20,6 +20,7 @@
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/rajdhani": "^5.3.1",
     "@fontsource/sofia-sans-condensed": "^5.3.1",
+    "hls.js": "^1.7.5",
     "i18next": "^27.2.12",
     "jsqr": "^1.4.0",
     "maplibre-gl": "^6.22.0",

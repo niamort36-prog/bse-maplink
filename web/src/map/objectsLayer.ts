@@ -31,7 +31,7 @@ function toFeatures(objects: readonly ShownObject[], selected: string | null) {
     const s = o.style;
     const props = { id: o.id, color: s.color, width: s.width, dashed: s.dashed, fill: s.fill, fillOpacity: s.fillOpacity, selected: o.id === selected, ...patternProps(s) };
     const g = o.geometry;
-    if (o.kind === 'marker' && g.type === 'Point') {
+    if ((o.kind === 'marker' || o.kind === 'photo') && g.type === 'Point') {
       points.push({ type: 'Feature', properties: { id: o.id, icon: objectImageKey(o) }, geometry: g });
       continue;
     }

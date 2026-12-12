@@ -315,3 +315,47 @@ describe('motifs de trait et de remplissage', () => {
     expect(old.style).toMatchObject({ pattern: 'none', fillPattern: 'solid' });
   });
 });
+
+describe('photos sur la carte (D64)', () => {
+  // Plus petits JPEG valides : seuls les octets de tête comptent pour le contrôle du type.
+  const jpeg = (n: number) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(n, 1)]).toString('base64');
+
+  it('envoi, pose, vignette visible de l\'équipe et cachée à l\'ennemi', async () => {
+    const s = await scenario();
+    const photoId = randomUUID();
+    const up = await app.inject({ method: 'POST', url: `/api/v1/games/${s.gameId}/photos`, headers: s.a.headers, payload: { id: photoId, full: jpeg(2000), thumb: jpeg(100) } });
+    expect(up.statusCode).toBe(200);
+    // Renvoi depuis la file : sans effet.
+    expect((await app.inject({ method: 'POST', url: `/api/v1/games/${s.gameId}/photos`, headers: s.a.headers, payload: { id: photoId, full: jpeg(2000), thumb: jpeg(100) } })).statusCode).toBe(200);
+    // Avant la pose : l'auteur seul la voit.
+    expect((await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/photos/${photoId}`, headers: s.b.headers })).statusCode).toBe(404);
+    const created = await app.inject({
+      method: 'POST',
+      url: `/api/v1/games/${s.gameId}/objects`,
+      headers: s.a.headers,
+      payload: { id: randomUUID(), kind: 'photo', geometry: { type: 'Point', coordinates: [2.35, 48.85] }, style: { photoId, color: '#FF4D4D' }, label: 'Bunker', shareScope: 'team' },
+    });
+    expect(created.statusCode).toBe(200);
+    expect(created.json().style.photoId).toBe(photoId);
+    const thumb = await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/photos/${photoId}?size=thumb`, headers: s.b.headers });
+    expect(thumb.statusCode).toBe(200);
+    expect(thumb.headers['content-type']).toContain('image/jpeg');
+    expect(thumb.rawPayload.length).toBe(104);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/photos/${photoId}`, headers: s.b.headers })).rawPayload.length).toBe(2004);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/photos/${photoId}`, headers: s.r.headers })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/photos/${photoId}`, headers: orga })).statusCode).toBe(200);
+  });
+
+  it('refuse ce qui n\'est pas une image, et une photo sans image', async () => {
+    const s = await scenario();
+    const bad = await app.inject({ method: 'POST', url: `/api/v1/games/${s.gameId}/photos`, headers: s.a.headers, payload: { id: randomUUID(), full: Buffer.from('<html>').toString('base64'), thumb: jpeg(10) } });
+    expect(bad.statusCode).toBe(400);
+    const noImage = await app.inject({
+      method: 'POST',
+      url: `/api/v1/games/${s.gameId}/objects`,
+      headers: s.a.headers,
+      payload: { id: randomUUID(), kind: 'photo', geometry: { type: 'Point', coordinates: [2.35, 48.85] }, style: {}, shareScope: 'team' },
+    });
+    expect(noImage.statusCode).toBe(400);
+  });
+});

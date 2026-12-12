@@ -1,0 +1,31 @@
+# MediaMTX (D65) : reçoit la vidéo des drones en RTMP et la sert en HLS à l'API,
+# qui la relaie à l'équipe avec un jeton signé. Seul le port RTMP est public.
+logLevel: warn
+
+rtmp: yes
+rtmpAddress: :1935
+hls: yes
+hlsAddress: :8888
+# HLS basse latence (2 à 3 s) : lu nativement par Safari et par hls.js ailleurs.
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+rtsp: no
+webrtc: no
+srt: no
+
+# État des flux, interrogé par l'API (jamais exposé).
+api: yes
+apiAddress: :9997
+
+# Qui peut diffuser : l'API vérifie la clé du drone (POST /api/v1/media/auth).
+authMethod: http
+authHTTPAddress: http://api:3000/api/v1/media/auth
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+
+paths:
+  all_others:

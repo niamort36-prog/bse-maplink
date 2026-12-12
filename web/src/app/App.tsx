@@ -12,6 +12,7 @@ const GamePage = lazy(() => import('../console/GamePage').then((m) => ({ default
 const ReplayPage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayPage })));
 const ReplayFilePage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayFilePage })));
 const ApiKeysPage = lazy(() => import('../console/ApiKeysPage').then((m) => ({ default: m.ApiKeysPage })));
+const DronePilotPage = lazy(() => import('../drones/DronePilotPage').then((m) => ({ default: m.DronePilotPage })));
 const LoginPage = lazy(() => import('../console/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/drone" element={<DronePilotPage />} />
           <Route path="/app" element={<PlayerMapPage />} />
           <Route path="/join" element={<JoinPage />} />
           <Route path="/join/:token" element={<JoinPage />} />

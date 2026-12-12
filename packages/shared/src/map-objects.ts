@@ -7,7 +7,7 @@ import { isInSubtree, type UnitNode } from './orbat.js';
  * portée de partage, et chaque modification est horodatée par le serveur.
  */
 
-export const MAP_OBJECT_KINDS = ['marker', 'line', 'arrow', 'polygon', 'rectangle', 'circle'] as const;
+export const MAP_OBJECT_KINDS = ['marker', 'line', 'arrow', 'polygon', 'rectangle', 'circle', 'photo'] as const;
 export type MapObjectKind = (typeof MAP_OBJECT_KINDS)[number];
 
 /**
@@ -51,6 +51,7 @@ export type MapGeometry = z.infer<typeof mapGeometrySchema>;
 export const GEOMETRY_OF_KIND: Record<MapObjectKind, MapGeometry['type']> = {
   marker: 'Point',
   circle: 'Point',
+  photo: 'Point',
   line: 'LineString',
   arrow: 'LineString',
   polygon: 'Polygon',
@@ -72,6 +73,8 @@ export const mapObjectStyleSchema = z.object({
   fillOpacity: z.number().min(0).max(1).default(0.2),
   /** Rayon d'un cercle, en mètres. */
   radius: z.number().min(1).max(50_000).nullable().default(null),
+  /** Photo posée sur la carte (D64) : image envoyée avant l'objet (`POST /photos`). */
+  photoId: z.uuid().nullable().default(null),
 });
 export type MapObjectStyle = z.infer<typeof mapObjectStyleSchema>;
 
@@ -95,6 +98,7 @@ export const createMapObjectSchema = z
   .object({ id: z.uuid(), ...objectFields })
   .refine((o) => GEOMETRY_OF_KIND[o.kind] === o.geometry.type, { message: 'Géométrie incompatible avec le type.', path: ['geometry'] })
   .refine((o) => o.kind !== 'circle' || (o.style.radius ?? 0) > 0, { message: 'Un cercle a besoin d\'un rayon.', path: ['style', 'radius'] })
+  .refine((o) => o.kind !== 'photo' || !!o.style.photoId, { message: 'Une photo a besoin de son image.', path: ['style', 'photoId'] })
   .refine((o) => (o.shareScope === 'player') === (o.recipientMembershipId !== null), {
     message: 'Un destinataire est requis pour un partage à une personne, et seulement dans ce cas.',
     path: ['recipientMembershipId'],
@@ -187,3 +191,22 @@ export function canEditObject(actor: ObjectActor, obj: ObjectFacts, ownerUnitId:
   if (actor.level <= LEVEL.commander) return true;
   return actor.unitId !== null && ownerUnitId !== null && isInSubtree(units, actor.unitId, ownerUnitId);
 }
+
+/* ---------- Photos sur la carte (D64) ---------- */
+
+/** Taille maximale d'une photo, une fois réduite par l'appareil (octets). */
+export const PHOTO_MAX_BYTES = 3_000_000;
+export const PHOTO_THUMB_MAX_BYTES = 150_000;
+const base64 = (maxBytes: number) => z.string().max(Math.ceil((maxBytes * 4) / 3) + 4).regex(/^[A-Za-z0-9+/]+={0,2}$/, 'Image en base64 attendue.');
+
+/**
+ * Envoi d'une photo : l'appareil la réduit (grand côté 1600 px) et fabrique la
+ * vignette lui-même. L'id vient du client : un renvoi est sans effet.
+ */
+export const uploadPhotoSchema = z.object({
+  id: z.uuid(),
+  /** JPEG, PNG ou WebP, en base64. */
+  full: base64(PHOTO_MAX_BYTES),
+  thumb: base64(PHOTO_THUMB_MAX_BYTES),
+});
+export type UploadPhoto = z.infer<typeof uploadPhotoSchema>;

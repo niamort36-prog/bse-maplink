@@ -97,6 +97,34 @@ Copier régulièrement `backups/` hors de la Freebox (un disque qui lâche
 emporte la VM et ses sauvegardes) : par exemple
 `scp -r <utilisateur>@<ip>:/opt/bse-maplink/backups .` depuis le PC.
 
+## Drones (D65)
+
+Le service `mediamtx` et les ports du tunnel sont installés par
+`sudo sh deploy/install.sh`, rien à faire de plus pour la **vidéo** :
+
+- port public **10000** : la vidéo RTMP des drones (`rtmp://bse.<tailnet>.ts.net:10000/live/<clé>`,
+  lien donné par l'app dans Drones › Réglages › Vidéo) ;
+- port public **8443** : la position des radiocommandes DJI Pilot 2 (MQTT chiffré).
+
+Ces deux ports sont ouverts par Tailscale Funnel (seuls 443, 8443 et 10000 le
+peuvent). Rien ne s'ouvre sur la box.
+
+La **position** par DJI Pilot 2 (gamme Enterprise) demande une licence DJI,
+gratuite :
+
+1. Créer un compte sur https://developer.dji.com, puis *Apps › Create App*,
+   type **Cloud API**.
+2. Valider l'adresse e-mail reçue, puis ouvrir l'application créée : elle
+   affiche **App ID**, **App Key** et **App License**.
+3. Sur la VM, dans `/opt/bse-maplink/.env`, renseigner `DJI_APP_ID`,
+   `DJI_APP_KEY` et `DJI_APP_LICENSE`, puis relancer `sudo sh deploy/install.sh`.
+
+Sans licence, la vidéo fonctionne ; l'onglet Position l'indique simplement.
+
+La vidéo passe par le tunnel puis par l'API : compter environ 2 Mbit/s
+montants par spectateur et par drone (720p). Sur une fibre, une dizaine de
+spectateurs ne pose pas de problème.
+
 ## Limites de la phase de test
 
 - **Latence** : Funnel passe par les relais de Tailscale, ce qui ajoute

@@ -117,6 +117,7 @@ export function LiveTab({ game }: { game: Game }) {
       <div className="live-map panel" style={{ padding: 0 }}>
         <TacticalMap basemap={basemap} bounds={game.bounds} fitToBounds onReady={setMap} />
         <MapObjectTools
+          gameId={game.id}
           map={map}
           objects={objects.objects}
           create={objects.create}

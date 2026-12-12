@@ -1,7 +1,15 @@
 {
-  "TCP": { "443": { "HTTPS": true } },
+  "TCP": {
+    "443": { "HTTPS": true },
+    "10000": { "TCPForward": "mediamtx:1935" },
+    "8443": { "TCPForward": "api:1883", "TerminateTLS": "${TS_CERT_DOMAIN}" }
+  },
   "Web": {
     "${TS_CERT_DOMAIN}:443": { "Handlers": { "/": { "Proxy": "http://api:3000" } } }
   },
-  "AllowFunnel": { "${TS_CERT_DOMAIN}:443": true }
+  "AllowFunnel": {
+    "${TS_CERT_DOMAIN}:443": true,
+    "${TS_CERT_DOMAIN}:10000": true,
+    "${TS_CERT_DOMAIN}:8443": true
+  }
 }

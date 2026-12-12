@@ -277,7 +277,8 @@
       "arrow": "Flèche",
       "polygon": "Polygone",
       "rectangle": "Rectangle",
-      "circle": "Cercle"
+      "circle": "Cercle",
+      "photo": "Photo"
     },
     "drawHint": {
       "line": "Touchez la carte pour ajouter des points.",
@@ -354,7 +355,15 @@
       "axis": "Axe d'effort"
     },
     "enemy": "Ennemi",
-    "enemyPlaced": "Ennemi signalé. Touchez-le pour le modifier."
+    "enemyPlaced": "Ennemi signalé. Touchez-le pour le modifier.",
+    "photo": "Photo",
+    "photoSending": "Envoi de la photo…",
+    "photoPlaced": "Photo posée. Touchez-la pour l'agrandir.",
+    "photoFailed": "Photo non envoyée : il faut du réseau. Réessayez.",
+    "photoUnreadable": "Image illisible.",
+    "photoMissing": "Photo indisponible (hors ligne ?).",
+    "photoDownload": "Télécharger",
+    "photoActions": "Modifier, déplacer…"
   },
   "chat": {
     "title": "Messages",
@@ -747,5 +756,117 @@
     "limits": "Sortie rapide : une seule équipe, sans perks ni zones. Effacée {{date}}.",
     "end": "Terminer la sortie",
     "endConfirm": "Terminer la sortie pour tout le groupe ? Tout sera effacé dans quelques minutes."
+  },
+  "drones": {
+    "title": "Drones",
+    "none": "Aucun drone relié à l'équipe pour l'instant.",
+    "add": "Ajouter un drone",
+    "brand": "Marque",
+    "name": "Nom sur la carte",
+    "namePlaceholder": "Ex. : Faucon 1",
+    "brands": {
+      "dji": "DJI",
+      "parrot": "Parrot",
+      "other": "Autre / caméra"
+    },
+    "brandHint": {
+      "dji": "Position avec DJI Pilot 2 (gamme Enterprise) · vidéo avec DJI Fly ou Pilot 2",
+      "parrot": "ANAFI, ANAFI USA, Ai, UKR · vidéo avec FreeFlight 8",
+      "other": "Tout appareil qui diffuse en RTMP : autre drone, caméra, téléphone"
+    },
+    "positionLive": "Position en direct",
+    "positionLost": "Position perdue",
+    "positionNone": "Pas de position",
+    "videoLive": "Vidéo en direct",
+    "videoOff": "Pas de vidéo",
+    "watch": "Vidéo",
+    "center": "Centrer",
+    "setup": "Réglages",
+    "lostShort": "perdu",
+    "liveShort": "vidéo",
+    "tabPosition": "Position",
+    "tabVideo": "Vidéo",
+    "pilot2Title": "DJI Pilot 2 · gamme Enterprise",
+    "pilot2Unavailable": "Le serveur n'a pas encore de licence DJI : la position par DJI Pilot 2 n'est pas disponible. La vidéo fonctionne quand même (onglet Vidéo).",
+    "codeFor": "Code à saisir sur la radiocommande",
+    "codeValid": "Valable encore {{time}}",
+    "getCode": "Obtenir un code",
+    "newCode": "Nouveau code (autre radiocommande)",
+    "alreadyLinked": "Radiocommande déjà reliée : elle se rebranche seule à chaque ouverture de la page.",
+    "pilotStep1": "Sur la radiocommande, lancez DJI Pilot 2.",
+    "pilotStep2": "Ouvrez Cloud Service, puis Open Platform.",
+    "pilotStep3": "Entrez l'adresse",
+    "pilotStep4": "Tapez le code ci-dessus : dès que la page affiche « Relié », l'équipe voit le drone sur la carte.",
+    "pilotStep5": "Aux vols suivants, rouvrez simplement Open Platform avant de décoller : aucun nouveau code.",
+    "worksWith": "Compatible",
+    "pilot2Models": "Drones DJI Enterprise pilotés avec DJI Pilot 2 : Mavic 3E / 3T / 3TA, Matrice 30 / 30T, Matrice 300 et 350 RTK, Matrice 4E / 4T, Matrice 400 ; radiocommandes DJI RC Pro Enterprise, RC Plus et RC Plus 2.",
+    "noPosition": "Sans position",
+    "djiFlyNoPosition": "Les drones grand public (DJI Fly : Mini, Air, Avata, Mavic 3 / 4 Pro) ne transmettent pas leur position à une autre application. Leur vidéo, elle, fonctionne : onglet Vidéo.",
+    "positionUnavailable": {
+      "parrot": "FreeFlight 8 ne partage pas la position du drone avec une autre application : seule la vidéo est disponible pour l'instant.",
+      "other": "Pour un autre appareil, seule la vidéo est disponible."
+    },
+    "videoTitle": "Vidéo en direct",
+    "videoIntro": "Collez ce lien dans l'application du drone : l'équipe verra sa caméra dans l'app, en écran partagé.",
+    "rtmpUrl": "Lien RTMP",
+    "rtmpSplit": "L'application demande un serveur et une clé séparés ?",
+    "rtmpServer": "Serveur",
+    "streamKey": "Clé de diffusion",
+    "copy": "Copier",
+    "copied": "Copié",
+    "videoSteps": {
+      "dji": [
+        "DJI Fly (RC-N1, RC-N2, RC-N3, DJI RC 2, RC Pro) : menu ••• → Transmission → Diffusion en direct → RTMP, collez le lien puis lancez.",
+        "DJI Pilot 2 : Diffusion en direct → RTMP personnalisé, même lien.",
+        "Une radiocommande à écran a besoin d'internet : partagez la connexion de votre téléphone. La DJI RC de base ne diffuse pas.",
+        "Choisissez la qualité la plus basse (720p, débit faible) : l'image arrive plus vite et sans à-coups."
+      ],
+      "parrot": [
+        "FreeFlight 8 : Réglages → Stream sharing.",
+        "Collez le lien dans Server URL, choisissez 720p, puis activez Stream sharing.",
+        "Le téléphone ou le Skycontroller doit avoir internet."
+      ],
+      "other": [
+        "Dans l'application qui filme (drone, caméra, Larix Broadcaster sur téléphone, OBS…), choisissez une diffusion RTMP personnalisée.",
+        "Collez le lien, ou le serveur et la clé si l'application les demande séparément.",
+        "720p et un débit modeste suffisent : l'image arrive plus vite."
+      ]
+    },
+    "videoKeySecret": "Ce lien permet de diffuser à la place du drone : ne le partagez pas.",
+    "remove": "Retirer ce drone",
+    "removeConfirm": "Retirer ce drone de l'équipe ? Il disparaît de la carte.",
+    "videoOf": "Vidéo de {{name}}",
+    "mute": "Couper le son",
+    "unmute": "Activer le son",
+    "closeVideo": "Fermer la vidéo",
+    "videoStatus": {
+      "waiting": "En attente de la vidéo du drone…",
+      "loading": "Connexion à la vidéo…",
+      "playing": "",
+      "error": "Vidéo illisible. Réessayez dans un instant."
+    }
+  },
+  "pilot": {
+    "title": "Radiocommande",
+    "notInPilot": "Cette page s'ouvre sur la radiocommande, dans DJI Pilot 2 : Cloud Service → Open Platform.",
+    "linkedTo": "Drone relié",
+    "enterCode": "Code affiché dans l'app BSE MapLink",
+    "otherCode": "Relier un autre drone avec un nouveau code",
+    "link": "Relier",
+    "reconnect": "Rebrancher",
+    "forget": "Oublier ce drone",
+    "state": {
+      "idle": "Pas encore branché.",
+      "connecting": "Connexion au serveur…",
+      "connected": "Relié : l'équipe voit le drone sur la carte.",
+      "failed": "Échec du branchement"
+    },
+    "fail": {
+      "noBridge": "ouvrez cette page dans DJI Pilot 2",
+      "noLicense": "le serveur n'a pas de licence DJI",
+      "license": "licence DJI refusée",
+      "thing": "module de connexion refusé par DJI Pilot 2"
+    },
+    "privacy": "La position du drone n'est envoyée qu'au serveur BSE MapLink de la partie, puis à votre seule équipe et aux orgas."
   }
 }

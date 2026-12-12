@@ -27,6 +27,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   'temps réel': 'live',
   replay: 'live',
   carte: 'objects',
+  drones: 'objects',
   chat: 'messages',
   ordres: 'messages',
   webhooks: 'webhooks',

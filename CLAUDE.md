@@ -99,6 +99,8 @@ server/src
                       refs/ (external_refs)
   quick/              sortie rapide sans compte (D59) : création depuis la carte libre, fin par le créateur, purge à échéance
   admin/              super-admin : clés API (création, révocation)
+  drones/             drones (D65) : service.ts (déclaration, code d'appairage, position, autorisation MediaMTX,
+                      jetons vidéo), mqtt.ts (serveur MQTT DJI Cloud API intégré, aedes), routes.ts (+ relais HLS)
   replay/             replay (§3.8) : métadonnées (journal, versions d'objets et de zones, perks, chat),
                       positions par tranches, export JSON
 server/drizzle        migrations SQL versionnées
@@ -111,7 +113,10 @@ web/src
   live/               temps réel client : useLiveGame (socket), reducer (pur), features
                       (symboles à dessiner, BLUFOR/REDFOR, repli), symbolImage (milsymbol → canvas)
   objects/            marqueurs et dessins : MapObjectTools (roue, tracé, édition), outbox (file hors ligne),
-                      useMapObjects (synchro), geometry (cercle, flèche, azimut), render (icône + heure)
+                      useMapObjects (synchro), geometry (cercle, flèche, azimut), render (icône + heure),
+                      photos (réduction sur l'appareil, envoi, cache) + PhotoViewer (D64)
+  drones/             useDrones, DronesPanel (fenêtre du menu ☰), DroneVideo (hls.js, écran scindé),
+                      DronePilotPage (page /drone ouverte dans DJI Pilot 2) ; couche carte map/dronesLayer.ts
   chat/               chat et ordres : useChat (synchro + file hors ligne + notifications), model (pur, testé),
                       ChatPanel, OrdersPanel, OrderAlert — partagés entre app joueur et console
   orbat/              OrbatEditor (arbre + glisser-déposer au doigt, useDrag), tree (pur, testé),
@@ -165,8 +170,9 @@ assets/references     captures d'inspiration
 - **CORS** : `@fastify/cors` 11 n'autorise plus que GET/HEAD/POST par défaut.
   Les méthodes sont listées explicitement dans `app.ts` (un test le vérifie).
 - **`isStyleLoaded()` reste faux tant que des tuiles chargent** : ne jamais
-  s'en servir pour sauter un dessin. Passer par `whenStyleReady` (map/whenReady.ts),
-  qui réessaie au prochain `idle`.
+  s'en servir pour sauter un dessin (une tuile de fond bloquée cacherait toutes les
+  couches). Passer par `whenStyleReady` / `styleParsed` (map/whenReady.ts), qui ne
+  demandent que le style.
 - **Changement de fond de carte** : `setStyle(…, { diff: false })` puis
   retraçage des couches métier sur `style.load` (voir `drawBounds`). Toute
   nouvelle couche métier doit suivre ce schéma, sinon elle disparaît.
@@ -215,6 +221,10 @@ assets/references     captures d'inspiration
 - **Événements pour les connecteurs** : publier sur `app.bus` (ou via `logEvent`), jamais appeler un
   connecteur directement depuis le cœur. Un nouvel événement public s'ajoute à `WEBHOOK_EVENTS`.
 - **Réponse non JSON** (XML…) : `reply.serializer(asIs)`, sinon le sérialiseur zod l'entoure de guillemets.
+- **Vidéo des drones** : MediaMTX (`docker compose --profile video up -d` en dev) ne sert jamais
+  directement les spectateurs ; l'API relaie le HLS sous jeton signé. En production, seuls les ports
+  443, 8443 et 10000 passent par Funnel : RTMP sur 10000, MQTT DJI (TLS) sur 8443 (`deploy/tailscale/serve.json`).
+  Chrome annonce un HLS natif qui ne lit pas le basse latence : toujours hls.js d'abord.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
@@ -244,3 +254,4 @@ sur un vrai téléphone.
 | 10. Hors-ligne & robustesse | ✅ cartes hors ligne (emprise ou zone affichée, service worker cache d'abord), photo live / marqueurs / zones / chat gardés sur l'appareil, trace GPS gardée pendant une coupure et versée à l'historique, reconnexion immédiate, badge réseau, économie automatique sur batterie faible, limites de débit par session, test de charge 200 joueurs (docs/LOADTEST.md) |
 | 11. Replay | ✅ carte reconstituée à tout instant (joueurs interpolés, escouades, marqueurs, dessins, zones, perks avec leur durée réelle, éclairs d'événements), frise (curseur, lecture/pause, ±10 s / ±1 min, ×1 à ×60, repères filtrables, horloge), traînées, filtres équipe / escouade / couches, vue globale ou « comme l'équipe X », tirage BLUFOR/REDFOR ou vraies couleurs, journal et chat synchronisés, chargement par tranches, export JSON rouvrable, partie en cours en différé |
 | 12. API ouverte | ✅ clés API par application (droits par ressource déduits des tags, restriction par partie, révocation, console super-admin), webhooks signés HMAC (statut, arrivées, zones, perks, messages, ordres ; nouveaux essais, anti-SSRF), exports GeoJSON / GPX / KML / CoT, import GeoJSON de zones, external_refs, bus de connecteurs, docs/API.md |
+| 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |

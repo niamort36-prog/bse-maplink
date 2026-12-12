@@ -71,6 +71,13 @@
       "when": 1797036121384,
       "tag": "0009_square_moondragon",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797046283542,
+      "tag": "0010_public_rattler",
+      "breakpoints": true
     }
   ]
 }

@@ -15,23 +15,25 @@
     "loadtest": "tsx --env-file-if-exists=../.env src/scripts/loadtest.ts"
   },
   "dependencies": {
+    "@bse/shared": "*",
     "@fastify/cors": "^11.4.3",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/swagger": "^9.10.0",
     "@fastify/swagger-ui": "^6.1.5",
     "@node-rs/argon2": "^2.2.2",
+    "aedes": "^2.1.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.9",
     "fastify-type-provider-zod": "^7.0.0",
     "postgres": "^4.3.0",
     "socket.io": "^4.8.4",
     "yaml": "^2.9.1",
-    "zod": "^4.6.7",
-    "@bse/shared": "*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "drizzle-kit": "^0.31.11",
+    "mqtt": "^5.17.0",
     "socket.io-client": "^4.8.4",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

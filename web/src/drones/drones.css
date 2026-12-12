@@ -1,0 +1,204 @@
+/* Drones (D65) : écran scindé carte + vidéo, fenêtre Drones, page de la radiocommande. */
+
+/* Carte et vidéo côte à côte : la vidéo en bas en portrait, à droite en paysage. */
+.player-split {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+}
+.map-pane {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  /* Les fenêtres et boutons (en position fixe) se placent dans la moitié carte. */
+  transform: translateZ(0);
+  overflow: hidden;
+}
+.player-split.with-video .map-pane,
+.player-split.with-video .drone-video {
+  flex: 1 1 50%;
+}
+@media (orientation: landscape) {
+  .player-split { flex-direction: row; }
+}
+
+.drone-video {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  background: #050808;
+  border-top: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (orientation: landscape) {
+  .drone-video { border-top: 0; border-left: 2px solid var(--gold); }
+}
+.drone-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.drone-video-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 1rem;
+  pointer-events: none;
+}
+.drone-video-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem;
+  background: linear-gradient(rgba(5, 8, 8, 0.85), rgba(5, 8, 8, 0));
+}
+.drone-video-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font: 700 1rem var(--font-nav);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gold);
+  padding-left: 0.4rem;
+  border-left: 3px solid var(--gold);
+}
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.25);
+  animation: live-pulse 1.4s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% { opacity: 0.35; }
+}
+
+/* Fenêtre Drones */
+.drone-list { gap: 0.5rem; }
+.drone-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  background: rgba(255, 255, 255, 0.02);
+  list-style: none;
+}
+.drone-row-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.drone-row-head strong { font: 700 1.1rem var(--font-nav); text-transform: uppercase; letter-spacing: 1px; }
+.drone-badges { display: flex; gap: 1rem; flex-wrap: wrap; }
+.badge.badge-ok::before { background: var(--ok); }
+.badge.badge-live { color: var(--text); }
+.badge.badge-live::before { background: var(--danger); }
+
+.brand-choice { display: grid; gap: 0.5rem; }
+.brand-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.7rem 0.8rem;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  text-align: left;
+  cursor: pointer;
+  min-height: var(--touch, 56px);
+}
+.brand-card strong { font: 700 1.15rem var(--font-nav); text-transform: uppercase; letter-spacing: 1px; }
+.brand-card[aria-checked='true'] { border-color: var(--gold); border-left-color: var(--gold); background: rgba(201, 162, 58, 0.08); }
+
+.seg-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
+  margin-bottom: 0.75rem;
+}
+.seg-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px;
+  background: transparent;
+  color: var(--text-dim);
+  border: 0;
+  font: 700 0.95rem var(--font-nav);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+.seg-tabs button[aria-selected='true'] { color: #0a0f0f; background: var(--gold); }
+
+.drone-guide { display: flex; flex-direction: column; gap: 0.5rem; }
+.drone-guide-title { margin: 0; font: 700 0.85rem var(--font-nav); text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dim); }
+.pair-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+}
+.pair-code > strong { font-size: 2.6rem; letter-spacing: 0.12em; color: var(--gold); }
+.copy-row { display: flex; flex-direction: column; gap: 0.3rem; width: 100%; }
+.copy-row code {
+  display: block;
+  padding: 0.5rem 0.6rem;
+  background: #050808;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.copy-row .btn { align-self: flex-start; }
+.steps { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.steps li::marker { color: var(--gold); font-weight: 700; }
+.steps code { overflow-wrap: anywhere; }
+
+/* Page ouverte dans DJI Pilot 2 */
+.pilot-page { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+.pilot-title { font: 700 1.5rem var(--font-nav); text-transform: uppercase; letter-spacing: 1.5px; color: var(--text); margin: 0; }
+.pilot-title span { color: var(--gold); }
+.pilot-warn { border-left: 4px solid var(--danger); padding: 0.5rem 0.75rem; background: rgba(255, 77, 77, 0.08); margin: 0; }
+.pilot-card { display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; border: 1px solid var(--line); border-left: 4px solid var(--gold); background: var(--bg-panel); }
+.pilot-drone { font: 700 1.4rem var(--font-nav); text-transform: uppercase; color: var(--gold); }
+.pilot-code { font: 700 2.2rem var(--font-data); letter-spacing: 0.15em; text-align: center; padding: 0.4rem; background: #050808; color: var(--text); border: 1px solid var(--line); }
+.pilot-state { margin: 0; font-weight: 700; }
+.pilot-state-connected { color: var(--ok); }
+.pilot-state-failed { color: var(--danger); }
+
+/* Moitié carte trop courte pour tous les boutons : la colonne défile. */
+.player-split.with-video .map-controls {
+  bottom: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 6px 6px 0 0;
+}

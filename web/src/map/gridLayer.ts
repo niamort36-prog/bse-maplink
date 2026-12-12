@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import { gridSpacing, mgrsGrid } from '../tools/coords';
-import { whenStyleReady } from './whenReady';
+import { styleParsed, whenStyleReady } from './whenReady';
 
 const SOURCE = 'mgrs-grid';
 const LABELS = 'mgrs-grid-labels';
@@ -41,7 +41,7 @@ export function useGridLayer(map: maplibregl.Map | null, enabled: boolean) {
       for (const s of [SOURCE, LABELS]) if (map.getSource(s)) map.removeSource(s);
     };
     if (!enabled) {
-      if (map.isStyleLoaded()) remove();
+      if (styleParsed(map)) remove();
       return;
     }
     const draw = () => {

@@ -12,6 +12,10 @@ export async function testApp() {
     INVITE_SECRET: 'x'.repeat(40),
     LOG_LEVEL: 'silent',
     WEBHOOK_ALLOW_PRIVATE: 'true',
+    // Chaque test démarre son propre MQTT s'il en a besoin ; pas de MediaMTX en test.
+    MQTT_PORT: '0',
+    MEDIAMTX_API_URL: 'http://127.0.0.1:9',
+    MEDIAMTX_HLS_URL: 'http://127.0.0.1:9',
   });
   const app = await buildApp(config, { logger: false });
   await app.ready();

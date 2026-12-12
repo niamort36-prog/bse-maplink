@@ -14,5 +14,20 @@ services:
       test: ["CMD-SHELL", "pg_isready -U bse"]
       interval: 5s
       retries: 10
+  # Vidéo des drones (D65), facultatif en dev : docker compose --profile video up -d
+  mediamtx:
+    profiles: [video]
+    image: bluenviron/mediamtx:1
+    environment:
+      # L'API tourne hors Docker en dev.
+      MTX_AUTHHTTPADDRESS: http://host.docker.internal:3000/api/v1/media/auth
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./deploy/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "1935:1935"
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:9997:9997"
 volumes:
   bse-db:

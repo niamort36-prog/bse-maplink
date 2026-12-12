@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   check,
   doublePrecision,
   index,
@@ -283,6 +284,58 @@ export const mapObjects = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (t) => [index('map_objects_game_idx').on(t.gameId)],
+);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+/**
+ * Photos posées sur la carte (D64). L'image est réduite par l'appareil ; on garde
+ * aussi la vignette affichée sur la carte. Visible de qui voit un objet qui la porte.
+ */
+export const photos = pgTable(
+  'photos',
+  {
+    id: uuid('id').primaryKey(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    uploaderMembershipId: uuid('uploader_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    uploaderAccountId: uuid('uploader_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    mime: text('mime').notNull(),
+    full: bytea('full').notNull(),
+    thumb: bytea('thumb').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('photos_game_idx').on(t.gameId)],
+);
+
+/**
+ * Drones reliés à une équipe (D65) : position envoyée par la radiocommande
+ * (DJI Pilot 2) et vidéo en direct poussée en RTMP sur la clé de diffusion.
+ */
+export const drones = pgTable(
+  'drones',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
+    ownerMembershipId: uuid('owner_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    brand: text('brand').notNull(),
+    /** Chemin de diffusion RTMP : secret, seul le pilote le connaît. */
+    streamKey: text('stream_key').notNull(),
+    pairCodeHash: text('pair_code_hash'),
+    pairCodeExpiresAt: timestamp('pair_code_expires_at', { withTimezone: true }),
+    /** Mot de passe MQTT de la radiocommande appairée (haché). */
+    linkSecretHash: text('link_secret_hash'),
+    lon: doublePrecision('lon'),
+    lat: doublePrecision('lat'),
+    altitude: real('altitude'),
+    heading: real('heading'),
+    seenAt: timestamp('seen_at', { withTimezone: true }),
+    videoLive: boolean('video_live').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [index('drones_game_idx').on(t.gameId), uniqueIndex('drones_stream_key_uq').on(t.streamKey)],
 );
 
 /** Chaque version d'un objet (§4.5 : garder l'historique ; §3.8 : replay). */
