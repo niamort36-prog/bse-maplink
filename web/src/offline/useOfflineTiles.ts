@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getBasemap } from '../map/basemaps';
-import type { BasemapId } from '@bse/shared';
-import { OFFLINE_TILE_CACHE, offlineUrls, type Bbox } from './tiles';
+import type { RasterLayerDef } from '../map/basemaps';
+import { layerUrls, OFFLINE_TILE_CACHE, type Bbox } from './tiles';
 
 export type DownloadState =
   | { kind: 'idle' }
@@ -31,12 +30,12 @@ export function useOfflineTiles() {
   }, [count]);
 
   const download = useCallback(
-    async (basemapId: BasemapId, bbox: Bbox, minZoom: number, maxZoom: number) => {
+    async (layers: readonly RasterLayerDef[], bbox: Bbox, minZoom: number, maxZoom: number) => {
       if (!supported) return;
       abort.current?.abort();
       const ctrl = new AbortController();
       abort.current = ctrl;
-      const urls = offlineUrls(getBasemap(basemapId), bbox, minZoom, maxZoom);
+      const urls = layerUrls(layers, bbox, minZoom, maxZoom);
       const cache = await caches.open(OFFLINE_TILE_CACHE);
       let done = 0;
       let failed = 0;

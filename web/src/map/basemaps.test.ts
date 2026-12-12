@@ -19,4 +19,15 @@ describe('fonds de carte (§4.2)', () => {
     expect(style.layers.map((l) => l.id)).toEqual(['background', 'basemap-plan', 'basemap-shadow']);
     expect(style.sources['basemap-shadow']).toMatchObject({ maxzoom: 15 });
   });
+
+  it("relief 3D : source d'altitude terrarium ajoutée au fond, posée par setTerrain et non dans le style (D69)", () => {
+    const flat = basemapStyle('ign-ortho');
+    expect(flat.sources['terrain-dem']).toBeUndefined();
+    const relief = basemapStyle('ign-ortho', false, true);
+    expect(relief.sources['terrain-dem']).toMatchObject({ type: 'raster-dem', encoding: 'terrarium', maxzoom: 15 });
+    expect(relief.terrain).toBeUndefined();
+    expect(relief.sources['basemap-ortho']).toBeDefined();
+    // App iPhone : l'altitude passe aussi par le protocole hors ligne.
+    expect(JSON.stringify(basemapStyle('ign-plan', true, true).sources['terrain-dem'])).toContain('bsetile://s3.amazonaws.com/elevation-tiles-prod/');
+  });
 });

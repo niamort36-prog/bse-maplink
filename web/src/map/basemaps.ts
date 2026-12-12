@@ -15,7 +15,7 @@ const ign = (layer: string, style: string, matrixSet: string, format: string) =>
 const IGN_ATTRIBUTION = '© <a href="https://geoservices.ign.fr/">IGN</a> Géoplateforme';
 const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-interface RasterLayerDef {
+export interface RasterLayerDef {
   id: string;
   tiles: string;
   maxzoom: number;
@@ -71,10 +71,26 @@ export function getBasemap(id: BasemapId): Basemap {
 }
 
 /**
+ * Relief 3D (D69) : modèle de terrain mondial « Terrain Tiles » (format terrarium,
+ * libre, servi par AWS), sur lequel le fond choisi est drapé. Zoom 15 au plus ;
+ * MapLibre agrandit au-delà. Toujours ouvert au téléchargement hors ligne.
+ */
+export const TERRAIN_LAYER: RasterLayerDef = {
+  id: 'terrain',
+  tiles: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+  maxzoom: 15,
+  attribution: 'Relief : <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a>',
+};
+/** Relief accentué : les terrains de jeu sont souvent peu marqués. */
+export const TERRAIN_EXAGGERATION = 1.5;
+export const TERRAIN_SOURCE = 'terrain-dem';
+
+/**
  * Style MapLibre complet pour un fond donné. Les couches métier viennent par-dessus.
  * `viaProtocol` : tuiles demandées par le protocole hors ligne de l'app iPhone (D67).
+ * `terrain` : fond drapé sur le relief en 3D (D69).
  */
-export function basemapStyle(id: BasemapId, viaProtocol = false): StyleSpecification {
+export function basemapStyle(id: BasemapId, viaProtocol = false, terrain = false): StyleSpecification {
   const basemap = getBasemap(id);
   const style: StyleSpecification = {
     version: 8,
@@ -96,6 +112,20 @@ export function basemapStyle(id: BasemapId, viaProtocol = false): StyleSpecifica
       source: sourceId,
       paint: layer.opacity !== undefined ? { 'raster-opacity': layer.opacity } : {},
     });
+  }
+  if (terrain) {
+    style.sources[TERRAIN_SOURCE] = {
+      type: 'raster-dem',
+      tiles: [tileSourceUrl(TERRAIN_LAYER.tiles, viaProtocol)],
+      encoding: 'terrarium',
+      tileSize: 256,
+      maxzoom: TERRAIN_LAYER.maxzoom,
+      attribution: TERRAIN_LAYER.attribution,
+    };
+    // Pas de `style.terrain` ici : après un setStyle, il resterait branché sur l'ancienne
+    // source (taches noires). TacticalMap l'active par setTerrain une fois le style chargé.
+    // Ciel au-dessus de l'horizon quand la carte est inclinée.
+    style.sky = { 'sky-color': '#1d2a2a', 'horizon-color': '#3a4a48', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-color': '#0A0F0F' };
   }
   return style;
 }

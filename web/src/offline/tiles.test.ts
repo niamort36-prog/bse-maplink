@@ -33,6 +33,8 @@ describe('tuiles hors ligne (§7)', () => {
     expect(isTileRequest(new URL('https://data.geopf.fr/wmts?SERVICE=WMTS'))).toBe(true);
     expect(isTileRequest(new URL('https://data.geopf.fr/altimetrie/1.0/calcul'))).toBe(false);
     expect(isTileRequest(new URL('http://localhost:3000/api/v1/me'))).toBe(false);
+    expect(isTileRequest(new URL('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2072/1409.png'))).toBe(true);
+    expect(isTileRequest(new URL('https://s3.amazonaws.com/autre-seau/x.png'))).toBe(false);
   });
 
   it("protocole de l'app iPhone : l'adresse réseau (clé de cache) se retrouve à l'identique (D67)", () => {

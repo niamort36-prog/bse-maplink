@@ -504,6 +504,16 @@ export function PlayerMapPage() {
           <button role="menuitemcheckbox" aria-checked={settings.mgrsGrid} aria-pressed={settings.mgrsGrid} className="btn" onClick={() => settings.set({ mgrsGrid: !settings.mgrsGrid })}>
             # {t('tools.grid')}
           </button>
+          <button
+            role="menuitemcheckbox"
+            aria-checked={settings.terrain3d}
+            aria-pressed={settings.terrain3d}
+            className="btn"
+            title={t('map.terrain3dHint')}
+            onClick={() => settings.set({ terrain3d: !settings.terrain3d })}
+          >
+            △ {t('map.terrain3d')}
+          </button>
           <hr className="layer-sep" />
           <button
             role="menuitem"

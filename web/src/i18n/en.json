@@ -124,7 +124,9 @@
     "noFix": "No GPS fix",
     "locating": "Locating…",
     "geoDenied": "Location access denied",
-    "accuracy": "± {{m}} m"
+    "accuracy": "± {{m}} m",
+    "terrain3d": "3D terrain",
+    "terrain3dHint": "Base map in relief: tilt the map by sliding two fingers up or down (right-click drag with a mouse)."
   },
   "basemap": {
     "ign-plan": "IGN Map",

@@ -1,4 +1,4 @@
-import type { Basemap } from '../map/basemaps';
+import type { Basemap, RasterLayerDef } from '../map/basemaps';
 
 /** Cache des tuiles téléchargées exprès (emprise de la partie) : jamais purgé automatiquement. */
 export const OFFLINE_TILE_CACHE = 'bse-tiles-offline';
@@ -68,11 +68,19 @@ export const tileUrl = (template: string, t: Tile) => template.replace('{z}', St
  */
 export function offlineUrls(basemap: Basemap, bbox: Bbox, minZoom: number, maxZoom: number): string[] {
   if (basemap.offline === false) return [];
-  return basemap.layers.flatMap((layer) => tilesForBbox(bbox, minZoom, Math.min(maxZoom, layer.maxzoom)).map((t) => tileUrl(layer.tiles, t)));
+  return layerUrls(basemap.layers, bbox, minZoom, maxZoom);
+}
+
+/** Adresses des tuiles de couches données (fond ou relief 3D), chacune jusqu'à son zoom max. Pur. */
+export function layerUrls(layers: readonly Pick<RasterLayerDef, 'tiles' | 'maxzoom'>[], bbox: Bbox, minZoom: number, maxZoom: number): string[] {
+  return layers.flatMap((layer) => tilesForBbox(bbox, minZoom, Math.min(maxZoom, layer.maxzoom)).map((t) => tileUrl(layer.tiles, t)));
 }
 
 /** Les tuiles relèvent-elles du cache de carte ? (utilisé par le service worker) */
-export const isTileRequest = (url: URL) => url.hostname === 'data.geopf.fr' ? url.pathname.startsWith('/wmts') : url.hostname === 'tile.openstreetmap.org';
+export const isTileRequest = (url: URL) =>
+  url.hostname === 'data.geopf.fr'
+    ? url.pathname.startsWith('/wmts')
+    : url.hostname === 'tile.openstreetmap.org' || (url.hostname === 's3.amazonaws.com' && url.pathname.startsWith('/elevation-tiles-prod/'));
 
 /** Protocole de carte qui remplace le service worker dans l'app iPhone (offline/tileProtocol.ts, D67). */
 export const TILE_PROTOCOL = 'bsetile';

@@ -124,7 +124,9 @@
     "noFix": "Pas de position GPS",
     "locating": "Recherche GPS…",
     "geoDenied": "Accès à la position refusé",
-    "accuracy": "± {{m}} m"
+    "accuracy": "± {{m}} m",
+    "terrain3d": "Relief 3D",
+    "terrain3dHint": "Fond de carte en relief : inclinez la carte en glissant deux doigts vers le haut ou le bas (clic droit glissé à la souris)."
   },
   "basemap": {
     "ign-plan": "IGN Plan",

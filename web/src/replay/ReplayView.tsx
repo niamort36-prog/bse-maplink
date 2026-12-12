@@ -21,6 +21,7 @@ import {
   type TrackPoint,
 } from '@bse/shared';
 import { TacticalMap } from '../map/TacticalMap';
+import { Terrain3dToggle } from '../map/Terrain3dToggle';
 import { useLiveLayer } from '../map/liveLayer';
 import { useZonesLayer } from '../map/zonesLayer';
 import { usePerksLayer } from '../map/perksLayer';
@@ -263,6 +264,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
       <div className="live-console">
         <div className="panel live-map">
           <TacticalMap basemap={basemap} bounds={meta.game.bounds} fitToBounds onReady={setMap} />
+          <Terrain3dToggle />
         </div>
         <div className="live-side">
           <div className="tabs" role="tablist">

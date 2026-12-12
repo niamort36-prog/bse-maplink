@@ -19,6 +19,8 @@ interface SettingsState {
   coordFormat: CoordFormat;
   mgrsGrid: boolean;
   compass: boolean;
+  /** Relief 3D (D69) : fond drapé sur le terrain, carte inclinable. */
+  terrain3d: boolean;
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 
@@ -36,6 +38,7 @@ export const useSettings = create<SettingsState>()(
       coordFormat: 'latlon',
       mgrsGrid: false,
       compass: false,
+      terrain3d: false,
       set: (patch) => set(patch),
     }),
     { name: 'bse.settings', partialize: ({ set: _set, ...rest }) => rest },

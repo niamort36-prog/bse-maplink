@@ -6,6 +6,7 @@ import { api } from '../api/client';
 import { useSession } from '../state/session';
 import { useSettings } from '../state/settings';
 import { TacticalMap } from '../map/TacticalMap';
+import { Terrain3dToggle } from '../map/Terrain3dToggle';
 import { useLiveLayer } from '../map/liveLayer';
 import { useLiveGame } from '../live/useLiveGame';
 import { LiveBadge } from '../live/LiveBadge';
@@ -116,6 +117,7 @@ export function LiveTab({ game }: { game: Game }) {
     <div className="live-console">
       <div className="live-map panel" style={{ padding: 0 }}>
         <TacticalMap basemap={basemap} bounds={game.bounds} fitToBounds onReady={setMap} />
+        <Terrain3dToggle />
         <MapObjectTools
           gameId={game.id}
           map={map}

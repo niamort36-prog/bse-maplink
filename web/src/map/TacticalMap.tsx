@@ -6,13 +6,18 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // pré-bundling de Vite casse : on lui donne l'URL explicitement.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { BasemapId, Polygon } from '@bse/shared';
-import { basemapStyle } from './basemaps';
+import { basemapStyle, TERRAIN_EXAGGERATION, TERRAIN_SOURCE } from './basemaps';
 import { whenStyleReady } from './whenReady';
 import { registerTileProtocol, tileProtocolEnabled } from '../offline/tileProtocol';
+import { useSettings } from '../state/settings';
 import type { Fix } from '../platform/geolocation';
 
 maplibregl.setWorkerUrl(workerUrl);
 registerTileProtocol();
+
+/** Inclinaison en relief 3D (D69) : à l'activation, et au plus. */
+const TERRAIN_PITCH = 60;
+const TERRAIN_MAX_PITCH = 75;
 
 /** Centre par défaut : la France métropolitaine, faute d'emprise de partie. */
 const DEFAULT_VIEW = { center: [2.5, 46.6] as [number, number], zoom: 5 };
@@ -52,6 +57,16 @@ function drawBounds(map: MlMap, bounds: Polygon | null | undefined) {
   });
 }
 
+/**
+ * Relief 3D (D69) : posé après chaque chargement de style, jamais dans le style lui-même.
+ * Toujours retiré d'abord : à réglage identique, setTerrain ne fait rien et le relief resterait
+ * branché sur la source du style précédent, dont les tuiles n'arrivent jamais (taches noires).
+ */
+function applyTerrain(map: MlMap, on: boolean) {
+  map.setTerrain(null);
+  if (on && map.getSource(TERRAIN_SOURCE)) map.setTerrain({ source: TERRAIN_SOURCE, exaggeration: TERRAIN_EXAGGERATION });
+}
+
 export function boundsBox(bounds: Polygon): [[number, number], [number, number]] {
   const ring = bounds.coordinates[0] ?? [];
   const lons = ring.map((c) => c[0]);
@@ -69,20 +84,27 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
   const centeredOnce = useRef(false);
   const boundsRef = useRef(bounds);
   boundsRef.current = bounds;
+  // Réglage de l'appareil : vaut pour toutes les cartes (joueur, direct, replay).
+  const terrain = useSettings((s) => s.terrain3d);
+  const terrainRef = useRef(terrain);
+  terrainRef.current = terrain;
 
   useEffect(() => {
     if (!container.current) return;
     const m = new maplibregl.Map({
       container: container.current,
-      style: basemapStyle(basemap, tileProtocolEnabled),
+      style: basemapStyle(basemap, tileProtocolEnabled, terrain),
       ...DEFAULT_VIEW,
       attributionControl: { compact: true },
-      maxPitch: 0,
+      maxPitch: terrain ? TERRAIN_MAX_PITCH : 0,
     });
     // Aide au débogage en développement seulement (console du navigateur).
     if (import.meta.env.DEV) (window as unknown as { __bseMap?: MlMap }).__bseMap = m;
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
-    m.on('style.load', () => drawBounds(m, boundsRef.current));
+    m.on('style.load', () => {
+      drawBounds(m, boundsRef.current);
+      applyTerrain(m, terrainRef.current);
+    });
     m.on('load', () => {
       if (fitToBounds && boundsRef.current) m.fitBounds(boundsBox(boundsRef.current), { padding: 40, duration: 0 });
       setMap(m);
@@ -95,8 +117,20 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
 
   useEffect(() => {
     // diff:false garantit l'événement style.load, qui retrace les couches métier.
-    map?.setStyle(basemapStyle(basemap, tileProtocolEnabled), { diff: false });
-  }, [map, basemap]);
+    map?.setStyle(basemapStyle(basemap, tileProtocolEnabled, terrain), { diff: false });
+  }, [map, basemap, terrain]);
+
+  // Relief 3D : la carte s'incline (deux doigts glissés vers le haut ou le bas, ou clic droit
+  // glissé) ; sans relief, elle reste vue de dessus.
+  useEffect(() => {
+    if (!map) return;
+    if (terrain) {
+      map.setMaxPitch(TERRAIN_MAX_PITCH);
+      map.easeTo({ pitch: TERRAIN_PITCH, duration: 800 });
+    } else {
+      map.setMaxPitch(0);
+    }
+  }, [map, terrain]);
 
   useEffect(() => {
     if (!map) return;

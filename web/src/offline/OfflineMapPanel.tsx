@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BasemapId } from '@bse/shared';
-import { BASEMAPS, getBasemap } from '../map/basemaps';
+import { BASEMAPS, getBasemap, TERRAIN_LAYER } from '../map/basemaps';
+import { useSettings } from '../state/settings';
 import { AVG_TILE_BYTES, countTiles, MAX_OFFLINE_TILES, type Bbox } from './tiles';
 import { useOfflineTiles } from './useOfflineTiles';
 
@@ -16,13 +17,16 @@ export function OfflineMapPanel({ gameBbox, viewBbox, basemap, onClose }: { game
   const [area, setArea] = useState<'game' | 'view'>(gameBbox ? 'game' : 'view');
   const bbox = area === 'game' ? gameBbox : viewBbox;
   const [ids, setIds] = useState<BasemapId[]>(() => (getBasemap(basemap).offline === false ? ['ign-plan'] : [basemap]));
-  const count = bbox ? ids.reduce((n, id) => n + getBasemap(id).layers.reduce((m, l) => m + countTiles(bbox, MIN_ZOOM, Math.min(maxZoom, l.maxzoom)), 0), 0) : 0;
+  // Relief 3D (D69) : proposé d'office quand il est activé sur la carte.
+  const [terrain, setTerrain] = useState(() => useSettings.getState().terrain3d);
+  const layerSets = [...ids.map((id) => getBasemap(id).layers), ...(terrain ? [[TERRAIN_LAYER]] : [])];
+  const count = bbox ? layerSets.flat().reduce((m, l) => m + countTiles(bbox, MIN_ZOOM, Math.min(maxZoom, l.maxzoom)), 0) : 0;
   const tooBig = count > MAX_OFFLINE_TILES;
   const running = tiles.state.kind === 'running';
 
   const start = async () => {
     if (!bbox) return;
-    for (const id of ids) await tiles.download(id, bbox, MIN_ZOOM, maxZoom);
+    for (const layers of layerSets) await tiles.download(layers, bbox, MIN_ZOOM, maxZoom);
   };
 
   return (
@@ -50,6 +54,9 @@ export function OfflineMapPanel({ gameBbox, viewBbox, basemap, onClose }: { game
                 <input type="checkbox" disabled={running} checked={ids.includes(b.id)} onChange={() => setIds((l) => (l.includes(b.id) ? l.filter((x) => x !== b.id) : [...l, b.id]))} /> {t(b.labelKey)}
               </label>
             ))}
+            <label>
+              <input type="checkbox" disabled={running} checked={terrain} onChange={() => setTerrain((v) => !v)} /> {t('map.terrain3d')}
+            </label>
           </div>
           <label className="field-row">
             {t('offline.detail')}
@@ -75,7 +82,7 @@ export function OfflineMapPanel({ gameBbox, viewBbox, basemap, onClose }: { game
             {running ? (
               <button className="btn" onClick={tiles.cancel}>{t('common.cancel')}</button>
             ) : (
-              <button className="btn btn-primary" disabled={!bbox || tooBig || count === 0} onClick={() => void start()}>{t('offline.download')}</button>
+              <button className="btn btn-primary" disabled={!bbox || tooBig || count === 0 || layerSets.length === 0} onClick={() => void start()}>{t('offline.download')}</button>
             )}
             <button className="btn" disabled={running || !tiles.stored} onClick={() => void tiles.clear()}>{t('offline.clear')}</button>
           </div>

@@ -188,6 +188,9 @@ assets/references     captures d'inspiration
 - **Changement de fond de carte** : `setStyle(…, { diff: false })` puis
   retraçage des couches métier sur `style.load` (voir `drawBounds`). Toute
   nouvelle couche métier doit suivre ce schéma, sinon elle disparaît.
+- **Relief 3D** (D69) : le terrain se pose par `setTerrain` sur chaque `style.load` (`applyTerrain`,
+  TacticalMap), jamais dans le style : après un `setStyle`, MapLibre le laisserait branché sur l'ancienne
+  source (tuiles noires suspendues). Une couche métier en 3D se drape seule sur le relief.
 - **Socket.IO côté serveur** : brancher tous les `socket.on(...)` **avant** le
   premier `await` du gestionnaire de connexion, sinon les messages envoyés
   juste après la connexion sont perdus.
@@ -267,7 +270,7 @@ sur un vrai téléphone.
 
 | Phase | État |
 |---|---|
-| 1. Socle | ✅ monorepo, CI + Pages, API Fastify/PostGIS, schéma de base, auth orga, squelette console + PWA, carte IGN Plan/Satellite/Relief + OSM, i18n fr/en, mode nuit, wake lock |
+| 1. Socle | ✅ monorepo, CI + Pages, API Fastify/PostGIS, schéma de base, auth orga, squelette console + PWA, carte IGN Plan/Satellite/Relief + OSM, relief 3D (D69), i18n fr/en, mode nuit, wake lock |
 | 2. Partie & invitations | ✅ parties (statuts, emprise, fond par défaut, conservation), équipes, grades renommables, unités, QR hiérarchiques signés (expiration, quota, révocation, plein écran, planche imprimable), scan caméra + lien collé, adhésion sans compte, co-orga par QR, session joueur persistante et tolérante au hors-ligne |
 | 3. Temps réel | ✅ positions live filtrées par room (équipe / orga), historique replay, cadence GPS + mode économie, anomalies GPS, statuts joueurs, présence, symboles APP-6D milsymbol, BLUFOR/REDFOR, repli en escouades au dézoom (seuil réglable), vue live omnisciente orga, retrait d'un joueur |
 | 4. Marqueurs & dessin | ✅ appui long → roue, marqueurs du catalogue (faction selon les fichiers fournis, couleurs libres), lignes, flèches, polygones, rectangles, cercles (couleur, épaisseur, pointillé, remplissage, étiquette), heure de pose/modif, roue d'édition (modifier, déplacer, détails, distance + azimut en ° et mils, supprimer), partage moi/escouade/équipe/personne, droits hiérarchiques, historique, file hors ligne ; l'orga prépare sa carte dès le brouillon (toutes les équipes / une équipe / orgas seulement, D54) |

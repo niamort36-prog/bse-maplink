@@ -51,7 +51,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
       title: 'Services utilisés',
       body: [
         "Le serveur des parties est hébergé en France par l'organisateur. L'accès public passe par Tailscale (connexion chiffrée).",
-        "Les fonds de carte et l'altimétrie viennent de l'IGN (Géoplateforme) et d'OpenStreetMap : votre appareil leur demande directement les images de carte, ils voient donc son adresse IP, comme pour tout site de cartographie.",
+        "Les fonds de carte et l'altimétrie viennent de l'IGN (Géoplateforme) et d'OpenStreetMap, et le relief 3D des « Terrain Tiles » servies par Amazon Web Services : votre appareil leur demande directement les images de carte, ils voient donc son adresse IP, comme pour tout site de cartographie.",
         "Le site et les mises à jour de l'app sont servis par GitHub Pages.",
       ],
     },
@@ -109,7 +109,7 @@ const EN: typeof FR = {
       title: 'Services used',
       body: [
         "The game server is hosted in France by the organiser. Public access goes through Tailscale (encrypted connection).",
-        'Base maps and elevation come from IGN (Géoplateforme) and OpenStreetMap: your device requests map images from them directly, so they see its IP address, as with any mapping site.',
+        'Base maps and elevation come from IGN (Géoplateforme) and OpenStreetMap, and the 3D terrain from the “Terrain Tiles” served by Amazon Web Services: your device requests map images from them directly, so they see its IP address, as with any mapping site.',
         'The website and app updates are served by GitHub Pages.',
       ],
     },

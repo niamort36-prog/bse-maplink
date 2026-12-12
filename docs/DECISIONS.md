@@ -946,3 +946,24 @@ Demande du propriétaire : la purge automatique prévue par la spec.
 - **Parties déjà finies au moment de la mise à jour** : leur conservation part
   de la mise à jour, jamais d'un effacement immédiat.
 
+## D69 — Relief 3D
+
+Demande du propriétaire : une carte en 3D pour voir le relief.
+
+- **Option, pas un fond de plus** : « Relief 3D » drape le fond choisi (Plan,
+  Satellite, Relief, OSM) sur un modèle de terrain. Réglage de l'appareil
+  (`terrain3d`), dans le menu de carte du joueur et par un bouton sur les cartes
+  de la console (direct, replay). Désactivé par défaut : plus gourmand pour le
+  téléphone.
+- **Altitude** : « Terrain Tiles » (format terrarium, données publiques SRTM et
+  autres, servies librement par AWS, CORS ouvert), zoom 15 au plus. L'IGN ne
+  publie son altitude qu'en BIL 32 bits, que MapLibre ne sait pas lire.
+- Relief accentué ×1,5 (terrains de jeu peu marqués), carte inclinée à 60°
+  à l'activation, 75° au plus ; à deux doigts ou au clic droit glissé.
+- **Toujours `setTerrain` après le chargement du style**, jamais `terrain`
+  dans le style, et en retirant d'abord l'ancien : sinon, après un changement
+  de fond, le relief reste branché sur la source du style précédent et des
+  tuiles noires restent suspendues.
+- **Hors ligne** : les tuiles d'altitude passent par les mêmes caches (service
+  worker, protocole iPhone) et se téléchargent avec la carte (case « Relief 3D »).
+
