@@ -515,7 +515,10 @@
     "me": "moi",
     "sightVisible": "visible",
     "sightHidden": "caché par le relief",
-    "sightHint": "Relief seul : les arbres et les bâtiments ne sont pas pris en compte."
+    "sightHint": "Relief seul : les arbres et les bâtiments ne sont pas pris en compte.",
+    "sightEye": "Œil",
+    "sightHiddenShort": "caché",
+    "sightHintShort": "relief seul (ni arbres ni bâtiments)"
   },
   "zones": {
     "showZone": "Voir",

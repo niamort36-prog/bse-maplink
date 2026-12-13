@@ -515,7 +515,10 @@
     "me": "me",
     "sightVisible": "visible",
     "sightHidden": "hidden by terrain",
-    "sightHint": "Terrain only: trees and buildings are not taken into account."
+    "sightHint": "Terrain only: trees and buildings are not taken into account.",
+    "sightEye": "Eye",
+    "sightHiddenShort": "hidden",
+    "sightHintShort": "terrain only (no trees or buildings)"
   },
   "zones": {
     "showZone": "Show",

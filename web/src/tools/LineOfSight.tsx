@@ -4,6 +4,7 @@ import * as maplibregl from 'maplibre-gl';
 import { TERRAIN_LAYER } from '../map/basemaps';
 import { whenStyleReady } from '../map/whenReady';
 import type { LonLat } from '../objects/geometry';
+import { Icon } from '../ui/Icon';
 import { HIDDEN, lonLatToWorld, metersPerPixel, terrariumHeight, VISIBLE, viewshed, visibleShare, worldToLonLat } from './viewshed';
 
 const SOURCE = 'line-of-sight';
@@ -156,35 +157,49 @@ export function LineOfSight({ map, at, name, myPosition, onClose }: { map: mapli
 
   return (
     <div className="player-panel measure-panel sight-panel" role="dialog" aria-label={t('tools.sight')}>
-      <div className="topbar" style={{ marginBottom: 4 }}>
-        <strong>{t('tools.sight')}</strong>
+      <div className="sight-head">
+        <div className="grow">
+          <strong>{t('tools.sight')}</strong>
+          <div className="small sight-from">
+            {from.name}
+            {state === 'ok' && result && <> · <strong className="data">{t('tools.sightShare', { pct: Math.round(result.share * 100) })}</strong></>}
+            {state === 'busy' && <span className="dim"> · {t('tools.sightBusy')}</span>}
+          </div>
+        </div>
         <button className="btn btn-icon" onClick={onClose} aria-label={t('common.close')}>✕</button>
       </div>
-      <p className="small">
-        {t('tools.sightFrom', { name: from.name })}
-        {state === 'ok' && result && <> · <strong className="data">{t('tools.sightShare', { pct: Math.round(result.share * 100) })}</strong></>}
-        {state === 'busy' && <span className="dim"> · {t('tools.sightBusy')}</span>}
-      </p>
       {state === 'error' && <p className="error small">{t('tools.sightError')}</p>}
-      <div className="field-row">
-        <span className="dim small">{t('tools.sightRadius')}</span>
-        {RADII.map((r) => (
-          <button key={r} className="btn" aria-pressed={radius === r} onClick={() => setRadius(r)}>{r} m</button>
-        ))}
-      </div>
-      <div className="field-row">
-        <span className="dim small">{t('tools.sightHeight')}</span>
-        {HEIGHTS.map((h) => (
-          <button key={h} className="btn" aria-pressed={observerH === h} onClick={() => setObserverH(h)}>{String(h).replace('.', ',')} m</button>
-        ))}
-      </div>
-      <div className="row-actions">
+      <div className="sight-controls">
+        <label>
+          <span className="dim small">{t('tools.sightRadius')}</span>
+          <select value={radius} onChange={(e) => setRadius(Number(e.target.value) as typeof radius)}>
+            {RADII.map((r) => (
+              <option key={r} value={r}>{r} m</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="dim small">{t('tools.sightEye')}</span>
+          <select value={observerH} onChange={(e) => setObserverH(Number(e.target.value) as typeof observerH)}>
+            {HEIGHTS.map((h) => (
+              <option key={h} value={h}>{String(h).replace('.', ',')} m</option>
+            ))}
+          </select>
+        </label>
         {myPosition && (
-          <button className="btn" onClick={() => setFrom({ at: myPosition, name: t('tools.me') })}>{t('tools.sightFromMe')}</button>
+          <button
+            className="btn btn-icon"
+            onClick={() => setFrom({ at: myPosition, name: t('tools.me') })}
+            aria-label={t('tools.sightFromMe')}
+            title={t('tools.sightFromMe')}
+          >
+            <Icon name="pin" />
+          </button>
         )}
       </div>
-      <p className="hint small">
-        <span className="swatch" style={{ background: 'rgb(70,220,120)' }} /> {t('tools.sightVisible')} · <span className="swatch" style={{ background: 'rgb(150,20,30)' }} /> {t('tools.sightHidden')}. {t('tools.sightHint')}
+      <p className="hint small sight-legend" title={t('tools.sightHint')}>
+        <span className="swatch" style={{ background: 'rgb(70,220,120)' }} /> {t('tools.sightVisible')}
+        <span className="swatch" style={{ background: 'rgb(150,20,30)' }} /> {t('tools.sightHiddenShort')} · {t('tools.sightHintShort')}
       </p>
     </div>
   );
