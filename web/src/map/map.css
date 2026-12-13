@@ -20,6 +20,8 @@
   display: flex; flex-direction: column; gap: 8px; z-index: 10;
 }
 .map-controls .btn { background: var(--bg-panel); }
+/* Le bouton de la fenêtre ouverte reste marqué. */
+.map-controls .btn[aria-expanded='true'] { border-color: var(--gold); color: var(--gold); }
 .map-hud {
   position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top));
   background: var(--bg-panel); border: 1px solid var(--line); border-radius: var(--radius);
@@ -331,3 +333,29 @@
 .capture-bar[data-paused='true'] > span { background: #C9A23A; }
 .perk-chip.capture-chip { border-color: #C9A23A; }
 .perk-chip.capture-chip.capture-threat { border-color: #E5484D; }
+
+/*
+ * Joueur sur ordinateur (D83) : écran large et souris. Les fenêtres (.player-panel) ne
+ * recouvrent plus le bas de la carte : elles s'ancrent en colonne à droite et la carte se
+ * réduit à côté (boutons, bandeaux et alertes, placés dans la carte, se recentrent seuls).
+ * Cibles un peu plus petites qu'au doigt, comme la console (D57).
+ */
+@media (min-width: 1000px) and (pointer: fine) {
+  .player-split { --touch: 44px; --side-w: min(440px, 36vw); }
+  .player-split .btn-icon { font-size: 1.2rem; }
+  /* Sans vidéo, la carte n'est plus un bloc contenant : la colonne se place sur la fenêtre. */
+  .player-split:not(.with-video) .map-pane { transform: none; }
+  .player-split:not(.with-video) .map-pane:has(.player-panel) { margin-right: var(--side-w); }
+  .map-pane .player-panel,
+  .map-pane .player-panel.measure-panel,
+  .map-pane .player-panel.chat-panel {
+    position: fixed; top: 0; bottom: 0; right: 0; left: auto;
+    width: var(--side-w); max-width: none; max-height: none;
+    border: 0; border-left: 2px solid var(--gold); border-radius: 0;
+    padding: 1rem 1.1rem; z-index: 20; overflow-y: auto;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+  }
+  /* Le chat occupe toute la hauteur : la liste des messages prend la place libre. */
+  .map-pane .player-panel.chat-panel .chat-list { flex: 1 1 auto; max-height: none; }
+  .map-pane .player-panel.measure-panel .profile-chart svg { max-height: 200px; }
+}

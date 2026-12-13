@@ -1307,5 +1307,23 @@ devienne un vrai manuel d'utilisation de toutes les options.
   de partage, pour l'ouvrir avec un lecteur PDF.
 - Pas dans le précache du service worker (≈ 1 Mo) : il faut du réseau pour
   l'ouvrir la première fois.
-- Guide en français seulement pour l'instant.
+- Manuel en français seulement pour l'instant.
 
+
+## D83 — Écran joueur sur ordinateur : fenêtres en colonne à droite
+
+Demande du propriétaire : sur PC, un écran joueur plus fonctionnel, qui fasse moins
+« appli de téléphone », avec les fenêtres sur le côté droit.
+
+- Même seuil que la console (D57) : `(min-width: 1000px) and (pointer: fine)`, écran
+  large **et** souris. Un téléphone, une tablette ou un PC tactile gardent l'écran au doigt.
+- Toutes les fenêtres du joueur (`.player-panel` : menu ☰, messages, ordres, ORBAT,
+  drapeau, roue → marqueurs et formulaire d'objet, mesure, cartes hors ligne, drones,
+  Meshtastic, réglages) s'ancrent en colonne pleine hauteur à droite
+  (`min(440px, 36vw)`). La carte se réduit à côté au lieu d'être recouverte : la
+  colonne de boutons, les bandeaux, alertes et la roue, posés dans la carte, se
+  recentrent seuls. CSS seulement (`map/map.css`, `:has(.player-panel)`), aucune
+  logique en plus : une nouvelle fenêtre du joueur suit d'elle-même.
+- Avec la vidéo d'un drone (écran scindé), la colonne reste dans la moitié carte.
+- Cibles de 44 px au lieu de 56 ; le bouton de la fenêtre ouverte reste marqué en or ;
+  Échap ferme la fenêtre ouverte (sauf pendant une saisie).

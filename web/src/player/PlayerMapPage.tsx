@@ -282,6 +282,20 @@ export function PlayerMapPage() {
     setPanel(null);
     setFlagId(id);
   };
+  // Clavier (ordinateur, D83) : Échap ferme la fenêtre ouverte. Pas pendant une saisie : le champ garde Échap.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
+      setPanel(null);
+      setMenuOpen(false);
+      setLayersOpen(false);
+      setFlagId(null);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
   useFlagsLayer(map, profile ? flags.flags : [], flagViewer, flagLocks, selectFlag, {
     captures: flags.captures,
     zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null,
