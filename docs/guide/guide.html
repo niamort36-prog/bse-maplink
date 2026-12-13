@@ -331,7 +331,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>Pincer</td><td>Zoomer. Au dézoom, les membres d'une escouade se replient sur un seul symbole, avec le nom et la fréquence de l'escouade.</td></tr>
     <tr><td>Tourner à deux doigts</td><td>Tourner la carte.</td></tr>
     <tr><td>Deux doigts vers le haut ou le bas</td><td>Incliner la carte (utile en relief 3D). À la souris : clic droit glissé.</td></tr>
-    <tr><td>Appui long</td><td>Ouvre la roue (chapitre 9).</td></tr>
+    <tr><td>Appui long</td><td>Ouvre la roue (chapitre 9). Sur un drapeau, il ouvre le drapeau, comme un simple toucher.</td></tr>
     <tr><td>Toucher un équipier</td><td>Le suivre : distance et azimut en direct (chapitre 13).</td></tr>
     <tr><td>Toucher un objet</td><td>Sa roue d'édition (chapitre 9).</td></tr>
   </table>
@@ -457,7 +457,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w2">
     <tr><td>« Modifier »</td><td>Rouvre ses options, si vous en avez le droit : l'auteur, ou un chef au-dessus de lui (annexe A).</td></tr>
     <tr><td>« Déplacer »</td><td>Touchez ensuite le nouvel emplacement.</td></tr>
-    <tr><td>« Détails »</td><td>Auteur (« Posé par »), heures de pose et de modification, commentaire.</td></tr>
+    <tr><td>« Détails »</td><td>Auteur (« Posé par »), heures de pose et de modification, partage, <span class="ui">« Coordonnées »</span> (au format choisi dans les réglages de la carte ; le centre pour un dessin ; touchez-les pour les copier), commentaire.</td></tr>
     <tr><td>« Distance »</td><td>Distance et azimut depuis votre position.</td></tr>
     <tr><td>« Suivre »</td><td>Guidage en direct vers l'objet (chapitre 13).</td></tr>
     <tr><td>« Supprimer »</td><td>Pour tous ceux qui le voient, après confirmation.</td></tr>
@@ -912,6 +912,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w3">
     <tr><td>« Grades qui peuvent capturer »</td><td>Les autres voient « Votre grade ne permet pas… ».</td></tr>
     <tr><td>« Grades qui bloquent une capture adverse »</td><td>Leur présence dans la zone met une capture ennemie en pause.</td></tr>
+    <tr><td>« Afficher la ligne de front »</td><td>Une ligne de front sépare les drapeaux tenus par chaque équipe et avance à chaque prise, sur la carte de tous (et dans le replay). Les drapeaux neutres ne comptent pas ; elle apparaît dès que deux équipes tiennent chacune un drapeau.</td></tr>
     <tr><td>« Délai de capture » : « Durée (secondes) », « Diamètre de la zone (m) »</td><td>Après le scan, rester dans le cercle tout ce temps. Sortir annule ; un ennemi présent ou un verrou met en pause.</td></tr>
   </table>
   <h2>« Calcul des points »</h2>

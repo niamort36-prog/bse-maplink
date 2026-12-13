@@ -21,7 +21,7 @@ import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
 import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, REDFOR_SHADES } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
-import { useFlagsLayer } from '../map/flagsLayer';
+import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
 import { useMapObjects } from '../objects/useMapObjects';
 import { MapObjectTools } from '../objects/MapObjectTools';
@@ -321,6 +321,7 @@ export function PlayerMapPage() {
   useFlagsLayer(map, profile ? flags.flags : [], flagViewer, flagLocks, selectFlag, {
     captures: flags.captures,
     zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null,
+    front: flags.rules.frontLine,
   });
   const openFlag = flags.flags.find((f) => f.id === flagId) ?? null;
   const members = live.snapshot?.members ?? [];
@@ -440,6 +441,11 @@ export function PlayerMapPage() {
           teammates={teammates}
           hasUnit={profile.unit !== null}
           paused={measureFrom !== null}
+          onPressFeature={(p) => {
+            const id = map && profile ? flagAt(map, p) : null;
+            if (id) selectFlag(id);
+            return id !== null;
+          }}
           onMeasure={(at) => {
             setPanel(null);
             setMenuOpen(false);

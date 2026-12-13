@@ -402,7 +402,9 @@
       "missions": "Missions"
     },
     "noRecent": "Les derniers symboles posés apparaîtront ici.",
-    "results": "Résultats"
+    "results": "Résultats",
+    "coordsCenter": "Coordonnées (centre)",
+    "coordsCopied": "Coordonnées copiées"
   },
   "chat": {
     "title": "Messages",
@@ -1077,7 +1079,9 @@
       "delay": "Délai de capture",
       "delayHint": "Après le scan, le joueur doit rester dans la zone du drapeau pendant la durée choisie. S'il sort, la capture est annulée ; un ennemi dans la zone ou un verrou la met en pause.",
       "durationSec": "Durée (secondes)",
-      "diameter": "Diamètre de la zone (m)"
+      "diameter": "Diamètre de la zone (m)",
+      "frontLine": "Afficher la ligne de front",
+      "frontLineHint": "Une ligne de front sépare les drapeaux tenus par chaque équipe et avance à chaque prise, sur la carte de tous les joueurs. Les drapeaux neutres ne comptent pas ; elle apparaît dès que deux équipes tiennent chacune un drapeau."
     },
     "conditionsFor": "Conditions pour",
     "allTeams": "Toutes les équipes",

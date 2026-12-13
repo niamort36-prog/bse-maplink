@@ -29,7 +29,7 @@ import { usePerksLayer } from '../map/perksLayer';
 import { mmss } from '../perks/PerkBar';
 import { perkPhase } from '@bse/shared';
 import { useFlags } from '../flags/useFlags';
-import { useFlagsLayer } from '../map/flagsLayer';
+import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagsLivePanel } from '../flags/FlagsLivePanel';
 import { ScorePanel } from '../flags/ScoreBoard';
 import { useEscort } from '../escort/useEscort';
@@ -91,7 +91,7 @@ export function LiveTab({ game }: { game: Game }) {
       setFlagId(id);
       setSideTab('flags');
     },
-    { captures: flags.captures, zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null },
+    { captures: flags.captures, zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null, front: flags.rules.frontLine },
   );
   const showFlags = game.modes.includes('flags') || flags.flags.length > 0;
   const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
@@ -177,6 +177,14 @@ export function LiveTab({ game }: { game: Game }) {
           teammates={[]}
           hasUnit={false}
           paused={drawing !== null}
+          onPressFeature={(p) => {
+            const id = map ? flagAt(map, p) : null;
+            if (id) {
+              setFlagId(id);
+              setSideTab('flags');
+            }
+            return id !== null;
+          }}
         />
         {map && drawing && (
           <ZoneDrawer

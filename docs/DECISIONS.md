@@ -1482,3 +1482,17 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - La boucle de la Ruée, l'arbitrage et la remise à zéro lisent puis réécrivent la même
   ligne `rush_state` : ils passent en file (`RushService.exclusive`), sinon un pas de
   boucle remettait l'ancien état.
+
+## D91 — Ligne de front des drapeaux, appui long sur un drapeau, coordonnées d'un symbole
+
+- Option `flagRules.frontLine` (« Afficher la ligne de front », Modes de jeu) : frontière
+  entre les drapeaux tenus par chaque équipe, même calcul que la Ruée
+  (`frontBetween`, rush/front.ts), sur l'appareil depuis l'état public des drapeaux ;
+  les neutres ne comptent pas. Deux équipes : une ligne, trait de l'une et tirets de
+  l'autre (l'équipe du joueur en trait plein) ; plus : le contour de chaque équipe.
+  Montrée à tous (la tenue des drapeaux est publique) et au replay (`meta.flagFront`).
+- Bug : sur téléphone, un toucher un peu long sur un drapeau (≥ 550 ms) ouvrait la roue
+  « ajouter un élément » au lieu du drapeau. `MapObjectTools.onPressFeature` : un appui
+  long ou clic droit sur un drapeau ouvre le drapeau.
+- Détails d'un symbole : coordonnées au format des réglages (centre pour un dessin),
+  copiées d'une touche.

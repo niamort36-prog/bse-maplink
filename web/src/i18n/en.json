@@ -402,7 +402,9 @@
       "missions": "Missions"
     },
     "noRecent": "The symbols you place will show up here.",
-    "results": "Results"
+    "results": "Results",
+    "coordsCenter": "Coordinates (center)",
+    "coordsCopied": "Coordinates copied"
   },
   "chat": {
     "title": "Messages",
@@ -1077,7 +1079,9 @@
       "delay": "Capture delay",
       "delayHint": "After scanning, the player must stay in the flag zone for the chosen time. Leaving cancels the capture; an enemy in the zone or a lock pauses it.",
       "durationSec": "Duration (seconds)",
-      "diameter": "Zone diameter (m)"
+      "diameter": "Zone diameter (m)",
+      "frontLine": "Show the front line",
+      "frontLineHint": "A front line separates the flags held by each team and moves with every capture, on every player's map. Neutral flags do not count; it shows once two teams each hold a flag."
     },
     "conditionsFor": "Conditions for",
     "allTeams": "All teams",

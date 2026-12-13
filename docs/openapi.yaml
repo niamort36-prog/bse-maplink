@@ -511,6 +511,9 @@ paths:
                             type: integer
                             minimum: 2
                             maximum: 5
+                        frontLine:
+                          default: false
+                          type: boolean
                         contestLevels:
                           default:
                             - 2
@@ -610,6 +613,7 @@ paths:
                           additionalProperties: false
                       required:
                         - captureLevels
+                        - frontLine
                         - contestLevels
                         - captureDelay
                         - scoring
@@ -1061,6 +1065,9 @@ paths:
                           type: integer
                           minimum: 2
                           maximum: 5
+                      frontLine:
+                        default: false
+                        type: boolean
                       contestLevels:
                         default:
                           - 2
@@ -1160,6 +1167,7 @@ paths:
                         additionalProperties: false
                     required:
                       - captureLevels
+                      - frontLine
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -1603,6 +1611,9 @@ paths:
                           type: integer
                           minimum: 2
                           maximum: 5
+                      frontLine:
+                        default: false
+                        type: boolean
                       contestLevels:
                         default:
                           - 2
@@ -1702,6 +1713,7 @@ paths:
                         additionalProperties: false
                     required:
                       - captureLevels
+                      - frontLine
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -2186,6 +2198,9 @@ paths:
                         type: integer
                         minimum: 2
                         maximum: 5
+                    frontLine:
+                      default: false
+                      type: boolean
                     contestLevels:
                       default:
                         - 2
@@ -2621,6 +2636,9 @@ paths:
                           type: integer
                           minimum: 2
                           maximum: 5
+                      frontLine:
+                        default: false
+                        type: boolean
                       contestLevels:
                         default:
                           - 2
@@ -2720,6 +2738,7 @@ paths:
                         additionalProperties: false
                     required:
                       - captureLevels
+                      - frontLine
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -3261,6 +3280,9 @@ paths:
                           type: integer
                           minimum: 2
                           maximum: 5
+                      frontLine:
+                        default: false
+                        type: boolean
                       contestLevels:
                         default:
                           - 2
@@ -3360,6 +3382,7 @@ paths:
                         additionalProperties: false
                     required:
                       - captureLevels
+                      - frontLine
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -16262,6 +16285,9 @@ paths:
                           type: integer
                           minimum: 2
                           maximum: 5
+                      frontLine:
+                        default: false
+                        type: boolean
                       contestLevels:
                         default:
                           - 2
@@ -16361,6 +16387,7 @@ paths:
                         additionalProperties: false
                     required:
                       - captureLevels
+                      - frontLine
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -28601,6 +28628,9 @@ paths:
                     required:
                       - rules
                     additionalProperties: false
+                  flagFront:
+                    default: false
+                    type: boolean
                   messages:
                     type: array
                     items:
@@ -28697,6 +28727,7 @@ paths:
                   - perks
                   - flags
                   - rush
+                  - flagFront
                   - messages
                 additionalProperties: false
         "400":
@@ -30243,6 +30274,9 @@ paths:
                         required:
                           - rules
                         additionalProperties: false
+                      flagFront:
+                        default: false
+                        type: boolean
                       messages:
                         type: array
                         items:
@@ -30339,6 +30373,7 @@ paths:
                       - perks
                       - flags
                       - rush
+                      - flagFront
                       - messages
                     additionalProperties: false
                   tracks:

@@ -22,6 +22,8 @@ export const gameModeSchema = z.enum(GAME_MODES);
 export const flagRulesSchema = z.object({
   /** Niveaux (grades) autorisés à capturer : commandant 2 … joueur 5. */
   captureLevels: z.array(z.number().int().min(2).max(5)).min(1).max(4).default([2, 3, 4, 5]),
+  /** Ligne de front entre les drapeaux tenus par chaque équipe, tracée sur la carte de tous (D91). */
+  frontLine: z.boolean().default(false),
   /** Niveaux dont la présence dans la zone bloque une capture adverse (délai activé). */
   contestLevels: z.array(z.number().int().min(2).max(5)).min(1).max(4).default([2, 3, 4, 5]),
   captureDelay: z

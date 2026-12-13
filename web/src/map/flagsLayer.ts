@@ -1,17 +1,18 @@
 import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { Flag } from '@bse/shared';
-import { flagArrows, flagColor, capturableBy, type FlagViewer } from '../flags/model';
+import { flagArrows, flagColor, flagFront, capturableBy, type FlagViewer } from '../flags/model';
 import { captureRatio, type LiveCapture } from '../flags/useFlags';
 import { circlePolygon } from '../objects/geometry';
 import { whenStyleReady } from './whenReady';
 
 const POINTS = 'flags';
 const ARROWS = 'flag-arrows';
+const FRONT = 'flag-front';
 const ZONES = 'flag-zones';
 /** Pas de la barre de chargement (40 crans) : autant d'images par drapeau au plus. */
 const STEPS = 40;
-const LAYERS = { zoneFill: 'flag-zones-fill', zoneLine: 'flag-zones-line', arrowCasing: 'flag-arrows-casing', headCasing: 'flag-arrows-head-casing', arrowLine: 'flag-arrows-line', arrowOpen: 'flag-arrows-open', arrowHead: 'flag-arrows-head', arrowLabel: 'flag-arrows-label', ring: 'flags-ring', icon: 'flags-icon' };
+const LAYERS = { frontCasing: 'flag-front-casing', front: 'flag-front', frontDash: 'flag-front-dash', zoneFill: 'flag-zones-fill', zoneLine: 'flag-zones-line', arrowCasing: 'flag-arrows-casing', headCasing: 'flag-arrows-head-casing', arrowLine: 'flag-arrows-line', arrowOpen: 'flag-arrows-open', arrowHead: 'flag-arrows-head', arrowLabel: 'flag-arrows-label', ring: 'flags-ring', icon: 'flags-icon' };
 const FONT = '"Rajdhani", "Sofia Sans Condensed", sans-serif';
 /** Au-dessus des objets et des zones, sous les joueurs. */
 const BELOW = 'live-members-symbols';
@@ -102,6 +103,14 @@ function flagImage(
   return { data: g.getImageData(0, 0, w, h), height: h };
 }
 
+/** Drapeau sous un point de l'écran (pour l'ouvrir au lieu de la roue), ou null. */
+export function flagAt(map: maplibregl.Map, point: { x: number; y: number }): string | null {
+  const layers = [LAYERS.icon, LAYERS.ring].filter((id) => map.getLayer(id));
+  if (!layers.length) return null;
+  const hit = map.queryRenderedFeatures([point.x, point.y], { layers })[0];
+  return (hit?.properties?.id as string | undefined) ?? null;
+}
+
 /** Étiquette d'une flèche de condition : nom de l'équipe dont c'est le chemin, liseré à sa couleur. */
 function arrowLabelImage(text: string, color: string, r: number): ImageData {
   const ctx0 = document.createElement('canvas').getContext('2d')!;
@@ -137,11 +146,12 @@ export function useFlagsLayer(
   lockedIds: ReadonlySet<string>,
   onSelect?: (id: string) => void,
   /** Délai de capture (D72) : captures en cours (barre de chargement) et diamètre de la zone (cercle autour de chaque drapeau). */
-  capture?: { captures: readonly LiveCapture[]; zoneDiameter: number | null },
+  capture?: { captures: readonly LiveCapture[]; zoneDiameter: number | null; front?: boolean },
 ) {
   const state = useRef({ flags, viewer, lockedIds, onSelect, capture });
   state.current = { flags, viewer, lockedIds, onSelect, capture };
   const redrawRef = useRef<() => void>(() => {});
+  const frontCache = useRef<{ key: string; features: unknown[] }>({ key: '', features: [] });
 
   useEffect(() => {
     if (!map) return;
@@ -188,6 +198,17 @@ export function useFlagsLayer(
             };
           })
         : [];
+      // Ligne de front (D91) : recalculée seulement quand un drapeau change de main ou de place.
+      const frontKey = capture?.front ? JSON.stringify([list.map((f) => [f.id, f.ownerTeamId, f.position]), v.teamId, [...(v.colors ?? [])]]) : '';
+      if (frontKey !== frontCache.current.key) {
+        frontCache.current = {
+          key: frontKey,
+          features: capture?.front
+            ? flagFront(list, v).map((f) => ({ type: 'Feature' as const, properties: { color: f.color, dash: f.dash }, geometry: { type: 'LineString' as const, coordinates: f.line } }))
+            : [],
+        };
+      }
+      const frontData = { type: 'FeatureCollection', features: frontCache.current.features } as maplibregl.GeoJSONSourceSpecification['data'];
       const zoneData = { type: 'FeatureCollection', features: zones } as maplibregl.GeoJSONSourceSpecification['data'];
       const pointData = { type: 'FeatureCollection', features: points } as maplibregl.GeoJSONSourceSpecification['data'];
       const arrowData = { type: 'FeatureCollection', features: arrows } as maplibregl.GeoJSONSourceSpecification['data'];
@@ -196,12 +217,19 @@ export function useFlagsLayer(
         src.setData(pointData);
         (map.getSource(ARROWS) as maplibregl.GeoJSONSource | undefined)?.setData(arrowData);
         (map.getSource(ZONES) as maplibregl.GeoJSONSource | undefined)?.setData(zoneData);
+        (map.getSource(FRONT) as maplibregl.GeoJSONSource | undefined)?.setData(frontData);
         return;
       }
+      map.addSource(FRONT, { type: 'geojson', data: frontData });
       map.addSource(ZONES, { type: 'geojson', data: zoneData });
       map.addSource(ARROWS, { type: 'geojson', data: arrowData });
       map.addSource(POINTS, { type: 'geojson', data: pointData });
       const before = map.getLayer(BELOW) ? BELOW : undefined;
+      // Ligne de front : liseré sombre, trait d'un camp, tirets de l'autre (comme la Ruée).
+      const lineLayout = { 'line-cap': 'round', 'line-join': 'round' } as const;
+      map.addLayer({ id: LAYERS.frontCasing, type: 'line', source: FRONT, layout: lineLayout, paint: { 'line-color': '#0A0F0F', 'line-width': 9, 'line-opacity': 0.55, 'line-blur': 2 } }, before);
+      map.addLayer({ id: LAYERS.front, type: 'line', source: FRONT, layout: lineLayout, paint: { 'line-color': ['get', 'color'], 'line-width': 4.5 } }, before);
+      map.addLayer({ id: LAYERS.frontDash, type: 'line', source: FRONT, layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'dash'], 'line-width': 4.5, 'line-dasharray': [1, 2] } }, before);
       // Zone de capture : discrète au repos, marquée pendant une capture.
       map.addLayer(
         { id: LAYERS.zoneFill, type: 'fill', source: ZONES, paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'active'], 0.22, 0.06] } },
@@ -305,7 +333,7 @@ export function useFlagsLayer(
       map.off('click', click);
       if (!map.getStyle()) return;
       for (const id of Object.values(LAYERS)) if (map.getLayer(id)) map.removeLayer(id);
-      for (const s of [POINTS, ARROWS, ZONES]) if (map.getSource(s)) map.removeSource(s);
+      for (const s of [POINTS, ARROWS, ZONES, FRONT]) if (map.getSource(s)) map.removeSource(s);
     };
   }, [map]);
 
@@ -313,7 +341,7 @@ export function useFlagsLayer(
   const captureKey = (capture?.captures ?? []).map((c) => `${c.flagId}:${c.paused}:${c.localAt}`).join();
   useEffect(() => {
     redrawRef.current();
-  }, [map, flags, viewer.teamId, viewer.colors, viewer.names, lockKey, captureKey, capture?.zoneDiameter]);
+  }, [map, flags, viewer.teamId, viewer.colors, viewer.names, lockKey, captureKey, capture?.zoneDiameter, capture?.front]);
   // La barre avance seule entre deux messages du serveur.
   const running = (capture?.captures ?? []).some((c) => c.paused === null);
   useEffect(() => {

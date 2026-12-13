@@ -5,6 +5,7 @@ import type { CreateMapObject, MapGeometry, MapObjectKind, UpdateMapObject } fro
 import { useObjectsLayer } from '../map/objectsLayer';
 import { whenStyleReady } from '../map/whenReady';
 import { useSettings } from '../state/settings';
+import { formatCoords } from '../tools/coords';
 import { anchorOf, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, translate } from './geometry';
 import type { ShownObject } from './outbox';
 import { hhmm } from './render';
@@ -61,6 +62,12 @@ interface Props {
   paused?: boolean;
   /** Partie courante : permet de poser des photos (D64). */
   gameId?: string | null;
+  /**
+   * Appui long ou clic droit sur un élément d'une autre couche (drapeau) : s'il le prend
+   * en charge (renvoie vrai), la roue ne s'ouvre pas. Un appui un peu long sur un drapeau
+   * l'ouvre donc au lieu de proposer d'ajouter un élément.
+   */
+  onPressFeature?: (point: { x: number; y: number }) => boolean;
 }
 
 const LONG_PRESS_MS = 550;
@@ -92,6 +99,8 @@ export function MapObjectTools(props: Props) {
   objectsRef.current = objects;
   const pausedRef = useRef(props.paused);
   pausedRef.current = props.paused;
+  const pressFeatureRef = useRef(props.onPressFeature);
+  pressFeatureRef.current = props.onPressFeature;
   const [toast, setToast] = useState<string | null>(null);
   // Photo (D64) : point visé, puis image réduite en attendant la validation du formulaire.
   const fileInput = useRef<HTMLInputElement>(null);
@@ -129,6 +138,7 @@ export function MapObjectTools(props: Props) {
     let start: { x: number; y: number } | null = null;
     const open = (e: { lngLat: maplibregl.LngLat; point: maplibregl.Point }) => {
       if (pausedRef.current || (modeRef.current.kind !== 'idle' && modeRef.current.kind !== 'selected')) return;
+      if (pressFeatureRef.current?.(e.point)) return;
       navigator.vibrate?.(15);
       const rect = map.getContainer().getBoundingClientRect();
       setMode({ kind: 'wheel', at: [e.lngLat.lng, e.lngLat.lat], x: e.point.x + rect.left, y: e.point.y + rect.top });
@@ -237,6 +247,7 @@ export function MapObjectTools(props: Props) {
     return g.type === 'LineString' ? { type: 'LineString', coordinates: translate(g.coordinates, dx, dy) } : { type: 'Polygon', coordinates: [translate(g.coordinates[0]!, dx, dy)] };
   }
 
+  const coordFormat = useSettings((st) => st.coordFormat);
   const anchor = (o: ShownObject): LonLat => {
     const g = o.geometry;
     return g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
@@ -545,6 +556,19 @@ export function MapObjectTools(props: Props) {
             <li className="row"><span className="dim">{t('objects.placedAt')}</span><strong className="data">{hhmm(selected.createdAt)}</strong></li>
             {selected.updatedAt !== selected.createdAt && <li className="row"><span className="dim">{t('objects.updatedAt')}</span><strong className="data">{hhmm(selected.updatedAt)}</strong></li>}
             <li className="row"><span className="dim">{t('objects.share')}</span><strong>{scopeLabel(selected)}</strong></li>
+            <li className="row">
+              <span className="dim">{selected.geometry.type === 'Point' ? t('tools.coords') : t('objects.coordsCenter')}</span>
+              <button
+                className="link-button data"
+                title={t(`tools.formats.${coordFormat}`)}
+                onClick={() => {
+                  const [lon, lat] = anchor(selected);
+                  void navigator.clipboard?.writeText(formatCoords(lon, lat, coordFormat)).then(() => flash(t('objects.coordsCopied')), () => {});
+                }}
+              >
+                {formatCoords(anchor(selected)[0], anchor(selected)[1], coordFormat)}
+              </button>
+            </li>
             {selected.comment && <li className="row"><span>{selected.comment}</span></li>}
             {selected.pending && <li className="row hint">{t('objects.pending')}</li>}
           </ul>

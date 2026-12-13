@@ -86,6 +86,10 @@ function FlagRulesEditor({ rules, disabled, onChange }: { rules: FlagRules; disa
           {levels('contestLevels')}
         </>
       )}
+      <label className="field-row">
+        <input type="checkbox" checked={rules.frontLine} disabled={disabled} onChange={(e) => onChange({ ...rules, frontLine: e.target.checked })} /> {t('flags.rules.frontLine')}
+      </label>
+      <p className="hint" style={{ margin: 0 }}>{t('flags.rules.frontLineHint')}</p>
       <ScoringEditor rules={rules} disabled={disabled} onChange={onChange} />
     </div>
   );
@@ -187,7 +191,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       setSelected(id);
       document.getElementById(`flag-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
-    { captures: [], zoneDiameter: enabled && game.flagRules.captureDelay.enabled ? game.flagRules.captureDelay.diameter : null },
+    { captures: [], zoneDiameter: enabled && game.flagRules.captureDelay.enabled ? game.flagRules.captureDelay.diameter : null, front: enabled && game.flagRules.frontLine },
   );
 
   // Escorte (D77) : zones de la partie (tracées ici ou dans la vue live), état, joueurs à désigner.

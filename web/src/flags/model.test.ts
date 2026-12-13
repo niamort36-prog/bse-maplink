@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLUFOR_COLOR, type Flag } from '@bse/shared';
-import { ALL_TEAMS, arrowNames, capturableBy, flagArrows, flagColor, NEUTRAL_FLAG_COLOR, SHARED_ARROW_COLOR } from './model';
+import { ALL_TEAMS, arrowNames, capturableBy, flagArrows, flagColor, flagFront, NEUTRAL_FLAG_COLOR, SHARED_ARROW_COLOR } from './model';
 
 const A = 'team-a';
 const B = 'team-b';
@@ -76,5 +76,23 @@ describe('drapeaux sur la carte (D71)', () => {
       ['f2', 'Rouges', '#ff0000'],
     ]);
     expect(all[1]!.line[0]).not.toEqual(all[2]!.line[0]);
+  });
+
+  it('ligne de front entre les drapeaux de chaque équipe, qui avance quand un drapeau change de main (D91)', () => {
+    // Trois drapeaux d'ouest en est : Bleu tient l'ouest, Rouge l'est, le milieu est neutre.
+    const west = flag('w', A, [], [2, 47]);
+    const mid = flag('m', null, [], [2.005, 47]);
+    const east = flag('e', B, [], [2.01, 47]);
+    const lonOf = (fr: ReturnType<typeof flagFront>) => fr[0]!.line.reduce((sum, p) => sum + p[0], 0) / fr[0]!.line.length;
+    expect(flagFront([west, mid], { teamId: A })).toEqual([]);
+    const before = flagFront([west, mid, east], { teamId: A });
+    expect(before).toHaveLength(1);
+    expect(before[0]!.color).toBe(BLUFOR_COLOR);
+    // Le front passe entre les deux camps, à peu près au milieu.
+    expect(lonOf(before)).toBeGreaterThan(2.003);
+    expect(lonOf(before)).toBeLessThan(2.007);
+    // Bleu prend le milieu : le front recule vers l'est.
+    const after = flagFront([west, { ...mid, ownerTeamId: A }, east], { teamId: A });
+    expect(lonOf(after)).toBeGreaterThan(lonOf(before) + 0.001);
   });
 });

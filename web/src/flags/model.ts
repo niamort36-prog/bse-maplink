@@ -1,5 +1,6 @@
 import { BLUFOR_COLOR, conditionsFor, prerequisitesMet, REDFOR_SHADES, type Flag } from '@bse/shared';
 import { bearing, destination, distance, type LonLat } from '../objects/geometry';
+import { frontBetween } from '../rush/front';
 
 /** Drapeau neutre : gris (D71). */
 export const NEUTRAL_FLAG_COLOR = '#9AA0A0';
@@ -120,4 +121,33 @@ export function flagArrows(flags: readonly Flag[], viewer: FlagViewer): FlagArro
     }
   }
   return out;
+}
+
+export interface FlagFront {
+  line: LonLat[];
+  /** Trait plein : couleur d'un camp ; tirets par-dessus : couleur de l'autre. */
+  color: string;
+  dash: string;
+}
+
+/**
+ * Ligne de front des drapeaux (D91) : frontière entre les drapeaux tenus par chaque
+ * équipe (les neutres ne comptent pas), qui avance à chaque prise. Deux équipes :
+ * une ligne, trait de l'une, tirets de l'autre ; plus de deux : le contour de chaque
+ * équipe face aux autres, à sa couleur. Vide tant que deux équipes ne tiennent pas
+ * chacune un drapeau. Pur.
+ */
+export function flagFront(flags: readonly Flag[], viewer: FlagViewer): FlagFront[] {
+  const byTeam = new Map<string, Array<{ p: LonLat; w: number }>>();
+  for (const f of flags) if (f.ownerTeamId) byTeam.set(f.ownerTeamId, [...(byTeam.get(f.ownerTeamId) ?? []), { p: f.position as LonLat, w: 1 }]);
+  // L'équipe du joueur d'abord : son trait est le plein.
+  const teams = [...byTeam.keys()].sort((a, b) => Number(b === viewer.teamId) - Number(a === viewer.teamId));
+  if (teams.length < 2) return [];
+  const [a, b] = teams as [string, string];
+  if (teams.length === 2) {
+    return frontBetween(byTeam.get(a)!, byTeam.get(b)!).map((line) => ({ line, color: flagColor(a, viewer), dash: flagColor(b, viewer) }));
+  }
+  return teams.flatMap((team) =>
+    frontBetween(byTeam.get(team)!, teams.filter((x) => x !== team).flatMap((x) => byTeam.get(x)!)).map((line) => ({ line, color: flagColor(team, viewer), dash: '#0A0F0F' })),
+  );
 }

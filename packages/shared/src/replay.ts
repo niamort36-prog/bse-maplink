@@ -72,6 +72,8 @@ export const replayMetaSchema = z.object({
   flags: z.array(replayFlagVersionSchema).default([]),
   /** Ruée (D87) : règles finales (les prises viennent du journal). Absent hors Ruée et des exports plus anciens. */
   rush: z.object({ rules: rushRulesSchema }).nullable().default(null),
+  /** Ligne de front des drapeaux affichée pendant la partie (D91). */
+  flagFront: z.boolean().default(false),
   messages: z.array(messageSchema),
 });
 export type ReplayMeta = z.infer<typeof replayMetaSchema>;

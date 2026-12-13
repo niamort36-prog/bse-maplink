@@ -247,7 +247,8 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
   `{ flag, capture }` : `capture` nul si le drapeau est pris aussitôt, sinon la
   capture avec délai qui démarre (D72) ;
 - `GET /games/{gameId}/flag-state` : règles du mode (`flagRules` : grades,
-  délai, diamètre de zone, calcul des points), captures en cours et score
+  délai, diamètre de zone, calcul des points, `frontLine` : ligne de front tracée par
+  chaque client entre les drapeaux des équipes, D91), captures en cours et score
   (`score` : points par équipe, temps de jeu compté, victoire ; D76). En
   direct : événement Socket.IO `score:update` ;
 - `GET /games/{gameId}/mortars` : BravoSierraMortar (D79), mortier de l'équipe,
