@@ -1279,3 +1279,22 @@ choisit d'alerter quand l'escorté a fini de tenir le temps d'une étape.
   escorte, l'orga, et les adversaires si « Prévenir » est coché. Nom caché (D80)
   respecté.
 
+## D82 — Guide PDF des fonctionnalités
+
+Demande du propriétaire : un PDF au style visuel de BSE qui explique toutes les
+possibilités de l'app, accessible depuis les options de l'accueil.
+
+- Source : `docs/guide/guide.html` (charte de l'app : fond nuit, or BSE, polices
+  embarquées Rajdhani / Sofia Sans Condensed / JetBrains Mono, une page A4 fixe
+  par chapitre) et ses images dans `docs/guide/img/` (captures d'une partie de
+  démonstration fictive, jamais de vraies parties ni de vrais joueurs).
+- `npm run guide` l'imprime avec Edge ou Chrome sans fenêtre et range le PDF dans
+  `web/public/guide/BSE-MapLink-guide.pdf` (commité : la CI ne le refait pas).
+  **À refaire quand une fonctionnalité change** ce que le guide décrit.
+- Réglages (roue dentée de l'accueil) : panneau « Guide de l'application ».
+  Navigateur : le PDF s'ouvre dans un nouvel onglet. App Android / iPhone : menu
+  de partage, pour l'ouvrir avec un lecteur PDF.
+- Pas dans le précache du service worker (≈ 1 Mo) : il faut du réseau pour
+  l'ouvrir la première fois.
+- Guide en français seulement pour l'instant.
+

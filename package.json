@@ -13,7 +13,8 @@
     "db:up": "docker compose up -d db",
     "db:generate": "npm run db:generate --workspace server",
     "db:migrate": "npm run db:migrate --workspace server",
-    "openapi": "npm run openapi --workspace server"
+    "openapi": "npm run openapi --workspace server",
+    "guide": "node docs/guide/build.mjs"
   },
   "engines": { "node": ">=22" }
 }

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { LANGUAGES, type Language } from '../i18n';
 import { COORD_FORMATS, type CoordFormat } from '../tools/coords';
@@ -6,6 +7,20 @@ import { useSettings } from '../state/settings';
 import { ANGLE_UNITS, DISTANCE_UNITS, type AngleUnit, type DistanceUnit } from '../objects/geometry';
 import { wakeLockSupported } from '../platform/wakeLock';
 import { APP_VERSION } from '../platform/appUpdate';
+import { isNative } from '../platform/native';
+import { saveFile } from '../platform/files';
+
+/** Guide PDF des fonctionnalités (D82), servi avec l'app : docs/guide, `npm run guide`. */
+const GUIDE_URL = `${import.meta.env.BASE_URL}guide/BSE-MapLink-guide.pdf`;
+const GUIDE_FILE = 'BSE-MapLink-guide.pdf';
+
+/** Ouvre le guide : nouvel onglet dans le navigateur ; dans l'app, menu de partage (ouvrir avec un lecteur PDF). */
+async function openGuide(e: MouseEvent<HTMLAnchorElement>) {
+  if (!isNative) return;
+  e.preventDefault();
+  const res = await fetch(GUIDE_URL);
+  if (res.ok) await saveFile(await res.blob(), GUIDE_FILE);
+}
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
@@ -15,6 +30,13 @@ export function SettingsPage() {
       <div className="topbar">
         <h1>{t('settings.title')}</h1>
         <Link className="btn" to="/">{t('common.back')}</Link>
+      </div>
+      <div className="panel guide-panel" style={{ marginBottom: '1rem' }}>
+        <h2>{t('settings.guide')}</h2>
+        <p className="hint">{t('settings.guideHint')}</p>
+        <a className="btn btn-primary" href={GUIDE_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => void openGuide(e)}>
+          {t('settings.guideOpen')}
+        </a>
       </div>
       <div className="panel">
         <div className="field">
