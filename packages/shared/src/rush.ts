@@ -14,8 +14,12 @@ export const rushRulesSchema = z.object({
   attackerTeamId: z.uuid().nullable().default(null),
   /** Zone de départ des attaquants (facultative) : elle place la ligne de front avant la première prise. */
   baseZoneId: z.uuid().nullable().default(null),
-  /** Secteurs à prendre, dans l'ordre. */
-  sectors: z.array(z.object({ zoneId: z.uuid() })).max(15).default([]),
+  /**
+   * Secteurs à prendre, dans l'ordre. `withPrevious` : sur la même ligne que le
+   * secteur d'avant. Les secteurs d'une ligne s'attaquent en même temps, et le
+   * front n'avance qu'une fois la ligne entière prise.
+   */
+  sectors: z.array(z.object({ zoneId: z.uuid(), withPrevious: z.boolean().default(false) })).max(15).default([]),
   /** Temps pour remplir la barre avec un seul attaquant de plus que les défenseurs. */
   captureSec: z.number().int().min(5).max(1800).default(60),
   /** Au-delà de cet écart, la barre ne va plus plus vite. */
@@ -42,18 +46,35 @@ export type RushReason = (typeof RUSH_REASONS)[number];
  * secteur actif et sa barre se voient sur le terrain. Seul l'orga reçoit le
  * nombre de joueurs de chaque camp dans la zone (`counts`).
  */
+export const rushSectorStateSchema = z.object({
+  zoneId: z.uuid(),
+  /** Ligne du secteur (0 = la première à prendre). */
+  line: z.number().int(),
+  capturedAt: z.string().nullable(),
+  /** Barre du secteur, de 0 à 1 (0 hors de la ligne active). */
+  progress: z.number(),
+  /** Les deux camps sont dans la zone et la barre ne monte pas. */
+  contested: z.boolean(),
+  /** Joueurs de chaque camp dans la zone : orgas seulement. */
+  counts: z.object({ attackers: z.number().int(), defenders: z.number().int() }).nullable(),
+});
+export type RushSectorState = z.infer<typeof rushSectorStateSchema>;
+
+/**
+ * État de la Ruée, le même pour tous les joueurs : les secteurs pris, la ligne
+ * à prendre et ses barres se voient sur le terrain. Seul l'orga reçoit le
+ * nombre de joueurs de chaque camp dans les zones (`counts`).
+ */
 export const rushStateSchema = z.object({
   enabled: z.boolean(),
   attackerTeamId: z.uuid().nullable(),
   baseZoneId: z.uuid().nullable(),
-  sectors: z.array(z.object({ zoneId: z.uuid(), capturedAt: z.string().nullable() })),
-  /** Secteur à prendre maintenant. */
-  current: z.uuid().nullable(),
-  /** Barre du secteur actif, de 0 à 1. */
-  progress: z.number(),
-  /** Les deux camps sont dans la zone et la barre ne bouge pas, ou recule. */
-  contested: z.boolean(),
-  counts: z.object({ attackers: z.number().int(), defenders: z.number().int() }).nullable(),
+  sectors: z.array(rushSectorStateSchema),
+  /** Secteurs à prendre maintenant (ceux de la ligne active encore debout). */
+  active: z.array(z.uuid()),
+  /** Ligne active (null : tout est pris ou partie jouée) et nombre de lignes. */
+  line: z.number().int().nullable(),
+  lines: z.number().int(),
   playedMs: z.number().int(),
   timeLimitMin: z.number().int().nullable(),
   victory: z.object({ side: z.enum(['attackers', 'defenders']), teamId: z.uuid().nullable(), reason: z.enum(RUSH_REASONS), at: z.string() }).nullable(),
@@ -63,9 +84,65 @@ export type RushState = z.infer<typeof rushStateSchema>;
 
 /* ---------- Règles pures ---------- */
 
-/** Secteur actif : le premier pas encore pris. */
-export function currentSector(sectors: readonly { zoneId: string }[], captured: ReadonlySet<string>): string | null {
-  return sectors.find((s) => !captured.has(s.zoneId))?.zoneId ?? null;
+/** Ligne de chaque secteur, dans l'ordre : une nouvelle ligne sauf `withPrevious`. Le premier ouvre toujours la ligne 0. */
+export function sectorLines(sectors: readonly { withPrevious?: boolean }[]): number[] {
+  let line = -1;
+  return sectors.map((s, i) => (i === 0 || !s.withPrevious ? ++line : line));
+}
+
+/** Ligne active : la première qui a encore un secteur debout (null : tout est pris). */
+export function activeLine(sectors: readonly { zoneId: string; withPrevious?: boolean }[], captured: ReadonlySet<string>): number | null {
+  const lines = sectorLines(sectors);
+  const i = sectors.findIndex((s) => !captured.has(s.zoneId));
+  return i < 0 ? null : lines[i]!;
+}
+
+/** Secteurs à prendre maintenant : ceux de la ligne active pas encore pris. */
+export function activeSectors(sectors: readonly { zoneId: string; withPrevious?: boolean }[], captured: ReadonlySet<string>): string[] {
+  const lines = sectorLines(sectors);
+  const line = activeLine(sectors, captured);
+  return line === null ? [] : sectors.filter((s, i) => lines[i] === line && !captured.has(s.zoneId)).map((s) => s.zoneId);
+}
+
+/**
+ * Ruée revue à un instant du replay (D87) : secteurs pris d'après le journal
+ * (`rush_captured`, depuis la dernière remise à zéro), barres inconnues (0).
+ */
+export function rushAt(
+  rules: Pick<RushRules, 'attackerTeamId' | 'baseZoneId' | 'sectors'> | null,
+  events: readonly { type: string; occurredAt: string; payload: Record<string, unknown> }[],
+  t: number,
+): RushState | null {
+  if (!rules?.attackerTeamId || !rules.sectors.length) return null;
+  const captured = new Map<string, string>();
+  let victory: RushState['victory'] = null;
+  for (const e of events) {
+    if (Date.parse(e.occurredAt) > t) break;
+    if (e.type === 'rush_reset') {
+      captured.clear();
+      victory = null;
+    } else if (e.type === 'rush_captured' && typeof e.payload.zoneId === 'string') captured.set(e.payload.zoneId, e.occurredAt);
+    else if (e.type === 'rush_victory') {
+      const p = e.payload as { side?: 'attackers' | 'defenders'; teamId?: string | null; reason?: RushReason };
+      if (p.side && p.reason) victory = { side: p.side, teamId: p.teamId ?? null, reason: p.reason, at: e.occurredAt };
+    }
+  }
+  const lines = sectorLines(rules.sectors);
+  const done = new Set(captured.keys());
+  const line = victory ? null : activeLine(rules.sectors, done);
+  return {
+    enabled: true,
+    attackerTeamId: rules.attackerTeamId,
+    baseZoneId: rules.baseZoneId,
+    sectors: rules.sectors.map((s, i) => ({ zoneId: s.zoneId, line: lines[i]!, capturedAt: captured.get(s.zoneId) ?? null, progress: 0, contested: false, counts: null })),
+    active: victory ? [] : activeSectors(rules.sectors, done),
+    line,
+    lines: lines.length ? lines.at(-1)! + 1 : 0,
+    playedMs: 0,
+    timeLimitMin: null,
+    victory,
+    at: new Date(t).toISOString(),
+  };
 }
 
 /**

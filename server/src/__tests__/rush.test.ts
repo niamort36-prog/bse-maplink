@@ -87,31 +87,31 @@ describe('Ruée (D87)', () => {
     await tick(1000);
     await tick(1000);
     let st = await s.state(s.r1);
-    expect(st.current).toBe(a);
-    expect(st.progress).toBeCloseTo(0.4);
-    expect(st.counts).toBeNull(); // les effectifs ne partent qu'à l'orga
-    expect((await s.state(orga)).counts).toEqual({ attackers: 2, defenders: 0 });
+    expect(st.active).toEqual([a]);
+    expect(st.sectors[0].progress).toBeCloseTo(0.4);
+    expect(st.sectors[0].counts).toBeNull(); // les effectifs ne partent qu'à l'orga
+    expect((await s.state(orga)).sectors[0].counts).toEqual({ attackers: 2, defenders: 0 });
     await settle();
     expect(cr.of('zone:alert').map((x: { message: string }) => x.message)).toContain('Ruée : « Alpha » est attaqué');
 
     // Un défenseur arrive : 2 contre 1, la barre avance moins vite.
     await place(s.gameId, s.r1Id, 2.3505);
     await tick(1000);
-    expect((await s.state(s.b1)).progress).toBeCloseTo(0.5);
+    expect((await s.state(s.b1)).sectors[0].progress).toBeCloseTo(0.5);
     // Un attaquant touché ne compte plus : égalité, contesté.
     await app.db.execute(sql`update memberships set status = 'hit' where id = ${s.b2Id}`);
     await tick(1000);
     st = await s.state(s.b1);
-    expect(st.progress).toBeCloseTo(0.5);
-    expect(st.contested).toBe(true);
+    expect(st.sectors[0].progress).toBeCloseTo(0.5);
+    expect(st.sectors[0].contested).toBe(true);
     // Le défenseur part : Alpha tombe en 5 s.
     await app.db.execute(sql`update memberships set status = 'alive' where id = ${s.b2Id}`);
     await place(s.gameId, s.r1Id, 2.36);
     for (let i = 0; i < 3; i++) await tick(1000);
     st = await s.state(s.r1);
     expect(st.sectors[0].capturedAt).not.toBeNull();
-    expect(st.current).toBe(b);
-    expect(st.progress).toBe(0);
+    expect(st.active).toEqual([b]);
+    expect(st.sectors[1].progress).toBe(0);
     // Pris pour de bon : le défenseur revenu dans Alpha n'y change rien.
     await place(s.gameId, s.r1Id, 2.3505);
     await place(s.gameId, s.b1Id, 2.36);
@@ -133,6 +133,50 @@ describe('Ruée (D87)', () => {
     const capture = journal.find((e: { type: string; payload: { zoneId?: string } }) => e.type === 'rush_captured' && e.payload.zoneId === a);
     expect(capture.payload).toMatchObject({ zoneId: a, zoneName: 'Alpha', teamId: s.blueId });
     expect(capture.payload.membershipIds.sort()).toEqual([s.b1Id, s.b2Id].sort());
+  }, 20_000);
+
+  it('ligne de deux secteurs : attaqués en même temps, le front n\'avance qu\'avec la ligne entière', async () => {
+    const s = await scenario();
+    const a = await s.zone('Alpha', 2.35);
+    const b = await s.zone('Bravo', 2.353);
+    const c = await s.zone('Charlie', 2.356);
+    await s.rules({ modes: ['rush'], rushRules: { attackerTeamId: s.blueId, sectors: [{ zoneId: a }, { zoneId: b }, { zoneId: c, withPrevious: true }], captureSec: 5 } });
+    await app.inject({ method: 'POST', url: `${G(s)}/status`, headers: orga, payload: { status: 'running' } });
+    const cr = await client(s.r1);
+    let t = Date.now();
+    const tick = async (n: number) => {
+      for (let i = 0; i < n; i++) {
+        t += 1000;
+        await app.rush.tick(t);
+      }
+    };
+    await place(s.gameId, s.b1Id, 2.3505);
+    await tick(7);
+    let st = await s.state(s.r1);
+    expect(st).toMatchObject({ active: [b, c], line: 1, lines: 2 });
+    expect(st.sectors.map((x: { line: number }) => x.line)).toEqual([0, 1, 1]);
+    // Bravo et Charlie avancent en même temps.
+    await place(s.gameId, s.b1Id, 2.3535);
+    await place(s.gameId, s.b2Id, 2.3565);
+    await place(s.gameId, s.r1Id, 2.3565);
+    await tick(3);
+    st = await s.state(s.r1);
+    expect(st.sectors[1].progress).toBeGreaterThan(0.3);
+    expect(st.sectors[2].contested).toBe(true);
+    await tick(3);
+    st = await s.state(s.r1);
+    // Bravo pris, Charlie tient : la ligne n'est pas finie.
+    expect(st.sectors[1].capturedAt).not.toBeNull();
+    expect(st).toMatchObject({ active: [c], line: 1 });
+    await settle();
+    expect(cr.of('zone:alert').map((x: { message: string }) => x.message)).toContain('Ruée : « Bravo » est tombé. Encore 1 secteur(s) sur cette ligne');
+    await place(s.gameId, s.r1Id, 2.36);
+    await tick(6);
+    st = await s.state(orga);
+    expect(st.victory).toMatchObject({ side: 'attackers', reason: 'captured' });
+    const journal = (await app.inject({ method: 'GET', url: `${G(s)}/journal`, headers: orga })).json();
+    const caps = journal.filter((e: { type: string }) => e.type === 'rush_captured').map((e: { payload: { zoneName: string; line: number; lineDone: boolean } }) => [e.payload.zoneName, e.payload.line, e.payload.lineDone]);
+    expect(caps.reverse()).toEqual([['Alpha', 0, true], ['Bravo', 1, false], ['Charlie', 1, true]]);
   }, 20_000);
 
   it('limite de temps : la défense gagne', async () => {

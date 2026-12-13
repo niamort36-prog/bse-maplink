@@ -1,21 +1,62 @@
-import type { Zone } from '@bse/shared';
+import type { RushState, Zone } from '@bse/shared';
 
 /*
  * Ligne de front de la Ruée (D87), calculée sur l'appareil à partir de l'état
- * public (secteurs pris, secteur actif, barre). Chaque point du terrain revient
- * au camp dont le secteur le plus proche est le plus près : les secteurs pris
- * (et la zone de départ) aux attaquants, les autres aux défenseurs. La frontière
- * entre les deux est la ligne de front ; une légère ondulation déterministe la
- * rend organique, et le secteur actif l'attire à mesure que sa barre monte. Pur.
+ * public. Chaque point du terrain revient au camp dont le secteur le plus proche
+ * est le plus près : les secteurs des lignes prises en entier (et la zone de
+ * départ) aux attaquants, les autres aux défenseurs — un secteur pris dans une
+ * ligne pas encore finie reste derrière le front. La frontière entre les deux
+ * est la ligne de front ; une légère ondulation déterministe la rend organique,
+ * et la ligne active l'attire à mesure qu'elle tombe, sans jamais la faire
+ * passer. Pur.
  */
 
 type LonLat = [number, number];
 
+export interface FrontSector {
+  zoneId: string;
+  /** Camp du secteur : 0 défense, 1 attaque ; entre les deux pendant que le front glisse. */
+  shift: number;
+  /** Attraction du front vers ce secteur de la défense (0 à PULL_MAX). */
+  pull: number;
+}
+
 export interface FrontInput {
   baseZoneId: string | null;
-  sectors: ReadonlyArray<{ zoneId: string; capturedAt: string | null }>;
-  current: string | null;
-  progress: number;
+  sectors: readonly FrontSector[];
+}
+
+/** Au plus, le front fait 60 % du chemin vers un secteur de la ligne active : il ne le passe jamais. */
+export const PULL_MAX = 0.6;
+
+/**
+ * Entrée du front d'après l'état de la Ruée : un secteur passe à l'attaque
+ * quand toute sa ligne est prise ; la ligne active attire le front selon sa
+ * part tombée (secteurs pris et barres).
+ */
+export function frontInput(state: Pick<RushState, 'baseZoneId' | 'sectors'>): FrontInput {
+  const byLine = new Map<number, Array<RushState['sectors'][number]>>();
+  for (const s of state.sectors) byLine.set(s.line, [...(byLine.get(s.line) ?? []), s]);
+  const done = (line: number) => byLine.get(line)!.every((s) => s.capturedAt);
+  const firstOpen = [...byLine.keys()].sort((a, b) => a - b).find((l) => !done(l));
+  const completion =
+    firstOpen === undefined ? 0 : byLine.get(firstOpen)!.reduce((sum, s) => sum + (s.capturedAt ? 1 : Math.min(1, Math.max(0, s.progress))), 0) / byLine.get(firstOpen)!.length;
+  return {
+    baseZoneId: state.baseZoneId,
+    sectors: state.sectors.map((s) => ({
+      zoneId: s.zoneId,
+      shift: done(s.line) ? 1 : 0,
+      pull: s.line === firstOpen ? PULL_MAX * completion : 0,
+    })),
+  };
+}
+
+/** Poids d'un secteur qui change de camp : très faible au milieu du glissement, normal aux bouts. */
+const MAX_W = 60;
+function seedOf(s: FrontSector): { side: 'att' | 'def'; w: number } {
+  const t = Math.min(1, Math.max(0, s.shift));
+  if (t < 0.5) return { side: 'def', w: Math.min(MAX_W, (1 + s.pull) / Math.max(1e-3, 1 - 2 * t)) };
+  return { side: 'att', w: Math.min(MAX_W, 1 / Math.max(1e-3, 2 * t - 1)) };
 }
 
 /** Centre d'une zone : centre du cercle, ou moyenne des sommets. */
@@ -43,22 +84,22 @@ export function frontLines(state: FrontInput, zones: readonly Pick<Zone, 'id' | 
     const z = zones.find((x) => x.id === id);
     return z ? zoneCenter(z) : null;
   };
-  const att: LonLat[] = [];
-  const def: Array<{ p: LonLat; active: boolean }> = [];
+  const att: Array<{ p: LonLat; w: number }> = [];
+  const def: Array<{ p: LonLat; w: number }> = [];
   if (state.baseZoneId) {
     const c = center(state.baseZoneId);
-    if (c) att.push(c);
+    if (c) att.push({ p: c, w: 1 });
   }
   for (const s of state.sectors) {
     const c = center(s.zoneId);
     if (!c) continue;
-    if (s.capturedAt) att.push(c);
-    else def.push({ p: c, active: s.zoneId === state.current });
+    const seed = seedOf(s);
+    (seed.side === 'att' ? att : def).push({ p: c, w: seed.w });
   }
   if (!att.length || !def.length) return [];
 
   // Repère local en mètres (assez juste à l'échelle d'un terrain).
-  const all = [...att, ...def.map((d) => d.p)];
+  const all = [...att, ...def].map((d) => d.p);
   const lat0 = all.reduce((s, p) => s + p[1], 0) / all.length;
   const lon0 = all.reduce((s, p) => s + p[0], 0) / all.length;
   const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
@@ -66,9 +107,8 @@ export function frontLines(state: FrontInput, zones: readonly Pick<Zone, 'id' | 
   const toXY = (p: LonLat) => ({ x: (p[0] - lon0) * kx, y: (p[1] - lat0) * ky });
   const toLonLat = (x: number, y: number): LonLat => [lon0 + x / kx, lat0 + y / ky];
 
-  const A: Seed[] = att.map((p) => ({ ...toXY(p), w: 1 }));
-  // Le secteur actif cède du terrain à mesure que la barre monte : jusqu'à mi-chemin à 100 %.
-  const D: Seed[] = def.map((d) => ({ ...toXY(d.p), w: d.active ? 1 + Math.min(1, Math.max(0, state.progress)) : 1 }));
+  const A: Seed[] = att.map((d) => ({ ...toXY(d.p), w: d.w }));
+  const D: Seed[] = def.map((d) => ({ ...toXY(d.p), w: d.w }));
 
   const xs = [...A, ...D].map((s) => s.x);
   const ys = [...A, ...D].map((s) => s.y);

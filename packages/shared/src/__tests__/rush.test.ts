@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceRush, currentSector, rushRulesOf } from '../rush.js';
+import { activeLine, activeSectors, advanceRush, rushAt, rushRulesOf, sectorLines } from '../rush.js';
 
 const base = { dtMs: 1000, captureSec: 10, maxMultiplier: 3, defendersDrain: true, canProgress: true };
 
@@ -9,11 +9,31 @@ describe('mode Ruée (D87)', () => {
     expect(rushRulesOf({ captureSec: 'x' }).captureSec).toBe(60);
   });
 
-  it('secteur actif : le premier pas encore pris, dans l\'ordre', () => {
-    const s = [{ zoneId: 'a' }, { zoneId: 'b' }, { zoneId: 'c' }];
-    expect(currentSector(s, new Set())).toBe('a');
-    expect(currentSector(s, new Set(['a']))).toBe('b');
-    expect(currentSector(s, new Set(['a', 'b', 'c']))).toBeNull();
+  it('secteurs actifs : la première ligne pas encore prise en entier', () => {
+    const s = [{ zoneId: 'a' }, { zoneId: 'b' }, { zoneId: 'c', withPrevious: true }, { zoneId: 'd' }];
+    expect(sectorLines(s)).toEqual([0, 1, 1, 2]);
+    expect(activeSectors(s, new Set())).toEqual(['a']);
+    expect(activeSectors(s, new Set(['a']))).toEqual(['b', 'c']);
+    // b pris : c reste à prendre, la ligne 1 n'est pas finie.
+    expect(activeSectors(s, new Set(['a', 'b']))).toEqual(['c']);
+    expect(activeLine(s, new Set(['a', 'b']))).toBe(1);
+    expect(activeSectors(s, new Set(['a', 'b', 'c']))).toEqual(['d']);
+    expect(activeLine(s, new Set(['a', 'b', 'c', 'd']))).toBeNull();
+    // Le premier secteur ouvre toujours une ligne, même marqué « avec le précédent ».
+    expect(sectorLines([{ withPrevious: true }, { withPrevious: true }])).toEqual([0, 0]);
+  });
+
+  it('replay : secteurs pris d\'après le journal, remise à zéro comprise', () => {
+    const rules = { attackerTeamId: '11111111-1111-4111-8111-111111111111', baseZoneId: null, sectors: [{ zoneId: 'a', withPrevious: false }, { zoneId: 'b', withPrevious: false }, { zoneId: 'c', withPrevious: true }] };
+    const ev = (type: string, at: number, payload: Record<string, unknown> = {}) => ({ type, occurredAt: new Date(at).toISOString(), payload });
+    const events = [ev('rush_captured', 10, { zoneId: 'a' }), ev('rush_reset', 20), ev('rush_captured', 30, { zoneId: 'a' }), ev('rush_captured', 40, { zoneId: 'b' })];
+    expect(rushAt(rules, events, 15)!.active).toEqual(['b', 'c']);
+    expect(rushAt(rules, events, 25)!.active).toEqual(['a']);
+    const late = rushAt(rules, events, 50)!;
+    expect(late.active).toEqual(['c']);
+    expect(late.line).toBe(1);
+    expect(late.lines).toBe(2);
+    expect(rushAt({ ...rules, attackerTeamId: null }, events, 50)).toBeNull();
   });
 
   it('la barre avance selon l\'écart, plafonné', () => {

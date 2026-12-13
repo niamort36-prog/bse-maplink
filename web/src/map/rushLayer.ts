@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { RushState, Zone } from '@bse/shared';
 import { circlePolygon, type LonLat } from '../objects/geometry';
-import { frontLines } from '../rush/front';
+import { frontInput, frontLines, type FrontInput } from '../rush/front';
 import { whenStyleReady } from './whenReady';
 
 const SOURCE = 'rush';
@@ -16,6 +16,9 @@ const LAYERS = {
 };
 const BELOW = 'live-members-symbols';
 const GOLD = '#FFD24D';
+/** Durée du glissement du front quand une ligne tombe. */
+const SLIDE_MS = 2_500;
+const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
 
 function ring(z: Zone): LonLat[] | null {
   const g = z.geometry;
@@ -25,19 +28,69 @@ function ring(z: Zone): LonLat[] | null {
 }
 
 /**
- * Ruée sur la carte (D87) : secteurs pris aux couleurs des attaquants, secteur
- * actif en or qui pulse, secteurs à venir en pointillé aux couleurs de la
- * défense, et la ligne de front entre les deux camps. Retracé à chaque changement de fond.
+ * Ruée sur la carte (D87) : secteurs pris aux couleurs des attaquants, secteurs
+ * à prendre en or qui pulsent, secteurs à venir en pointillé aux couleurs de la
+ * défense, et la ligne de front entre les deux camps. Quand une ligne tombe, le
+ * front glisse jusqu'à sa nouvelle place au lieu de sauter. Retracé à chaque
+ * changement de fond.
  */
 export function useRushLayer(map: maplibregl.Map | null, state: RushState | null, zones: readonly Zone[], colors: { attackers: string; defenders: string }) {
   const data = useRef({ state, zones, colors });
   data.current = { state, zones, colors };
   const redrawRef = useRef<() => void>(() => {});
+  /** Front affiché (pour glisser de l'ancien au nouveau). */
+  const shown = useRef<FrontInput | null>(null);
 
   useEffect(() => {
     if (!map) return;
+    let frame = 0;
+    let from: FrontInput | null = null;
+    let target: FrontInput | null = null;
+    let started = 0;
+    const blend = (a: FrontInput, b: FrontInput, k: number): FrontInput => ({
+      baseZoneId: b.baseZoneId,
+      sectors: b.sectors.map((sb) => {
+        const sa = a.sectors.find((x) => x.zoneId === sb.zoneId) ?? sb;
+        return { zoneId: sb.zoneId, shift: sa.shift + (sb.shift - sa.shift) * k, pull: sa.pull + (sb.pull - sa.pull) * k };
+      }),
+    });
     const redraw = () => {
       if (!whenStyleReady(map, redraw)) return;
+      const { state: s, zones: z, colors: c } = data.current;
+      // Front : nouvelle cible ; si un secteur change de camp, il glisse pendant SLIDE_MS.
+      const next = s?.enabled ? frontInput(s) : null;
+      const prev = shown.current;
+      const sameSet = !!prev && !!next && prev.baseZoneId === next.baseZoneId && prev.sectors.length === next.sectors.length && prev.sectors.every((x, i) => x.zoneId === next.sectors[i]!.zoneId);
+      const slides = sameSet && next!.sectors.some((x, i) => Math.abs(x.shift - prev!.sectors[i]!.shift) > 1e-6);
+      if (!next || !sameSet) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        target = null;
+        shown.current = next;
+      } else if (frame && target && target.sectors.every((x, i) => x.shift === next!.sectors[i]!.shift)) {
+        // Glissement en cours vers les mêmes camps : seule l'attraction change, il continue.
+        target = next;
+      } else if (slides) {
+        from = prev;
+        target = next;
+        started = performance.now();
+        cancelAnimationFrame(frame);
+        const step = () => {
+          const k = Math.min(1, (performance.now() - started) / SLIDE_MS);
+          shown.current = blend(from!, target!, ease(k));
+          draw();
+          if (k < 1) frame = requestAnimationFrame(step);
+          else {
+            frame = 0;
+            target = null;
+          }
+        };
+        frame = requestAnimationFrame(step);
+      } else if (!frame) shown.current = next;
+      draw();
+    };
+    const draw = () => {
+      if (!whenStyleReady(map, draw)) return;
       const { state: s, zones: z, colors: c } = data.current;
       const features: Array<{ type: 'Feature'; properties: Record<string, string>; geometry: { type: 'Polygon'; coordinates: LonLat[][] } | { type: 'LineString'; coordinates: LonLat[] } }> = [];
       if (s?.enabled) {
@@ -45,10 +98,10 @@ export function useRushLayer(map: maplibregl.Map | null, state: RushState | null
           const zone = z.find((x) => x.id === sec.zoneId);
           const r = zone && ring(zone);
           if (!r) continue;
-          const role = sec.capturedAt ? 'taken' : sec.zoneId === s.current ? 'current' : 'next';
+          const role = sec.capturedAt ? 'taken' : s.active.includes(sec.zoneId) ? 'current' : 'next';
           features.push({ type: 'Feature', properties: { role, color: role === 'taken' ? c.attackers : role === 'current' ? GOLD : c.defenders }, geometry: { type: 'Polygon', coordinates: [r] } });
         }
-        for (const line of frontLines(s, z)) features.push({ type: 'Feature', properties: { role: 'front' }, geometry: { type: 'LineString', coordinates: line } });
+        if (shown.current) for (const line of frontLines(shown.current, z)) features.push({ type: 'Feature', properties: { role: 'front' }, geometry: { type: 'LineString', coordinates: line } });
       }
       const fc = { type: 'FeatureCollection', features } as maplibregl.GeoJSONSourceSpecification['data'];
       const src = map.getSource(SOURCE) as maplibregl.GeoJSONSource | undefined;
@@ -81,6 +134,7 @@ export function useRushLayer(map: maplibregl.Map | null, state: RushState | null
     }, 700);
     return () => {
       window.clearInterval(pulse);
+      cancelAnimationFrame(frame);
       redrawRef.current = () => {};
       map.off('style.load', redraw);
       if (!map.getStyle()) return;

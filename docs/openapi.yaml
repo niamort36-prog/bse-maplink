@@ -707,8 +707,12 @@ paths:
                                 type: string
                                 format: uuid
                                 pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              withPrevious:
+                                default: false
+                                type: boolean
                             required:
                               - zoneId
+                              - withPrevious
                             additionalProperties: false
                         captureSec:
                           default: 60
@@ -1253,8 +1257,12 @@ paths:
                               type: string
                               format: uuid
                               pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            withPrevious:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
+                            - withPrevious
                           additionalProperties: false
                       captureSec:
                         default: 60
@@ -1791,8 +1799,12 @@ paths:
                               type: string
                               format: uuid
                               pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            withPrevious:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
+                            - withPrevious
                           additionalProperties: false
                       captureSec:
                         default: 60
@@ -2336,6 +2348,9 @@ paths:
                             type: string
                             format: uuid
                             pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          withPrevious:
+                            default: false
+                            type: boolean
                         required:
                           - zoneId
                     captureSec:
@@ -2802,8 +2817,12 @@ paths:
                               type: string
                               format: uuid
                               pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            withPrevious:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
+                            - withPrevious
                           additionalProperties: false
                       captureSec:
                         default: 60
@@ -3438,8 +3457,12 @@ paths:
                               type: string
                               format: uuid
                               pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            withPrevious:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
+                            - withPrevious
                           additionalProperties: false
                       captureSec:
                         default: 60
@@ -18619,38 +18642,56 @@ paths:
                           type: string
                           format: uuid
                           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        line:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
                         capturedAt:
                           nullable: true
                           type: string
+                        progress:
+                          type: number
+                        contested:
+                          type: boolean
+                        counts:
+                          nullable: true
+                          type: object
+                          properties:
+                            attackers:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            defenders:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                          required:
+                            - attackers
+                            - defenders
+                          additionalProperties: false
                       required:
                         - zoneId
+                        - line
                         - capturedAt
+                        - progress
+                        - contested
+                        - counts
                       additionalProperties: false
-                  current:
+                  active:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  line:
                     nullable: true
-                    type: string
-                    format: uuid
-                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-                  progress:
-                    type: number
-                  contested:
-                    type: boolean
-                  counts:
-                    nullable: true
-                    type: object
-                    properties:
-                      attackers:
-                        type: integer
-                        minimum: -9007199254740991
-                        maximum: 9007199254740991
-                      defenders:
-                        type: integer
-                        minimum: -9007199254740991
-                        maximum: 9007199254740991
-                    required:
-                      - attackers
-                      - defenders
-                    additionalProperties: false
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  lines:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
                   playedMs:
                     type: integer
                     minimum: -9007199254740991
@@ -18695,10 +18736,9 @@ paths:
                   - attackerTeamId
                   - baseZoneId
                   - sectors
-                  - current
-                  - progress
-                  - contested
-                  - counts
+                  - active
+                  - line
+                  - lines
                   - playedMs
                   - timeLimitMin
                   - victory
@@ -18805,38 +18845,56 @@ paths:
                           type: string
                           format: uuid
                           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        line:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
                         capturedAt:
                           nullable: true
                           type: string
+                        progress:
+                          type: number
+                        contested:
+                          type: boolean
+                        counts:
+                          nullable: true
+                          type: object
+                          properties:
+                            attackers:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            defenders:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                          required:
+                            - attackers
+                            - defenders
+                          additionalProperties: false
                       required:
                         - zoneId
+                        - line
                         - capturedAt
+                        - progress
+                        - contested
+                        - counts
                       additionalProperties: false
-                  current:
+                  active:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  line:
                     nullable: true
-                    type: string
-                    format: uuid
-                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
-                  progress:
-                    type: number
-                  contested:
-                    type: boolean
-                  counts:
-                    nullable: true
-                    type: object
-                    properties:
-                      attackers:
-                        type: integer
-                        minimum: -9007199254740991
-                        maximum: 9007199254740991
-                      defenders:
-                        type: integer
-                        minimum: -9007199254740991
-                        maximum: 9007199254740991
-                    required:
-                      - attackers
-                      - defenders
-                    additionalProperties: false
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  lines:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
                   playedMs:
                     type: integer
                     minimum: -9007199254740991
@@ -18881,10 +18939,9 @@ paths:
                   - attackerTeamId
                   - baseZoneId
                   - sectors
-                  - current
-                  - progress
-                  - contested
-                  - counts
+                  - active
+                  - line
+                  - lines
                   - playedMs
                   - timeLimitMin
                   - victory
@@ -28122,6 +28179,82 @@ paths:
                         - at
                         - flag
                       additionalProperties: false
+                  rush:
+                    default: null
+                    nullable: true
+                    type: object
+                    properties:
+                      rules:
+                        type: object
+                        properties:
+                          attackerTeamId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          baseZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          sectors:
+                            default: []
+                            maxItems: 15
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                zoneId:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                withPrevious:
+                                  default: false
+                                  type: boolean
+                              required:
+                                - zoneId
+                                - withPrevious
+                              additionalProperties: false
+                          captureSec:
+                            default: 60
+                            type: integer
+                            minimum: 5
+                            maximum: 1800
+                          maxMultiplier:
+                            default: 3
+                            type: integer
+                            minimum: 1
+                            maximum: 10
+                          defendersDrain:
+                            default: true
+                            type: boolean
+                          timeLimitMin:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1440
+                          onVictory:
+                            default: notify
+                            type: string
+                            enum:
+                              - notify
+                              - end
+                        required:
+                          - attackerTeamId
+                          - baseZoneId
+                          - sectors
+                          - captureSec
+                          - maxMultiplier
+                          - defendersDrain
+                          - timeLimitMin
+                          - onVictory
+                        additionalProperties: false
+                    required:
+                      - rules
+                    additionalProperties: false
                   messages:
                     type: array
                     items:
@@ -28217,6 +28350,7 @@ paths:
                   - zones
                   - perks
                   - flags
+                  - rush
                   - messages
                 additionalProperties: false
         "400":
@@ -29687,6 +29821,82 @@ paths:
                             - at
                             - flag
                           additionalProperties: false
+                      rush:
+                        default: null
+                        nullable: true
+                        type: object
+                        properties:
+                          rules:
+                            type: object
+                            properties:
+                              attackerTeamId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              baseZoneId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              sectors:
+                                default: []
+                                maxItems: 15
+                                type: array
+                                items:
+                                  type: object
+                                  properties:
+                                    zoneId:
+                                      type: string
+                                      format: uuid
+                                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                    withPrevious:
+                                      default: false
+                                      type: boolean
+                                  required:
+                                    - zoneId
+                                    - withPrevious
+                                  additionalProperties: false
+                              captureSec:
+                                default: 60
+                                type: integer
+                                minimum: 5
+                                maximum: 1800
+                              maxMultiplier:
+                                default: 3
+                                type: integer
+                                minimum: 1
+                                maximum: 10
+                              defendersDrain:
+                                default: true
+                                type: boolean
+                              timeLimitMin:
+                                default: null
+                                nullable: true
+                                type: integer
+                                minimum: 1
+                                maximum: 1440
+                              onVictory:
+                                default: notify
+                                type: string
+                                enum:
+                                  - notify
+                                  - end
+                            required:
+                              - attackerTeamId
+                              - baseZoneId
+                              - sectors
+                              - captureSec
+                              - maxMultiplier
+                              - defendersDrain
+                              - timeLimitMin
+                              - onVictory
+                            additionalProperties: false
+                        required:
+                          - rules
+                        additionalProperties: false
                       messages:
                         type: array
                         items:
@@ -29782,6 +29992,7 @@ paths:
                       - zones
                       - perks
                       - flags
+                      - rush
                       - messages
                     additionalProperties: false
                   tracks:

@@ -17,6 +17,7 @@ import {
   zonesAt,
   zoneVisibleTo,
   heatPoints,
+  rushAt,
   type ReplayEvent,
   type ReplayMarkerKind,
   type ReplayMeta,
@@ -31,6 +32,7 @@ import { useFlagsLayer } from '../map/flagsLayer';
 import { useObjectsLayer } from '../map/objectsLayer';
 import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
 import { useHeatLayer } from '../map/heatLayer';
+import { useRushLayer } from '../map/rushLayer';
 import { ReportPanel } from './ReportPanel';
 import { useSettings } from '../state/settings';
 import { describeEntry } from '../zones/JournalPanel';
@@ -76,7 +78,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   const [hiddenKinds, setHiddenKinds] = useState<Set<ReplayMarkerKind>>(new Set(['status']));
   const [hiddenTeams, setHiddenTeams] = useState<Set<string>>(new Set());
   const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
-  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, perks: true, heat: false });
+  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, rush: true, perks: true, heat: false });
   const [side, setSide] = useState<'journal' | 'chat' | 'filters' | 'report'>('journal');
   // Bilan et carte de chaleur portent sur toute la partie : on charge tout (D85).
   useEffect(() => {
@@ -158,6 +160,14 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   const flagViewer = useMemo(() => ({ teamId: effectiveBlufor, colors }), [effectiveBlufor, colors]);
   const flagLocks = useMemo(() => new Set(activePerks.filter((a) => a.perkId === 'flagLock' && a.flagId && !(a.neutralizedAt && Date.parse(a.neutralizedAt) <= t)).map((a) => a.flagId!)), [activePerks, t]);
   useFlagsLayer(map, flags, flagViewer, flagLocks);
+  // Ruée (D87) : secteurs pris et ligne de front à l'instant affiché, d'après le journal.
+  const rush = useMemo(() => (layers.rush ? rushAt(meta.rush?.rules ?? null, meta.events, t) : null), [meta.rush, meta.events, t, layers.rush]);
+  const rushZones = useMemo(() => (rush ? zonesAt(meta.zones, t) : []), [rush, meta.zones, t]);
+  const rushColors = useMemo(() => {
+    const att = rush?.attackerTeamId ?? '';
+    return { attackers: colors.get(att) ?? '#4DA3FF', defenders: [...colors].find(([id]) => id !== att)?.[1] ?? '#FF4D4D' };
+  }, [colors, rush?.attackerTeamId]);
+  useRushLayer(map, rush, rushZones, rushColors);
 
   // Traînées des joueurs affichés.
   const trails = useMemo<Trail[]>(() => {
@@ -344,7 +354,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
             <div className="panel stack">
               <fieldset className="field">
                 <legend>{tr('replay.layers')}</legend>
-                {(['markers', 'drawings', 'zones', 'flags', 'perks', 'heat'] as const).map((k) => (
+                {(['markers', 'drawings', 'zones', 'flags', ...(meta.rush ? (['rush'] as const) : []), 'perks', 'heat'] as const).map((k) => (
                   <label key={k} className="check">
                     <input type="checkbox" checked={layers[k]} onChange={() => setLayers((l) => ({ ...l, [k]: !l[k] }))} /> {tr(`replay.layer.${k}`)}
                   </label>

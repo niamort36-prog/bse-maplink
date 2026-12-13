@@ -830,6 +830,7 @@
       "zones": "Zones",
       "perks": "Perks",
       "flags": "Drapeaux",
+      "rush": "Ruée (secteurs et front)",
       "heat": "Carte de chaleur"
     }
   },
@@ -1277,13 +1278,18 @@
     "contested": "contesté",
     "reset": "Remettre la Ruée à zéro",
     "resetConfirm": "Remettre la Ruée à zéro ? Tous les secteurs redeviennent à prendre.",
-    "take": "Prendre « {{zone}} » ({{n}}/{{total}})",
-    "hold": "Tenir « {{zone}} » ({{n}}/{{total}})",
+    "take": "Prendre {{zones}} (ligne {{n}}/{{total}})",
+    "hold": "Tenir {{zones}} (ligne {{n}}/{{total}})",
     "reasons": {
       "captured": "tous les secteurs pris",
       "time": "temps écoulé",
       "ended": "fin de partie"
-    }
+    },
+    "lineShort": "L{{n}}",
+    "lineN": "Ligne {{n}} / {{total}}",
+    "lineActive": "à prendre",
+    "withPrevious": "même ligne que le précédent",
+    "linesHint": "Cochez « même ligne que le précédent » pour former une ligne de plusieurs secteurs : ils s'attaquent en même temps, et le front n'avance qu'une fois la ligne entière prise."
   },
   "command": {
     "title": "Points de commandement",

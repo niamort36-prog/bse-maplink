@@ -1406,6 +1406,16 @@ pas, les défenseurs se replacent ; une ligne de front avance avec les captures.
 - Journal `rush_captured` (avec les joueurs présents, pour le bilan D85),
   `rush_victory`, `rush_reset` ; webhooks `rush.captured`, `rush.victory`. Chaque
   secteur pris rapporte des points de commandement (D88).
+- **Lignes de secteurs** (demande suivante : « parfois il faudrait prendre 2 secteurs ou
+  plus sur une ligne pour faire avancer le front ») : un secteur peut être « sur la même
+  ligne que le précédent » (`withPrevious`). Les secteurs d'une ligne sont actifs ensemble,
+  chacun avec sa barre (`rush_state.bars`) ; un secteur pris l'est pour de bon, mais il
+  reste derrière le front tant que sa ligne n'est pas prise en entier. La ligne active
+  attire le front (jusqu'à 60 % du chemin, jamais au-delà) ; quand elle tombe, le front
+  **glisse** en 2,5 s jusqu'à sa nouvelle place au lieu de sauter.
+- **Replay** : couche « Ruée (secteurs et front) », reconstituée depuis le journal
+  (`rush_captured`, `rush_reset`) avec les règles finales de la partie (`meta.rush`) ;
+  les barres ne sont pas historisées (0 au replay).
 
 ## D88 — Économie de perks : points de commandement
 

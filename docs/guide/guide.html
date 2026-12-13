@@ -630,12 +630,13 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Empêchez l'escorte d'arriver »</td><td>Pour la défense. Vous ne voyez ni l'escorté ni son avancement, seulement les alertes d'étape que l'orga a choisi d'annoncer.</td></tr>
   </table>
   <h2>Ruée</h2>
-  <p>Une équipe attaque des secteurs un par un, dans l'ordre ; les autres défendent. Sur la carte : le secteur à prendre <b>en or, qui clignote</b>, les secteurs déjà pris aux couleurs de l'attaque, ceux à venir en pointillé, et la <b>ligne de front</b> entre les deux camps, qui avance à chaque prise.</p>
+  <p>Une équipe attaque des secteurs ligne par ligne, dans l'ordre ; les autres défendent. Une ligne peut compter plusieurs secteurs, attaqués en même temps. Sur la carte : les secteurs à prendre <b>en or, qui clignotent</b>, les secteurs déjà pris aux couleurs de l'attaque, ceux à venir en pointillé, et la <b>ligne de front</b> entre les deux camps. Le front n'avance qu'une fois <b>toute la ligne</b> prise : il glisse alors jusqu'à la ligne suivante.</p>
   <table class="w3">
-    <tr><td>« Prendre « … » (2/5) »</td><td>Pour l'attaque. Entrez dans le secteur : la barre avance d'autant plus vite que vous êtes plus nombreux que les défenseurs présents.</td></tr>
-    <tr><td>« Tenir « … » (2/5) »</td><td>Pour la défense. Soyez au moins aussi nombreux dans le secteur : à égalité la barre s'arrête (<span class="ui">« contesté »</span>) ; plus nombreux, elle recule (selon les règles de l'orga).</td></tr>
+    <tr><td>« Prendre « … », « … » (ligne 2/3) »</td><td>Pour l'attaque. Entrez dans un secteur : sa barre avance d'autant plus vite que vous êtes plus nombreux que les défenseurs présents. Chaque secteur de la ligne a sa barre.</td></tr>
+    <tr><td>« Tenir « … » (ligne 2/3) »</td><td>Pour la défense. Soyez au moins aussi nombreux dans le secteur : à égalité la barre s'arrête (<span class="ui">« contesté »</span>) ; plus nombreux, elle recule (selon les règles de l'orga).</td></tr>
     <tr><td>« Ruée : « … » est attaqué »</td><td>La barre du secteur commence à monter.</td></tr>
-    <tr><td>« Ruée : « … » est tombé »</td><td>Pris pour de bon : la défense ne peut pas le reprendre et se replie sur le secteur suivant.</td></tr>
+    <tr><td>« Ruée : « … » est tombé. Encore 1 secteur(s) sur cette ligne »</td><td>Pris pour de bon, mais le front tient tant que le reste de la ligne n'est pas tombé.</td></tr>
+    <tr><td>« Ruée : « … » est tombé, le front avance. Repli sur la ligne suivante »</td><td>Toute la ligne est prise : la défense se replie sur la suivante.</td></tr>
   </table>
   <p>Un joueur touché ou hors jeu ne compte pas dans la zone.</p>
 </section>
@@ -955,6 +956,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <li>Onglet <span class="ui">« Modes de jeu »</span> → cochez <span class="ui">« Ruée (capture de zones par présence) »</span>.</li>
     <li><span class="ui">« Équipe qui attaque »</span> ; si voulu, <span class="ui">« Zone de départ des attaquants »</span> : elle place la ligne de front dès le début.</li>
     <li>Ajoutez les secteurs dans l'ordre de capture : <span class="ui">« Ajouter un secteur… »</span> ou tracez-les ; ▲ ▼ changent l'ordre.</li>
+    <li>Pour une ligne de plusieurs secteurs, cochez <span class="ui">« même ligne que le précédent »</span> sous le deuxième (et les suivants) : ils s'attaquent en même temps, et le front n'avance qu'une fois tous pris. <span class="ui">« L1 »</span>, <span class="ui">« L2 »</span>… donnent la ligne de chaque secteur.</li>
   </ol>
   <table class="w3">
     <thead><tr><th>Réglage</th><th>Effet</th></tr></thead>
@@ -1003,7 +1005,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Point de vue »</td><td><span class="ui">« Vue globale »</span>, ou <span class="ui">« Comme … la voyait »</span> : exactement ce qu'une équipe voyait.</td></tr>
     <tr><td>« Couleurs »</td><td>BLUFOR / REDFOR (<span class="ui">« Nouveau tirage »</span> change l'équipe en bleu) ou <span class="ui">« Vraies couleurs d'équipe »</span>.</td></tr>
     <tr><td>« Traînées »</td><td>Aucune, ou les dernières minutes de déplacement de chacun.</td></tr>
-    <tr><td>« Afficher »</td><td>Marqueurs, Dessins, Zones, Perks, Drapeaux, et <span class="ui">« Carte de chaleur »</span> : où les joueurs sont passés le plus, jusqu'à l'instant affiché (suit le point de vue et les filtres).</td></tr>
+    <tr><td>« Afficher »</td><td>Marqueurs, Dessins, Zones, Drapeaux, <span class="ui">« Ruée (secteurs et front) »</span> (les prises et la ligne de front à l'instant affiché), Perks, et <span class="ui">« Carte de chaleur »</span> : où les joueurs sont passés le plus, jusqu'à l'instant affiché (suit le point de vue et les filtres).</td></tr>
     <tr><td>« Filtres »</td><td>Par équipe et par escouade.</td></tr>
     <tr><td>« Journal », « Chat »</td><td>Synchronisés avec l'instant affiché.</td></tr>
     <tr><td>« Bilan »</td><td>Le résumé de la partie : durée, <b>MVP</b>, par équipe et par joueur la distance parcourue, les drapeaux pris, les objectifs, les perks lancés et les fois touché ; la liste des objectifs (toucher l'un d'eux y amène le replay) et des perks utilisés. Le barème du MVP est écrit sous le tableau.</td></tr>

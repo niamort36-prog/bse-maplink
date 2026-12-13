@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import type { RushRules, RushState, Team, Zone, ZoneShape } from '@bse/shared';
+import { sectorLines, type RushRules, type RushState, type Team, type Zone, type ZoneShape } from '@bse/shared';
 import { mmss } from '../perks/PerkBar';
 import { Icon } from '../ui/Icon';
 
@@ -35,6 +35,7 @@ export function RushEditor({
     set({ sectors: next });
   };
   const usable = zones.filter((z) => z.shape !== 'line' && z.type !== 'grid');
+  const lines = sectorLines(rules.sectors);
   const free = usable.filter((z) => !rules.sectors.some((s) => s.zoneId === z.id) && z.id !== rules.baseZoneId);
   const num = (value: number | null, min: number, max: number, onSet: (v: number | null) => void, optional: boolean, label: string) => (
     <input
@@ -77,16 +78,29 @@ export function RushEditor({
 
       <h4 style={{ margin: 0 }}>{t('rush.sectors')}</h4>
       <p className="hint" style={{ margin: 0 }}>{t('rush.sectorsHint')}</p>
+      <p className="hint" style={{ margin: 0 }}>{t('rush.linesHint')}</p>
       {rules.sectors.length === 0 && <p className="hint">{t('rush.noSectors')}</p>}
       <ol className="rows escort-steps">
         {rules.sectors.map((s, i) => {
           const z = zones.find((x) => x.id === s.zoneId);
           return (
-            <li key={s.zoneId} className="field-row">
+            <li key={s.zoneId} className="field-row" style={i > 0 && lines[i] === lines[i - 1] ? { marginLeft: '1.5rem' } : undefined}>
+              <span className="data dim">{t('rush.lineShort', { n: lines[i]! + 1 })}</span>
               <strong style={{ color: z?.style.color }}>{z?.name ?? t('escort.missingZone')}</strong>
               <button className="btn" disabled={disabled || i === 0} onClick={() => move(i, -1)} aria-label={t('escort.up')}>▲</button>
               <button className="btn" disabled={disabled || i === rules.sectors.length - 1} onClick={() => move(i, 1)} aria-label={t('escort.down')}>▼</button>
               <button className="btn btn-danger" disabled={disabled} onClick={() => set({ sectors: rules.sectors.filter((_, j) => j !== i) })} aria-label={t('common.delete')}>✕</button>
+              {i > 0 && (
+                <label className="small">
+                  <input
+                    type="checkbox"
+                    checked={s.withPrevious}
+                    disabled={disabled}
+                    onChange={(e) => set({ sectors: rules.sectors.map((x, j) => (j === i ? { ...x, withPrevious: e.target.checked } : x)) })}
+                  />{' '}
+                  {t('rush.withPrevious')}
+                </label>
+              )}
             </li>
           );
         })}
@@ -95,7 +109,7 @@ export function RushEditor({
         <select
           value=""
           disabled={disabled || free.length === 0 || rules.sectors.length >= MAX_SECTORS}
-          onChange={(e) => e.target.value && set({ sectors: [...rules.sectors, { zoneId: e.target.value }] })}
+          onChange={(e) => e.target.value && set({ sectors: [...rules.sectors, { zoneId: e.target.value, withPrevious: false }] })}
           aria-label={t('rush.addSector')}
         >
           <option value="">{t('rush.addSector')}</option>
@@ -145,20 +159,27 @@ export function RushStatus({ state, zones, teams, readOnly, onReset }: { state: 
     <div className="stack">
       <ol className="rows escort-steps">
         {state.sectors.map((s, i) => {
-          const here = state.current === s.zoneId;
+          const here = state.active.includes(s.zoneId);
+          const first = i === 0 || state.sectors[i - 1]!.line !== s.line;
           return (
             <li key={s.zoneId}>
+              {first && state.lines > 1 && (
+                <div className="dim small" style={{ marginTop: i ? 6 : 0 }}>
+                  {t('rush.lineN', { n: s.line + 1, total: state.lines })}
+                  {state.line === s.line && ` · ${t('rush.lineActive')}`}
+                </div>
+              )}
               <div className="field-row">
                 <span>{s.capturedAt ? '✓' : `${i + 1}.`}</span> <strong>{zoneName(s.zoneId)}</strong>
                 {s.capturedAt && <span className="dim small">{t('rush.takenAt', { t: new Date(s.capturedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}</span>}
-                {here && state.counts && (
+                {here && s.counts && (
                   <span className="data small">
-                    {t('rush.counts', { a: state.counts.attackers, d: state.counts.defenders })}
-                    {state.contested && ` · ${t('rush.contested')}`}
+                    {t('rush.counts', { a: s.counts.attackers, d: s.counts.defenders })}
+                    {s.contested && ` · ${t('rush.contested')}`}
                   </span>
                 )}
               </div>
-              {here && <progress max={1} value={state.progress} style={{ width: '100%' }} />}
+              {here && <progress max={1} value={s.progress} style={{ width: '100%' }} />}
             </li>
           );
         })}
@@ -185,9 +206,8 @@ export function RushStatus({ state, zones, teams, readOnly, onReset }: { state: 
 export function RushChip({ state, zones, teamId }: { state: RushState; zones: readonly Zone[]; teamId: string | null }) {
   const { t } = useTranslation();
   const attacker = teamId !== null && teamId === state.attackerTeamId;
-  const taken = state.sectors.filter((s) => s.capturedAt).length;
-  const name = state.current ? (zones.find((z) => z.id === state.current)?.name ?? '?') : '';
-  const pct = Math.round(state.progress * 100);
+  const active = state.sectors.filter((s) => state.active.includes(s.zoneId));
+  const names = active.map((s) => `« ${zones.find((z) => z.id === s.zoneId)?.name ?? '?'} »`).join(', ');
   return (
     <span className={`perk-chip score-chip rush-chip${state.victory ? ' score-final' : ''}`} role="status">
       <Icon name="flag" /> <strong>{t('rush.title')}</strong>{' '}
@@ -195,14 +215,20 @@ export function RushChip({ state, zones, teamId }: { state: RushState; zones: re
         <span className="data">{rushVictoryText(t, state, teamId, [])}</span>
       ) : (
         <>
-          <span className="data">
-            {t(attacker ? 'rush.take' : 'rush.hold', { zone: name, n: taken + 1, total: state.sectors.length })}
-          </span>
-          <span className="rush-bar" aria-label={`${pct} %`}>
-            <span style={{ width: `${pct}%` }} />
-          </span>
-          <span className="data">{pct} %</span>
-          {state.contested && <span className="dim">{t('rush.contested')}</span>}
+          <span className="data">{t(attacker ? 'rush.take' : 'rush.hold', { zones: names, n: (state.line ?? 0) + 1, total: state.lines })}</span>
+          {active.map((s) => {
+            const pct = Math.round(s.progress * 100);
+            return (
+              <span key={s.zoneId} className="field-row" style={{ gap: 4 }}>
+                {active.length > 1 && <span className="dim">{zones.find((z) => z.id === s.zoneId)?.name ?? '?'}</span>}
+                <span className="rush-bar" aria-label={`${pct} %`}>
+                  <span style={{ width: `${pct}%` }} />
+                </span>
+                <span className="data">{pct} %</span>
+                {s.contested && <span className="dim">{t('rush.contested')}</span>}
+              </span>
+            );
+          })}
         </>
       )}
     </span>

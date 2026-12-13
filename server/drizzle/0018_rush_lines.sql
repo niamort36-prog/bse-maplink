@@ -1,0 +1,1 @@
+ALTER TABLE "rush_state" ADD COLUMN "bars" jsonb DEFAULT '{}'::jsonb NOT NULL;

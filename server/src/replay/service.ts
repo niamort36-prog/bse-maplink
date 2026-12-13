@@ -106,6 +106,7 @@ export class ReplayService {
       zones: await this.zoneVersions(gameId, events),
       perks,
       flags: flagVersions(events),
+      rush: game.modes.includes('rush') && game.rushRules.attackerTeamId ? { rules: game.rushRules } : null,
       messages,
     };
   }

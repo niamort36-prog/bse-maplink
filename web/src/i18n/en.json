@@ -830,6 +830,7 @@
       "zones": "Zones",
       "perks": "Perks",
       "flags": "Flags",
+      "rush": "Rush (sectors and front)",
       "heat": "Heat map"
     }
   },
@@ -1277,13 +1278,18 @@
     "contested": "contested",
     "reset": "Reset the Rush",
     "resetConfirm": "Reset the Rush? All sectors become open again.",
-    "take": "Take “{{zone}}” ({{n}}/{{total}})",
-    "hold": "Hold “{{zone}}” ({{n}}/{{total}})",
+    "take": "Take {{zones}} (line {{n}}/{{total}})",
+    "hold": "Hold {{zones}} (line {{n}}/{{total}})",
     "reasons": {
       "captured": "all sectors taken",
       "time": "time's up",
       "ended": "game over"
-    }
+    },
+    "lineShort": "L{{n}}",
+    "lineN": "Line {{n}} / {{total}}",
+    "lineActive": "to take",
+    "withPrevious": "same line as the previous one",
+    "linesHint": "Tick “same line as the previous one” to build a line of several sectors: they are attacked at the same time, and the front only moves once the whole line is taken."
   },
   "command": {
     "title": "Command points",

@@ -271,9 +271,12 @@ Activé avec `modes: ["rush"]` et réglé par `rushRules` de `PATCH /games/{game
 (équipe qui attaque, zone de départ facultative, secteurs dans l'ordre, temps de
 capture, accélération plafonnée, recul de la barre, limite de temps, fin). Tag `ruee` :
 
-- `GET /games/{gameId}/rush-state` : secteurs pris (`capturedAt`), secteur actif,
-  barre (`progress`, 0 à 1), `contested`, temps de jeu, victoire. Les orgas
-  reçoivent en plus `counts` (attaquants et défenseurs présents). En direct : `rush:update` ;
+- `GET /games/{gameId}/rush-state` : pour chaque secteur, sa ligne (`line`), sa prise
+  (`capturedAt`), sa barre (`progress`, 0 à 1) et `contested` ; `active` (secteurs à
+  prendre maintenant, ceux de la ligne active), `line` / `lines`, temps de jeu, victoire.
+  Les orgas reçoivent en plus `counts` par secteur actif (attaquants et défenseurs
+  présents). En direct : `rush:update`. Dans `rushRules.sectors`, `withPrevious: true`
+  place un secteur sur la même ligne que le précédent ;
 - `POST /games/{gameId}/rush/reset` (orga) : tout redevient à prendre.
 
 La ligne de front n'est pas envoyée : chaque client la calcule depuis l'état

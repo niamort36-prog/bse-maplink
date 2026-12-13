@@ -407,7 +407,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
                     geometry,
                     style: { color: ZONE_TYPE_COLORS.objective, fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius, gridSize: null },
                   });
-                  if (drawFor === 'rush') await saveRush({ ...game.rushRules, sectors: [...game.rushRules.sectors, { zoneId: z.id }] });
+                  if (drawFor === 'rush') await saveRush({ ...game.rushRules, sectors: [...game.rushRules.sectors, { zoneId: z.id, withPrevious: false }] });
                   else await saveEscort({ ...game.escortRules, steps: [...game.escortRules.steps, { zoneId: z.id, holdSec: 0, alertEnemies: true, alertDone: false }] });
                 });
               }}

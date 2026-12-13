@@ -3,6 +3,7 @@ import { distanceMeters } from './geo.js';
 import { liveTeamSchema, liveUnitSchema, type LiveMember, type LiveSnapshot, type LiveUnit, type PlayerStatus } from './live.js';
 import { mapObjectSchema, type MapObject } from './map-objects.js';
 import { replayFlagVersionSchema } from './flags.js';
+import { rushRulesSchema } from './rush.js';
 import { perkActivationSchema, perkAudienceTeams, type PerkActivation, type PerkId } from './perks.js';
 import { INDIVIDUAL_ROLES, polygonSchema } from './schemas.js';
 import { BASEMAP_IDS } from './game.js';
@@ -69,6 +70,8 @@ export const replayMetaSchema = z.object({
   perks: z.array(perkActivationSchema),
   /** Drapeaux (D71) : chaque version notée au journal. Absent des exports plus anciens. */
   flags: z.array(replayFlagVersionSchema).default([]),
+  /** Ruée (D87) : règles finales (les prises viennent du journal). Absent hors Ruée et des exports plus anciens. */
+  rush: z.object({ rules: rushRulesSchema }).nullable().default(null),
   messages: z.array(messageSchema),
 });
 export type ReplayMeta = z.infer<typeof replayMetaSchema>;

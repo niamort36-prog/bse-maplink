@@ -554,8 +554,10 @@ export const rushState = pgTable('rush_state', {
   gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),
   /** Secteurs pris, dans l'ordre : identifiant de zone et heure de la prise. */
   captured: jsonb('captured').$type<Array<{ zoneId: string; at: string }>>().notNull().default([]),
-  /** Barre du secteur actif, de 0 à 1. */
+  /** Ancienne barre unique (avant les lignes de secteurs) ; n'est plus écrite. */
   progress: doublePrecision('progress').notNull().default(0),
+  /** Barre de chaque secteur de la ligne active, de 0 à 1, par identifiant de zone. */
+  bars: jsonb('bars').$type<Record<string, number>>().notNull().default({}),
   playedMs: integer('played_ms').notNull().default(0),
   victorySide: text('victory_side'),
   victoryTeamId: uuid('victory_team_id').references(() => teams.id, { onDelete: 'set null' }),
