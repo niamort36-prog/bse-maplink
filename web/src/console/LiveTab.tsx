@@ -37,6 +37,9 @@ import { useMortars } from '../mortar/useMortars';
 import { useMortarLayer } from '../map/mortarLayer';
 import { EscortStatus } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
+import { useRush } from '../rush/useRush';
+import { RushStatus } from '../rush/RushPanels';
+import { useRushLayer } from '../map/rushLayer';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -66,7 +69,7 @@ export function LiveTab({ game }: { game: Game }) {
   const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
   const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
   const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
-  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'journal'>('players');
+  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'rush' | 'journal'>('players');
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<ZoneShape | 'grid' | null>(null);
@@ -98,6 +101,13 @@ export function LiveTab({ game }: { game: Game }) {
   // Escorte (D77) : avancement en direct et chemin imposé sur la carte.
   const escort = useEscort({ socket: live.socket, gameId: game.id, as: 'orga' });
   useEscortLayer(map, game.modes.includes('escort') ? escort.state : null, zones.zones);
+  // Ruée (D87) : vraies couleurs d'équipe ; effectifs dans l'onglet.
+  const rush = useRush({ socket: live.socket, gameId: game.id, as: 'orga' });
+  const rushColors = useMemo(
+    () => ({ attackers: teamColors.get(rush.state?.attackerTeamId ?? '') ?? '#4DA3FF', defenders: [...teamColors].find(([id]) => id !== rush.state?.attackerTeamId)?.[1] ?? '#FF4D4D' }),
+    [teamColors, rush.state?.attackerTeamId],
+  );
+  useRushLayer(map, game.modes.includes('rush') ? rush.state : null, zones.zones, rushColors);
   useZonesLayer(map, zones.zones, zoneId, (id) => {
     if (drawing || !id) return;
     setZoneId(id);
@@ -213,9 +223,9 @@ export function LiveTab({ game }: { game: Game }) {
           </div>
         ))}
         <div className="chat-tabs" role="tablist">
-          {(['players', 'chat', 'orders', 'zones', 'flags', 'escort', 'journal'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort'))).map((x) => (
+          {(['players', 'chat', 'orders', 'zones', 'flags', 'escort', 'rush', 'journal'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort')) && (x !== 'rush' || game.modes.includes('rush'))).map((x) => (
             <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
-              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', journal: 'journal.title' }[x])}
+              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', rush: 'rush.title', journal: 'journal.title' }[x])}
               {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
             </button>
           ))}
@@ -272,6 +282,11 @@ export function LiveTab({ game }: { game: Game }) {
               readOnly={game.status === 'archived'}
               onReset={() => void guard(() => escort.reset())}
             />
+          </section>
+        )}
+        {sideTab === 'rush' && (
+          <section className="panel stack">
+            <RushStatus state={rush.state} zones={zones.zones} teams={teams} readOnly={game.status === 'archived'} onReset={() => void guard(() => rush.reset())} />
           </section>
         )}
         {sideTab === 'flags' && game.flagRules.scoring.enabled && (

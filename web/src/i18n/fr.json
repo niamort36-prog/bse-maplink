@@ -196,7 +196,8 @@
     "FLAG_LEVEL": "Votre grade ne permet pas de capturer les drapeaux.",
     "FLAG_TOO_FAR": "Vous êtes hors de la zone de capture du drapeau.",
     "FLAG_BUSY": "Une capture est déjà en cours sur ce drapeau.",
-    "MESH_STALE": "Donnée radio trop ancienne."
+    "MESH_STALE": "Donnée radio trop ancienne.",
+    "PERK_POINTS": "Pas assez de points de commandement pour ce perk."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, gardées pour le replay de la partie.",
   "invite": {
@@ -618,7 +619,11 @@
     "mortar_shot": "Tir de mortier de {{team}} ({{by}})",
     "mortar_impact": "Impact de mortier de {{team}} : personne touché",
     "mortar_impact_hits": "Impact de mortier de {{team}} : {{names}} touché(s)",
-    "perk_intercept": "Interception ({{team}}) : « {{body}} »"
+    "perk_intercept": "Interception ({{team}}) : « {{body}} »",
+    "rush_captured": "Ruée : « {{zone}} » pris par {{team}} ({{n}}/{{total}})",
+    "rush_victory": "Ruée : victoire de {{side}} ({{reason}})",
+    "rush_reset": "Ruée remise à zéro",
+    "command_points": "Points de commandement {{team}} : {{delta}} ({{why}}), solde {{balance}}"
   },
   "perks": {
     "title": "Perks",
@@ -758,6 +763,8 @@
       "flag.victory": "Victoire (drapeaux)",
       "escort.zone": "Escorte : zone validée",
       "escort.victory": "Victoire (escorte)",
+      "rush.captured": "Ruée : secteur pris",
+      "rush.victory": "Victoire (Ruée)",
       "mortar.impact": "Impact de mortier (BSM)"
     },
     "exports": "Exports",
@@ -1242,5 +1249,74 @@
     "neutralized_one": "{{count}} brouillé",
     "neutralized_other": "{{count}} brouillés",
     "mvpRule": "MVP : {{capture}} pts par drapeau pris, {{objective}} par zone prise en étant dedans, {{perk}} par perk lancé, {{per100m}} par 100 m parcourus. Les sauts de GPS et les coupures ne comptent pas dans la distance."
+  },
+  "rush": {
+    "title": "Ruée",
+    "mode": "Ruée (capture de zones par présence)",
+    "modeHint": "L'équipe qui attaque prend des secteurs un par un, dans l'ordre. La barre du secteur avance selon l'écart entre attaquants et défenseurs présents dans la zone (joueurs touchés exclus). Un secteur pris l'est pour de bon : la défense ne peut pas le reprendre et se replie sur le suivant. Une ligne de front se dessine sur la carte et avance avec les prises.",
+    "attackers": "Équipe qui attaque",
+    "noAttacker": "— choisir —",
+    "attackersHint": "Toutes les autres équipes défendent.",
+    "base": "Zone de départ des attaquants",
+    "noBase": "Aucune",
+    "baseHint": "Facultative : elle place la ligne de front dès le début. Sans elle, la ligne apparaît à la première prise.",
+    "sectors": "Secteurs, dans l'ordre de capture",
+    "sectorsHint": "Choisissez des zones de la partie ou tracez-en sur la carte. Le premier de la liste est attaqué en premier.",
+    "noSectors": "Aucun secteur pour l'instant.",
+    "addSector": "Ajouter un secteur…",
+    "zoneName": "Secteur {{n}}",
+    "captureTitle": "Capture",
+    "captureSec": "Temps de capture avec 1 attaquant de plus",
+    "maxMultiplier": "Accélération plafonnée à",
+    "captureHint": "Avec un attaquant de plus que les défenseurs, la barre se remplit en {{s}} s ; avec deux de plus, deux fois plus vite, jusqu'à ×{{x}}. À égalité, elle ne bouge pas (secteur contesté).",
+    "defendersDrain": "Des défenseurs plus nombreux font redescendre la barre",
+    "endHint": "Victoire des attaquants quand le dernier secteur tombe ; de la défense à la fin du temps ou de la partie.",
+    "notReady": "Choisissez l'équipe qui attaque et au moins un secteur.",
+    "takenAt": "pris à {{t}}",
+    "counts": "{{a}} attaquant(s) · {{d}} défenseur(s)",
+    "contested": "contesté",
+    "reset": "Remettre la Ruée à zéro",
+    "resetConfirm": "Remettre la Ruée à zéro ? Tous les secteurs redeviennent à prendre.",
+    "take": "Prendre « {{zone}} » ({{n}}/{{total}})",
+    "hold": "Tenir « {{zone}} » ({{n}}/{{total}})",
+    "reasons": {
+      "captured": "tous les secteurs pris",
+      "time": "temps écoulé",
+      "ended": "fin de partie"
+    }
+  },
+  "command": {
+    "title": "Points de commandement",
+    "short": "PC",
+    "mode": "Économie de perks (points de commandement)",
+    "modeHint": "Les objectifs rapportent des points à l'équipe ; ses chefs les dépensent pour lancer les perks accordés. Les perks restent à accorder dans le tableau ci-dessus (utilisations, recharge) ; les grades qui lancent sont alors ceux choisis ici.",
+    "startPoints": "Points au départ",
+    "rewards": "Gains",
+    "costs": "Prix des perks",
+    "spendLevels": "Qui dépense",
+    "source": {
+      "flagCapture": "Drapeau pris",
+      "rushSector": "Secteur de Ruée pris",
+      "escortStep": "Étape d'escorte validée",
+      "escortArrived": "Escorte arrivée"
+    },
+    "reason": {
+      "flagCapture": "drapeau pris",
+      "rushSector": "secteur pris",
+      "escortStep": "étape d'escorte",
+      "escortArrived": "escorte arrivée",
+      "perk": "{{perk}} lancé",
+      "orga": "ajusté par l'orga",
+      "orgaNote": "orga : {{note}}"
+    },
+    "balances": "Soldes",
+    "adjust": "Ajouter / retirer",
+    "delta": "Points (négatif pour retirer)",
+    "note": "Raison (facultative)",
+    "apply": "Appliquer",
+    "ledger": "Derniers mouvements",
+    "empty": "Aucun mouvement.",
+    "cost": "{{n}} PC",
+    "notEnough": "Pas assez de points"
   }
 }

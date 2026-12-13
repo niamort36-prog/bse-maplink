@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
-import { LEVEL, ZONE_TYPE_COLORS, type EscortRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
+import { LEVEL, ZONE_TYPE_COLORS, type EscortRules, type RushRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
 import { api, flagQrUrl } from '../api/client';
 import { useSettings } from '../state/settings';
 import { TacticalMap } from '../map/TacticalMap';
@@ -19,6 +19,9 @@ import { useZonesLayer } from '../map/zonesLayer';
 import { useEscortLayer } from '../map/escortLayer';
 import { useEscort } from '../escort/useEscort';
 import { EscortEditor, EscortStatus } from '../escort/EscortEditor';
+import { useRush } from '../rush/useRush';
+import { RushEditor, RushStatus } from '../rush/RushPanels';
+import { useRushLayer } from '../map/rushLayer';
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
 const NO_LOCKS = new Set<string>();
@@ -192,11 +195,31 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
   const escort = useEscort({ socket: null, gameId: game.id, as: 'orga' });
   const members = useAsync(() => api<Member[]>(`/games/${game.id}/members`), [game.id]);
   const [drawingZone, setDrawingZone] = useState<ZoneShape | null>(null);
+  /** Mode qui a demandé le tracé : la zone tracée y entre en étape ou en secteur. */
+  const [drawFor, setDrawFor] = useState<'escort' | 'rush'>('escort');
+  // Ruée (D87) : secteurs, zone de départ, ligne de front.
+  const rushOn = game.modes.includes('rush');
+  const rush = useRush({ socket: null, gameId: game.id, as: 'orga' });
+  const rushColors = useMemo(
+    () => ({ attackers: colors.get(game.rushRules.attackerTeamId ?? '') ?? '#4DA3FF', defenders: teams.find((tm) => tm.id !== game.rushRules.attackerTeamId)?.color ?? '#FF4D4D' }),
+    [colors, teams, game.rushRules.attackerTeamId],
+  );
   useEffect(() => {
     void zones.refresh();
   }, [zones.refresh]);
-  useZonesLayer(map, escortOn ? zones.zones : []);
+  useZonesLayer(map, escortOn || rushOn ? zones.zones : []);
   useEscortLayer(map, escortOn ? escort.state : null, zones.zones);
+  useRushLayer(map, rushOn ? rush.state : null, zones.zones, rushColors);
+  const saveRush = (rushRules: RushRules) =>
+    run(async () => {
+      onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { rushRules } }));
+      await rush.refresh();
+    });
+  const toggleRush = (on: boolean) =>
+    run(async () => {
+      onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { modes: on ? [...new Set([...game.modes, 'rush'])] : game.modes.filter((m) => m !== 'rush') } }));
+      await rush.refresh();
+    });
   const saveEscort = (escortRules: EscortRules) =>
     run(async () => {
       onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { escortRules } }));
@@ -209,7 +232,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
     });
 
   // Pas de temps réel dans cet onglet : le score se relit pendant la partie (D76).
-  const scoringLive = ((enabled && game.flagRules.scoring.enabled) || escortOn) && game.status === 'running';
+  const scoringLive = ((enabled && game.flagRules.scoring.enabled) || escortOn || rushOn) && game.status === 'running';
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!scoringLive) return;
@@ -217,9 +240,10 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       setNow(Date.now());
       void flags.refresh();
       if (escortOn) void escort.refresh();
+      if (rushOn) void rush.refresh();
     }, 5_000);
     return () => window.clearInterval(id);
-  }, [scoringLive, flags.refresh, escortOn, escort.refresh]);
+  }, [scoringLive, flags.refresh, escortOn, escort.refresh, rushOn, rush.refresh]);
 
   // Placement : le prochain clic sur la carte pose (ou déplace) le drapeau.
   useEffect(() => {
@@ -317,6 +341,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
               onChange={(r) => void saveEscort(r)}
               onDraw={(shape) => {
                 setPlacing(null);
+                setDrawFor('escort');
                 setDrawingZone(shape);
               }}
             />
@@ -336,6 +361,34 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
         )}
       </section>
 
+      <section className="panel stack">
+        <label className="field-row">
+          <input type="checkbox" checked={rushOn} disabled={readOnly} onChange={(e) => void toggleRush(e.target.checked)} /> <Icon name="flag" /> {t('rush.mode')}
+        </label>
+        <p className="hint">{t('rush.modeHint')}</p>
+        {rushOn && (
+          <div className="escort-grid">
+            <RushEditor
+              rules={game.rushRules}
+              teams={teams}
+              zones={zones.zones}
+              disabled={readOnly || game.status === 'ended'}
+              drawing={drawingZone !== null}
+              onChange={(r) => void saveRush(r)}
+              onDraw={(shape) => {
+                setPlacing(null);
+                setDrawFor('rush');
+                setDrawingZone(shape);
+              }}
+            />
+            <div className="stack">
+              <h3 style={{ margin: 0 }}>{t('escort.progress')}</h3>
+              <RushStatus state={rush.state} zones={zones.zones} teams={teams} readOnly={readOnly || game.status === 'archived'} onReset={() => void run(() => rush.reset())} />
+            </div>
+          </div>
+        )}
+      </section>
+
       <div className="live-console">
         <div className="live-map panel" style={{ padding: 0 }}>
           {map && drawingZone && (
@@ -348,13 +401,14 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
                 setDrawingZone(null);
                 void run(async () => {
                   const z = await zones.create({
-                    name: t('escort.zoneName', { n: zones.zones.length + 1 }),
+                    name: t(drawFor === 'rush' ? 'rush.zoneName' : 'escort.zoneName', { n: drawFor === 'rush' ? game.rushRules.sectors.length + 1 : zones.zones.length + 1 }),
                     shape,
                     type: 'objective',
                     geometry,
                     style: { color: ZONE_TYPE_COLORS.objective, fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius, gridSize: null },
                   });
-                  await saveEscort({ ...game.escortRules, steps: [...game.escortRules.steps, { zoneId: z.id, holdSec: 0, alertEnemies: true, alertDone: false }] });
+                  if (drawFor === 'rush') await saveRush({ ...game.rushRules, sectors: [...game.rushRules.sectors, { zoneId: z.id }] });
+                  else await saveEscort({ ...game.escortRules, steps: [...game.escortRules.steps, { zoneId: z.id, holdSec: 0, alertEnemies: true, alertDone: false }] });
                 });
               }}
             />

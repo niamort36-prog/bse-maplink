@@ -196,7 +196,8 @@
     "FLAG_LEVEL": "Your rank cannot capture flags.",
     "FLAG_TOO_FAR": "You are outside the flag's capture zone.",
     "FLAG_BUSY": "A capture is already in progress on this flag.",
-    "MESH_STALE": "Radio data too old."
+    "MESH_STALE": "Radio data too old.",
+    "PERK_POINTS": "Not enough command points for this perk."
   },
   "privacy": "Minimal data: nickname and game positions, kept for the game's replay.",
   "invite": {
@@ -618,7 +619,11 @@
     "mortar_shot": "Mortar shot by {{team}} ({{by}})",
     "mortar_impact": "Mortar impact by {{team}}: nobody hit",
     "mortar_impact_hits": "Mortar impact by {{team}}: {{names}} hit",
-    "perk_intercept": "Intercept ({{team}}): “{{body}}”"
+    "perk_intercept": "Intercept ({{team}}): “{{body}}”",
+    "rush_captured": "Rush: “{{zone}}” taken by {{team}} ({{n}}/{{total}})",
+    "rush_victory": "Rush: {{side}} wins ({{reason}})",
+    "rush_reset": "Rush reset",
+    "command_points": "Command points {{team}}: {{delta}} ({{why}}), balance {{balance}}"
   },
   "perks": {
     "title": "Perks",
@@ -758,6 +763,8 @@
       "flag.victory": "Victory (flags)",
       "escort.zone": "Escort: zone done",
       "escort.victory": "Victory (escort)",
+      "rush.captured": "Rush: sector taken",
+      "rush.victory": "Victory (Rush)",
       "mortar.impact": "Mortar impact (BSM)"
     },
     "exports": "Exports",
@@ -1242,5 +1249,74 @@
     "neutralized_one": "{{count}} jammed",
     "neutralized_other": "{{count}} jammed",
     "mvpRule": "MVP: {{capture}} pts per flag taken, {{objective}} per zone taken while inside, {{perk}} per perk launched, {{per100m}} per 100 m covered. GPS jumps and gaps don't count towards distance."
+  },
+  "rush": {
+    "title": "Rush",
+    "mode": "Rush (zone capture by presence)",
+    "modeHint": "The attacking team takes sectors one by one, in order. A sector's bar moves with the difference between attackers and defenders inside the zone (hit players don't count). A captured sector stays captured: defenders can't retake it and fall back to the next one. A front line is drawn on the map and moves forward with each capture.",
+    "attackers": "Attacking team",
+    "noAttacker": "— choose —",
+    "attackersHint": "All other teams defend.",
+    "base": "Attackers' starting zone",
+    "noBase": "None",
+    "baseHint": "Optional: it places the front line from the start. Without it, the line appears at the first capture.",
+    "sectors": "Sectors, in capture order",
+    "sectorsHint": "Pick zones of the game or draw new ones on the map. The first one is attacked first.",
+    "noSectors": "No sector yet.",
+    "addSector": "Add a sector…",
+    "zoneName": "Sector {{n}}",
+    "captureTitle": "Capture",
+    "captureSec": "Capture time with 1 extra attacker",
+    "maxMultiplier": "Speed-up capped at",
+    "captureHint": "With one more attacker than defenders, the bar fills in {{s}} s; with two more, twice as fast, up to ×{{x}}. When even, it doesn't move (contested).",
+    "defendersDrain": "Outnumbering defenders push the bar back",
+    "endHint": "Attackers win when the last sector falls; defenders when time runs out or the game ends.",
+    "notReady": "Choose the attacking team and at least one sector.",
+    "takenAt": "taken at {{t}}",
+    "counts": "{{a}} attacker(s) · {{d}} defender(s)",
+    "contested": "contested",
+    "reset": "Reset the Rush",
+    "resetConfirm": "Reset the Rush? All sectors become open again.",
+    "take": "Take “{{zone}}” ({{n}}/{{total}})",
+    "hold": "Hold “{{zone}}” ({{n}}/{{total}})",
+    "reasons": {
+      "captured": "all sectors taken",
+      "time": "time's up",
+      "ended": "game over"
+    }
+  },
+  "command": {
+    "title": "Command points",
+    "short": "CP",
+    "mode": "Perk economy (command points)",
+    "modeHint": "Objectives earn the team points; its leaders spend them to launch the perks granted. Perks are still granted in the table above (uses, cooldown); the ranks that launch are then the ones chosen here.",
+    "startPoints": "Starting points",
+    "rewards": "Rewards",
+    "costs": "Perk prices",
+    "spendLevels": "Who spends",
+    "source": {
+      "flagCapture": "Flag captured",
+      "rushSector": "Rush sector taken",
+      "escortStep": "Escort step done",
+      "escortArrived": "Escort arrived"
+    },
+    "reason": {
+      "flagCapture": "flag captured",
+      "rushSector": "sector taken",
+      "escortStep": "escort step",
+      "escortArrived": "escort arrived",
+      "perk": "{{perk}} launched",
+      "orga": "adjusted by orga",
+      "orgaNote": "orga: {{note}}"
+    },
+    "balances": "Balances",
+    "adjust": "Add / remove",
+    "delta": "Points (negative to remove)",
+    "note": "Reason (optional)",
+    "apply": "Apply",
+    "ledger": "Latest movements",
+    "empty": "No movement.",
+    "cost": "{{n}} CP",
+    "notEnough": "Not enough points"
   }
 }

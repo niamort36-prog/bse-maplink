@@ -283,6 +283,8 @@ export class EscortService {
         isKeyEvent: true,
         occurredAt: new Date(now),
       });
+      // Économie de perks (D88) : étape ou arrivée, points de commandement pour l'équipe qui escorte.
+      await this.app.command?.award(gameId, vip.teamId, zoneId === steps.at(-1)!.zoneId ? 'escortArrived' : 'escortStep', now, await this.zoneName(zoneId));
     }
     const played = (r?.playedMs ?? 0) + dt;
     if (res.arrived) await this.decide(gameId, 'attackers', vip.teamId, 'arrived', rules, now);

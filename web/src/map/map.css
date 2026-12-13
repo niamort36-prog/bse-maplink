@@ -238,6 +238,9 @@
 .perk-chip.perk-inbound { border-style: dashed; }
 /* Score des drapeaux (D76) : une puce non cliquable, bord or ; au final, fond or sombre. La barre passe sous le bandeau GPS (3 lignes). */
 .perk-chip.score-chip { cursor: default; border-color: var(--gold); flex-wrap: wrap; }
+/* Ruée (D87) : barre du secteur actif. */
+.rush-bar { display: inline-block; width: 70px; height: 8px; border: 1px solid var(--gold); border-radius: 4px; overflow: hidden; vertical-align: middle; background: rgba(0, 0, 0, 0.4); }
+.rush-bar > span { display: block; height: 100%; background: var(--gold); transition: width 0.8s linear; }
 .perk-chip.score-final { background: rgba(201, 162, 58, 0.18); }
 .score-line { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 .score-team { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }

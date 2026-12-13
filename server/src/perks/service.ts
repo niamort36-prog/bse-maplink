@@ -110,6 +110,8 @@ export class PerkService {
       .select()
       .from(perkGrants)
       .where(and(eq(perkGrants.gameId, gameId), viewer.kind === 'member' ? eq(perkGrants.teamId, viewer.teamId!) : undefined));
+    // Économie de perks (D88) : les grades qui dépensent remplacent ceux de la dotation.
+    const economy = await this.app.command.rules(gameId);
     const out: PerkGrant[] = [];
     for (const g of rows) {
       const { used, lastAt } = await this.usage(g.teamId, g.perkId);
@@ -120,7 +122,7 @@ export class PerkService {
         teamId: g.teamId,
         perkId: g.perkId as PerkId,
         uses: g.uses,
-        allowedLevels: g.allowedLevels,
+        allowedLevels: economy.enabled ? economy.spendLevels : g.allowedLevels,
         cooldownSec: g.cooldownSec,
         params: perkParams(g.perkId as PerkId, g.params) as Record<string, unknown>,
         used,
@@ -211,7 +213,10 @@ export class PerkService {
       const [grant] = await this.db.select().from(perkGrants).where(and(eq(perkGrants.teamId, actor.teamId), eq(perkGrants.perkId, perkId)));
       if (!grant) throw notFound('Perk non accordé à votre équipe.');
       const { used, lastAt } = await this.usage(actor.teamId, perkId);
-      const refusal = activationRefusal(grant, actor.level, used, lastAt, now);
+      // Économie de perks (D88) : ce sont les grades qui dépensent qui lancent, et le perk a un prix.
+      const economy = await this.app.command.rules(gameId);
+      const cost = economy.enabled ? (economy.costs[perkId] ?? 0) : null;
+      const refusal = activationRefusal(economy.enabled ? { ...grant, allowedLevels: economy.spendLevels } : grant, actor.level, used, lastAt, now);
       if (refusal) throw new HttpError(...REFUSALS[refusal]);
       // Perks de drapeau (D71) : posés sur un drapeau que l'équipe tient, pas sur un point libre.
       let onFlag: string | null = null;
@@ -230,12 +235,18 @@ export class PerkService {
         .from(memberships)
         .innerJoin(players, eq(players.id, memberships.playerId))
         .where(eq(memberships.id, actor.membershipId));
-      const [row] = await this.db
+      let balance: number | null = null;
+      const [row] = await this.db.transaction(async (tx) => {
+        if (cost !== null) {
+          balance = await this.app.command.spend(tx, gameId, actor.teamId!, cost, perkId, now);
+          if (balance === null) throw new HttpError(409, 'PERK_POINTS', 'Pas assez de points de commandement pour ce perk.');
+        }
+        return tx
         .insert(perkActivations)
         .values({
           gameId,
           perkId,
-          teamId: actor.teamId,
+          teamId: actor.teamId!,
           membershipId: actor.membershipId,
           launchedBy: who?.name ?? '?',
           lon: center[0],
@@ -248,6 +259,8 @@ export class PerkService {
           endsAt: new Date(startsAt.getTime() + duration * 1000),
         })
         .returning();
+      });
+      if (cost !== null && balance !== null) await this.app.command.spent(gameId, actor.teamId, cost, perkId, balance, now);
       await logEvent(this.app, {
         gameId,
         type: 'perk_activated',

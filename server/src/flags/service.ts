@@ -359,6 +359,8 @@ export class FlagService {
     await this.broadcast(row!);
     // Score (D76) : bonus de prise, et peut-être la victoire (tous les drapeaux).
     await this.app.scores?.onCaptured(row!, now);
+    // Économie de perks (D88) : la prise rapporte des points de commandement.
+    await this.app.command?.award(flag.gameId, teamId, 'flagCapture', now, row!.name);
     return toFlag(row!, false);
   }
 

@@ -75,6 +75,16 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
     }
     case 'escort_reset':
       return t('journal.escort_reset');
+    case 'rush_captured':
+      return t('journal.rush_captured', { zone: String(p.zoneName ?? ''), team: teamNameOf(String(p.teamId ?? '')), n: Number(p.index ?? 0), total: Number(p.total ?? 0) });
+    case 'rush_victory':
+      return t('journal.rush_victory', { side: p.teamId ? teamNameOf(String(p.teamId)) : t(p.side === 'attackers' ? 'escort.attackers' : 'escort.defenders'), reason: t(`rush.reasons.${String(p.reason)}`) });
+    case 'rush_reset':
+      return t('journal.rush_reset');
+    case 'command_points': {
+      const delta = Number(p.delta ?? 0);
+      return t('journal.command_points', { team: teamNameOf(String(p.teamId ?? '')), delta: `${delta > 0 ? '+' : ''}${delta}`, why: commandReason(t, String(p.reason), String(p.detail ?? '')), balance: Number(p.balance ?? 0) });
+    }
     case 'perk_cancelled':
       return t('journal.perk_cancelled', { perk: t(`perks.ids.${String(p.perkId)}`) });
     default:
@@ -133,4 +143,11 @@ export function JournalPanel({ gameId, socket, members, teams = [] }: { gameId: 
       )}
     </section>
   );
+}
+
+/** Raison lisible d'un mouvement de points de commandement (D88). */
+export function commandReason(t: TFunction, reason: string, detail: string): string {
+  if (reason === 'perk') return t('command.reason.perk', { perk: t(`perks.ids.${detail}`) });
+  if (reason === 'orga') return detail ? t('command.reason.orgaNote', { note: detail }) : t('command.reason.orga');
+  return detail ? `${t(`command.reason.${reason}`)} · ${detail}` : t(`command.reason.${reason}`);
 }

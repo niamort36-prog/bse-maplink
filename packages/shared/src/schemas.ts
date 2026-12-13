@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
 import { flagRulesSchema, gameModeSchema } from './flags.js';
 import { escortRulesSchema } from './escort.js';
+import { rushRulesSchema } from './rush.js';
+import { commandRulesSchema } from './command.js';
 import { mortarLinkSchema } from './mortar.js';
 
 /* Schémas d'échange de l'API publique (§10). */
@@ -39,6 +41,10 @@ export const gameSchema = z.object({
   flagRules: flagRulesSchema,
   /** Mode « escorte » (D77). */
   escortRules: escortRulesSchema,
+  /** Mode « Ruée » (D87). */
+  rushRules: rushRulesSchema,
+  /** Économie de perks (D88). */
+  commandRules: commandRulesSchema,
   /** Connecteur BravoSierraMortar (D79). */
   mortarLink: mortarLinkSchema,
   createdAt: z.string(),
@@ -65,6 +71,8 @@ export const updateGameSchema = z
     modes: z.array(gameModeSchema).max(10),
     flagRules: flagRulesSchema,
     escortRules: escortRulesSchema,
+    rushRules: rushRulesSchema,
+    commandRules: commandRulesSchema,
     mortarLink: mortarLinkSchema,
   })
   .partial();
@@ -149,7 +157,8 @@ export const invitePreviewSchema = z.object({
 });
 export type InvitePreview = z.infer<typeof invitePreviewSchema>;
 
-export const INDIVIDUAL_ROLES = ['rifleman', 'leader', 'medic', 'sniper', 'mg', 'radio', 'engineer', 'recon', 'drone'] as const;
+export { INDIVIDUAL_ROLES } from './roles.js';
+import { INDIVIDUAL_ROLES } from './roles.js';
 export const individualRoleSchema = z.enum(INDIVIDUAL_ROLES);
 
 /** Le pseudo n'est exigé que d'un joueur : un co-orga rejoint avec son compte. */

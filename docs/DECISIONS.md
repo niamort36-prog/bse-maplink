@@ -1327,3 +1327,101 @@ Demande du propriétaire : sur PC, un écran joueur plus fonctionnel, qui fasse 
 - Avec la vidéo d'un drone (écran scindé), la colonne reste dans la moitié carte.
 - Cibles de 44 px au lieu de 56 ; le bouton de la fenêtre ouverte reste marqué en or ;
   Échap ferme la fenêtre ouverte (sauf pendant une saisie).
+
+
+## D84 — Perk « Interception radio »
+
+Demande du propriétaire : afficher les messages rapides adverses envoyés dans une
+zone ; taille et durée réglées par l'orga ; le brouilleur peut l'en empêcher.
+
+- Nouveau perk du registre (`radioIntercept` : rayon 10 à 2 000 m, durée), lancé
+  depuis la roue sur un point, comme le drone. Pas de délai d'arrivée.
+- Seuls les **messages rapides** de la partie (`quickMessages`, texte identique)
+  sont captés : un message tapé à la main ne l'est jamais. Ce sont les phrases
+  qu'on « entend » à la radio ; le texte libre resterait trop puissant.
+- L'émetteur doit avoir une position fraîche dans le cercle ; on n'envoie que le
+  texte et l'heure (ni l'auteur, ni sa position, ni le canal), à la seule équipe
+  lanceuse (`perk:intercept`), et au journal (`perk_intercept`, visible de cette
+  équipe en replay).
+- Brouillable (`JAMMABLE_PERKS`) : un brouilleur adverse qui recoupe le cercle le
+  neutralise, comme le drone.
+
+## D85 — Bilan de fin de partie et carte de chaleur
+
+Demande : bilan automatique (distance parcourue, objectifs, perks utilisés, MVP)
+et carte de chaleur des déplacements dans le replay.
+
+- Calculé **côté client** depuis le replay (`shared/report.ts`, pur et testé) :
+  identique pour une partie en cours, terminée ou rouverte depuis un fichier
+  exporté, et rien de plus à stocker. Onglet « Bilan » du replay ; il charge
+  toutes les tranches de positions.
+- Distance : somme des pas de la trace, sans les trous de plus de 2 min ni les
+  sauts de plus de 12 m/s (GPS).
+- MVP : barème fixe et affiché sous le tableau (50 par drapeau pris, 30 par secteur
+  de Ruée pris en étant dedans, 10 par perk lancé, 1 par 100 m). Pas de MVP si
+  personne n'a de point.
+- Carte de chaleur : calque « Carte de chaleur » des filtres du replay (heatmap
+  MapLibre), passages jusqu'au curseur, un point toutes les 15 s par joueur ; elle
+  suit la vue d'équipe et les filtres équipe / escouade.
+- Le replay restant réservé aux orgas, le bilan l'est aussi pour l'instant.
+
+## D86 — Ligne de vue
+
+Demande : depuis un point, montrer ce qui est visible ou caché selon le relief
+(placer un tireur, un poste d'observation).
+
+- Ouverte depuis la roue (point touché), la roue d'un objet, ou le bandeau de
+  suivi d'un allié (icône œil). Fenêtre « Ligne de vue » : rayon (300 à 1 500 m),
+  hauteur de l'œil (1,7 à 12 m), « Depuis ma position ».
+- Calcul **local à l'appareil** (comme les autres outils, D38) : lancer de rayons
+  (`tools/viewshed.ts`, pur et testé) sur les tuiles de relief déjà utilisées pour
+  la 3D (terrarium, zoom 15, ≈ 3 m), courbure de la Terre et réfraction comprises.
+  Résultat posé en image sur la carte : vert visible, rouge caché.
+- Terrain nu : ni arbres ni bâtiments (le dire dans la fenêtre). Sans réseau, il
+  faut les tuiles de relief en cache (carte hors ligne) ; sinon message d'erreur.
+
+## D87 — Mode « Ruée » : capture de zones par présence
+
+Demande : une barre de progression avance selon le nombre de joueurs de chaque camp
+dans la zone ; l'orga prépare les zones et l'ordre ; un point perdu ne se reprend
+pas, les défenseurs se replacent ; une ligne de front avance avec les captures.
+
+- Nouveau mode (`GAME_MODES`), réglé dans « Modes de jeu » : équipe qui attaque
+  (les autres défendent), zone de départ facultative, secteurs dans l'ordre (zones
+  existantes ou tracées), temps de capture, accélération plafonnée, recul de la
+  barre si la défense est plus nombreuse, limite de temps, fin de partie ou non.
+- Barre (`advanceRush`, pur) : avance de `écart / temps de capture` par seconde
+  (écart plafonné), recule de même si la défense est plus nombreuse (option), ne
+  bouge pas à égalité (« contesté ») ni zone vide. Comptés : positions fraîches,
+  joueurs ni touchés ni hors jeu. Un secteur pris l'est pour de bon ; le suivant
+  devient actif.
+- État **public** (même pour tous) : ce qui est pris se voit sur le terrain. Seuls
+  les orgas reçoivent les effectifs dans la zone. Alertes : « attaqué » aux
+  défenseurs à la première avancée, « tombé » à tous à la prise.
+- Ligne de front calculée sur l'appareil (`rush/front.ts`, pur) : chaque point
+  revient au camp du secteur le plus proche (pris + départ = attaque, restants =
+  défense), frontière tracée en courbe de niveau, ondulation déterministe pour un
+  rendu organique, et le secteur actif l'attire à mesure que sa barre monte. Rien
+  à envoyer ni stocker de plus.
+- Journal `rush_captured` (avec les joueurs présents, pour le bilan D85),
+  `rush_victory`, `rush_reset` ; webhooks `rush.captured`, `rush.victory`. Chaque
+  secteur pris rapporte des points de commandement (D88).
+
+## D88 — Économie de perks : points de commandement
+
+Demande : les objectifs rapportent des points que le commandant dépense en perks ;
+d'autres sources viendront ; le système est réglé par l'orga.
+
+- Réglages dans l'onglet « Perks » (`commandRules`) : activée ou non, points de
+  départ, gain par source (`COMMAND_SOURCES` : drapeau pris, secteur de Ruée,
+  étape d'escorte, escorte arrivée), prix de chaque perk, grades qui dépensent
+  (le commandant par défaut). Une nouvelle source s'ajoute à `COMMAND_SOURCES` et
+  appelle `app.command.award` là où le serveur constate l'objectif.
+- Les dotations restent (quels perks, utilisations, recharge) ; économie active,
+  les grades qui lancent sont ceux qui dépensent, et le prix est débité dans la
+  même transaction que le lancement, sous verrou de l'équipe (jamais sous zéro).
+  Refus `PERK_POINTS`.
+- Registre `command_ledger` (solde = départ + somme), recopié au journal
+  (`command_points`) pour le replay. L'orga ajoute ou retire des points à la main
+  avec une raison. Les joueurs voient le solde de leur équipe (pastille « PC ») et
+  le prix dans la roue.

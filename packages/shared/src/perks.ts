@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { distanceMeters } from './geo.js';
-import { LEVEL } from './roles.js';
-import { INDIVIDUAL_ROLES } from './schemas.js';
+import { INDIVIDUAL_ROLES, LEVEL } from './roles.js';
 
 /*
  * Perks (§5) : modules déclarés dans un registre. Chaque perk a un schéma de

@@ -98,6 +98,9 @@ jamais ce qu'il n'a pas le droit de voir.
 | `zone:alert` | alerte de géofence ciblée |
 | `journal:new` | entrée du journal d'événements (orgas) |
 | `perk:upserted`, `perk:reveal`, `perk:grants`, `perk:jammed` | perks (§5) |
+| `perk:intercept` | `{ activationId, body, at }` : message rapide adverse capté par une interception radio (D84), à l'équipe lanceuse seulement |
+| `rush:update` | état de la Ruée (D87), le même pour tous ; `counts` (effectifs dans le secteur actif) seulement pour les orgas |
+| `command:update` / `command:changed` | économie de perks (D88) : nouveau solde d'une équipe (son équipe et les orgas) / règles changées, relire `GET /games/{gameId}/command` |
 | `flag:upserted` / `flag:removed` | drapeau (mode capture, D71) / `{ id }` ; le QR (`tagId`) n'est envoyé qu'aux orgas |
 | `flags:changed` | un mode de jeu a été activé ou retiré : relire `GET /games/{gameId}/flags` |
 | `flag:alarm` | `{ flagId, flagName, count, at }` : ennemi près d'un drapeau (perk alarme), à l'équipe seulement |
@@ -137,6 +140,8 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `flag.score_adjusted` | équipe, points ajoutés ou retirés, motif, nouveau total |
 | `escort.zone` | escorte : zone validée (nom, équipe qui escorte, arrivée ou non) |
 | `escort.victory` | escorte : camp gagnant (`attackers` / `defenders`), équipe, raison (`arrived`, `vipOut`, `time`, `ended`) |
+| `rush.captured` | Ruée : secteur pris (zone, nom, équipe qui attaque, joueurs présents, rang et nombre de secteurs) |
+| `rush.victory` | Ruée : camp gagnant, équipe, raison (`captured`, `time`, `ended`) |
 | `mortar.impact` | BravoSierraMortar : impact (équipe qui tire, point, rayon, joueurs touchés) |
 | `flag.victory` | équipe gagnante (null = égalité), raison (`target`, `allFlags`, `time`, `ended`), scores |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |
@@ -259,4 +264,38 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
 
 Les perks `flagLock` et `flagAlarm` se lancent avec `flagId` dans le corps de
 `POST /games/{gameId}/perks/{perkId}/activate`, sur un drapeau de l'équipe.
+
+## Mode « Ruée » (D87)
+
+Activé avec `modes: ["rush"]` et réglé par `rushRules` de `PATCH /games/{gameId}`
+(équipe qui attaque, zone de départ facultative, secteurs dans l'ordre, temps de
+capture, accélération plafonnée, recul de la barre, limite de temps, fin). Tag `ruee` :
+
+- `GET /games/{gameId}/rush-state` : secteurs pris (`capturedAt`), secteur actif,
+  barre (`progress`, 0 à 1), `contested`, temps de jeu, victoire. Les orgas
+  reçoivent en plus `counts` (attaquants et défenseurs présents). En direct : `rush:update` ;
+- `POST /games/{gameId}/rush/reset` (orga) : tout redevient à prendre.
+
+La ligne de front n'est pas envoyée : chaque client la calcule depuis l'état
+public (`web/src/rush/front.ts`).
+
+## Économie de perks (D88)
+
+Réglée par `commandRules` de `PATCH /games/{gameId}` (activée ou non, points de
+départ, gains par objectif, prix de chaque perk, grades qui dépensent). Tag `perks` :
+
+- `GET /games/{gameId}/command` : prix, solde et 50 derniers mouvements (son équipe
+  pour un joueur, toutes pour un orga) ;
+- `POST /games/{gameId}/command/adjust` (orga) `{ teamId, delta, note }` : ajout ou retrait.
+
+Économie active, `POST …/perks/{perkId}/activate` débite le prix ; refus
+`PERK_POINTS` si le solde ne suffit pas, `PERK_LEVEL` si le grade n'est pas parmi
+ceux qui dépensent. Chaque mouvement est aussi au journal (`command_points`).
+
+## Interception radio (D84)
+
+Perk `radioIntercept` (`radius`, `durationSec`) : pendant sa durée, un message
+**rapide** (un de `quickMessages`) qu'un adversaire envoie depuis le cercle est
+recopié à l'équipe lanceuse (`perk:intercept`, texte et heure seulement) et noté au
+journal (`perk_intercept`). Un brouilleur adverse qui recoupe le cercle l'éteint.
 

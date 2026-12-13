@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DEFAULT_PERK_LEVELS, DRONE_ICON_VISIBILITY, LEVEL, PERK_IDS, perkParams, type PerkGrant, type PerkId, type Team } from '@bse/shared';
+import { DEFAULT_PERK_LEVELS, DRONE_ICON_VISIBILITY, LEVEL, PERK_IDS, perkParams, type CommandRules, type Game, type PerkGrant, type PerkId, type Team } from '@bse/shared';
 import { api } from '../api/client';
+import { useCommand } from '../command/useCommand';
+import { CommandPanel } from '../command/CommandPanel';
 
 const LEVELS = [LEVEL.commander, LEVEL.captain, LEVEL.squadLeader, LEVEL.player];
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
@@ -23,8 +25,21 @@ const draftOf = (perkId: PerkId, g: PerkGrant | undefined): Draft => ({
 });
 
 /** Dotations de perks par équipe (§3.5) : quels perks, combien, pour quels grades, cooldown et réglages (§5). */
-export function PerksTab({ gameId, teams, readOnly, run }: { gameId: string; teams: Team[]; readOnly: boolean; run: Run }) {
+export function PerksTab({ game, teams, readOnly, run, onSaved }: { game: Game; teams: Team[]; readOnly: boolean; run: Run; onSaved: (g: Game) => void }) {
   const { t } = useTranslation();
+  const gameId = game.id;
+  // Économie de perks (D88) : soldes relus toutes les 5 s pendant la partie (pas de temps réel dans cet onglet).
+  const command = useCommand({ socket: null, gameId, as: 'orga' });
+  useEffect(() => {
+    if (game.status !== 'running' || !game.commandRules.enabled) return;
+    const id = window.setInterval(() => void command.refresh(), 5_000);
+    return () => window.clearInterval(id);
+  }, [game.status, game.commandRules.enabled, command.refresh]);
+  const saveCommand = (commandRules: CommandRules) =>
+    run(async () => {
+      onSaved(await api<Game>(`/games/${gameId}`, { method: 'PATCH', body: { commandRules } }));
+      await command.refresh();
+    });
   const [grants, setGrants] = useState<PerkGrant[] | null>(null);
   const reload = () => void api<{ grants: PerkGrant[] }>(`/games/${gameId}/perks`).then((r) => setGrants(r.grants), () => setGrants([]));
   useEffect(reload, [gameId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -34,6 +49,14 @@ export function PerksTab({ gameId, teams, readOnly, run }: { gameId: string; tea
   return (
     <div className="stack team-columns">
       <p className="hint">{t('perks.tabHint')}</p>
+      <CommandPanel
+        rules={game.commandRules}
+        state={command.state}
+        teams={teams}
+        readOnly={readOnly}
+        onRules={(r) => void saveCommand(r)}
+        onAdjust={(teamId, delta, note) => void run(() => command.adjust(teamId, delta, note))}
+      />
       {teams.map((team) => (
         <section key={team.id} className="panel">
           <h3 style={{ marginTop: 0 }}>

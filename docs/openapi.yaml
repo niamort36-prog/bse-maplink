@@ -154,6 +154,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -270,6 +271,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -360,6 +362,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -491,6 +494,7 @@ paths:
                         enum:
                           - flags
                           - escort
+                          - rush
                     flagRules:
                       type: object
                       properties:
@@ -677,6 +681,180 @@ paths:
                         - timeLimitMin
                         - onVictory
                       additionalProperties: false
+                    rushRules:
+                      type: object
+                      properties:
+                        attackerTeamId:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        baseZoneId:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        sectors:
+                          default: []
+                          maxItems: 15
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              zoneId:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            required:
+                              - zoneId
+                            additionalProperties: false
+                        captureSec:
+                          default: 60
+                          type: integer
+                          minimum: 5
+                          maximum: 1800
+                        maxMultiplier:
+                          default: 3
+                          type: integer
+                          minimum: 1
+                          maximum: 10
+                        defendersDrain:
+                          default: true
+                          type: boolean
+                        timeLimitMin:
+                          default: null
+                          nullable: true
+                          type: integer
+                          minimum: 1
+                          maximum: 1440
+                        onVictory:
+                          default: notify
+                          type: string
+                          enum:
+                            - notify
+                            - end
+                      required:
+                        - attackerTeamId
+                        - baseZoneId
+                        - sectors
+                        - captureSec
+                        - maxMultiplier
+                        - defendersDrain
+                        - timeLimitMin
+                        - onVictory
+                      additionalProperties: false
+                    commandRules:
+                      type: object
+                      properties:
+                        enabled:
+                          default: false
+                          type: boolean
+                        startPoints:
+                          default: 0
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        rewards:
+                          default:
+                            flagCapture: 20
+                            rushSector: 30
+                            escortStep: 20
+                            escortArrived: 50
+                          type: object
+                          properties:
+                            flagCapture:
+                              default: 20
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            rushSector:
+                              default: 30
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            escortStep:
+                              default: 20
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            escortArrived:
+                              default: 50
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                          required:
+                            - flagCapture
+                            - rushSector
+                            - escortStep
+                            - escortArrived
+                          additionalProperties: false
+                        costs:
+                          default:
+                            drone: 30
+                            jammer: 20
+                            satellite: 60
+                            flagLock: 25
+                            flagAlarm: 15
+                            radioIntercept: 20
+                          type: object
+                          properties:
+                            drone:
+                              default: 30
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            jammer:
+                              default: 20
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            satellite:
+                              default: 60
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            flagLock:
+                              default: 25
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            flagAlarm:
+                              default: 15
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                            radioIntercept:
+                              default: 20
+                              type: integer
+                              minimum: 0
+                              maximum: 10000
+                          required:
+                            - drone
+                            - jammer
+                            - satellite
+                            - flagLock
+                            - flagAlarm
+                            - radioIntercept
+                          additionalProperties: false
+                        spendLevels:
+                          default:
+                            - 2
+                          minItems: 1
+                          maxItems: 4
+                          type: array
+                          items:
+                            type: integer
+                            minimum: 2
+                            maximum: 5
+                      required:
+                        - enabled
+                        - startPoints
+                        - rewards
+                        - costs
+                        - spendLevels
+                      additionalProperties: false
                     mortarLink:
                       type: object
                       properties:
@@ -742,6 +920,8 @@ paths:
                     - modes
                     - flagRules
                     - escortRules
+                    - rushRules
+                    - commandRules
                     - mortarLink
                     - createdAt
                   additionalProperties: false
@@ -860,6 +1040,7 @@ paths:
                       enum:
                         - flags
                         - escort
+                        - rush
                   flagRules:
                     type: object
                     properties:
@@ -1046,6 +1227,180 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  rushRules:
+                    type: object
+                    properties:
+                      attackerTeamId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      baseZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      sectors:
+                        default: []
+                        maxItems: 15
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          required:
+                            - zoneId
+                          additionalProperties: false
+                      captureSec:
+                        default: 60
+                        type: integer
+                        minimum: 5
+                        maximum: 1800
+                      maxMultiplier:
+                        default: 3
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      defendersDrain:
+                        default: true
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - attackerTeamId
+                      - baseZoneId
+                      - sectors
+                      - captureSec
+                      - maxMultiplier
+                      - defendersDrain
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
+                  commandRules:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      startPoints:
+                        default: 0
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      rewards:
+                        default:
+                          flagCapture: 20
+                          rushSector: 30
+                          escortStep: 20
+                          escortArrived: 50
+                        type: object
+                        properties:
+                          flagCapture:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          rushSector:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortStep:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortArrived:
+                            default: 50
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - flagCapture
+                          - rushSector
+                          - escortStep
+                          - escortArrived
+                        additionalProperties: false
+                      costs:
+                        default:
+                          drone: 30
+                          jammer: 20
+                          satellite: 60
+                          flagLock: 25
+                          flagAlarm: 15
+                          radioIntercept: 20
+                        type: object
+                        properties:
+                          drone:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          jammer:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          satellite:
+                            default: 60
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagLock:
+                            default: 25
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagAlarm:
+                            default: 15
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          radioIntercept:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - drone
+                          - jammer
+                          - satellite
+                          - flagLock
+                          - flagAlarm
+                          - radioIntercept
+                        additionalProperties: false
+                      spendLevels:
+                        default:
+                          - 2
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                    required:
+                      - enabled
+                      - startPoints
+                      - rewards
+                      - costs
+                      - spendLevels
+                    additionalProperties: false
                   mortarLink:
                     type: object
                     properties:
@@ -1111,6 +1466,8 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - rushRules
+                  - commandRules
                   - mortarLink
                   - createdAt
                 additionalProperties: false
@@ -1221,6 +1578,7 @@ paths:
                       enum:
                         - flags
                         - escort
+                        - rush
                   flagRules:
                     type: object
                     properties:
@@ -1407,6 +1765,180 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  rushRules:
+                    type: object
+                    properties:
+                      attackerTeamId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      baseZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      sectors:
+                        default: []
+                        maxItems: 15
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          required:
+                            - zoneId
+                          additionalProperties: false
+                      captureSec:
+                        default: 60
+                        type: integer
+                        minimum: 5
+                        maximum: 1800
+                      maxMultiplier:
+                        default: 3
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      defendersDrain:
+                        default: true
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - attackerTeamId
+                      - baseZoneId
+                      - sectors
+                      - captureSec
+                      - maxMultiplier
+                      - defendersDrain
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
+                  commandRules:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      startPoints:
+                        default: 0
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      rewards:
+                        default:
+                          flagCapture: 20
+                          rushSector: 30
+                          escortStep: 20
+                          escortArrived: 50
+                        type: object
+                        properties:
+                          flagCapture:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          rushSector:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortStep:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortArrived:
+                            default: 50
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - flagCapture
+                          - rushSector
+                          - escortStep
+                          - escortArrived
+                        additionalProperties: false
+                      costs:
+                        default:
+                          drone: 30
+                          jammer: 20
+                          satellite: 60
+                          flagLock: 25
+                          flagAlarm: 15
+                          radioIntercept: 20
+                        type: object
+                        properties:
+                          drone:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          jammer:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          satellite:
+                            default: 60
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagLock:
+                            default: 25
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagAlarm:
+                            default: 15
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          radioIntercept:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - drone
+                          - jammer
+                          - satellite
+                          - flagLock
+                          - flagAlarm
+                          - radioIntercept
+                        additionalProperties: false
+                      spendLevels:
+                        default:
+                          - 2
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                    required:
+                      - enabled
+                      - startPoints
+                      - rewards
+                      - costs
+                      - spendLevels
+                    additionalProperties: false
                   mortarLink:
                     type: object
                     properties:
@@ -1472,6 +2004,8 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - rushRules
+                  - commandRules
                   - mortarLink
                   - createdAt
                 additionalProperties: false
@@ -1519,6 +2053,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -1622,6 +2157,7 @@ paths:
                     enum:
                       - flags
                       - escort
+                      - rush
                 flagRules:
                   type: object
                   properties:
@@ -1774,6 +2310,148 @@ paths:
                       enum:
                         - notify
                         - end
+                rushRules:
+                  type: object
+                  properties:
+                    attackerTeamId:
+                      default: null
+                      nullable: true
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    baseZoneId:
+                      default: null
+                      nullable: true
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    sectors:
+                      default: []
+                      maxItems: 15
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          zoneId:
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        required:
+                          - zoneId
+                    captureSec:
+                      default: 60
+                      type: integer
+                      minimum: 5
+                      maximum: 1800
+                    maxMultiplier:
+                      default: 3
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                    defendersDrain:
+                      default: true
+                      type: boolean
+                    timeLimitMin:
+                      default: null
+                      nullable: true
+                      type: integer
+                      minimum: 1
+                      maximum: 1440
+                    onVictory:
+                      default: notify
+                      type: string
+                      enum:
+                        - notify
+                        - end
+                commandRules:
+                  type: object
+                  properties:
+                    enabled:
+                      default: false
+                      type: boolean
+                    startPoints:
+                      default: 0
+                      type: integer
+                      minimum: 0
+                      maximum: 10000
+                    rewards:
+                      default:
+                        flagCapture: 20
+                        rushSector: 30
+                        escortStep: 20
+                        escortArrived: 50
+                      type: object
+                      properties:
+                        flagCapture:
+                          default: 20
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        rushSector:
+                          default: 30
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        escortStep:
+                          default: 20
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        escortArrived:
+                          default: 50
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                    costs:
+                      default:
+                        drone: 30
+                        jammer: 20
+                        satellite: 60
+                        flagLock: 25
+                        flagAlarm: 15
+                        radioIntercept: 20
+                      type: object
+                      properties:
+                        drone:
+                          default: 30
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        jammer:
+                          default: 20
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        satellite:
+                          default: 60
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        flagLock:
+                          default: 25
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        flagAlarm:
+                          default: 15
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        radioIntercept:
+                          default: 20
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                    spendLevels:
+                      default:
+                        - 2
+                      minItems: 1
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: integer
+                        minimum: 2
+                        maximum: 5
                 mortarLink:
                   type: object
                   properties:
@@ -1911,6 +2589,7 @@ paths:
                       enum:
                         - flags
                         - escort
+                        - rush
                   flagRules:
                     type: object
                     properties:
@@ -2097,6 +2776,180 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  rushRules:
+                    type: object
+                    properties:
+                      attackerTeamId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      baseZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      sectors:
+                        default: []
+                        maxItems: 15
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          required:
+                            - zoneId
+                          additionalProperties: false
+                      captureSec:
+                        default: 60
+                        type: integer
+                        minimum: 5
+                        maximum: 1800
+                      maxMultiplier:
+                        default: 3
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      defendersDrain:
+                        default: true
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - attackerTeamId
+                      - baseZoneId
+                      - sectors
+                      - captureSec
+                      - maxMultiplier
+                      - defendersDrain
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
+                  commandRules:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      startPoints:
+                        default: 0
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      rewards:
+                        default:
+                          flagCapture: 20
+                          rushSector: 30
+                          escortStep: 20
+                          escortArrived: 50
+                        type: object
+                        properties:
+                          flagCapture:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          rushSector:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortStep:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortArrived:
+                            default: 50
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - flagCapture
+                          - rushSector
+                          - escortStep
+                          - escortArrived
+                        additionalProperties: false
+                      costs:
+                        default:
+                          drone: 30
+                          jammer: 20
+                          satellite: 60
+                          flagLock: 25
+                          flagAlarm: 15
+                          radioIntercept: 20
+                        type: object
+                        properties:
+                          drone:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          jammer:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          satellite:
+                            default: 60
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagLock:
+                            default: 25
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagAlarm:
+                            default: 15
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          radioIntercept:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - drone
+                          - jammer
+                          - satellite
+                          - flagLock
+                          - flagAlarm
+                          - radioIntercept
+                        additionalProperties: false
+                      spendLevels:
+                        default:
+                          - 2
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                    required:
+                      - enabled
+                      - startPoints
+                      - rewards
+                      - costs
+                      - spendLevels
+                    additionalProperties: false
                   mortarLink:
                     type: object
                     properties:
@@ -2162,6 +3015,8 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - rushRules
+                  - commandRules
                   - mortarLink
                   - createdAt
                 additionalProperties: false
@@ -2232,6 +3087,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -2369,6 +3225,7 @@ paths:
                       enum:
                         - flags
                         - escort
+                        - rush
                   flagRules:
                     type: object
                     properties:
@@ -2555,6 +3412,180 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  rushRules:
+                    type: object
+                    properties:
+                      attackerTeamId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      baseZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      sectors:
+                        default: []
+                        maxItems: 15
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          required:
+                            - zoneId
+                          additionalProperties: false
+                      captureSec:
+                        default: 60
+                        type: integer
+                        minimum: 5
+                        maximum: 1800
+                      maxMultiplier:
+                        default: 3
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      defendersDrain:
+                        default: true
+                        type: boolean
+                      timeLimitMin:
+                        default: null
+                        nullable: true
+                        type: integer
+                        minimum: 1
+                        maximum: 1440
+                      onVictory:
+                        default: notify
+                        type: string
+                        enum:
+                          - notify
+                          - end
+                    required:
+                      - attackerTeamId
+                      - baseZoneId
+                      - sectors
+                      - captureSec
+                      - maxMultiplier
+                      - defendersDrain
+                      - timeLimitMin
+                      - onVictory
+                    additionalProperties: false
+                  commandRules:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      startPoints:
+                        default: 0
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      rewards:
+                        default:
+                          flagCapture: 20
+                          rushSector: 30
+                          escortStep: 20
+                          escortArrived: 50
+                        type: object
+                        properties:
+                          flagCapture:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          rushSector:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortStep:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          escortArrived:
+                            default: 50
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - flagCapture
+                          - rushSector
+                          - escortStep
+                          - escortArrived
+                        additionalProperties: false
+                      costs:
+                        default:
+                          drone: 30
+                          jammer: 20
+                          satellite: 60
+                          flagLock: 25
+                          flagAlarm: 15
+                          radioIntercept: 20
+                        type: object
+                        properties:
+                          drone:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          jammer:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          satellite:
+                            default: 60
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagLock:
+                            default: 25
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          flagAlarm:
+                            default: 15
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          radioIntercept:
+                            default: 20
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                        required:
+                          - drone
+                          - jammer
+                          - satellite
+                          - flagLock
+                          - flagAlarm
+                          - radioIntercept
+                        additionalProperties: false
+                      spendLevels:
+                        default:
+                          - 2
+                        minItems: 1
+                        maxItems: 4
+                        type: array
+                        items:
+                          type: integer
+                          minimum: 2
+                          maximum: 5
+                    required:
+                      - enabled
+                      - startPoints
+                      - rewards
+                      - costs
+                      - spendLevels
+                    additionalProperties: false
                   mortarLink:
                     type: object
                     properties:
@@ -2620,6 +3651,8 @@ paths:
                   - modes
                   - flagRules
                   - escortRules
+                  - rushRules
+                  - commandRules
                   - mortarLink
                   - createdAt
                 additionalProperties: false
@@ -2667,6 +3700,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -3203,6 +4237,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -3464,6 +4499,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -3520,6 +4556,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -3796,6 +4833,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -3852,6 +4890,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -3908,6 +4947,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -4119,6 +5159,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -4351,6 +5392,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -4641,6 +5683,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -4715,6 +5758,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -4983,6 +6027,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -5094,6 +6139,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -5150,6 +6196,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -5602,6 +6649,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6123,6 +7171,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6179,6 +7228,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6235,6 +7285,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6291,6 +7342,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6799,6 +7851,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6855,6 +7908,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6911,6 +7965,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -6967,6 +8022,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7053,6 +8109,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7109,6 +8166,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7165,6 +8223,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7221,6 +8280,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7330,6 +8390,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7386,6 +8447,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7442,6 +8504,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7498,6 +8561,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7591,6 +8655,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7750,6 +8815,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -7960,6 +9026,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8016,6 +9083,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8072,6 +9140,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8128,6 +9197,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8224,6 +9294,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8280,6 +9351,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8336,6 +9408,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8392,6 +9465,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8551,6 +9625,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8754,6 +9829,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8810,6 +9886,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8866,6 +9943,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -8922,6 +10000,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9009,6 +10088,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9065,6 +10145,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9121,6 +10202,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9177,6 +10259,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9299,6 +10382,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9471,6 +10555,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9527,6 +10612,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9583,6 +10669,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9639,6 +10726,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9815,6 +10903,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9871,6 +10960,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9927,6 +11017,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -9983,6 +11074,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10070,6 +11162,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10126,6 +11219,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10182,6 +11276,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10238,6 +11333,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10339,6 +11435,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10395,6 +11492,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10451,6 +11549,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10507,6 +11606,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -10920,6 +12020,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -11623,6 +12724,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -11679,6 +12781,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -11735,6 +12838,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -11791,6 +12895,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -11903,6 +13008,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -11959,6 +13065,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -12015,6 +13122,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -12071,6 +13179,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -12756,6 +13865,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -12812,6 +13922,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -12868,6 +13979,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -12924,6 +14036,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13010,6 +14123,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13066,6 +14180,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13122,6 +14237,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13178,6 +14294,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13295,6 +14412,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13483,6 +14601,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13752,6 +14871,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13808,6 +14928,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13864,6 +14985,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -13920,6 +15042,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14187,6 +15310,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14243,6 +15367,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14299,6 +15424,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14355,6 +15481,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14441,6 +15568,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14497,6 +15625,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14553,6 +15682,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14609,6 +15739,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14883,6 +16014,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14939,6 +16071,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -14995,6 +16128,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15051,6 +16185,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15369,6 +16504,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15527,6 +16663,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15583,6 +16720,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15639,6 +16777,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15695,6 +16834,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15826,6 +16966,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15882,6 +17023,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15938,6 +17080,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -15994,6 +17137,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16092,6 +17236,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16198,6 +17343,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16254,6 +17400,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16310,6 +17457,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16366,6 +17514,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16466,6 +17615,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16522,6 +17672,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16578,6 +17729,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16634,6 +17786,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16721,6 +17874,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16777,6 +17931,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16833,6 +17988,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -16889,6 +18045,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17090,6 +18247,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17287,6 +18445,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17343,6 +18502,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17399,6 +18559,1002 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/rush-state:
+    get:
+      summary: État de la Ruée
+      tags:
+        - ruee
+      description: "Secteurs pris, secteur actif, barre de capture et victoire : le
+        même pour tous les joueurs. Les orgas reçoivent en plus les effectifs de
+        chaque camp dans le secteur actif."
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a11
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  attackerTeamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  baseZoneId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  sectors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zoneId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        capturedAt:
+                          nullable: true
+                          type: string
+                      required:
+                        - zoneId
+                        - capturedAt
+                      additionalProperties: false
+                  current:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  progress:
+                    type: number
+                  contested:
+                    type: boolean
+                  counts:
+                    nullable: true
+                    type: object
+                    properties:
+                      attackers:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      defenders:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                    required:
+                      - attackers
+                      - defenders
+                    additionalProperties: false
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  timeLimitMin:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      side:
+                        type: string
+                        enum:
+                          - attackers
+                          - defenders
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      reason:
+                        type: string
+                        enum:
+                          - captured
+                          - time
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - side
+                      - teamId
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - attackerTeamId
+                  - baseZoneId
+                  - sectors
+                  - current
+                  - progress
+                  - contested
+                  - counts
+                  - playedMs
+                  - timeLimitMin
+                  - victory
+                  - at
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/rush/reset:
+    post:
+      summary: "Remettre la Ruée à zéro (orga) : secteurs, barre, temps de jeu,
+        victoire"
+      tags:
+        - ruee
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a11
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  attackerTeamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  baseZoneId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  sectors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zoneId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        capturedAt:
+                          nullable: true
+                          type: string
+                      required:
+                        - zoneId
+                        - capturedAt
+                      additionalProperties: false
+                  current:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  progress:
+                    type: number
+                  contested:
+                    type: boolean
+                  counts:
+                    nullable: true
+                    type: object
+                    properties:
+                      attackers:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      defenders:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                    required:
+                      - attackers
+                      - defenders
+                    additionalProperties: false
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  timeLimitMin:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      side:
+                        type: string
+                        enum:
+                          - attackers
+                          - defenders
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      reason:
+                        type: string
+                        enum:
+                          - captured
+                          - time
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - side
+                      - teamId
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - attackerTeamId
+                  - baseZoneId
+                  - sectors
+                  - current
+                  - progress
+                  - contested
+                  - counts
+                  - playedMs
+                  - timeLimitMin
+                  - victory
+                  - at
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/command:
+    get:
+      summary: Points de commandement
+      tags:
+        - perks
+      description: "Prix des perks, solde et derniers mouvements : de son équipe pour
+        un joueur, de toutes pour un orga."
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a12
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  costs:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                  spendLevels:
+                    type: array
+                    items:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                  balances:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        points:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - teamId
+                        - points
+                      additionalProperties: false
+                  ledger:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        delta:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        reason:
+                          type: string
+                          enum:
+                            - flagCapture
+                            - rushSector
+                            - escortStep
+                            - escortArrived
+                            - perk
+                            - orga
+                        detail:
+                          type: string
+                        at:
+                          type: string
+                      required:
+                        - id
+                        - teamId
+                        - delta
+                        - reason
+                        - detail
+                        - at
+                      additionalProperties: false
+                required:
+                  - enabled
+                  - costs
+                  - spendLevels
+                  - balances
+                  - ledger
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/command/adjust:
+    post:
+      summary: Ajouter ou retirer des points de commandement à une équipe (orga)
+      tags:
+        - perks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                teamId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                delta:
+                  type: integer
+                  minimum: -10000
+                  maximum: 10000
+                note:
+                  default: ""
+                  type: string
+                  maxLength: 120
+              required:
+                - teamId
+                - delta
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a12
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  costs:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                  spendLevels:
+                    type: array
+                    items:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                  balances:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        points:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                      required:
+                        - teamId
+                        - points
+                      additionalProperties: false
+                  ledger:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        delta:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        reason:
+                          type: string
+                          enum:
+                            - flagCapture
+                            - rushSector
+                            - escortStep
+                            - escortArrived
+                            - perk
+                            - orga
+                        detail:
+                          type: string
+                        at:
+                          type: string
+                      required:
+                        - id
+                        - teamId
+                        - delta
+                        - reason
+                        - detail
+                        - at
+                      additionalProperties: false
+                required:
+                  - enabled
+                  - costs
+                  - spendLevels
+                  - balances
+                  - ledger
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17427,7 +19583,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a11
+      security: &a13
         - bearer: []
       responses:
         "200":
@@ -17597,6 +19753,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17623,7 +19780,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -17792,6 +19949,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17848,6 +20006,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -17876,7 +20035,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a12
+      security: &a14
         - bearer: []
       responses:
         "200":
@@ -17911,6 +20070,7 @@ paths:
                             - satellite
                             - flagLock
                             - flagAlarm
+                            - radioIntercept
                         uses:
                           nullable: true
                           type: integer
@@ -17969,6 +20129,7 @@ paths:
                             - satellite
                             - flagLock
                             - flagAlarm
+                            - radioIntercept
                         teamId:
                           type: string
                           format: uuid
@@ -18078,6 +20239,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18152,10 +20314,11 @@ paths:
               - satellite
               - flagLock
               - flagAlarm
+              - radioIntercept
           in: path
           name: perkId
           required: true
-      security: *a12
+      security: *a14
       responses:
         "204":
           description: Default Response
@@ -18210,6 +20373,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18266,6 +20430,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18322,6 +20487,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18378,6 +20544,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18417,10 +20584,11 @@ paths:
               - satellite
               - flagLock
               - flagAlarm
+              - radioIntercept
           in: path
           name: perkId
           required: true
-      security: *a12
+      security: *a14
       responses:
         "204":
           description: Default Response
@@ -18475,6 +20643,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18531,6 +20700,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18587,6 +20757,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18643,6 +20814,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18703,10 +20875,11 @@ paths:
               - satellite
               - flagLock
               - flagAlarm
+              - radioIntercept
           in: path
           name: perkId
           required: true
-      security: *a12
+      security: *a14
       responses:
         "201":
           description: Default Response
@@ -18731,6 +20904,7 @@ paths:
                       - satellite
                       - flagLock
                       - flagAlarm
+                      - radioIntercept
                   teamId:
                     type: string
                     format: uuid
@@ -18832,6 +21006,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18888,6 +21063,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -18944,6 +21120,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19000,6 +21177,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19032,7 +21210,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a12
+      security: *a14
       responses:
         "204":
           description: Default Response
@@ -19087,6 +21265,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19143,6 +21322,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19199,6 +21379,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19255,6 +21436,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19280,7 +21462,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a13
+      security: &a15
         - bearer: []
       responses:
         "200":
@@ -19406,6 +21588,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19450,7 +21633,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a13
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -19573,6 +21756,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19629,6 +21813,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19685,6 +21870,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19741,6 +21927,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19776,7 +21963,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a13
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -19919,6 +22106,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -19975,6 +22163,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20031,6 +22220,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20087,6 +22277,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20119,7 +22310,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a13
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -20180,6 +22371,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20236,6 +22428,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20292,6 +22485,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20348,6 +22542,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20380,7 +22575,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a13
+      security: *a15
       responses:
         "204":
           description: Default Response
@@ -20435,6 +22630,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20491,6 +22687,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20547,6 +22744,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20603,6 +22801,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20635,7 +22834,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a13
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -20696,6 +22895,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20752,6 +22952,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20808,6 +23009,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20864,6 +23066,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -20996,6 +23199,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21052,6 +23256,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21108,6 +23313,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21164,6 +23370,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21255,6 +23462,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21311,6 +23519,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21328,7 +23537,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a14
+      security: &a16
         - bearer: []
       responses:
         "200":
@@ -21437,6 +23646,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21504,7 +23714,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a14
+      security: *a16
       responses:
         "201":
           description: Default Response
@@ -21619,6 +23829,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21675,6 +23886,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21700,7 +23912,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a14
+      security: *a16
       responses:
         "204":
           description: Default Response
@@ -21755,6 +23967,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21811,6 +24024,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -21836,7 +24050,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a15
+      security: &a17
         - bearer: []
       responses:
         "200":
@@ -21875,6 +24089,8 @@ paths:
                           - flag.victory
                           - escort.zone
                           - escort.victory
+                          - rush.captured
+                          - rush.victory
                           - mortar.impact
                           - message.created
                           - order.created
@@ -21953,6 +24169,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22009,6 +24226,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22065,6 +24283,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22121,6 +24340,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22152,7 +24372,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 15
+                  maxItems: 17
                   type: array
                   items:
                     type: string
@@ -22169,6 +24389,8 @@ paths:
                       - flag.victory
                       - escort.zone
                       - escort.victory
+                      - rush.captured
+                      - rush.victory
                       - mortar.impact
                       - message.created
                       - order.created
@@ -22186,7 +24408,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "201":
           description: Default Response
@@ -22225,6 +24447,8 @@ paths:
                             - flag.victory
                             - escort.zone
                             - escort.victory
+                            - rush.captured
+                            - rush.victory
                             - mortar.impact
                             - message.created
                             - order.created
@@ -22309,6 +24533,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22365,6 +24590,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22421,6 +24647,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22477,6 +24704,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22507,7 +24735,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 15
+                  maxItems: 17
                   type: array
                   items:
                     type: string
@@ -22524,6 +24752,8 @@ paths:
                       - flag.victory
                       - escort.zone
                       - escort.victory
+                      - rush.captured
+                      - rush.victory
                       - mortar.impact
                       - message.created
                       - order.created
@@ -22545,7 +24775,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "200":
           description: Default Response
@@ -22581,6 +24811,8 @@ paths:
                         - flag.victory
                         - escort.zone
                         - escort.victory
+                        - rush.captured
+                        - rush.victory
                         - mortar.impact
                         - message.created
                         - order.created
@@ -22659,6 +24891,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22715,6 +24948,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22771,6 +25005,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22827,6 +25062,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22858,7 +25094,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "204":
           description: Default Response
@@ -22913,6 +25149,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -22969,6 +25206,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23025,6 +25263,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23081,6 +25320,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23113,7 +25353,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "200":
           description: Default Response
@@ -23178,6 +25418,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23234,6 +25475,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23290,6 +25532,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23346,6 +25589,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23408,7 +25652,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a16
+      security: &a18
         - bearer: []
       responses:
         "200":
@@ -23473,6 +25717,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23529,6 +25774,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23585,6 +25831,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23638,7 +25885,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -23690,6 +25937,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23746,6 +25994,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23802,6 +26051,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23855,7 +26105,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -23907,6 +26157,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -23963,6 +26214,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24019,6 +26271,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24061,7 +26314,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -24113,6 +26366,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24169,6 +26423,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24225,6 +26480,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24250,7 +26506,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a17
+      security: &a19
         - bearer: []
       responses:
         "200":
@@ -24327,6 +26583,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24383,6 +26640,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24439,6 +26697,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24495,6 +26754,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24547,7 +26807,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a17
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -24621,6 +26881,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24677,6 +26938,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24733,6 +26995,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24789,6 +27052,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -24816,7 +27080,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a18
+      security: &a20
         - bearer: []
       responses:
         "200":
@@ -25674,6 +27938,7 @@ paths:
                             - satellite
                             - flagLock
                             - flagAlarm
+                            - radioIntercept
                         teamId:
                           type: string
                           format: uuid
@@ -25998,6 +28263,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -26054,6 +28320,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -26110,6 +28377,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -26151,7 +28419,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -26224,6 +28492,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -26280,6 +28549,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -26336,6 +28606,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -26362,7 +28633,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -27232,6 +29503,7 @@ paths:
                                 - satellite
                                 - flagLock
                                 - flagAlarm
+                                - radioIntercept
                             teamId:
                               type: string
                               format: uuid
@@ -27574,6 +29846,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -27630,6 +29903,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL
@@ -27686,6 +29960,7 @@ paths:
                           - PERK_LEVEL
                           - PERK_QUOTA
                           - PERK_COOLDOWN
+                          - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
                           - INTERNAL

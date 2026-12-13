@@ -19,7 +19,7 @@ import { LiveBadge } from '../live/LiveBadge';
 import { useBattery } from '../platform/battery';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { canEditObject, FLAG_PERKS, LEVEL } from '@bse/shared';
+import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, REDFOR_SHADES } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
 import { useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
@@ -71,6 +71,10 @@ import { useMortarLayer } from '../map/mortarLayer';
 import { EscortChip } from '../escort/EscortChip';
 import { escortVictoryText } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
+import { useRush } from '../rush/useRush';
+import { RushChip } from '../rush/RushPanels';
+import { useRushLayer } from '../map/rushLayer';
+import { pointsOf, useCommand } from '../command/useCommand';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
@@ -232,6 +236,14 @@ export function PlayerMapPage() {
   // Escorte (D77) : état filtré par le serveur (l'équipe qui escorte voit l'avancement), chemin imposé.
   const escort = useEscort({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   useEscortLayer(map, profile && escort.state?.enabled ? escort.state : null, zones.zones);
+  // Ruée (D87) : secteurs et ligne de front, mon camp en BLUFOR.
+  const rush = useRush({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  const iAttack = !!profile?.team && profile.team.id === rush.state?.attackerTeamId;
+  const rushColors = useMemo(() => ({ attackers: iAttack ? BLUFOR_COLOR : REDFOR_SHADES[0]!, defenders: iAttack ? REDFOR_SHADES[0]! : BLUFOR_COLOR }), [iAttack]);
+  useRushLayer(map, profile && rush.state?.enabled ? rush.state : null, zones.zones, rushColors);
+  // Économie de perks (D88) : solde de mon équipe et prix des perks.
+  const command = useCommand({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  const myPoints = pointsOf(command.state, profile?.team?.id);
   const escortAnnounced = useRef<string | null>(null);
   useEffect(() => {
     const v = escort.state?.victory;
@@ -432,11 +444,12 @@ export function PlayerMapPage() {
             const left = g.uses === null ? null : g.uses - g.used;
             const wait = g.readyAt ? Date.parse(g.readyAt) - perks.now : 0;
             const allowed = g.allowedLevels.includes(profile.level);
+            const cost = myPoints !== null ? (command.state?.costs[g.perkId] ?? 0) : null;
             return {
               id: g.perkId,
               icon: <Icon name={perkIcon(g.perkId)} />,
-              label: `${t(`perks.ids.${g.perkId}`)}${wait > 0 ? ` ${mmss(wait)}` : left !== null ? ` (${left})` : ''}`,
-              disabled: !allowed || left === 0 || wait > 0 || gameStatus !== 'running',
+              label: `${t(`perks.ids.${g.perkId}`)}${wait > 0 ? ` ${mmss(wait)}` : left !== null ? ` (${left})` : ''}${cost !== null ? ` · ${t('command.cost', { n: cost })}` : ''}`,
+              disabled: !allowed || left === 0 || wait > 0 || gameStatus !== 'running' || (cost !== null && myPoints! < cost),
               onLaunch: (at) =>
                 void perks.launch(g.perkId, at).then(
                   () => flash(t('perks.launched', { name: t(`perks.ids.${g.perkId}`) })),
@@ -470,6 +483,12 @@ export function PlayerMapPage() {
       {map && sight && <LineOfSight key={`${sight.at.join()}-${sight.name}`} map={map} at={sight.at} name={sight.name} myPosition={myPosition} onClose={() => setSight(null)} />}
       {profile && (
         <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])}>
+          {myPoints !== null && (
+            <span className="perk-chip score-chip" role="status" title={t('command.title')}>
+              <Icon name="perks" /> <strong className="data">{myPoints} {t('command.short')}</strong>
+            </span>
+          )}
+          {rush.state?.enabled && <RushChip state={rush.state} zones={zones.zones} teamId={profile.team?.id ?? null} />}
           {escort.state?.enabled && (
             <EscortChip state={escort.state} zones={zones.zones} teamId={profile.team?.id ?? null} me={profile.membershipId} running={gameStatus === 'running'} now={perks.now} />
           )}

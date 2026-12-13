@@ -36,6 +36,7 @@ export const ERROR_CODES = [
   'PERK_LEVEL',
   'PERK_QUOTA',
   'PERK_COOLDOWN',
+  'PERK_POINTS',
   'JAMMED',
   'API_SCOPE',
   'INTERNAL',

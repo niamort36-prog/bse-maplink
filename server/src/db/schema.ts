@@ -549,6 +549,36 @@ export const escortState = pgTable('escort_state', {
   victoryAt: timestamp('victory_at', { withTimezone: true }),
 });
 
+/** Mode « Ruée » (D87) : secteurs pris, barre du secteur actif, temps de jeu et victoire. */
+export const rushState = pgTable('rush_state', {
+  gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),
+  /** Secteurs pris, dans l'ordre : identifiant de zone et heure de la prise. */
+  captured: jsonb('captured').$type<Array<{ zoneId: string; at: string }>>().notNull().default([]),
+  /** Barre du secteur actif, de 0 à 1. */
+  progress: doublePrecision('progress').notNull().default(0),
+  playedMs: integer('played_ms').notNull().default(0),
+  victorySide: text('victory_side'),
+  victoryTeamId: uuid('victory_team_id').references(() => teams.id, { onDelete: 'set null' }),
+  victoryReason: text('victory_reason'),
+  victoryAt: timestamp('victory_at', { withTimezone: true }),
+});
+
+/** Économie de perks (D88) : registre des points de commandement (solde = départ + somme). */
+export const commandLedger = pgTable(
+  'command_ledger',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+    delta: integer('delta').notNull(),
+    /** Source d'objectif, `perk` ou `orga`. */
+    reason: text('reason').notNull(),
+    detail: text('detail').notNull().default(''),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('command_ledger_team_idx').on(t.gameId, t.teamId, t.at)],
+);
+
 /** Temps de jeu compté et victoire (D76) : une ligne par partie. */
 export const flagScoreState = pgTable('flag_score_state', {
   gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),

@@ -157,10 +157,10 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <a href="#c10"><span>10</span>Messages</a>
     <a href="#c11"><span>11</span>Ordres</a>
     <a href="#c12"><span>12</span>ORBAT sur le téléphone</a>
-    <a href="#c13"><span>13</span>Outils : mesure, profil, suivi</a>
+    <a href="#c13"><span>13</span>Outils : mesure, profil, suivi, ligne de vue</a>
     <a href="#c14"><span>14</span>Alertes de zone</a>
     <a href="#c15"><span>15</span>Perks</a>
-    <a href="#c16"><span>16</span>Drapeaux et escorte</a>
+    <a href="#c16"><span>16</span>Drapeaux, escorte et Ruée</a>
     <a href="#c17"><span>17</span>Drones</a>
     <a href="#c18"><span>18</span>Radio Meshtastic</a>
     <a href="#c19"><span>19</span>Hors ligne, batterie, écran</a>
@@ -175,7 +175,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <a href="#c27"><span>27</span>Zones et géofences</a>
     <a href="#c28"><span>28</span>Perks</a>
     <a href="#c29"><span>29</span>Modes de jeu : drapeaux</a>
-    <a href="#c30"><span>30</span>Modes de jeu : escorte</a>
+    <a href="#c30"><span>30</span>Modes de jeu : escorte et Ruée</a>
     <a href="#c31"><span>31</span>Intégrations</a>
     <a href="#c32"><span>32</span>Replay</a>
     <a href="#c33"><span>33</span>Fin de partie et données</a>
@@ -536,7 +536,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 
 <section class="chap" id="c13">
   <div class="kicker">Chapitre 13</div>
-  <h1>Outils : mesure, profil, suivi</h1>
+  <h1>Outils : mesure, profil, suivi, ligne de vue</h1>
   <div class="side">
     <div>
       <h2>Mesurer</h2>
@@ -554,6 +554,14 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     </div>
     <figure class="phone"><img src="img/tel-mesure.jpg" alt=""><figcaption>Une mesure en plusieurs segments et son profil</figcaption></figure>
   </div>
+  <h2>Ligne de vue</h2>
+  <p>Ce qui se voit depuis un point, selon le relief : pour placer un tireur ou un poste d'observation.</p>
+  <ol class="steps">
+    <li>Appui long sur la carte → <span class="ui">« Ligne de vue »</span> ; ou touchez un objet → <span class="ui">« Ligne de vue »</span> ; ou, en suivant un équipier, l'œil du bandeau de suivi.</li>
+    <li>La carte se teinte : <b>vert</b> visible, <b>rouge</b> caché par le relief. La fenêtre donne la part visible en %.</li>
+    <li><span class="ui">« Rayon »</span> (300 à 1 500 m), <span class="ui">« Hauteur de l'œil »</span> (1,7 m debout, jusqu'à 12 m perché), <span class="ui">« Depuis ma position »</span>.</li>
+  </ol>
+  <p>Relief seul : les arbres et les bâtiments ne sont pas pris en compte. Sans réseau, il faut avoir téléchargé la carte avec le relief.</p>
   <h2>Boussole, grille, coordonnées</h2>
   <p>Activées depuis <span class="key">▦</span> (chapitre 7) et <span class="key">⚙</span> (chapitre 8). La boussole donne le cap en degrés et en millièmes.</p>
 
@@ -582,8 +590,11 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>Drone</td><td>Après son délai d'arrivée, révèle à votre équipe les ennemis dans son cercle, pendant sa durée. Son icône tourne au-dessus de la zone.</td></tr>
     <tr><td>Brouilleur</td><td>Neutralise les drones adverses dans son rayon. Selon les réglages de l'orga : coupe le chat adverse dans la zone, brouille la carte adverse.</td></tr>
     <tr><td>Satellite</td><td>Révèle tous les ennemis de la carte pendant son passage. Impossible à brouiller.</td></tr>
+    <tr><td>Interception radio</td><td>Pendant sa durée, les messages rapides que les adversaires envoient depuis son cercle s'affichent chez vous (<span class="ui">« Capté : « … » »</span>) : le texte seulement, ni l'auteur ni sa position. Les messages tapés à la main ne sont jamais captés. Un brouilleur adverse l'annule.</td></tr>
     <tr><td>Verrou, Alarme</td><td>Perks du mode drapeaux, lancés depuis la fenêtre d'un drapeau (chapitre 16).</td></tr>
   </table>
+  <h3>Points de commandement</h3>
+  <p>Si l'orga a activé l'économie de perks, la pastille <span class="ui">« PC »</span> en haut donne les points de votre équipe. Les objectifs en rapportent (drapeau pris, secteur de Ruée, étape d'escorte) ; chaque perk a un prix, affiché dans la roue. Seuls les grades choisis par l'orga (le commandant, par défaut) les dépensent. Pas assez de points : le perk est grisé.</p>
   <table class="w3">
     <tr><td>« Signal perdu : votre drone est brouillé »</td><td>Un brouilleur adverse a neutralisé votre drone.</td></tr>
     <tr><td>« Carte brouillée »</td><td>Vous êtes dans un brouilleur adverse qui brouille la carte : vous ne voyez plus que vous.</td></tr>
@@ -592,7 +603,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 
 <section class="chap" id="c16">
   <div class="kicker">Chapitre 16</div>
-  <h1>Drapeaux et escorte</h1>
+  <h1>Drapeaux, escorte et Ruée</h1>
   <h2>Capturer un drapeau</h2>
   <ol class="steps">
     <li>Touchez le drapeau sur la carte : sa fenêtre s'ouvre (équipe qui le tient, conditions, perks).</li>
@@ -618,6 +629,15 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Prochaine zone : … »</td><td>Pour l'escorte : la zone à atteindre, avec des flèches sur la carte et l'avancement (<span class="ui">« 2 / 4 zones »</span>, temps qui <span class="ui">« compte »</span>, ou en pause : <span class="ui">« hors zone »</span>, <span class="ui">« escorté touché »</span>…).</td></tr>
     <tr><td>« Empêchez l'escorte d'arriver »</td><td>Pour la défense. Vous ne voyez ni l'escorté ni son avancement, seulement les alertes d'étape que l'orga a choisi d'annoncer.</td></tr>
   </table>
+  <h2>Ruée</h2>
+  <p>Une équipe attaque des secteurs un par un, dans l'ordre ; les autres défendent. Sur la carte : le secteur à prendre <b>en or, qui clignote</b>, les secteurs déjà pris aux couleurs de l'attaque, ceux à venir en pointillé, et la <b>ligne de front</b> entre les deux camps, qui avance à chaque prise.</p>
+  <table class="w3">
+    <tr><td>« Prendre « … » (2/5) »</td><td>Pour l'attaque. Entrez dans le secteur : la barre avance d'autant plus vite que vous êtes plus nombreux que les défenseurs présents.</td></tr>
+    <tr><td>« Tenir « … » (2/5) »</td><td>Pour la défense. Soyez au moins aussi nombreux dans le secteur : à égalité la barre s'arrête (<span class="ui">« contesté »</span>) ; plus nombreux, elle recule (selon les règles de l'orga).</td></tr>
+    <tr><td>« Ruée : « … » est attaqué »</td><td>La barre du secteur commence à monter.</td></tr>
+    <tr><td>« Ruée : « … » est tombé »</td><td>Pris pour de bon : la défense ne peut pas le reprendre et se replie sur le secteur suivant.</td></tr>
+  </table>
+  <p>Un joueur touché ou hors jeu ne compte pas dans la zone.</p>
 </section>
 
 <section class="chap" id="c17">
@@ -850,8 +870,20 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>Drone : « Diamètre », « Durée », « Délai d'arrivée », « Rafraîchissement », « Icône du drone visible par »</td><td>Révèle à l'équipe lanceuse les ennemis du cercle, mis à jour à l'intervalle choisi. L'icône peut être vue par personne, par l'équipe lanceuse, par toutes ou par certaines équipes.</td></tr>
     <tr><td>Brouilleur : « Rayon », « Durée », « Prévenir le lanceur du drone brouillé », « Couper le chat adverse dans la zone », « Brouiller la carte adverse dans la zone »</td><td>Neutralise les drones, verrous et alarmes adverses qui le recoupent ; en option, coupe le chat et brouille la carte adverses (marqueurs, alliés, parasites).</td></tr>
     <tr><td>Satellite</td><td>Révèle tous les ennemis de la carte pendant sa durée. Imbrouillable.</td></tr>
+    <tr><td>Interception radio : « Rayon », « Durée »</td><td>Les messages rapides que les adversaires envoient depuis le cercle sont recopiés à l'équipe lanceuse (texte seul). Brouillable.</td></tr>
     <tr><td>Verrou, Alarme</td><td>Perks de drapeau (chapitre 29), avec leur durée et leur rayon.</td></tr>
   </table>
+  <h2>Points de commandement</h2>
+  <p>Cochez <span class="ui">« Économie de perks (points de commandement) »</span> en haut de l'onglet : les objectifs rapportent des points à l'équipe, ses chefs les dépensent pour lancer les perks accordés plus bas (les utilisations et la recharge restent).</p>
+  <table class="w3">
+    <thead><tr><th>Réglage</th><th>Effet</th></tr></thead>
+    <tr><td>« Points au départ »</td><td>Ce que chaque équipe a en commençant.</td></tr>
+    <tr><td>« Gains »</td><td>Points par « Drapeau pris », « Secteur de Ruée pris », « Étape d'escorte validée », « Escorte arrivée ».</td></tr>
+    <tr><td>« Prix des perks »</td><td>Ce que coûte chaque perk.</td></tr>
+    <tr><td>« Qui dépense »</td><td>Les grades qui lancent les perks ; ils remplacent alors les « Grades autorisés » de chaque perk.</td></tr>
+    <tr><td>« Ajouter / retirer »</td><td>Donner ou reprendre des points à une équipe, avec une raison : pour récompenser ce que l'app ne compte pas (fair-play, mission annexe…).</td></tr>
+  </table>
+  <p>Les soldes et les « Derniers mouvements » se suivent dans le même onglet ; chaque mouvement est aussi au journal.</p>
   <p>En direct, les perks en cours apparaissent dans l'onglet Direct, avec <span class="ui">« Arrêter »</span>. Tout est inscrit au journal et rejoué dans le replay.</p>
 </section>
 
@@ -894,7 +926,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 
 <section class="chap" id="c30">
   <div class="kicker">Chapitre 30</div>
-  <h1>Modes de jeu : escorte</h1>
+  <h1>Modes de jeu : escorte et Ruée</h1>
   <p class="lead">Un joueur désigné, l'escorté, doit être amené par son équipe jusqu'à une zone d'arrivée, en passant éventuellement par des zones d'étape. Les autres équipes défendent.</p>
   <ol class="steps">
     <li>Onglet <span class="ui">« Modes de jeu »</span> → <span class="ui">« Escorte »</span>.</li>
@@ -917,6 +949,21 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« À la victoire »</td><td>Prévenir tout le monde, ou terminer la partie.</td></tr>
   </table>
   <p>Sans arrivée, la défense gagne quand vous terminez la partie. En direct, l'avancement s'affiche zone par zone ; <span class="ui">« Remettre l'escorte à zéro »</span> recommence tout. Les défenseurs ne voient jamais l'escorté ni son avancement.</p>
+  <h2>Ruée</h2>
+  <p>Capture de zones par présence : l'équipe qui attaque prend des secteurs dans l'ordre ; un secteur pris ne se reprend pas, la défense se replie sur le suivant.</p>
+  <ol class="steps">
+    <li>Onglet <span class="ui">« Modes de jeu »</span> → cochez <span class="ui">« Ruée (capture de zones par présence) »</span>.</li>
+    <li><span class="ui">« Équipe qui attaque »</span> ; si voulu, <span class="ui">« Zone de départ des attaquants »</span> : elle place la ligne de front dès le début.</li>
+    <li>Ajoutez les secteurs dans l'ordre de capture : <span class="ui">« Ajouter un secteur… »</span> ou tracez-les ; ▲ ▼ changent l'ordre.</li>
+  </ol>
+  <table class="w3">
+    <thead><tr><th>Réglage</th><th>Effet</th></tr></thead>
+    <tr><td>« Temps de capture avec 1 attaquant de plus »</td><td>Durée pour remplir la barre avec un attaquant de plus que les défenseurs ; deux de plus vont deux fois plus vite.</td></tr>
+    <tr><td>« Accélération plafonnée à »</td><td>Au-delà de cet écart, la barre ne va plus plus vite.</td></tr>
+    <tr><td>« Des défenseurs plus nombreux font redescendre la barre »</td><td>Décoché : la barre s'arrête seulement.</td></tr>
+    <tr><td>« Temps de jeu pour la défense (min) », « À la victoire »</td><td>Comme pour l'escorte.</td></tr>
+  </table>
+  <p>L'attaque gagne quand le dernier secteur tombe ; la défense, à la fin du temps ou de la partie. En direct (onglet <span class="ui">« Ruée »</span> de la vue Direct), chaque secteur montre sa barre et le nombre d'attaquants et de défenseurs présents, que les joueurs ne voient pas. <span class="ui">« Remettre la Ruée à zéro »</span> recommence tout.</p>
 </section>
 
 <section class="chap" id="c31">
@@ -930,7 +977,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   </ol>
   <p>Chaque mortier apparaît sur la carte de son équipe ; la trajectoire et l'obus en vol chez l'équipe qui tire ; la zone d'impact chez tous ; chaque joueur dans la zone reçoit une alerte « touché ». <span class="ui">« Session lue à … »</span> confirme la liaison ; <span class="ui">« Déconnecter »</span> l'arrête.</p>
   <h2>Webhooks</h2>
-  <p>Pour brancher un autre outil (bot Discord, tableau de score…) : <span class="ui">« Adresse (HTTPS) »</span>, cochez les <span class="ui">« Événements »</span> (statut de la partie, arrivées et retraits, entrées et sorties de zone, perks, messages, ordres, drapeaux, score, victoires, escorte, impacts de mortier), puis <span class="ui">« Ajouter le webhook »</span>. Le secret de signature n'est affiché qu'une fois. Ensuite : <span class="ui">« Essai »</span>, <span class="ui">« Activer »</span> / <span class="ui">« Désactiver »</span>, <span class="ui">« Supprimer »</span>.</p>
+  <p>Pour brancher un autre outil (bot Discord, tableau de score…) : <span class="ui">« Adresse (HTTPS) »</span>, cochez les <span class="ui">« Événements »</span> (statut de la partie, arrivées et retraits, entrées et sorties de zone, perks, messages, ordres, drapeaux, score, victoires, escorte, Ruée, impacts de mortier), puis <span class="ui">« Ajouter le webhook »</span>. Le secret de signature n'est affiché qu'une fois. Ensuite : <span class="ui">« Essai »</span>, <span class="ui">« Activer »</span> / <span class="ui">« Désactiver »</span>, <span class="ui">« Supprimer »</span>.</p>
   <h2>Exports</h2>
   <table class="w2">
     <tr><td>GeoJSON</td><td>Zones, dessins, positions et traces.</td></tr>
@@ -956,9 +1003,10 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Point de vue »</td><td><span class="ui">« Vue globale »</span>, ou <span class="ui">« Comme … la voyait »</span> : exactement ce qu'une équipe voyait.</td></tr>
     <tr><td>« Couleurs »</td><td>BLUFOR / REDFOR (<span class="ui">« Nouveau tirage »</span> change l'équipe en bleu) ou <span class="ui">« Vraies couleurs d'équipe »</span>.</td></tr>
     <tr><td>« Traînées »</td><td>Aucune, ou les dernières minutes de déplacement de chacun.</td></tr>
-    <tr><td>« Afficher »</td><td>Marqueurs, Dessins, Zones, Perks, Drapeaux.</td></tr>
+    <tr><td>« Afficher »</td><td>Marqueurs, Dessins, Zones, Perks, Drapeaux, et <span class="ui">« Carte de chaleur »</span> : où les joueurs sont passés le plus, jusqu'à l'instant affiché (suit le point de vue et les filtres).</td></tr>
     <tr><td>« Filtres »</td><td>Par équipe et par escouade.</td></tr>
     <tr><td>« Journal », « Chat »</td><td>Synchronisés avec l'instant affiché.</td></tr>
+    <tr><td>« Bilan »</td><td>Le résumé de la partie : durée, <b>MVP</b>, par équipe et par joueur la distance parcourue, les drapeaux pris, les objectifs, les perks lancés et les fois touché ; la liste des objectifs (toucher l'un d'eux y amène le replay) et des perks utilisés. Le barème du MVP est écrit sous le tableau.</td></tr>
     <tr><td>« Exporter (JSON) »</td><td>Un fichier à garder. Dans la console, <span class="ui">« Ouvrir un replay »</span> le relit sur l'appareil, sans rien envoyer.</td></tr>
     <tr><td>« Actualiser »</td><td>Pour une partie en cours : charge la suite.</td></tr>
   </table>

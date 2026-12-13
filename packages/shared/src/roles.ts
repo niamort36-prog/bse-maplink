@@ -32,3 +32,6 @@ export function canInviteLevel(inviterLevel: number, targetLevel: number): boole
   if (inviterLevel <= LEVEL.orga) return true;
   return targetLevel > inviterLevel;
 }
+
+/** Rôle individuel du joueur (symbole APP-6D). Ici, sans dépendance, pour éviter les imports circulaires. */
+export const INDIVIDUAL_ROLES = ['rifleman', 'leader', 'medic', 'sniper', 'mg', 'radio', 'engineer', 'recon', 'drone'] as const;
