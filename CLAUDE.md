@@ -42,7 +42,7 @@ npm run dev:web                   # front :5173
 npm test                          # tous les tests (PostGIS requis)
 npm run typecheck
 npm run openapi                   # régénère docs/openapi.yaml
-npm run guide                     # refait le guide PDF (docs/guide → web/public/guide, D82)
+npm run guide                     # refait le manuel PDF (docs/guide → web/public/guide, D82)
 npm run loadtest --workspace server -- --players 200 --duration 120   # test de charge (docs/LOADTEST.md)
 ```
 
@@ -146,7 +146,7 @@ web/src
                       (télécharger l'emprise), backlog (trace GPS gardée pendant une coupure), localCache,
                       tileProtocol (tuiles cache d'abord sans service worker : app iPhone, D67)
   sw.ts               service worker (injectManifest) : app en précache (site seulement), tuiles cache d'abord
-  app/PrivacyPage     règles de confidentialité (/confidentialite, exigées par le Play Store) ; guide PDF dans les réglages (D82)
+  app/PrivacyPage     règles de confidentialité (/confidentialite, exigées par le Play Store) ; manuel PDF dans les réglages (D82)
   replay/             lecteur (§3.8) : useReplay (tranches ou fichier), ReplayView (carte reconstituée avec les
                       couches live, vue d'équipe, couleurs, traînées, filtres), Timeline ; couche map/replayLayer.ts
   perks/              usePerks (synchro, révélations), PerksTab (dotations console), PerkBar (comptes à rebours) ;
@@ -286,8 +286,8 @@ assets/references     captures d'inspiration
 - **BravoSierraMortar** (D79) : l'API lit la base Firebase de BSM (`BSM_DB_URL`) ; en test, jamais la vraie base
   (`testApp` pointe ailleurs ; une fausse base HTTP dans mortar.test.ts). Un tir n'est lu qu'une fois (clé BSM) ;
   la trajectoire et le tireur ne partent jamais à l'adversaire (`MortarService`, émission par room).
-- **Guide PDF** (D82) : une fonctionnalité visible qui change ou s'ajoute doit l'être aussi dans
-  `docs/guide/guide.html`, puis `npm run guide` (le PDF commité n'est pas refait par la CI). Captures : partie
+- **Manuel PDF** (D82) : une fonctionnalité visible qui change ou s'ajoute doit l'être aussi dans
+  `docs/guide/guide.html` (libellés exacts de l'interface), puis `npm run guide` (le PDF commité n'est pas refait par la CI). Captures : partie
   de démonstration fictive seulement.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).

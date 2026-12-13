@@ -2,11 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>BSE MapLink — Guide des fonctionnalités</title>
+<title>BSE MapLink — Manuel d'utilisation</title>
 <!--
-  Guide PDF de l'application (D82). Source : ce fichier ; le PDF se refait avec
-  `npm run guide` (docs/guide/build.mjs) et se range dans web/public/guide/.
-  Charte de l'app (ui/theme.css) : fond nuit, or BSE, polices embarquées.
+  Manuel PDF de l'application (D82). Source : ce fichier ; le PDF se refait avec
+  `npm run guide` (docs/guide/build.mjs, protocole DevTools d'Edge ou de Chrome :
+  en-tête et pied de page sombres, numéros de page, signets) et se range dans
+  web/public/guide/. Charte de l'app (ui/theme.css) : fond nuit, or BSE, polices embarquées.
+  Les libellés cités entre « » sont ceux de l'interface (web/src/i18n/fr.json) : les garder exacts.
 -->
 <style>
 @font-face { font-family: 'Rajdhani'; font-weight: 500; src: url('../../node_modules/@fontsource/rajdhani/files/rajdhani-latin-500-normal.woff2') format('woff2'); }
@@ -17,587 +19,997 @@
 
 :root {
   --bg: #0a0f0f; --raised: #131a1a; --line: #2a3333; --text: #d8d8d8; --dim: #9a9f9f;
-  --gold: #c9a23a; --gold-dim: #a48323; --friend: #4da3ff; --hostile: #ff4d4d; --ok: #4dcc66;
+  --gold: #c9a23a; --friend: #4da3ff; --hostile: #ff4d4d; --ok: #4dcc66;
 }
-@page { size: A4; margin: 0; }
+/* Marges haute et basse : en-tête et pied de page sombres posés par build.mjs. */
+@page { size: A4; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html, body { margin: 0; background: var(--bg); }
-body { color: var(--text); font: 500 10.6pt/1.38 'Rajdhani', sans-serif; letter-spacing: 0.15px; }
+body { color: var(--text); font: 500 10.8pt/1.42 'Rajdhani', sans-serif; letter-spacing: 0.15px; padding: 4mm 15mm 2mm 17mm; }
+/* La marge haute se répète sur chaque page : la première ligne d'une page ne passe pas sous l'en-tête. */
+body { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Liseré or sur toute la hauteur de chaque page (l'en-tête et le pied le prolongent). */
+.strip { position: fixed; left: 0; top: 0; bottom: 0; width: 2.2mm; background: var(--gold); }
 
-/* Une page A4 fixe par chapitre. */
-.page { width: 210mm; height: 297mm; padding: 16mm 15mm 14mm; position: relative; overflow: hidden; break-after: page; background: var(--bg); }
-.page:last-child { break-after: auto; }
-/* Liseré or à gauche et pied de page, comme les tuiles de l'accueil. */
-.page::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2.2mm; background: var(--gold); }
-.foot { position: absolute; left: 15mm; right: 15mm; bottom: 7mm; display: flex; justify-content: space-between; font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); border-top: 0.3mm solid var(--line); padding-top: 2mm; }
-.foot b { color: var(--gold); font-weight: 500; }
-/* Chapitres courts : texte plus grand, plus aéré, pour remplir la page. */
-.roomy { font-size: 12.4pt; line-height: 1.45; }
-.roomy .lead { font-size: 13.5pt; margin-bottom: 6mm; }
-.roomy h1 { font-size: 30pt; margin-bottom: 6mm; }
-.roomy h2 { font-size: 15pt; margin: 8mm 0 3mm; }
-.roomy h3 { font-size: 12pt; margin-bottom: 1.5mm; }
-.roomy .panel { padding: 4.5mm 5mm; margin-bottom: 5mm; }
-.roomy li { margin-bottom: 2.2mm; }
-.roomy .chips span { font-size: 11pt; padding: 0.8mm 2.5mm; margin-bottom: 2mm; }
-
-h1, h2, h3, .kicker { font-family: 'Sofia Sans Condensed', 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin: 0; }
-.kicker { color: var(--gold); font-size: 9pt; letter-spacing: 2.5px; }
-h1 { color: var(--gold); font-size: 25pt; line-height: 1.05; margin: 1mm 0 4mm; }
-h2 { color: var(--gold); font-size: 13pt; margin: 5mm 0 1.8mm; }
-h3 { color: var(--text); font-size: 10.5pt; margin: 3mm 0 1mm; }
+h1, h2, h3, h4, .kicker { font-family: 'Sofia Sans Condensed', 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin: 0; break-after: avoid; }
+.kicker { color: var(--gold); font-size: 9pt; letter-spacing: 2.5px; padding-top: 2mm; }
+h1 { color: var(--gold); font-size: 24pt; line-height: 1.05; margin: 1mm 0 4mm; }
+h2 { color: var(--gold); font-size: 14pt; margin: 7mm 0 2mm; padding-top: 1mm; border-top: 0.3mm solid var(--line); }
+h3 { color: #ececec; font-size: 11pt; margin: 4mm 0 1.2mm; }
 p { margin: 0 0 2mm; }
-.lead { font-size: 12pt; color: var(--text); margin-bottom: 4mm; }
+.lead { font-size: 12pt; margin-bottom: 4mm; break-after: avoid; }
 .dim { color: var(--dim); }
-.gold { color: var(--gold); }
-.data { font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; }
-ul { margin: 0 0 2mm; padding-left: 4.5mm; }
-li { margin: 0 0 1mm; }
-li::marker { color: var(--gold); }
-b, strong { font-weight: 700; color: #ececec; }
+code { font-family: 'JetBrains Mono', monospace; font-size: 8.6pt; color: #e8d49a; }
+ul, ol { margin: 0 0 2.5mm; padding-left: 5mm; }
+li { margin: 0 0 1mm; break-inside: avoid; }
+li::marker { color: var(--gold); font-weight: 700; }
+b, strong { font-weight: 700; color: #ededed; }
+.ui { font-weight: 700; color: var(--gold); }
+.key { display: inline-block; min-width: 5.5mm; text-align: center; font: 700 9pt 'JetBrains Mono', monospace; color: var(--text); border: 0.3mm solid #4a5555; border-radius: 1mm; padding: 0 1mm; background: #0f1515; }
 
-.panel { background: var(--raised); border: 0.3mm solid var(--line); border-left: 1.2mm solid var(--gold); border-radius: 1mm; padding: 3mm 4mm; margin: 0 0 3mm; }
-.panel h3:first-child, .panel h2:first-child { margin-top: 0; }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; }
-.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; }
-.side { display: grid; grid-template-columns: 1fr 58mm; gap: 7mm; align-items: start; }
-.side.left { grid-template-columns: 58mm 1fr; }
-.phone { width: 100%; border: 0.6mm solid #333d3d; border-radius: 4mm; display: block; box-shadow: 0 0 0 0.3mm #000; }
-.shot { width: 100%; border: 0.3mm solid var(--line); border-radius: 1mm; display: block; }
-figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); margin-top: 1.5mm; }
-figure { margin: 0; }
-.tag { display: inline-block; font: 700 7.5pt 'Sofia Sans Condensed', sans-serif; letter-spacing: 1px; text-transform: uppercase; border: 0.3mm solid var(--gold); color: var(--gold); border-radius: 3mm; padding: 0.2mm 2mm; margin-right: 1mm; }
-.tag.soon { border-color: var(--dim); color: var(--dim); }
-.chips span { display: inline-block; background: #0f1515; border: 0.3mm solid var(--line); border-radius: 1mm; padding: 0.3mm 2mm; margin: 0 1mm 1.2mm 0; font-size: 9.5pt; }
-.num { font: 700 20pt 'Sofia Sans Condensed', sans-serif; color: var(--gold); line-height: 1; }
-.step { display: grid; grid-template-columns: 9mm 1fr; gap: 2mm; margin-bottom: 2.5mm; }
+.chap { margin-top: 12mm; }
+.chap.newpage, .part + .chap { break-before: page; margin-top: 0; }
+.sub-chap { margin-top: 9mm; }
+.panel { background: var(--raised); border: 0.3mm solid var(--line); border-left: 1.2mm solid var(--gold); border-radius: 1mm; padding: 2.6mm 4mm; margin: 2mm 0 3mm; break-inside: avoid; }
+.panel > :last-child { margin-bottom: 0; }
+.panel.tip { border-left-color: var(--ok); }
+.panel.warn { border-left-color: var(--hostile); }
+.panel .ptitle { font: 700 9pt 'Sofia Sans Condensed', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); margin-bottom: 0.8mm; }
+.panel.tip .ptitle { color: var(--ok); }
+.panel.warn .ptitle { color: var(--hostile); }
 
-/* Couverture */
-.cover { padding: 0; }
+/* Marche à suivre numérotée. */
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 1mm 0 3mm; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0.4mm 0 0.4mm 9mm; margin-bottom: 1.6mm; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0.2mm; width: 6mm; height: 6mm; border-radius: 50%; background: var(--gold); color: #0a0f0f; font: 700 9.5pt/6mm 'Sofia Sans Condensed', sans-serif; text-align: center; }
+
+/* Tableaux d'options. */
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3.5mm; font-size: 10pt; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { text-align: left; font: 700 8.5pt 'Sofia Sans Condensed', sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); border-bottom: 0.4mm solid var(--gold); padding: 1.2mm 2mm; }
+td { vertical-align: top; border-bottom: 0.3mm solid var(--line); padding: 1.3mm 2mm; }
+td:first-child { font-weight: 700; color: #ededed; width: 32%; }
+table.w2 td:first-child { width: 24%; }
+table.w3 td:first-child { width: 40%; }
+table.grid td, table.grid th { text-align: center; }
+table.grid td:first-child, table.grid th:first-child { text-align: left; width: 34%; }
+td .sym { font: 700 11pt 'JetBrains Mono', monospace; color: var(--gold); display: inline-block; min-width: 6mm; }
+
+.side { display: grid; grid-template-columns: 1fr 52mm; gap: 6mm; align-items: start; }
+figure { margin: 2mm 0 3mm; break-inside: avoid; }
+figure img { width: 100%; display: block; border: 0.3mm solid var(--line); border-radius: 1mm; }
+figure.phone img { border: 0.6mm solid #333d3d; border-radius: 3.5mm; }
+figure.small { width: 62mm; }
+figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); margin-top: 1.3mm; }
+.chips span { display: inline-block; background: #0f1515; border: 0.3mm solid var(--line); border-radius: 1mm; padding: 0.2mm 2mm; margin: 0 1mm 1.2mm 0; font-size: 9.5pt; }
+.tag { display: inline-block; font: 700 7.5pt 'Sofia Sans Condensed', sans-serif; letter-spacing: 1px; text-transform: uppercase; border: 0.3mm solid var(--dim); color: var(--dim); border-radius: 3mm; padding: 0 2mm; vertical-align: 2px; }
+.part { break-before: page; break-after: page; height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+.part .num { font: 700 90pt/1 'Sofia Sans Condensed', sans-serif; color: var(--gold); }
+.part h1 { font-size: 38pt; margin-top: 2mm; }
+.part p { font-size: 13pt; max-width: 130mm; color: var(--dim); }
+
+/* Sommaire cliquable. */
+.toc { columns: 2; column-gap: 9mm; }
+.toc .grp { font: 700 9pt 'Sofia Sans Condensed', sans-serif; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin: 3mm 0 1mm; break-after: avoid; }
+.toc a { display: block; color: var(--text); text-decoration: none; border-bottom: 0.3mm dotted var(--line); padding: 0.9mm 0; font-size: 10.2pt; break-inside: avoid; }
+.toc a span { color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; display: inline-block; width: 8mm; }
+
+/* Couverture : hauteur de la zone imprimable (A4 moins en-tête, pied et marges répétées du body). */
+.cover { position: relative; height: 264mm; margin: -4mm -15mm 0 -17mm; overflow: hidden; break-after: page; }
 .cover .bg { position: absolute; inset: 0; background: url('img/console-direct.jpg') center / cover; opacity: 0.22; }
-.cover .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,15,15,0.55) 0%, rgba(10,15,15,0.92) 55%, #0a0f0f 100%); }
-.cover .inner { position: relative; padding: 30mm 20mm 0 22mm; }
-.cover .logo { width: 62mm; display: block; margin-bottom: 9mm; }
+.cover .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,15,15,0.5) 0%, rgba(10,15,15,0.93) 55%, #0a0f0f 100%); }
+.cover .inner { position: relative; padding: 20mm 20mm 0 24mm; }
+.cover .logo { width: 60mm; display: block; margin-bottom: 9mm; }
 .cover h1 { font-size: 54pt; margin: 0; letter-spacing: 3px; }
-.cover .sub { font: 700 15pt 'Sofia Sans Condensed', sans-serif; text-transform: uppercase; letter-spacing: 3px; color: var(--text); margin-top: 2mm; }
-.cover .tagline { font-size: 13pt; color: var(--dim); margin-top: 6mm; max-width: 110mm; }
-.cover .phones { position: absolute; right: 18mm; bottom: 30mm; display: flex; gap: 5mm; }
-.cover .phones img { width: 42mm; }
+.cover .subtitle { font: 700 16pt 'Sofia Sans Condensed', sans-serif; text-transform: uppercase; letter-spacing: 3px; color: var(--text); margin-top: 2mm; }
+.cover .tagline { font-size: 13pt; color: var(--dim); margin-top: 6mm; max-width: 112mm; }
+.cover .phones { position: absolute; right: 18mm; bottom: 18mm; display: flex; gap: 5mm; }
+.cover .phones img { width: 42mm; border: 0.6mm solid #333d3d; border-radius: 3.5mm; }
 .cover .phones img:nth-child(2) { margin-top: 14mm; }
-.cover .pills { position: absolute; left: 22mm; bottom: 34mm; width: 66mm; }
-.cover .pills div { border-left: 1.2mm solid var(--gold); background: rgba(19,26,26,0.9); padding: 2mm 3.5mm; margin-bottom: 2.5mm; font-size: 10.5pt; }
+.cover .pills { position: absolute; left: 24mm; bottom: 22mm; width: 68mm; }
+.cover .pills div { border-left: 1.2mm solid var(--gold); background: rgba(19,26,26,0.92); padding: 2mm 3.5mm; margin-bottom: 2.5mm; font-size: 10.5pt; }
 .cover .pills b { color: var(--gold); }
-
-.toc { columns: 2; column-gap: 8mm; margin-top: 3mm; }
-.toc div { break-inside: avoid; display: flex; justify-content: space-between; border-bottom: 0.3mm dotted var(--line); padding: 1.3mm 0; font-size: 10.5pt; }
-.toc div span:last-child { font-family: 'JetBrains Mono', monospace; color: var(--gold); font-size: 9pt; }
 </style>
 </head>
 <body>
+<div class="strip"></div>
 
-<!-- 1. Couverture -->
-<section class="page cover">
+<!-- ================================================================ COUVERTURE -->
+<section class="cover">
   <div class="bg"></div><div class="veil"></div>
   <div class="inner">
     <img class="logo" src="img/bse-logo.png" alt="Bravo Sierra Events">
-    <div class="kicker">Bravo Sierra Events présente</div>
+    <div class="kicker">Bravo Sierra Events</div>
     <h1>MapLink</h1>
-    <div class="sub">Guide des fonctionnalités</div>
-    <p class="tagline">La carte tactique partagée de vos parties d'airsoft et de milsim : chaque joueur voit son équipe en direct, l'organisateur pilote tout le terrain.</p>
+    <div class="subtitle">Manuel d'utilisation</div>
+    <p class="tagline">La carte tactique partagée de vos parties d'airsoft et de milsim. Toutes les options, écran par écran, pour les joueurs et les organisateurs.</p>
   </div>
   <div class="pills">
-    <div><b>Joueurs</b> — carte live, chat, ordres, outils</div>
-    <div><b>Organisateurs</b> — partie, équipes, zones, modes de jeu</div>
-    <div><b>Après la partie</b> — replay complet</div>
+    <div><b>Partie 1</b> — Prise en main</div>
+    <div><b>Partie 2</b> — Le joueur sur le terrain</div>
+    <div><b>Partie 3</b> — L'organisateur</div>
+    <div><b>Annexes</b> — grades, rôles, dépannage</div>
   </div>
   <div class="phones">
-    <img class="phone" src="img/tel-carte.jpg" alt="">
-    <img class="phone" src="img/tel-chat.jpg" alt="">
+    <img src="img/tel-carte.jpg" alt="">
+    <img src="img/tel-chat.jpg" alt="">
   </div>
-  <div class="foot"><span><b>BSE MapLink</b> · bravosierraevents.com</span><span>Guide utilisateur · FR</span></div>
 </section>
 
-<!-- 2. Sommaire et principes -->
-<section class="page">
-  <div class="kicker">Avant de commencer</div>
-  <h1>MapLink en bref</h1>
-  <p class="lead">MapLink remplace la carte papier et le « t'es où ? » à la radio. Les joueurs rejoignent une partie en scannant un QR code, sans créer de compte ; leur position, leur statut et ce qu'ils dessinent apparaissent chez leurs équipiers en quelques secondes.</p>
-
-  <div class="cols3">
-    <div class="panel"><h3>Le serveur arbitre</h3><p>Chacun ne reçoit que ce qu'il a le droit de voir : jamais la position d'un adversaire, sauf s'il est révélé par un perk de son équipe.</p></div>
-    <div class="panel"><h3>Fait pour le terrain</h3><p>Gros boutons utilisables avec des gants, mode nuit, écran maintenu allumé, économie de batterie automatique.</p></div>
-    <div class="panel"><h3>Pensé hors ligne</h3><p>Une coupure de réseau n'éjecte personne : la carte reste affichée et tout se synchronise au retour.</p></div>
-  </div>
-
-  <h2>Sommaire</h2>
+<!-- ================================================================ SOMMAIRE -->
+<section>
+  <div class="kicker">Sommaire</div>
+  <h1>Dans ce manuel</h1>
+  <p class="dim">Chaque titre est un lien : touchez-le pour y aller. Les signets du lecteur PDF donnent aussi le plan.</p>
   <div class="toc">
-    <div><span>Démarrer : accueil, réglages, installation</span><span>03</span></div>
-    <div><span>Rejoindre une partie, sortie rapide</span><span>03</span></div>
-    <div><span>La console organisateur</span><span>04</span></div>
-    <div><span>Équipes, grades, ORBAT, invitations</span><span>05</span></div>
-    <div><span>La carte du joueur</span><span>06</span></div>
-    <div><span>Marqueurs, dessins et photos</span><span>07</span></div>
-    <div><span>Messages et ordres</span><span>08</span></div>
-    <div><span>Outils de navigation</span><span>09</span></div>
-    <div><span>Zones et géofences</span><span>10</span></div>
-    <div><span>Perks</span><span>11</span></div>
-    <div><span>Modes de jeu : drapeaux, escorte</span><span>12</span></div>
-    <div><span>Replay et journal</span><span>13</span></div>
-    <div><span>Hors ligne, radio Meshtastic</span><span>14</span></div>
-    <div><span>Intégrations : mortier, drones, API</span><span>15</span></div>
-    <div><span>Vie privée et bonnes pratiques</span><span>16</span></div>
+    <div class="grp">Partie 1 · Prise en main</div>
+    <a href="#c1"><span>1</span>Ouvrir et installer MapLink</a>
+    <a href="#c2"><span>2</span>Rejoindre une partie</a>
+    <a href="#c3"><span>3</span>Sortie rapide entre amis</a>
+    <div class="grp">Partie 2 · Le joueur</div>
+    <a href="#c4"><span>4</span>L'écran de la carte</a>
+    <a href="#c5"><span>5</span>Mon statut</a>
+    <a href="#c6"><span>6</span>Le menu ☰</a>
+    <a href="#c7"><span>7</span>Fonds de carte et couches</a>
+    <a href="#c8"><span>8</span>Réglages de la carte</a>
+    <a href="#c9"><span>9</span>La roue : marqueurs, dessins, photos</a>
+    <a href="#c10"><span>10</span>Messages</a>
+    <a href="#c11"><span>11</span>Ordres</a>
+    <a href="#c12"><span>12</span>ORBAT sur le téléphone</a>
+    <a href="#c13"><span>13</span>Outils : mesure, profil, suivi</a>
+    <a href="#c14"><span>14</span>Alertes de zone</a>
+    <a href="#c15"><span>15</span>Perks</a>
+    <a href="#c16"><span>16</span>Drapeaux et escorte</a>
+    <a href="#c17"><span>17</span>Drones</a>
+    <a href="#c18"><span>18</span>Radio Meshtastic</a>
+    <a href="#c19"><span>19</span>Hors ligne, batterie, écran</a>
+    <div class="grp">Partie 3 · L'organisateur</div>
+    <a href="#c20"><span>20</span>Compte et console</a>
+    <a href="#c21"><span>21</span>Onglet Général</a>
+    <a href="#c22"><span>22</span>Équipes et grades</a>
+    <a href="#c23"><span>23</span>ORBAT</a>
+    <a href="#c24"><span>24</span>Invitations</a>
+    <a href="#c25"><span>25</span>Joueurs</a>
+    <a href="#c26"><span>26</span>Direct</a>
+    <a href="#c27"><span>27</span>Zones et géofences</a>
+    <a href="#c28"><span>28</span>Perks</a>
+    <a href="#c29"><span>29</span>Modes de jeu : drapeaux</a>
+    <a href="#c30"><span>30</span>Modes de jeu : escorte</a>
+    <a href="#c31"><span>31</span>Intégrations</a>
+    <a href="#c32"><span>32</span>Replay</a>
+    <a href="#c33"><span>33</span>Fin de partie et données</a>
+    <div class="grp">Annexes</div>
+    <a href="#a1"><span>A</span>Grades et droits</a>
+    <a href="#a2"><span>B</span>Rôles et symboles</a>
+    <a href="#a3"><span>C</span>Dépannage</a>
   </div>
-
-  <h2>Qui fait quoi ?</h2>
-  <div class="cols">
-    <div class="panel"><h3>Organisateur (orga)</h3><p>Possède un compte. Crée la partie depuis la <b>Console orga</b>, sur ordinateur ou sur téléphone : terrain, équipes, grades, unités, zones, perks, modes de jeu. Voit tout le terrain en direct et peut inviter des co-organisateurs.</p></div>
-    <div class="panel"><h3>Joueur</h3><p>Pas de compte : un QR code suffit. Il arrive directement dans son équipe, son unité et son grade. Ses droits (dessiner pour l'équipe, donner des ordres, inviter) dépendent de sa place dans la hiérarchie.</p></div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>02</span></div>
+  <h2>Conventions</h2>
+  <table class="w2">
+    <tr><td><span class="ui">« Rejoindre »</span></td><td>Un libellé entre guillemets est écrit tel quel à l'écran : bouton, onglet, case.</td></tr>
+    <tr><td>Toucher</td><td>Sur téléphone, un appui bref. À la souris : un clic.</td></tr>
+    <tr><td>Appui long</td><td>Garder le doigt une demi-seconde sur la carte. À la souris : un clic droit.</td></tr>
+    <tr><td>Orga</td><td>Organisateur de la partie, avec un compte. Les joueurs, eux, n'ont pas de compte.</td></tr>
+  </table>
+  <div class="panel"><div class="ptitle">Le principe à retenir</div><p>Le serveur arbitre tout. Chacun ne reçoit que ce qu'il a le droit de voir : la position d'un adversaire n'arrive jamais sur votre téléphone, sauf si un perk de votre équipe la révèle.</p></div>
 </section>
 
-<!-- 3. Démarrer -->
-<section class="page">
-  <div class="kicker">Premiers pas</div>
-  <h1>Démarrer</h1>
-  <div class="side">
-    <div>
-      <h2>L'accueil</h2>
-      <ul>
-        <li><b>Console orga</b> : créer et piloter une partie (compte organisateur).</li>
-        <li><b>Rejoindre une partie</b> : scanner le QR remis par votre chef, ou coller le lien d'invitation.</li>
-        <li><b>Ouvrir la carte</b> : la carte de terrain seule, ou une sortie rapide entre amis.</li>
-        <li><b>Reprendre</b> : la dernière partie rejointe reste à un toucher, sans rescanner.</li>
-        <li>Le logo BSE ouvre le site de Bravo Sierra Events.</li>
-      </ul>
-      <h2>Réglages (roue dentée)</h2>
-      <ul>
-        <li>Langue : français ou anglais.</li>
-        <li>Garder l'écran allumé pendant la partie.</li>
-        <li>Adresse du serveur (préremplie, à ne changer que sur demande de l'orga).</li>
-        <li>Ce guide, les règles de confidentialité et la version de l'app.</li>
-      </ul>
-      <h2>Installer l'application</h2>
-      <div class="panel">
-        <p><span class="tag">Navigateur</span> MapLink s'ouvre dans Chrome, Edge ou Safari et s'installe sur l'écran d'accueil (« Ajouter à l'écran d'accueil ») : il se lance alors comme une app, même sans réseau.</p>
-        <p><span class="tag soon">Android</span> L'app Android garde la position écran éteint et envoie des notifications natives. Publication sur le Play Store en préparation.</p>
-        <p style="margin:0"><span class="tag soon">iPhone</span> En préparation.</p>
-      </div>
-    </div>
-    <figure><img class="phone" src="img/tel-boussole.jpg" alt=""><figcaption>Carte IGN, grille et boussole</figcaption></figure>
-  </div>
-
-  <h2>Rejoindre une partie</h2>
-  <div class="cols">
-    <div>
-      <div class="step"><div class="num">1</div><div><b>Scannez le QR</b> de l'orga ou de votre chef, avec l'appareil photo de l'app (« Rejoindre une partie ») ou du téléphone.</div></div>
-      <div class="step"><div class="num">2</div><div><b>Choisissez un pseudo</b>, votre indicatif radio et votre rôle (fusilier, médic, tireur d'élite, radio…).</div></div>
-      <div class="step"><div class="num">3</div><div><b>Autorisez la position</b> : vous apparaissez sur la carte de votre équipe. C'est tout.</div></div>
-    </div>
-    <div class="panel">
-      <h3>Sortie rapide</h3>
-      <p>Sans organisateur ni partie préparée : depuis « Ouvrir la carte », vous devenez commandant de votre groupe et invitez vos amis par QR. Une seule équipe, sans perks ni zones ; tout est effacé automatiquement quelques heures après.</p>
-    </div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>03</span></div>
+<!-- ================================================================ PARTIE 1 -->
+<section class="part">
+  <div class="num">1</div>
+  <h1>Prise en main</h1>
+  <p>Ouvrir MapLink, l'installer sur le téléphone, rejoindre une partie ou partir entre amis sans organisateur.</p>
 </section>
 
-<!-- 4. Console orga -->
-<section class="page">
-  <div class="kicker">Organisateur</div>
-  <h1>La console orga</h1>
-  <p class="lead">Une page par partie, organisée en onglets : Général, Direct, Équipes, Grades, ORBAT, Perks, Modes de jeu, Invitations, Joueurs, Intégrations.</p>
-  <figure><img class="shot" src="img/console-direct.jpg" alt=""><figcaption>Onglet « Direct » : tout le terrain, les joueurs des deux camps, les zones et les marqueurs</figcaption></figure>
-  <div class="cols" style="margin-top:4mm">
-    <div>
-      <h2>Cycle de vie d'une partie</h2>
-      <div class="chips"><span>Brouillon</span><span>Ouverte aux inscriptions</span><span>En cours</span><span>En pause</span><span>Terminée</span><span>Archivée</span></div>
-      <p>Dès le brouillon, l'orga prépare sa carte : marqueurs et dessins pour toutes les équipes, une seule, ou les orgas seulement. La pause gèle les compteurs (modes de jeu, perks). Une partie archivée passe en lecture seule.</p>
-      <h2>Onglet Général</h2>
-      <ul>
-        <li>Nom, emprise du terrain et fond de carte par défaut.</li>
-        <li>Durée de conservation des données, puis purge automatique.</li>
-        <li>Seuil de zoom du repli en escouades.</li>
-      </ul>
-    </div>
-    <div>
-      <h2>Onglet Direct</h2>
-      <ul>
-        <li>Vue omnisciente : tous les joueurs, leur statut, leur dernière position et leur connexion.</li>
-        <li>Messages : écoute de tous les canaux, annonces à toute la partie.</li>
-        <li>Ordres, zones et <b>journal</b> des événements en temps réel.</li>
-        <li>Retrait d'un joueur, relief 3D, changement de fond.</li>
-      </ul>
-      <div class="panel"><h3>Co-organisateurs</h3><p style="margin:0">Un QR « co-orga » donne les mêmes droits à un autre organisateur, pour piloter à plusieurs.</p></div>
-    </div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>04</span></div>
+<section class="chap" id="c1">
+  <div class="kicker">Chapitre 1</div>
+  <h1>Ouvrir et installer MapLink</h1>
+  <p class="lead">MapLink fonctionne dans le navigateur d'un téléphone ou d'un ordinateur. Rien à installer pour commencer.</p>
+  <h2>L'accueil</h2>
+  <table class="w3">
+    <thead><tr><th>Tuile</th><th>Ce qu'elle fait</th></tr></thead>
+    <tr><td>« Reprendre la partie »</td><td>Apparaît quand vous avez déjà rejoint une partie : un toucher et vous y revenez, sans rescanner de QR.</td></tr>
+    <tr><td>« Console orga »</td><td>Créer et piloter une partie. Demande un compte organisateur (chapitre 20).</td></tr>
+    <tr><td>« Rejoindre une partie »</td><td>Scanner le QR remis par votre chef, ou coller un lien d'invitation (chapitre 2).</td></tr>
+    <tr><td>« Ouvrir la carte »</td><td>La carte de terrain seule, sans partie, et la sortie rapide entre amis (chapitre 3).</td></tr>
+    <tr><td>Logo BSE</td><td>Ouvre le site de Bravo Sierra Events.</td></tr>
+    <tr><td>Roue dentée</td><td>Les réglages de l'appareil, ci-dessous.</td></tr>
+  </table>
+  <h2>Réglages (roue dentée de l'accueil)</h2>
+  <table class="w3">
+    <thead><tr><th>Option</th><th>Effet</th></tr></thead>
+    <tr><td>« Manuel d'utilisation »</td><td>Ouvre ce manuel.</td></tr>
+    <tr><td>« Langue »</td><td>Français ou anglais.</td></tr>
+    <tr><td>« Maintenir l'écran allumé »</td><td>Empêche l'écran de s'éteindre pendant la partie : le GPS reste actif, mais la batterie descend plus vite. Indisponible sur certains navigateurs.</td></tr>
+    <tr><td>« Mode économie (GPS moins fréquent) »</td><td>Position envoyée toutes les 10 s au lieu de 3 s.</td></tr>
+    <tr><td>« Économie automatique sur batterie faible »</td><td>Sous 20 % de batterie, hors charge, le mode économie se met en route seul (si le navigateur donne le niveau).</td></tr>
+    <tr><td>« Coordonnées »</td><td>Format des coordonnées affichées : DD, DMM, DMS, MGRS ou UTM.</td></tr>
+    <tr><td>« Distances », « Azimuts »</td><td>Mètres, pieds ou yards ; degrés, millièmes ou les deux.</td></tr>
+    <tr><td>« Adresse du serveur »</td><td>À laisser vide, sauf si l'orga vous en donne une autre.</td></tr>
+    <tr><td>« Politique de confidentialité »</td><td>Ce que MapLink fait de vos données.</td></tr>
+  </table>
+  <h2>Installer l'application</h2>
+  <h3>Sur l'écran d'accueil du téléphone</h3>
+  <ol class="steps">
+    <li>Ouvrez MapLink dans Chrome (Android) ou Safari (iPhone).</li>
+    <li>Menu du navigateur, puis <span class="ui">« Ajouter à l'écran d'accueil »</span> (ou « Installer l'application »).</li>
+    <li>MapLink se lance alors comme une app, en plein écran, et s'ouvre même sans réseau.</li>
+  </ol>
+  <h3>App Android <span class="tag">bientôt sur le Play Store</span></h3>
+  <p>Elle fait tout ce que fait le site, et en plus : la position continue d'être envoyée écran verrouillé (une notification permanente le signale), notifications natives, partage des photos et des exports. Elle se met à jour seule. Au premier lancement, elle explique pourquoi elle demande la position : touchez <span class="ui">« Continuer »</span> puis autorisez la position « tout le temps ».</p>
+  <h3>App iPhone <span class="tag">en préparation</span></h3>
 </section>
 
-<!-- 5. Équipes, grades, ORBAT, invitations -->
-<section class="page">
-  <div class="kicker">Organisateur</div>
-  <h1>Équipes, grades, ORBAT</h1>
-  <div class="cols">
-    <div>
-      <h2>Équipes</h2>
-      <p>Autant d'équipes que nécessaire, chacune avec sa couleur. Sur la carte, chaque joueur voit son camp en <span style="color:var(--friend)"><b>bleu (BLUFOR)</b></span> et les ennemis révélés en <span style="color:var(--hostile)"><b>rouge (REDFOR)</b></span>, quelle que soit la couleur choisie.</p>
-      <h2>Grades</h2>
-      <p>Quatre niveaux, renommables à volonté : <b>Commandant</b>, <b>Capitaine</b>, <b>Chef de groupe</b>, <b>Joueur</b>. Le grade fixe ce qu'un joueur peut faire : partager à toute l'équipe, donner des ordres, inviter, déplacer ses hommes.</p>
-    </div>
-    <div>
-      <h2>Invitations par QR</h2>
-      <ul>
-        <li>Un QR par équipe, unité et grade : le joueur arrive directement à sa place.</li>
-        <li>Expiration, nombre d'utilisations maximum, révocation à tout moment.</li>
-        <li>Affichage plein écran à faire scanner, ou planche imprimable.</li>
-        <li><b>Hiérarchique</b> : un chef peut inviter dans sa propre unité depuis son téléphone, jamais au-dessus de son grade.</li>
-      </ul>
-    </div>
-  </div>
-  <h2>ORBAT — l'ordre de bataille</h2>
-  <div class="side left">
-    <figure><img class="phone" src="img/tel-orbat.jpg" alt=""><figcaption>L'ORBAT sur téléphone</figcaption></figure>
-    <div>
-      <p>L'arbre de chaque équipe : <b>sections</b>, <b>groupes</b> et <b>équipes de feu</b>, avec leur chef, leur fréquence radio et leur couleur. Il s'édite à la souris sur la console ou au doigt sur le téléphone (glisser-déposer, ou menu « placer dans »).</p>
-      <ul>
-        <li>Nommer un chef lui donne le grade de sa fonction.</li>
-        <li>Chaque chef gère son unité et celles en dessous, pas plus.</li>
-        <li>Chaque unité a son symbole militaire (APP-6) ; au dézoom, ses membres se replient sur ce symbole, avec le nom et la fréquence de l'escouade.</li>
-        <li>Les changements arrivent en direct chez tous les joueurs concernés.</li>
-      </ul>
-      <figure style="margin-top:3mm"><img class="shot" src="img/console-orbat.jpg" alt=""><figcaption>L'ORBAT dans la console</figcaption></figure>
-    </div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>05</span></div>
-</section>
-
-<!-- 6. Carte joueur -->
-<section class="page">
-  <div class="kicker">Joueur</div>
-  <h1>La carte du joueur</h1>
-  <div class="side">
-    <div>
-      <p class="lead">Votre position et celle de votre équipe, mises à jour en continu, sur des fonds de carte précis jusqu'au chemin forestier.</p>
-      <h2>Fonds de carte</h2>
-      <div class="chips"><span>IGN Plan</span><span>Satellite</span><span>Relief</span><span>OSM (secours)</span><span>Relief 3D</span></div>
-      <p>Le relief 3D incline la carte pour lire le terrain : talus, ravins, crêtes. Le fond par défaut est choisi par l'orga ; chacun peut en changer.</p>
-      <h2>Statuts</h2>
-      <p>Un toucher sur « Mon statut » :</p>
-      <div class="chips"><span style="color:var(--ok)">Vivant</span><span style="color:var(--hostile)">Touché</span><span>Médic demandé</span><span class="dim">Hors jeu</span></div>
-      <p>L'équipe le voit immédiatement sur le symbole du joueur, et les médics savent où aller.</p>
-      <h2>Symboles</h2>
-      <p>Chaque joueur est un symbole militaire selon son rôle (fusilier, médic, tireur d'élite, mitrailleur, radio, génie, éclaireur, opérateur drone, chef), avec son indicatif. Au dézoom, les membres se regroupent sous le symbole de leur escouade.</p>
-    </div>
-    <figure><img class="phone" src="img/tel-carte.jpg" alt=""><figcaption>Carte live, vue satellite</figcaption></figure>
-  </div>
-  <div class="cols" style="margin-top:2mm">
-    <div class="panel"><h3>Batterie</h3><p style="margin:0">Position envoyée toutes les 3 s, ou toutes les 10 s en <b>mode économie</b>. Sous 20 % de batterie, l'économie se met en route seule.</p></div>
-    <div class="panel"><h3>GPS douteux</h3><p style="margin:0">Les sauts de position impossibles sont repérés et signalés ; une position trop ancienne est signalée comme telle.</p></div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>06</span></div>
-</section>
-
-<!-- 7. Marqueurs -->
-<section class="page">
-  <div class="kicker">Joueur et orga</div>
-  <h1>Marqueurs, dessins, photos</h1>
-  <p class="lead">Un <b>appui long</b> sur la carte ouvre la roue : tout part de là.</p>
-  <div class="cols">
-    <div>
-      <h2>Marqueurs</h2>
-      <p>Le catalogue d'icônes BSE : ennemis, véhicules, objectifs, points de ralliement, dangers… Couleur libre, étiquette, heure de pose affichée.</p>
-      <h2>Dessins</h2>
-      <div class="chips"><span>Lignes</span><span>Flèches d'axe</span><span>Polygones</span><span>Rectangles</span><span>Cercles</span></div>
-      <p>Couleur, épaisseur, pointillés, remplissage hachuré ou plein, étiquette. Idéal pour un axe de progression, une zone à fouiller ou un point médic.</p>
-      <h2>Photos</h2>
-      <p>Prenez une photo depuis la roue : elle se pose sur la carte avec une vignette, s'ouvre en plein écran et se télécharge. Elle est réduite sur le téléphone avant l'envoi pour épargner le réseau.</p>
-    </div>
-    <div>
-      <h2>Avec qui partager ?</h2>
-      <div class="chips"><span>Moi seul</span><span>Mon escouade</span><span>Mon équipe</span></div>
-      <p>Les droits suivent la hiérarchie : un chef peut modifier ce que ses hommes ont posé, pas l'inverse.</p>
-      <h2>La roue d'édition</h2>
-      <ul>
-        <li>Modifier, déplacer, voir les détails, supprimer.</li>
-        <li><b>Distance et azimut</b> depuis votre position, en degrés et en millièmes.</li>
-        <li>Historique : qui a posé ou modifié quoi, et quand.</li>
-      </ul>
-      <div class="panel"><h3>Sans réseau</h3><p style="margin:0">Ce que vous posez hors réseau est gardé dans une file d'attente et envoyé dès que la connexion revient.</p></div>
-      <div class="panel"><h3>L'orga prépare le terrain</h3><p style="margin:0">Dès le brouillon, l'orga pose ses marqueurs pour toutes les équipes, une seule, ou pour les orgas seulement.</p></div>
-    </div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>07</span></div>
-</section>
-
-<!-- 8. Chat et ordres -->
-<section class="page">
-  <div class="kicker">Communication</div>
-  <h1>Messages et ordres</h1>
-  <div class="side">
-    <div>
-      <h2>Canaux</h2>
-      <div class="chips"><span>Équipe</span><span>Escouade</span><span>Commandement</span><span>Orga</span><span>Privé</span></div>
-      <ul>
-        <li><b>Position jointe</b> : un message peut porter un point, qu'un toucher affiche sur la carte.</li>
-        <li><b>Messages rapides</b> réglables pour les annonces courantes, envoyées d'un seul toucher.</li>
-        <li><b>Accusés de lecture</b>, badges, vibration et notification système quand l'app est en arrière-plan.</li>
-        <li>L'orga <b>écoute</b> tous les canaux et envoie des <b>annonces</b> à toute la partie.</li>
-      </ul>
-      <h2>Ordres</h2>
-      <p>Un chef envoie un ordre à une unité de son arbre : il descend à toutes les unités en dessous. Les destinataires sont figés à l'envoi et chacun doit en <b>accuser réception</b> ; le chef voit qui l'a lu.</p>
-      <p>L'ordre arrive en alerte, avec vibration : impossible de le manquer.</p>
-      <div class="panel"><h3>Hors ligne</h3><p style="margin:0">Les messages écrits sans réseau partent dès son retour, dans l'ordre et sans doublon.</p></div>
-    </div>
-    <figure><img class="phone" src="img/tel-chat.jpg" alt=""><figcaption>Le canal d'équipe</figcaption></figure>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>08</span></div>
-</section>
-
-<!-- 9. Outils -->
-<section class="page roomy">
-  <div class="kicker">Navigation</div>
-  <h1>Les outils</h1>
-  <p class="lead">Tous les outils fonctionnent sur le téléphone, même hors réseau (sauf le profil, qui interroge l'IGN).</p>
-  <div class="cols">
-    <div>
-      <div class="panel"><h3>Boussole</h3><p style="margin:0">Cap en degrés et en millièmes, toujours à l'écran pendant que vous jouez.</p></div>
-      <div class="panel"><h3>Mesure</h3><p style="margin:0">Tracé en plusieurs segments : distance de chaque segment et totale, azimuts, angles des virages. Départ possible depuis votre position.</p></div>
-      <div class="panel"><h3>Profil altimétrique</h3><p style="margin:0">Le relief du tracé mesuré, d'après l'IGN : altitude minimale et maximale, dénivelés positif et négatif. Pour savoir si l'ennemi vous voit.</p></div>
-      <div class="panel"><h3>Bloodhound</h3><p style="margin:0">Suivez un équipier ou un objet : une ligne vous relie à lui avec la distance et l'azimut, mis à jour en marchant.</p></div>
-    </div>
-    <div>
-      <div class="panel"><h3>Coordonnées</h3><p>Touchez les coordonnées pour changer de format :</p><div class="chips" style="margin:0"><span>DD</span><span>DMM</span><span>DMS</span><span>MGRS</span><span>UTM</span></div></div>
-      <div class="panel"><h3>Grille MGRS</h3><p style="margin:0">Le carroyage militaire superposé à la carte, pour annoncer une position à la radio.</p></div>
-      <div class="panel"><h3>Unités au choix</h3><p style="margin:0">Mètres, pieds ou yards ; degrés, millièmes ou les deux.</p></div>
-      <div class="panel"><h3>Mode nuit</h3><p style="margin:0">Une interface rouge et sombre qui préserve la vision nocturne et ne vous trahit pas dans le noir.</p></div>
-    </div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>09</span></div>
-</section>
-
-<section class="page roomy">
-  <div class="kicker">Organisateur</div>
-  <h1>Zones et géofences</h1>
-  <p class="lead">L'orga trace des zones sur la carte ; MapLink sait qui y entre et qui en sort, et prévient les bonnes personnes.</p>
-  <div class="cols">
-    <div>
-      <h2>Formes et types</h2>
-      <div class="chips"><span>Polygone</span><span>Rectangle</span><span>Cercle</span><span>Ligne</span></div>
-      <div class="chips"><span>Zone de jeu</span><span>Zone interdite</span><span>Respawn</span><span>Objectif</span><span>Neutre / safe</span><span>Visuelle</span><span>Quadrillage</span></div>
-      <h2>Visibilité</h2>
-      <ul>
-        <li>Toutes les équipes, certaines seulement, ou les orgas seulement.</li>
-        <li><b>Nom caché aux joueurs</b> : la zone s'affiche sans son nom chez eux.</li>
-      </ul>
-      <h2>Quadrillage</h2>
-      <p>Une grille lettres / chiffres à la taille de carré choisie, posée sur le terrain : « on se retrouve en C4 ».</p>
-    </div>
-    <div>
-      <h2>Déclencheurs</h2>
-      <ul>
-        <li><b>Quand</b> : à l'entrée ou à la sortie.</li>
-        <li><b>Qui déclenche</b> : n'importe qui, certaines équipes ou certains grades.</li>
-        <li><b>Qui est alerté</b> : l'orga, le joueur, son équipe, son commandement, les équipes adverses, ou une personne précise.</li>
-        <li><b>Message</b> avec variables : <span class="data">{joueur} {equipe} {zone} {heure}</span>.</li>
-        <li>Temps à passer dans la zone avant l'alerte (anti-rebond) et pause entre deux alertes.</li>
-      </ul>
-      <div class="panel"><h3>Chez le joueur</h3><p style="margin:0">L'alerte s'affiche en haut de l'écran avec une vibration ; le contour de la zone <b>clignote</b> et le bouton <b>« Voir »</b> centre la carte dessus.</p></div>
-      <div class="panel"><h3>Journal</h3><p style="margin:0">Chaque entrée et sortie est inscrite dans le journal de l'orga, en direct et dans le replay.</p></div>
-    </div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>10</span></div>
-</section>
-
-<!-- 11. Perks -->
-<section class="page roomy">
-  <div class="kicker">Gameplay</div>
-  <h1>Les perks</h1>
-  <p class="lead">Des capacités spéciales que l'orga accorde à chaque équipe, et que les joueurs lancent depuis la roue (appui long) pendant la partie.</p>
-  <div class="cols">
-    <div class="panel"><h3>Drone</h3><p style="margin:0">Après un délai d'arrivée, survole une zone et <b>révèle les ennemis</b> qui s'y trouvent, à la seule équipe qui l'a lancé. Son icône tourne sur la carte ; l'orga choisit qui la voit.</p></div>
-    <div class="panel"><h3>Brouilleur</h3><p style="margin:0">Neutralise les drones adverses dans son rayon (« signal perdu »). En option : coupe le chat adverse dans la zone et brouille la carte des ennemis.</p></div>
-    <div class="panel"><h3>Satellite</h3><p style="margin:0">Révèle <b>tous les ennemis</b> de la carte à l'équipe pendant son passage. Impossible à brouiller.</p></div>
-    <div class="panel"><h3>Verrou et Alarme</h3><p style="margin:0">Perks du mode drapeaux : le verrou empêche la prise d'un drapeau, l'alarme prévient quand un ennemi approche. Un brouilleur les annule.</p></div>
-  </div>
-  <h2>Réglages par équipe</h2>
+<section class="chap" id="c2">
+  <div class="kicker">Chapitre 2</div>
+  <h1>Rejoindre une partie</h1>
+  <p class="lead">Pas de compte, pas de mot de passe : un QR code vous place directement dans votre équipe, votre unité et votre grade.</p>
+  <h2>Marche à suivre</h2>
+  <ol class="steps">
+    <li>Accueil → <span class="ui">« Rejoindre une partie »</span>.</li>
+    <li>Touchez <span class="ui">« Scanner le QR »</span> et visez le QR de l'orga ou de votre chef. Sans caméra : collez le lien reçu dans <span class="ui">« …ou collez le lien d'invitation »</span> puis <span class="ui">« Ouvrir »</span>. Scanner le QR avec l'appareil photo du téléphone marche aussi.</li>
+    <li>L'écran confirme où vous allez : <b>équipe</b>, <b>unité</b>, <b>grade</b>.</li>
+    <li>Remplissez le formulaire (tableau ci-dessous) et touchez <span class="ui">« Rejoindre la partie »</span>.</li>
+    <li>Autorisez la position : vous apparaissez sur la carte de votre équipe.</li>
+  </ol>
+  <table class="w2">
+    <thead><tr><th>Champ</th><th>À quoi il sert</th></tr></thead>
+    <tr><td>« Pseudo »</td><td>Votre nom dans la partie. Obligatoire.</td></tr>
+    <tr><td>« Indicatif radio »</td><td>Facultatif. S'il est rempli, c'est lui qui s'affiche sous votre symbole sur la carte.</td></tr>
+    <tr><td>« Rôle »</td><td>Fusilier, chef, médic, tireur d'élite, mitrailleur, radio, génie, éclaireur, opérateur drone. Il choisit votre symbole (annexe B).</td></tr>
+  </table>
+  <div class="panel warn"><div class="ptitle">« La partie n'est pas encore ouverte »</div><p>L'orga n'a pas encore ouvert les inscriptions : réessayez plus tard avec le même QR.</p></div>
+  <h2>Reprendre, quitter</h2>
   <ul>
-    <li>Perks accordés et nombre d'utilisations (illimité possible).</li>
-    <li>Grades autorisés à les lancer, temps de recharge.</li>
-    <li>Diamètre, durée, délai d'arrivée, rafraîchissement, visibilité de l'icône.</li>
+    <li>Fermer l'app ou perdre le réseau ne vous fait pas sortir : la session ne s'arrête jamais d'elle-même. À la réouverture, <span class="ui">« Reprendre la partie »</span> vous ramène dedans.</li>
+    <li>Pour sortir pour de bon : menu <span class="key">☰</span> → <span class="ui">« Quitter la partie »</span>. Vous disparaissez de l'ORBAT et de la carte, tout ce que le téléphone avait gardé est effacé, et il faudra un nouveau QR pour revenir.</li>
+    <li>Si l'orga vous retire, un bandeau l'indique : <span class="ui">« Vous n'êtes plus dans la partie »</span>.</li>
   </ul>
-  <div class="panel"><h3>Toujours arbitré</h3><p style="margin:0">C'est le serveur qui calcule les effets : un joueur ne reçoit jamais la position d'un ennemi qu'aucun perk de son équipe n'a révélé. L'orga voit tous les perks en cours, peut les arrêter, et tout est inscrit au journal.</p></div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>11</span></div>
+  <h2>Devenir co-organisateur</h2>
+  <p>Un QR de grade <span class="ui">« Orga (co-organisateur) »</span> ne fait pas de vous un joueur mais un orga de la partie. Connectez-vous d'abord à la console orga, scannez, puis touchez <span class="ui">« Devenir orga de cette partie »</span>.</p>
 </section>
 
-<!-- 12. Modes de jeu -->
-<section class="page roomy">
-  <div class="kicker">Gameplay</div>
-  <h1>Modes de jeu</h1>
-  <div class="cols">
+<section class="chap" id="c3">
+  <div class="kicker">Chapitre 3</div>
+  <h1>Sortie rapide entre amis</h1>
+  <p class="lead">Pas d'orga, pas de partie préparée : vous partez à plusieurs et voulez simplement vous voir sur la carte.</p>
+  <ol class="steps">
+    <li>Accueil → <span class="ui">« Ouvrir la carte »</span>.</li>
+    <li>Touchez le bouton doré <span class="ui">« Inviter des amis (sortie rapide) »</span> dans la colonne de droite.</li>
+    <li>Donnez un nom au groupe (facultatif) puis <span class="ui">« Créer et inviter »</span>.</li>
+    <li>Le menu s'ouvre sur <span class="ui">« Inviter »</span> : faites scanner le QR à vos amis.</li>
+  </ol>
+  <table class="w2">
+    <tr><td>Vous</td><td>Commandant du groupe : vous invitez, donnez des ordres, organisez l'ORBAT.</td></tr>
+    <tr><td>Limites</td><td>Une seule équipe (pas de faction adverse), pas de perks ni de zones.</td></tr>
+    <tr><td>Fin</td><td>Menu <span class="key">☰</span> → <span class="ui">« Terminer la sortie »</span> : tout est effacé dans les minutes qui suivent. Sinon, la sortie s'efface d'elle-même quelques heures après (la date est affichée dans le menu).</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ PARTIE 2 -->
+<section class="part">
+  <div class="num">2</div>
+  <h1>Le joueur sur le terrain</h1>
+  <p>Tout ce qui se passe sur le téléphone pendant la partie : la carte, les statuts, les marqueurs, les messages, les ordres et les outils.</p>
+</section>
+
+<section class="chap" id="c4">
+  <div class="kicker">Chapitre 4</div>
+  <h1>L'écran de la carte</h1>
+  <div class="side">
     <div>
-      <h2>Capture de drapeaux</h2>
+      <p class="lead">Une seule page, la carte, avec tout autour d'elle.</p>
+      <h3>En haut à gauche</h3>
       <ul>
-        <li>L'orga pose les drapeaux sur la carte, avec leur équipe de départ.</li>
-        <li><b>Capture sur place</b> : toucher le drapeau, « Capturer », puis scanner son QR code physique sur le terrain.</li>
-        <li>Délai de capture facultatif : rester dans la zone jusqu'au bout. Un ennemi présent ou un verrou met la capture en pause.</li>
-        <li><b>Conditions</b> : tenir certains drapeaux avant de pouvoir prendre celui-ci (« tous » ou « l'un de »), propres à chaque équipe, reliés par des flèches sur la carte.</li>
-        <li>Grades autorisés à capturer.</li>
-        <li><b>QR réutilisables</b> : rattachés au compte de l'orga, imprimés une fois, ils resservent d'une partie à l'autre.</li>
+        <li><b>Badge de connexion</b> : <span class="ui">« En direct »</span>, <span class="ui">« Connexion… »</span> ou <span class="ui">« Hors ligne — reconnexion… »</span>.</li>
+        <li><b>Vous</b> : indicatif (ou pseudo), grade, unité.</li>
+        <li><b>Vos coordonnées</b> et leur précision (± mètres). Touchez-les pour changer de format.</li>
+        <li>Selon le cas : <span class="ui">« ⟳ N en attente d'envoi »</span> (envois retenus hors réseau), <span class="ui">« Batterie faible : mode économie »</span>.</li>
       </ul>
-      <h2>Score</h2>
-      <p>Chaque drapeau tenu rapporte des points à chaque minute de jeu (pauses exclues), plus des bonus de capture. Victoire au score, au temps, ou en tenant tous les drapeaux ; l'orga peut corriger les points. Le score est visible de tous.</p>
+      <h3>En bas à gauche</h3>
+      <p>Le bouton <span class="ui">« Mon statut »</span> (chapitre 5).</p>
+      <h3>Au centre</h3>
+      <p>Votre position, vos équipiers en <span style="color:var(--friend)"><b>bleu</b></span>, les ennemis révélés en <span style="color:var(--hostile)"><b>rouge</b></span>, les marqueurs, dessins, zones et drapeaux.</p>
     </div>
-    <div>
-      <h2>Escorte</h2>
-      <p>Un joueur désigné, l'<b>escorté</b>, doit être amené par son équipe jusqu'à une zone d'arrivée ; les autres équipes défendent.</p>
-      <ul>
-        <li>Zones d'étape dans un ordre imposé ou libre, l'arrivée toujours en dernier ; flèches du parcours sur la carte.</li>
-        <li><b>Temps à tenir</b> dans chaque zone : en sortir le met en pause, il reprend au retour.</li>
-        <li>Escorté touché : l'avancement s'arrête. Hors jeu : la défense peut gagner.</li>
-        <li>Alertes aux adversaires à l'entrée d'une étape, et en option quand le temps est tenu.</li>
-        <li>Victoire : arrivée, escorté hors jeu, temps écoulé ou fin de partie.</li>
-      </ul>
-      <div class="panel"><h3>Ce que voit la défense</h3><p style="margin:0">Ni l'escorté ni l'avancement : seulement les étapes annoncées. Le serveur filtre tout.</p></div>
-      <div class="panel"><h3>Pilotage</h3><p style="margin:0">L'orga suit chaque mode en direct, peut remettre l'escorte à zéro, et retrouve chaque capture et chaque étape dans le journal et le replay.</p></div>
-    </div>
+    <figure class="phone"><img src="img/tel-carte.jpg" alt=""><figcaption>La carte d'un chef de groupe</figcaption></figure>
   </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>12</span></div>
+  <h2>La colonne de boutons (à droite)</h2>
+  <table class="w2">
+    <thead><tr><th>Bouton</th><th>Rôle</th></tr></thead>
+    <tr><td><span class="sym">☰</span> Menu</td><td>Profil, inviter, ORBAT, drones, Meshtastic, quitter (chapitre 6).</td></tr>
+    <tr><td><span class="sym">✉</span> Messages</td><td>Le chat. Une pastille compte les messages non lus (chapitre 10).</td></tr>
+    <tr><td><span class="sym">⚑</span> Ordres</td><td>Ordres reçus et donnés. Une pastille compte les ordres à accuser (chapitre 11).</td></tr>
+    <tr><td><span class="sym">▦</span> Fond de carte</td><td>Fonds, boussole, grille MGRS, relief 3D, carte hors ligne (chapitre 7).</td></tr>
+    <tr><td><span class="sym">◎</span> Recentrer</td><td>Ramène la carte sur votre position (grisé tant que le GPS n'a pas de position).</td></tr>
+    <tr><td><span class="sym">N</span> / <span class="sym">⇧</span></td><td><span class="ui">« Nord en haut »</span>, ou <span class="ui">« Suivre le cap »</span> : la carte tourne avec vous.</td></tr>
+    <tr><td><span class="sym">☾</span> Mode nuit</td><td>Interface rouge et sombre : préserve la vision nocturne et ne vous éclaire pas dans le noir.</td></tr>
+    <tr><td><span class="sym">⚙</span> Réglages</td><td>Plein écran, coordonnées, unités (chapitre 8).</td></tr>
+  </table>
+  <h2>Gestes sur la carte</h2>
+  <table class="w2">
+    <tr><td>Glisser</td><td>Déplacer la carte.</td></tr>
+    <tr><td>Pincer</td><td>Zoomer. Au dézoom, les membres d'une escouade se replient sur un seul symbole, avec le nom et la fréquence de l'escouade.</td></tr>
+    <tr><td>Tourner à deux doigts</td><td>Tourner la carte.</td></tr>
+    <tr><td>Deux doigts vers le haut ou le bas</td><td>Incliner la carte (utile en relief 3D). À la souris : clic droit glissé.</td></tr>
+    <tr><td>Appui long</td><td>Ouvre la roue (chapitre 9).</td></tr>
+    <tr><td>Toucher un équipier</td><td>Le suivre : distance et azimut en direct (chapitre 13).</td></tr>
+    <tr><td>Toucher un objet</td><td>Sa roue d'édition (chapitre 9).</td></tr>
+  </table>
+  <h2>Les bandeaux</h2>
+  <table class="w3">
+    <tr><td>« La partie n'a pas encore commencé »</td><td>Votre position n'est pas encore partagée : elle le sera dès que l'orga lance la partie.</td></tr>
+    <tr><td>« Partie en pause »</td><td>Le jeu est suspendu : scores et escorte ne comptent plus.</td></tr>
+    <tr><td>« Partie terminée »</td><td>Plus rien n'est partagé.</td></tr>
+  </table>
 </section>
 
-<!-- 13. Replay -->
-<section class="page roomy">
-  <div class="kicker">Après la partie</div>
-  <h1>Replay et journal</h1>
-  <p class="lead">Revivez toute la partie sur la carte, seconde par seconde : idéal pour le débriefing.</p>
-  <div class="cols">
+<section class="chap" id="c5">
+  <div class="kicker">Chapitre 5</div>
+  <h1>Mon statut</h1>
+  <p class="lead">Le bouton en bas à gauche. Toute l'équipe le voit aussitôt sur votre symbole ; sans réseau, il s'affiche chez vous et part au retour.</p>
+  <table class="w2">
+    <thead><tr><th>Statut</th><th>Quand l'utiliser</th></tr></thead>
+    <tr><td style="color:var(--ok)">« Vivant »</td><td>En jeu, par défaut.</td></tr>
+    <tr><td style="color:var(--hostile)">« Touché »</td><td>Vous êtes touché : votre symbole est marqué d'une croix, l'équipe le voit.</td></tr>
+    <tr><td>« Médic demandé »</td><td>Vous attendez un médic : il sait où vous trouver.</td></tr>
+    <tr><td class="dim">« Hors jeu »</td><td>Vous sortez du jeu (respawn, pause, fin de vie).</td></tr>
+  </table>
+  <div class="panel tip"><div class="ptitle">Bon à savoir</div><p>Le statut compte dans les modes de jeu : un escorté « touché » arrête l'avancement de l'escorte ; un impact de mortier BravoSierraMortar peut vous passer « touché » tout seul si l'orga l'a choisi.</p></div>
+
+  <h1 id="c6" class="sub-chap"><span class="kicker" style="display:block">Chapitre 6</span>Le menu ☰</h1>
+  <table class="w3">
+    <thead><tr><th>Élément</th><th>Rôle</th></tr></thead>
+    <tr><td>Profil</td><td>Pseudo, équipe, unité, grade.</td></tr>
+    <tr><td>« Mon symbole »</td><td>Votre symbole militaire, tel que l'équipe le voit.</td></tr>
+    <tr><td>« Inviter »</td><td>Pour les chefs : générer un QR pour faire entrer un joueur dans votre branche, à un grade inférieur au vôtre (annexe A). Même outil que dans la console (chapitre 24).</td></tr>
+    <tr><td>« ORBAT de l'équipe »</td><td>L'arbre de votre équipe (chapitre 12).</td></tr>
+    <tr><td>« Drones »</td><td>Les drones de l'équipe (chapitre 17).</td></tr>
+    <tr><td>« Meshtastic »</td><td>Le relais radio (chapitre 18). Affiche « relié » quand un module est connecté.</td></tr>
+    <tr><td>« Quitter la partie »</td><td>Sortir pour de bon (chapitre 2). En sortie rapide : <span class="ui">« Terminer la sortie »</span>.</td></tr>
+  </table>
+</section>
+
+<section class="chap" id="c7">
+  <div class="kicker">Chapitre 7</div>
+  <h1>Fonds de carte et couches</h1>
+  <p class="lead">Le bouton <span class="key">▦</span> ouvre ce menu. Vos choix restent gardés sur l'appareil.</p>
+  <table class="w2">
+    <thead><tr><th>Choix</th><th>Effet</th></tr></thead>
+    <tr><td>« IGN Plan »</td><td>Carte topographique de l'IGN : chemins, bâtiments, courbes. La plus lisible au soleil.</td></tr>
+    <tr><td>« Satellite »</td><td>Photo aérienne de l'IGN : lisières, clairières, végétation.</td></tr>
+    <tr><td>« Relief »</td><td>Plan IGN avec ombrage du relief.</td></tr>
+    <tr><td>« OSM (secours) »</td><td>OpenStreetMap, si l'IGN ne répond pas ou hors de France.</td></tr>
+    <tr><td><span class="sym">✣</span> « Boussole »</td><td>Une rose des caps sur la carte, en degrés et en millièmes.</td></tr>
+    <tr><td><span class="sym">#</span> « Grille MGRS »</td><td>Le carroyage militaire, pour annoncer une position à la radio.</td></tr>
+    <tr><td><span class="sym">△</span> « Relief 3D »</td><td>La carte en relief : inclinez-la à deux doigts pour lire talus, ravins et crêtes.</td></tr>
+    <tr><td><span class="sym">⤓</span> « Carte hors ligne »</td><td>Télécharger le terrain pour jouer sans réseau (chapitre 19).</td></tr>
+  </table>
+  <figure class="phone small"><img src="img/tel-boussole.jpg" alt=""><figcaption>IGN Plan, grille MGRS et boussole</figcaption></figure>
+
+  <h1 id="c8" class="sub-chap"><span class="kicker" style="display:block">Chapitre 8</span>Réglages de la carte</h1>
+  <p>Le bouton <span class="key">⚙</span> en bas de la colonne.</p>
+  <table class="w2">
+    <tr><td>« Plein écran »</td><td>Masque les barres du navigateur.</td></tr>
+    <tr><td>« Coordonnées »</td><td>Degrés décimaux (DD), degrés minutes (DMM), degrés minutes secondes (DMS), MGRS, UTM. Toucher les coordonnées en haut à gauche passe aussi de l'un à l'autre.</td></tr>
+    <tr><td>« Distances »</td><td>Mètres / kilomètres, pieds / miles, yards / miles.</td></tr>
+    <tr><td>« Azimuts »</td><td>Degrés + millièmes, degrés, millièmes (mils).</td></tr>
+  </table>
+</section>
+
+<section class="chap" id="c9">
+  <div class="kicker">Chapitre 9</div>
+  <h1>La roue : marqueurs, dessins, photos</h1>
+  <div class="side">
     <div>
-      <h2>Ce que montre le replay</h2>
-      <ul>
-        <li>Les joueurs et leurs déplacements, avec leurs <b>traînées</b>.</li>
-        <li>Les escouades, marqueurs, dessins, zones, perks (avec leur vraie durée), drapeaux.</li>
-        <li>Des éclairs sur la carte à chaque événement important.</li>
-        <li>Le journal et le chat, synchronisés avec le temps.</li>
-      </ul>
-      <h2>Frise de lecture</h2>
-      <ul>
-        <li>Curseur, lecture / pause, sauts de ±10 s et ±1 min.</li>
-        <li>Vitesse de ×1 à ×60, horloge de la partie.</li>
-        <li>Repères des événements, filtrables.</li>
-      </ul>
+      <p class="lead">Un <b>appui long</b> sur la carte (clic droit à la souris) ouvre la roue à cet endroit. Touchez une entrée ; touchez à côté pour fermer.</p>
+      <table class="w3">
+        <thead><tr><th>Entrée</th><th>Ce qu'elle fait</th></tr></thead>
+        <tr><td><span class="sym">⌖</span> « Marqueurs »</td><td>Choisir une icône du catalogue BSE et la poser ici.</td></tr>
+        <tr><td><span class="sym">↗</span> « Traits »</td><td>Sous-roue : <span class="ui">« Ligne »</span> ou <span class="ui">« Flèche »</span>.</td></tr>
+        <tr><td><span class="sym">⬠</span> « Zones »</td><td>Sous-roue : <span class="ui">« Polygone »</span>, <span class="ui">« Rectangle »</span>, <span class="ui">« Cercle »</span>. Ce sont des dessins, à ne pas confondre avec les zones de l'orga.</td></tr>
+        <tr><td>« Mesure »</td><td>Mesurer depuis ce point (chapitre 13).</td></tr>
+        <tr><td>« Perks »</td><td>Lancer un perk ici (chapitre 15). Grisé si l'équipe n'en a pas.</td></tr>
+        <tr><td>« Photo »</td><td>Prendre une photo et la poser ici.</td></tr>
+        <tr><td>« Ennemi »</td><td>Signaler un ennemi en un geste : le marqueur est posé tout de suite ; touchez-le pour le compléter.</td></tr>
+      </table>
     </div>
-    <div>
-      <h2>Points de vue</h2>
-      <ul>
-        <li>Vue globale, ou <b>« comme l'équipe X »</b> : exactement ce qu'elle voyait.</li>
-        <li>Filtres par équipe, escouade et couche.</li>
-        <li>Couleurs BLUFOR / REDFOR ou vraies couleurs d'équipe.</li>
-      </ul>
-      <div class="panel"><h3>Partie en cours</h3><p style="margin:0">Le replay s'ouvre aussi pendant la partie, en différé, sans gêner le direct.</p></div>
-      <div class="panel"><h3>Export</h3><p style="margin:0">Le replay s'exporte en fichier, rouvrable plus tard dans la console : il est lu sur l'appareil, rien n'est renvoyé au serveur.</p></div>
-      <div class="panel"><h3>Journal</h3><p style="margin:0">Arrivées, statuts, zones, perks, captures, ordres : tout est horodaté par le serveur, qui fait foi.</p></div>
-    </div>
+    <figure class="phone"><img src="img/tel-roue.jpg" alt=""><figcaption>La roue ouverte par un appui long</figcaption></figure>
   </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>13</span></div>
+  <h2>Poser un marqueur</h2>
+  <ol class="steps">
+    <li>Appui long à l'endroit voulu → <span class="ui">« Marqueurs »</span>.</li>
+    <li>Choisissez l'icône (familles : unités, mesures de coordination, structures…) ; <span class="ui">« Rechercher »</span> filtre par nom.</li>
+    <li>Réglez ses options (tableau plus bas), puis <span class="ui">« Poser »</span>.</li>
+  </ol>
+  <h2>Tracer une ligne, une flèche, une forme</h2>
+  <ol class="steps">
+    <li>Appui long → <span class="ui">« Traits »</span> ou <span class="ui">« Zones »</span> → la forme voulue.</li>
+    <li>Touchez la carte pour ajouter les points. Ligne et flèche : autant de points que voulu, la pointe de la flèche est au dernier. Polygone : 3 sommets au moins. Rectangle : touchez le coin opposé. Cercle : touchez le bord.</li>
+    <li><span class="ui">« Retirer le point »</span> annule le dernier point ; <span class="ui">« Terminer »</span> valide le tracé.</li>
+    <li>Réglez les options et enregistrez.</li>
+  </ol>
+  <h2>Poser une photo</h2>
+  <ol class="steps">
+    <li>Appui long → <span class="ui">« Photo »</span> → prenez la photo (ou choisissez-la).</li>
+    <li>Elle est réduite sur le téléphone puis envoyée : <span class="ui">« Envoi de la photo… »</span>. Il faut du réseau ; sinon <span class="ui">« Photo non envoyée »</span> : réessayez plus tard.</li>
+    <li>Sur la carte, une vignette. Touchez-la pour l'agrandir en plein écran et la <span class="ui">« Télécharger »</span>.</li>
+  </ol>
+  <h2>Les options d'un objet</h2>
+  <table class="w2">
+    <thead><tr><th>Option</th><th>Valeurs</th></tr></thead>
+    <tr><td>« Faction »</td><td>Ami, Ennemi, Neutre, Inconnu : change la couleur et le cadre du symbole (marqueurs).</td></tr>
+    <tr><td>« Couleur »</td><td>Libre.</td></tr>
+    <tr><td>« Épaisseur »</td><td>Épaisseur du trait.</td></tr>
+    <tr><td>« Trait »</td><td>Plein, Pointillés, Barbelés, Fortifié.</td></tr>
+    <tr><td>« Forme » (flèche)</td><td>Simple, ou Axe d'effort (grosse flèche de manœuvre).</td></tr>
+    <tr><td>« Remplissage »</td><td>Aucun, Plein, Grillagé, Hachuré ; avec son « Opacité ».</td></tr>
+    <tr><td>« Étiquette »</td><td>Texte affiché sur la carte.</td></tr>
+    <tr><td>« Commentaire »</td><td>Texte visible dans les détails seulement.</td></tr>
+    <tr><td>« Afficher l'heure »</td><td>L'heure de pose ou de dernière modification, sous l'objet.</td></tr>
+    <tr><td>« Partage »</td><td><b>Moi seul</b>, <b>Mon escouade</b>, <b>Mon équipe</b>, ou <b>Une personne</b> (choisie dans « Destinataire »).</td></tr>
+  </table>
+  <h2>La roue d'un objet</h2>
+  <p>Touchez un objet déjà posé :</p>
+  <table class="w2">
+    <tr><td>« Modifier »</td><td>Rouvre ses options, si vous en avez le droit : l'auteur, ou un chef au-dessus de lui (annexe A).</td></tr>
+    <tr><td>« Déplacer »</td><td>Touchez ensuite le nouvel emplacement.</td></tr>
+    <tr><td>« Détails »</td><td>Auteur (« Posé par »), heures de pose et de modification, commentaire.</td></tr>
+    <tr><td>« Distance »</td><td>Distance et azimut depuis votre position.</td></tr>
+    <tr><td>« Suivre »</td><td>Guidage en direct vers l'objet (chapitre 13).</td></tr>
+    <tr><td>« Supprimer »</td><td>Pour tous ceux qui le voient, après confirmation.</td></tr>
+  </table>
+  <div class="panel tip"><div class="ptitle">Sans réseau</div><p>Ce que vous posez, modifiez ou supprimez hors réseau s'affiche aussitôt chez vous, marqué <span class="ui">« En attente de réseau »</span>, et part dès la reconnexion.</p></div>
 </section>
 
-<section class="page roomy">
-  <div class="kicker">Robustesse</div>
-  <h1>Hors ligne et radio</h1>
-  <p class="lead">En forêt, le réseau va et vient. MapLink est conçu pour continuer à servir quand il disparaît.</p>
-  <div class="cols">
+<section class="chap" id="c10">
+  <div class="kicker">Chapitre 10</div>
+  <h1>Messages</h1>
+  <div class="side">
     <div>
-      <h2>Cartes hors ligne</h2>
-      <p>Téléchargez la zone de jeu (ou la zone affichée) avant de partir : la carte reste affichée sans réseau.</p>
-      <h2>Pendant une coupure</h2>
-      <ul>
-        <li>Vous restez dans la partie : rien ne se déconnecte tout seul.</li>
-        <li>Équipe, marqueurs, zones et messages restent affichés tels que vus en dernier.</li>
-        <li>Votre trace GPS est gardée et versée à l'historique au retour du réseau.</li>
-        <li>Messages et marqueurs partent dès que le réseau revient ; la reconnexion est immédiate.</li>
-        <li>Un badge indique l'état du réseau.</li>
-      </ul>
-      <h2>Tenue en charge</h2>
-      <p>Le serveur a été testé avec 200 joueurs simultanés.</p>
+      <p class="lead">Le bouton <span class="key">✉</span>. Une pastille compte les non-lus.</p>
+      <h2>Les canaux</h2>
+      <table class="w2">
+        <tr><td>« Équipe »</td><td>Toute votre équipe.</td></tr>
+        <tr><td>« Escouade »</td><td>Votre unité seulement.</td></tr>
+        <tr><td>« Commandement »</td><td>Les commandants et capitaines de l'équipe.</td></tr>
+        <tr><td>« Orga »</td><td>Écrire aux organisateurs.</td></tr>
+        <tr><td>« Privés »</td><td>Un équipier en particulier.</td></tr>
+      </table>
     </div>
-    <div>
-      <h2>Relais radio Meshtastic <span class="tag soon">En essai</span></h2>
-      <p>Reliez un module radio LoRa Meshtastic en Bluetooth : sans aucun réseau mobile, les équipiers équipés continuent de s'échanger par radio :</p>
-      <ul>
-        <li>leurs positions et leurs statuts ;</li>
-        <li>les messages du canal d'équipe (messages courts) ;</li>
-        <li>les marqueurs partagés à l'équipe.</li>
-      </ul>
-      <p>Tout est <b>chiffré par équipe</b>. Dès qu'un équipier retrouve le réseau, il reverse au serveur ce qu'il a reçu par radio.</p>
-      <div class="panel"><h3>Compatibilité</h3><p style="margin:0">Chrome ou Edge sur ordinateur et Android, et les apps mobiles. Le canal radio est lent et partagé : plus l'équipe est nombreuse, plus l'intervalle d'envoi doit être long.</p></div>
-    </div>
+    <figure class="phone"><img src="img/tel-chat.jpg" alt=""><figcaption>Le canal d'équipe et les messages rapides</figcaption></figure>
   </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>14</span></div>
+  <h2>Écrire</h2>
+  <ol class="steps">
+    <li>Choisissez le canal en haut.</li>
+    <li>Tapez dans <span class="ui">« Message… »</span>, ou touchez un <b>message rapide</b> (préparé par l'orga) pour l'envoyer d'un geste.</li>
+    <li>Pour situer quelque chose : <span class="ui">« Joindre ma position »</span>.</li>
+    <li><span class="ui">« Envoyer »</span>.</li>
+  </ol>
+  <table class="w3">
+    <tr><td>« En attente d'envoi » / « Envoyé »</td><td>L'état de votre message. Hors réseau, il attend et part au retour, dans l'ordre, sans doublon.</td></tr>
+    <tr><td>« Lu par N personnes »</td><td>Accusé de lecture.</td></tr>
+    <tr><td>« Voir la position »</td><td>Sur un message avec position : centre la carte dessus.</td></tr>
+    <tr><td>« Activer les notifications »</td><td>Notification système quand l'app est en arrière-plan.</td></tr>
+  </table>
+  <div class="panel"><div class="ptitle">L'orga écoute</div><p>Les organisateurs peuvent lire tous les canaux et envoyer des annonces à toute la partie. Un brouilleur adverse peut aussi couper le chat dans sa zone (chapitre 15).</p></div>
 </section>
 
-<!-- 15. Intégrations -->
-<section class="page roomy">
-  <div class="kicker">Aller plus loin</div>
+<section class="chap" id="c11">
+  <div class="kicker">Chapitre 11</div>
+  <h1>Ordres</h1>
+  <p class="lead">Le bouton <span class="key">⚑</span>. Un ordre n'est pas un message : il doit être accusé, et le chef voit qui l'a reçu.</p>
+  <h2>Recevoir un ordre</h2>
+  <ol class="steps">
+    <li>L'ordre arrive en alerte par-dessus la carte, avec vibration.</li>
+    <li>S'il porte une position, touchez-la pour la voir sur la carte.</li>
+    <li>Touchez <span class="ui">« Bien reçu »</span> : votre chef voit l'heure de votre accusé.</li>
+  </ol>
+  <h2>Donner un ordre <span class="tag">chefs</span></h2>
+  <ol class="steps">
+    <li>Ouvrez <span class="key">⚑</span>.</li>
+    <li><span class="ui">« Destinataire »</span> : une unité de votre branche, ou <span class="ui">« Toute l'équipe »</span> pour un commandant. L'ordre descend à toutes les unités en dessous.</li>
+    <li>Écrivez dans <span class="ui">« Ordre… »</span> ; joignez votre position si utile.</li>
+    <li><span class="ui">« Ordonner »</span>. Les destinataires sont figés à cet instant.</li>
+    <li>Le compteur <span class="ui">« 3/5 reçus »</span> se remplit au fil des accusés.</li>
+  </ol>
+  <p>Les onglets <span class="ui">« Reçus »</span> et <span class="ui">« Donnés »</span> gardent l'historique.</p>
+
+  <h1 id="c12" class="sub-chap"><span class="kicker" style="display:block">Chapitre 12</span>ORBAT sur le téléphone</h1>
+  <div class="side">
+    <div>
+      <p>Menu <span class="key">☰</span> → <span class="ui">« ORBAT de l'équipe »</span>. L'arbre se met à jour en direct.</p>
+      <h3>Déplacer un joueur ou une unité <span class="tag">chefs</span></h3>
+      <ol class="steps">
+        <li>Glissez la poignée <span class="key">⠿</span> sur l'unité voulue,</li>
+        <li>ou touchez le joueur puis <span class="ui">« Placer dans… »</span>, sans glisser.</li>
+      </ol>
+      <h3>Régler une unité</h3>
+      <p>Touchez-la : nom, <span class="ui">« Symbole »</span> (Commandement, Infanterie, Reco, Tireurs, Médical, Transmissions, Génie, Drones), <span class="ui">« Couleur »</span>, fréquence radio, <span class="ui">« Chef »</span>. <span class="ui">« Sous-unité »</span> en crée une en dessous.</p>
+      <div class="panel"><div class="ptitle">Changement de place</div><p>Un joueur déplacé ou nommé chef est reconnecté une seconde, le temps de recevoir ses nouveaux droits.</p></div>
+    </div>
+    <figure class="phone"><img src="img/tel-orbat.jpg" alt=""><figcaption>L'ORBAT de l'équipe</figcaption></figure>
+  </div>
+</section>
+
+<section class="chap" id="c13">
+  <div class="kicker">Chapitre 13</div>
+  <h1>Outils : mesure, profil, suivi</h1>
+  <div class="side">
+    <div>
+      <h2>Mesurer</h2>
+      <ol class="steps">
+        <li>Appui long au point de départ → <span class="ui">« Mesure »</span>. Ou <span class="ui">« Depuis moi »</span> pour partir de votre position.</li>
+        <li>Touchez la carte pour ajouter des points : chaque segment donne sa distance et son azimut, chaque virage son angle, et le total s'affiche.</li>
+        <li><span class="ui">« Profil »</span> : le relief le long du tracé, d'après l'IGN (min et max, dénivelés positif et négatif). Il faut du réseau.</li>
+      </ol>
+      <h2>Suivre un équipier ou un objet</h2>
+      <ol class="steps">
+        <li>Touchez un équipier sur la carte, ou un objet → <span class="ui">« Suivre »</span>.</li>
+        <li>Une ligne vous relie à lui, avec distance et azimut mis à jour pendant que vous marchez.</li>
+        <li><span class="ui">« Arrêter le suivi »</span> pour finir. S'il disparaît : <span class="ui">« cible perdue »</span>.</li>
+      </ol>
+    </div>
+    <figure class="phone"><img src="img/tel-mesure.jpg" alt=""><figcaption>Une mesure en plusieurs segments et son profil</figcaption></figure>
+  </div>
+  <h2>Boussole, grille, coordonnées</h2>
+  <p>Activées depuis <span class="key">▦</span> (chapitre 7) et <span class="key">⚙</span> (chapitre 8). La boussole donne le cap en degrés et en millièmes.</p>
+
+  <h1 id="c14" class="sub-chap"><span class="kicker" style="display:block">Chapitre 14</span>Alertes de zone</h1>
+  <p>L'orga trace des zones (respawn, zone interdite, objectif…) et peut être prévenu, ou vous prévenir, quand quelqu'un y entre ou en sort.</p>
+  <ul>
+    <li>L'alerte s'affiche en haut de l'écran avec une vibration, et en notification si l'app est en arrière-plan.</li>
+    <li>Le <b>contour de la zone clignote</b> quelques secondes sur la carte.</li>
+    <li><span class="ui">« Voir »</span> centre la carte sur la zone. Toucher l'alerte la ferme ; elle disparaît seule après 20 s.</li>
+    <li>Certaines zones n'ont pas de nom chez les joueurs : l'orga l'a caché.</li>
+  </ul>
+</section>
+
+<section class="chap" id="c15">
+  <div class="kicker">Chapitre 15</div>
+  <h1>Perks</h1>
+  <p class="lead">Des capacités accordées à votre équipe par l'orga, en nombre limité, parfois réservées à certains grades.</p>
+  <h2>Lancer un perk</h2>
+  <ol class="steps">
+    <li>Partie en cours : appui long là où le perk doit agir → <span class="ui">« Perks »</span>.</li>
+    <li>Choisissez le perk : il est lancé (<span class="ui">« Drone lancé. »</span>).</li>
+    <li>Un compte à rebours apparaît en haut : <span class="ui">« arrive dans … »</span>, puis la durée restante.</li>
+  </ol>
+  <table class="w2">
+    <thead><tr><th>Perk</th><th>Effet</th></tr></thead>
+    <tr><td>Drone</td><td>Après son délai d'arrivée, révèle à votre équipe les ennemis dans son cercle, pendant sa durée. Son icône tourne au-dessus de la zone.</td></tr>
+    <tr><td>Brouilleur</td><td>Neutralise les drones adverses dans son rayon. Selon les réglages de l'orga : coupe le chat adverse dans la zone, brouille la carte adverse.</td></tr>
+    <tr><td>Satellite</td><td>Révèle tous les ennemis de la carte pendant son passage. Impossible à brouiller.</td></tr>
+    <tr><td>Verrou, Alarme</td><td>Perks du mode drapeaux, lancés depuis la fenêtre d'un drapeau (chapitre 16).</td></tr>
+  </table>
+  <table class="w3">
+    <tr><td>« Signal perdu : votre drone est brouillé »</td><td>Un brouilleur adverse a neutralisé votre drone.</td></tr>
+    <tr><td>« Carte brouillée »</td><td>Vous êtes dans un brouilleur adverse qui brouille la carte : vous ne voyez plus que vous.</td></tr>
+  </table>
+</section>
+
+<section class="chap" id="c16">
+  <div class="kicker">Chapitre 16</div>
+  <h1>Drapeaux et escorte</h1>
+  <h2>Capturer un drapeau</h2>
+  <ol class="steps">
+    <li>Touchez le drapeau sur la carte : sa fenêtre s'ouvre (équipe qui le tient, conditions, perks).</li>
+    <li>Au drapeau, sur le terrain : <span class="ui">« Capturer »</span> et visez son QR. Sans caméra : tapez le <span class="ui">« Code du drapeau »</span> écrit sous le QR, puis <span class="ui">« Valider »</span>.</li>
+    <li>Sans délai : <span class="ui">« Drapeau … capturé ! »</span>. Avec délai : restez dans le cercle jusqu'au bout ; une pastille montre l'avancement en %.</li>
+  </ol>
+  <table class="w3">
+    <thead><tr><th>Message</th><th>Signification</th></tr></thead>
+    <tr><td>« En pause : un ennemi est dans la zone »</td><td>La capture reprend quand il en sort.</td></tr>
+    <tr><td>« En pause : drapeau verrouillé »</td><td>Un perk verrou est actif : restez, la capture reprendra.</td></tr>
+    <tr><td>« Capture … annulée : vous êtes sorti de la zone »</td><td>Recommencez le scan.</td></tr>
+    <tr><td>« Il faut d'abord tenir : … »</td><td>Votre équipe doit tenir d'autres drapeaux avant (flèches sur la carte).</td></tr>
+    <tr><td>« Votre grade ne permet pas de capturer les drapeaux »</td><td>L'orga a réservé la capture à certains grades.</td></tr>
+    <tr><td>« Votre drapeau … est en cours de capture ! »</td><td>Un ennemi est en train de le prendre.</td></tr>
+  </table>
+  <h3>Verrou et alarme</h3>
+  <p>Depuis la fenêtre d'un drapeau de votre équipe : le <b>verrou</b> empêche sa prise pendant sa durée, l'<b>alarme</b> vous prévient quand un ennemi entre dans son rayon. Un brouilleur adverse qui les recoupe les annule.</p>
+  <h3>Score</h3>
+  <p>Si l'orga compte les points, le bandeau <span class="ui">« Score »</span> affiche <span class="ui">« Nous »</span> / <span class="ui">« Adversaire »</span> et le temps de jeu, puis <span class="ui">« VICTOIRE »</span>, <span class="ui">« DÉFAITE »</span> ou <span class="ui">« ÉGALITÉ »</span>.</p>
+  <h2>Escorte</h2>
+  <table class="w3">
+    <tr><td>« Vous êtes escorté »</td><td>Votre équipe doit vous amener dans la zone d'arrivée. Restez dans chaque zone le temps demandé ; être touché arrête l'avancement.</td></tr>
+    <tr><td>« Prochaine zone : … »</td><td>Pour l'escorte : la zone à atteindre, avec des flèches sur la carte et l'avancement (<span class="ui">« 2 / 4 zones »</span>, temps qui <span class="ui">« compte »</span>, ou en pause : <span class="ui">« hors zone »</span>, <span class="ui">« escorté touché »</span>…).</td></tr>
+    <tr><td>« Empêchez l'escorte d'arriver »</td><td>Pour la défense. Vous ne voyez ni l'escorté ni son avancement, seulement les alertes d'étape que l'orga a choisi d'annoncer.</td></tr>
+  </table>
+</section>
+
+<section class="chap" id="c17">
+  <div class="kicker">Chapitre 17</div>
+  <h1>Drones <span class="tag">en essai</span></h1>
+  <p class="lead">Menu <span class="key">☰</span> → <span class="ui">« Drones »</span>. Un drone de l'équipe peut montrer sa caméra en direct dans l'app et, pour certains DJI, sa position sur la carte.</p>
+  <h2>Ajouter un drone</h2>
+  <ol class="steps">
+    <li><span class="ui">« Ajouter un drone »</span>, choisissez la <span class="ui">« Marque »</span> (DJI, Parrot, Autre / caméra) et un <span class="ui">« Nom sur la carte »</span>.</li>
+    <li>Onglet <span class="ui">« Vidéo »</span> : copiez le <span class="ui">« Lien RTMP »</span> et collez-le dans l'application du drone ; les étapes pour DJI Fly, DJI Pilot 2 et FreeFlight 8 sont écrites à l'écran. Si l'application demande un serveur et une clé séparés, ils sont donnés aussi.</li>
+    <li>Onglet <span class="ui">« Position »</span> (DJI Pilot 2, gamme Enterprise) : <span class="ui">« Obtenir un code »</span>, puis sur la radiocommande : Cloud Service → Open Platform, entrez l'adresse affichée et le code. Aux vols suivants, rouvrez simplement Open Platform.</li>
+  </ol>
+  <h2>Regarder</h2>
+  <p>Dans la liste, <span class="ui">« Vidéo »</span> ouvre la caméra en écran partagé avec la carte (portrait ou paysage), <span class="ui">« Centrer »</span> va sur le drone. États : <span class="ui">« Position en direct »</span>, <span class="ui">« Position perdue »</span>, <span class="ui">« Vidéo en direct »</span>, <span class="ui">« Pas de vidéo »</span>.</p>
+  <div class="panel warn"><div class="ptitle">Le lien RTMP est secret</div><p>Il permet de diffuser à la place du drone : ne le partagez pas hors de l'équipe. Les drones grand public (DJI Fly) et Parrot ne donnent que la vidéo, pas la position.</p></div>
+
+  <h1 id="c18" class="sub-chap"><span class="kicker" style="display:block">Chapitre 18</span>Radio Meshtastic <span class="tag">en essai</span></h1>
+  <p>Quand il n'y a plus de réseau mobile, un module radio LoRa Meshtastic relié en Bluetooth prend le relais entre équipiers équipés : <b>positions, statuts, messages du canal d'équipe</b> (courts) et <b>marqueurs partagés à l'équipe</b>. Tout est chiffré avec une clé propre à l'équipe.</p>
+  <ol class="steps">
+    <li>Connectez-vous au moins une fois au réseau pendant la partie : le téléphone reçoit la clé de l'équipe.</li>
+    <li>Menu <span class="key">☰</span> → <span class="ui">« Meshtastic »</span> → <span class="ui">« Relier un module »</span>, et choisissez-le dans la liste Bluetooth.</li>
+    <li>Réglez si besoin (tableau). <span class="ui">« Relié à … »</span> confirme la liaison.</li>
+  </ol>
+  <table class="w3">
+    <tr><td>« Émettre ma position et mon statut par la radio »</td><td>À laisser coché.</td></tr>
+    <tr><td>« Intervalle entre deux positions »</td><td>Le canal radio est lent et partagé : plus l'équipe est nombreuse, plus l'intervalle doit être long. Un grand déplacement part plus tôt.</td></tr>
+    <tr><td>« Transmettre au serveur ce que j'entends »</td><td>Quand vous avez du réseau, ce que vous avez reçu par radio est reversé au serveur pour les autres.</td></tr>
+  </table>
+  <p class="dim">Compteurs affichés : modules du maillage, trames émises, trames d'équipiers reçues, relayées au serveur. Navigateurs : Chrome ou Edge (Android, ordinateur), et l'app.</p>
+</section>
+
+<section class="chap" id="c19">
+  <div class="kicker">Chapitre 19</div>
+  <h1>Hors ligne, batterie, écran</h1>
+  <h2>Télécharger la carte avant de partir</h2>
+  <ol class="steps">
+    <li><span class="key">▦</span> → <span class="ui">« Carte hors ligne »</span>.</li>
+    <li><span class="ui">« Zone à télécharger »</span> : <span class="ui">« Emprise de la partie »</span> (le terrain défini par l'orga) ou <span class="ui">« Zone affichée à l'écran »</span>.</li>
+    <li><span class="ui">« Détail »</span> : Moyen (zoom 15), Fin (16), Très fin (17), Maximum (18). L'estimation (nombre de tuiles, Mo) s'affiche.</li>
+    <li><span class="ui">« Télécharger »</span>, sur le fond de carte que vous utiliserez. Refaites-le pour un autre fond.</li>
+  </ol>
+  <p><span class="ui">« Vider »</span> libère la place. <span class="ui">« Trop de tuiles »</span> : baissez le détail ou cadrez plus serré. Si des tuiles échouent, relancez pour compléter.</p>
+  <h2>Pendant une coupure de réseau</h2>
+  <ul>
+    <li>Vous restez dans la partie ; le badge passe à <span class="ui">« Hors ligne — reconnexion… »</span>.</li>
+    <li>La carte, l'équipe, les marqueurs, les zones et les messages restent affichés tels que vus en dernier.</li>
+    <li>Votre trace GPS est gardée (<span class="ui">« trace gardée (N pts) »</span>) et versée à l'historique au retour du réseau.</li>
+    <li>Messages, marqueurs et statut partent dès que le réseau revient. La reconnexion est immédiate.</li>
+  </ul>
+  <h2>Batterie et écran</h2>
+  <table class="w3">
+    <tr><td>Mode économie</td><td>Position toutes les 10 s au lieu de 3 s. Automatique sous 20 % si l'option est cochée (chapitre 1).</td></tr>
+    <tr><td>« Maintenir l'écran allumé »</td><td>Dans le navigateur, le GPS s'arrête quand l'écran s'éteint : cochez cette option, ou utilisez l'app Android, qui continue écran verrouillé.</td></tr>
+  </table>
+  <div class="panel tip"><div class="ptitle">Avant la partie</div><ol style="margin:0"><li>Batterie chargée, batterie externe dans la poche.</li><li>Carte hors ligne téléchargée.</li><li>Position et notifications autorisées.</li><li>« Maintenir l'écran allumé », ou l'app Android.</li><li>Indicatif, rôle et escouade vérifiés.</li></ol></div>
+</section>
+
+<!-- ================================================================ PARTIE 3 -->
+<section class="part">
+  <div class="num">3</div>
+  <h1>L'organisateur</h1>
+  <p>La console orga, onglet par onglet : préparer le terrain, les équipes, les invitations, les zones et les modes de jeu, piloter en direct, puis rejouer la partie.</p>
+</section>
+
+<section class="chap" id="c20">
+  <div class="kicker">Chapitre 20</div>
+  <h1>Compte et console</h1>
+  <ol class="steps">
+    <li>Accueil → <span class="ui">« Console orga »</span> : connectez-vous, ou créez un compte.</li>
+    <li><span class="ui">« Mes parties »</span> liste vos parties et leur statut.</li>
+    <li><span class="ui">« Nouvelle partie »</span> : un nom, puis <span class="ui">« Créer »</span>. La partie naît en <b>brouillon</b>.</li>
+  </ol>
+  <p>Une partie a dix onglets : <span class="ui">« Général »</span>, <span class="ui">« Direct »</span>, <span class="ui">« Équipes »</span>, <span class="ui">« Grades »</span>, <span class="ui">« ORBAT »</span>, <span class="ui">« Perks »</span>, <span class="ui">« Modes de jeu »</span>, <span class="ui">« Invitations »</span>, <span class="ui">« Joueurs »</span>, <span class="ui">« Intégrations »</span>. La console marche aussi sur téléphone (les onglets défilent). Le bouton <span class="ui">« ▶ Replay »</span> est en haut à droite.</p>
+  <h2>Préparer une partie : l'ordre conseillé</h2>
+  <ol class="steps">
+    <li><b>Général</b> : emprise du terrain, fond de carte, dates.</li>
+    <li><b>Équipes</b>, puis <b>Grades</b>.</li>
+    <li><b>ORBAT</b> : sections, groupes, fréquences.</li>
+    <li><b>Direct</b> : zones et marqueurs de préparation (posables dès le brouillon).</li>
+    <li><b>Perks</b> et <b>Modes de jeu</b>.</li>
+    <li><b>Invitations</b> : un QR par équipe / unité / grade, planche imprimée.</li>
+    <li>Statut <b>Ouverte aux inscriptions</b> : les joueurs scannent. Puis <b>En cours</b> le jour J.</li>
+  </ol>
+
+  <h1 id="c21" class="sub-chap"><span class="kicker" style="display:block">Chapitre 21</span>Onglet Général</h1>
+  <table class="w3">
+    <thead><tr><th>Champ</th><th>Effet</th></tr></thead>
+    <tr><td>« Nom de la partie », « Description »</td><td>Affichés aux joueurs.</td></tr>
+    <tr><td>« Début », « Fin », « Fuseau horaire »</td><td>Dates de la partie.</td></tr>
+    <tr><td>« Fond de carte par défaut »</td><td>Le fond qu'ont les joueurs en arrivant (ils peuvent en changer).</td></tr>
+    <tr><td>« Zoom de repli en escouades »</td><td>En dessous de ce zoom, les membres se replient sur le symbole de leur escouade.</td></tr>
+    <tr><td>« Messages rapides »</td><td>Un par ligne, 12 au plus : proposés aux joueurs en un geste dans le chat.</td></tr>
+    <tr><td>« Emprise du terrain »</td><td>Cadrez le terrain sur la carte puis <span class="ui">« Utiliser la vue actuelle »</span>. Sert au cadrage et au téléchargement hors ligne des joueurs. <span class="ui">« Effacer l'emprise »</span> la retire.</td></tr>
+    <tr><td>« Statut »</td><td>Boutons <span class="ui">« Passer à : … »</span> (tableau ci-dessous).</td></tr>
+    <tr><td>« Conservation de l'historique (jours) »</td><td>Durée après la fin avant l'effacement automatique de la partie et de tout son historique (replay, positions, messages, photos). La date est affichée.</td></tr>
+    <tr><td>« Supprimer la partie »</td><td>Effacement définitif, après confirmation. Impossible en cours ou en pause : terminez-la d'abord.</td></tr>
+  </table>
+  <h2>Les statuts d'une partie</h2>
+  <table class="w3">
+    <thead><tr><th>Statut</th><th>Ce qui se passe</th></tr></thead>
+    <tr><td>« Brouillon »</td><td>Préparation. Les QR refusent les joueurs. L'orga peut déjà poser zones et marqueurs.</td></tr>
+    <tr><td>« Ouverte aux inscriptions »</td><td>Les joueurs rejoignent et s'installent ; leur position n'est pas encore partagée.</td></tr>
+    <tr><td>« En cours »</td><td>Le jeu : positions, perks, modes de jeu, alertes.</td></tr>
+    <tr><td>« En pause »</td><td>Jeu suspendu : scores et escorte ne comptent plus. Les joueurs le voient.</td></tr>
+    <tr><td>« Terminée »</td><td>Plus rien n'est partagé ; le replay reste. Le délai de conservation démarre.</td></tr>
+    <tr><td>« Archivée »</td><td>Lecture seule.</td></tr>
+  </table>
+</section>
+
+<section class="chap" id="c22">
+  <div class="kicker">Chapitre 22</div>
+  <h1>Équipes et grades</h1>
+  <h2>Onglet Équipes</h2>
+  <p><span class="ui">« Nom de l'équipe »</span>, <span class="ui">« Couleur (console uniquement) »</span>, puis <span class="ui">« Ajouter l'équipe »</span>. Autant d'équipes que nécessaire.</p>
+  <div class="panel"><div class="ptitle">BLUFOR / REDFOR</div><p>La couleur ne sert qu'à la console. Sur son téléphone, chaque joueur voit toujours son camp en <span style="color:var(--friend)"><b>bleu</b></span> et l'adversaire en <span style="color:var(--hostile)"><b>rouge</b></span> : pas de confusion possible.</p></div>
+  <h2>Onglet Grades</h2>
+  <p>Quatre niveaux, dont vous choisissez le nom (par défaut : Commandant, Capitaine, Chef de groupe, Joueur). Le niveau, lui, fixe les droits : voir l'annexe A. Nommer un chef d'unité dans l'ORBAT lui donne le grade de sa fonction.</p>
+
+  <h1 id="c23" class="sub-chap"><span class="kicker" style="display:block">Chapitre 23</span>ORBAT</h1>
+  <p>L'arbre de chaque équipe, côte à côte. Les joueurs sans unité sont sous <span class="ui">« Commandement / sans unité »</span>.</p>
+  <ol class="steps">
+    <li><span class="ui">« + Ajouter l'unité »</span> : <span class="ui">« Nom de l'unité »</span>, <span class="ui">« Type »</span> (Section, Groupe, Équipe de feu), <span class="ui">« Rattachée à »</span>, <span class="ui">« Fréquence radio »</span>.</li>
+    <li>Glissez les joueurs (poignée <span class="key">⠿</span>) dans leur unité, ou touchez un joueur → <span class="ui">« Placer dans… »</span>.</li>
+    <li>Touchez une unité (crayon) pour la régler : nom, symbole, couleur d'escouade sur la carte, fréquence, <span class="ui">« Chef »</span>.</li>
+  </ol>
+  <p>Supprimer une unité fait remonter ses sous-unités d'un cran ; ses joueurs restent sans unité. Chaque changement arrive en direct chez les joueurs.</p>
+  <figure><img src="img/console-orbat.jpg" alt=""><figcaption>Onglet ORBAT : sections et groupes, chefs étoilés, fréquences</figcaption></figure>
+</section>
+
+<section class="chap" id="c24">
+  <div class="kicker">Chapitre 24</div>
+  <h1>Invitations</h1>
+  <p class="lead">Un QR par place à pourvoir : le joueur qui le scanne arrive directement dans la bonne équipe, la bonne unité, au bon grade.</p>
+  <h2>Créer un QR</h2>
+  <ol class="steps">
+    <li><span class="ui">« Nouvelle invitation »</span>.</li>
+    <li>Remplissez le formulaire (tableau), puis <span class="ui">« Générer le QR »</span>.</li>
+  </ol>
+  <table class="w3">
+    <tr><td>« Équipe »</td><td>Obligatoire pour un joueur.</td></tr>
+    <tr><td>« Unité (facultatif) »</td><td>Sinon le joueur arrive sans unité, à placer dans l'ORBAT.</td></tr>
+    <tr><td>« Grade »</td><td>Commandant, Capitaine, Chef de groupe, Joueur, ou <span class="ui">« Orga (co-organisateur) »</span> pour un autre orga.</td></tr>
+    <tr><td>« Expire le (facultatif) »</td><td>Date après laquelle le QR est refusé.</td></tr>
+    <tr><td>« Utilisations max (facultatif) »</td><td>Nombre de joueurs qui peuvent s'en servir.</td></tr>
+  </table>
+  <figure><img src="img/console-invitations.jpg" alt=""><figcaption>Onglet Invitations : le formulaire et les QR générés</figcaption></figure>
+  <h2>Utiliser un QR</h2>
+  <table class="w3">
+    <tr><td>« Afficher »</td><td>Plein écran, à faire scanner directement. Touchez pour fermer.</td></tr>
+    <tr><td>« Copier le lien »</td><td>Pour l'envoyer par message.</td></tr>
+    <tr><td>« Imprimer la planche »</td><td>Une page avec les QR et leur légende, à imprimer.</td></tr>
+    <tr><td>« Révoquer »</td><td>Le QR ne fonctionne plus. Les joueurs déjà entrés restent.</td></tr>
+  </table>
+  <p>Chaque QR montre <span class="ui">« Active »</span>, <span class="ui">« Expirée »</span> ou <span class="ui">« Révoquée »</span> et son compteur d'utilisations. Les anciens sont repliés sous <span class="ui">« Expirées ou révoquées »</span>.</p>
+  <div class="panel"><div class="ptitle">Invitations en cascade</div><p>Inutile de tout distribuer vous-même : donnez un QR de chef à chaque chef, il invitera ses hommes depuis son téléphone (menu ☰ → « Inviter »), dans sa branche et à un grade inférieur au sien.</p></div>
+
+  <h1 id="c25" class="sub-chap"><span class="kicker" style="display:block">Chapitre 25</span>Joueurs</h1>
+  <p>La liste des inscrits par équipe, avec leur grade, leur unité et leur heure d'arrivée. Pour retirer un joueur, passez par l'onglet <b>Direct</b> (chapitre 26) : sa session est révoquée et il est déconnecté.</p>
+</section>
+
+<section class="chap" id="c26">
+  <div class="kicker">Chapitre 26</div>
+  <h1>Direct</h1>
+  <p class="lead">La vue omnisciente : tout le terrain, tous les joueurs des deux camps, en temps réel.</p>
+  <figure><img src="img/console-direct.jpg" alt=""><figcaption>Onglet Direct : la carte à gauche, les sous-onglets à droite</figcaption></figure>
+  <table class="w2">
+    <thead><tr><th>Sous-onglet</th><th>Contenu</th></tr></thead>
+    <tr><td>« Joueurs »</td><td>Par équipe : statut, rôle, unité, connecté ou non, <span class="ui">« vu il y a … »</span>. <span class="ui">« Retirer »</span> exclut un joueur (session révoquée).</td></tr>
+    <tr><td>« Messages »</td><td>Tous les canaux en <span class="ui">« Écoute »</span>, le canal orga, et les annonces à <span class="ui">« Toutes les équipes »</span>.</td></tr>
+    <tr><td>« Ordres »</td><td>Tous les ordres et leurs accusés ; l'orga peut aussi en donner.</td></tr>
+    <tr><td>« Zones »</td><td>Tracer et régler les zones (chapitre 27).</td></tr>
+    <tr><td>« Drapeaux »</td><td>Qui tient quoi, captures en cours, score (chapitre 29).</td></tr>
+    <tr><td>« Journal »</td><td>Le fil des événements : arrivées, statuts, zones, perks, drapeaux, escorte, mortier. Filtres <span class="ui">« Tout »</span>, <span class="ui">« Zones »</span>, <span class="ui">« Joueurs »</span>.</td></tr>
+  </table>
+  <ul>
+    <li><b>Perks en cours</b> : la liste avec leur phase (en route, actif, brouillé) et <span class="ui">« Arrêter »</span>.</li>
+    <li><b>Anomalie GPS</b> : un saut de position impossible est signalé et ignoré.</li>
+    <li>La roue (clic droit) marche comme chez le joueur. Les marqueurs de l'orga se partagent à <span class="ui">« Toutes les équipes »</span>, à une équipe, ou <span class="ui">« Orgas seulement »</span>.</li>
+    <li><span class="ui">« Relief 3D »</span> est en haut de la carte.</li>
+  </ul>
+</section>
+
+<section class="chap" id="c27">
+  <div class="kicker">Chapitre 27</div>
+  <h1>Zones et géofences</h1>
+  <h2>Tracer une zone</h2>
+  <ol class="steps">
+    <li>Direct → <span class="ui">« Zones »</span>. Choisissez l'outil : Polygone, Rectangle, Cercle, Ligne ou Quadrillage.</li>
+    <li>Cliquez sur la carte (3 points au moins pour un polygone). <span class="key">Échap</span> annule.</li>
+    <li>La fiche de la zone s'ouvre : réglez-la (tableau), enregistrez.</li>
+  </ol>
+  <table class="w3">
+    <thead><tr><th>Champ</th><th>Effet</th></tr></thead>
+    <tr><td>« Nom »</td><td>Affiché sur la carte.</td></tr>
+    <tr><td>« Nom caché aux joueurs »</td><td>La zone s'affiche chez eux sans nom, et leurs alertes aussi. Seuls les orgas le voient.</td></tr>
+    <tr><td>« Type »</td><td>Visuelle, Zone de jeu, Zone interdite, Respawn, Objectif, Zone neutre / safe, Quadrillage. Donne l'aspect par défaut.</td></tr>
+    <tr><td>Couleur, trait, « Remplissage »</td><td>Comme pour un dessin. « Rayon (m) » pour un cercle.</td></tr>
+    <tr><td>« Visible par »</td><td>Toutes les équipes, Certaines équipes, Orga seulement.</td></tr>
+    <tr><td>« Déclencheurs »</td><td>Aucun par défaut : zone visuelle, sans alerte. <span class="ui">« Ajouter un déclencheur »</span> (tableau suivant).</td></tr>
+  </table>
+  <figure><img src="img/console-zone.jpg" alt=""><figcaption>La fiche d'une zone et un déclencheur</figcaption></figure>
+  <h2>Un déclencheur</h2>
+  <table class="w3">
+    <tr><td>« Quand »</td><td>À l'entrée, ou à la sortie.</td></tr>
+    <tr><td>« Qui déclenche »</td><td>N'importe qui, Équipes choisies, Grades choisis.</td></tr>
+    <tr><td>« Alerter »</td><td>Orga, Le joueur, Son équipe, Son commandement, Équipes adverses, Commandement adverse (plusieurs possibles).</td></tr>
+    <tr><td>« Alerter une personne »</td><td>Un joueur précis en plus.</td></tr>
+    <tr><td>« Message »</td><td>Texte de l'alerte, avec les variables <code>{joueur}</code> <code>{equipe}</code> <code>{zone}</code> <code>{heure}</code>. Attention : <code>{zone}</code> écrit le nom même s'il est caché.</td></tr>
+    <tr><td>« Rester »</td><td>Secondes à passer dans le nouvel état avant l'alerte (évite les alertes en lisière).</td></tr>
+    <tr><td>« Pause entre deux alertes »</td><td>Délai minimal entre deux alertes pour un même joueur.</td></tr>
+  </table>
+  <h2>Quadrillage</h2>
+  <p>Outil <b>Quadrillage</b>, tracé comme un rectangle : <span class="ui">« Taille d'un carré (m) »</span>. La carte affiche des lettres de gauche à droite et des chiffres de haut en bas : « on se retrouve en C4 ». Un quadrillage n'a pas de déclencheur.</p>
+  <h2>Importer des zones</h2>
+  <p>Onglet Intégrations → <span class="ui">« Importer des zones »</span> : un fichier GeoJSON ; chaque polygone devient une zone, chaque ligne une ligne (nom et couleur lus dans <code>name</code> et <code>stroke</code>).</p>
+</section>
+
+<section class="chap" id="c28">
+  <div class="kicker">Chapitre 28</div>
+  <h1>Perks</h1>
+  <p class="lead">Pour chaque équipe, cochez les perks accordés et réglez-les, puis <span class="ui">« Enregistrer »</span>. Les joueurs les lancent depuis la roue, partie en cours.</p>
+  <table class="w3">
+    <thead><tr><th>Réglage commun</th><th>Effet</th></tr></thead>
+    <tr><td>« Utilisations »</td><td>Nombre de lancers ; vide = illimité. Le compteur « N utilisé(s) » suit la partie.</td></tr>
+    <tr><td>« Recharge »</td><td>Délai entre deux lancers.</td></tr>
+    <tr><td>« Grades autorisés »</td><td>Qui peut le lancer.</td></tr>
+  </table>
+  <table class="w3">
+    <thead><tr><th>Perk et réglages</th><th>Effet</th></tr></thead>
+    <tr><td>Drone : « Diamètre », « Durée », « Délai d'arrivée », « Rafraîchissement », « Icône du drone visible par »</td><td>Révèle à l'équipe lanceuse les ennemis du cercle, mis à jour à l'intervalle choisi. L'icône peut être vue par personne, par l'équipe lanceuse, par toutes ou par certaines équipes.</td></tr>
+    <tr><td>Brouilleur : « Rayon », « Durée », « Prévenir le lanceur du drone brouillé », « Couper le chat adverse dans la zone », « Brouiller la carte adverse dans la zone »</td><td>Neutralise les drones, verrous et alarmes adverses qui le recoupent ; en option, coupe le chat et brouille la carte adverses (marqueurs, alliés, parasites).</td></tr>
+    <tr><td>Satellite</td><td>Révèle tous les ennemis de la carte pendant sa durée. Imbrouillable.</td></tr>
+    <tr><td>Verrou, Alarme</td><td>Perks de drapeau (chapitre 29), avec leur durée et leur rayon.</td></tr>
+  </table>
+  <p>En direct, les perks en cours apparaissent dans l'onglet Direct, avec <span class="ui">« Arrêter »</span>. Tout est inscrit au journal et rejoué dans le replay.</p>
+</section>
+
+<section class="chap" id="c29">
+  <div class="kicker">Chapitre 29</div>
+  <h1>Modes de jeu : drapeaux</h1>
+  <figure><img src="img/console-drapeaux.jpg" alt=""><figcaption>Onglet Modes de jeu : les drapeaux sur la carte, leurs conditions fléchées, la liste à droite</figcaption></figure>
+  <h2>Mettre en place</h2>
+  <ol class="steps">
+    <li>Onglet <span class="ui">« Modes de jeu »</span>. Tout peut se préparer avant de cocher <span class="ui">« Capture de drapeaux »</span> : tant que le mode est décoché, les joueurs ne voient rien.</li>
+    <li><span class="ui">« Poser un drapeau »</span> puis cliquez sur la carte. Donnez-lui un <span class="ui">« Nom du drapeau »</span> et son <span class="ui">« Équipe »</span> de départ (ou Neutre).</li>
+    <li><span class="ui">« QR »</span> : associez un QR de <span class="ui">« Mes QR de drapeaux »</span> (<span class="ui">« Nouveau QR »</span> pour en créer). <span class="ui">« Imprimer les QR »</span> donne la planche à plastifier et poser sur le terrain.</li>
+    <li>Réglez les conditions et les règles (tableaux), puis cochez le mode.</li>
+  </ol>
+  <div class="panel"><div class="ptitle">Des QR qui resservent</div><p>Les QR appartiennent à votre compte, pas à la partie : imprimés une fois, ils resservent dans toutes vos parties. Leur code n'est jamais envoyé aux joueurs.</p></div>
+  <h2>Un drapeau</h2>
+  <table class="w3">
+    <tr><td>« Déplacer », « Voir »</td><td>Changer sa position ; centrer la carte dessus.</td></tr>
+    <tr><td>« Capture bloquée »</td><td>Personne ne peut le prendre (contrôle de l'orga, en direct aussi).</td></tr>
+    <tr><td>« Conditions de capture »</td><td>Cochez les drapeaux qu'une équipe doit tenir avant de pouvoir prendre celui-ci : <span class="ui">« Tous ces drapeaux »</span> ou <span class="ui">« Au moins un de ces drapeaux »</span>. Une flèche les relie sur la carte.</td></tr>
+    <tr><td>« Conditions pour »</td><td>Toutes les équipes, ou cochez <span class="ui">« Conditions propres à … »</span> pour donner à une équipe son propre chemin.</td></tr>
+  </table>
+  <h2>« Règles de capture »</h2>
+  <table class="w3">
+    <tr><td>« Grades qui peuvent capturer »</td><td>Les autres voient « Votre grade ne permet pas… ».</td></tr>
+    <tr><td>« Grades qui bloquent une capture adverse »</td><td>Leur présence dans la zone met une capture ennemie en pause.</td></tr>
+    <tr><td>« Délai de capture » : « Durée (secondes) », « Diamètre de la zone (m) »</td><td>Après le scan, rester dans le cercle tout ce temps. Sortir annule ; un ennemi présent ou un verrou met en pause.</td></tr>
+  </table>
+  <h2>« Calcul des points »</h2>
+  <table class="w3">
+    <tr><td>« Points par drapeau et par minute »</td><td>Chaque drapeau tenu rapporte à chaque minute de jeu (pauses exclues).</td></tr>
+    <tr><td>« Bonus à chaque prise »</td><td>0 = aucun.</td></tr>
+    <tr><td>« Valeur par drapeau »</td><td>Un multiplicateur propre à chaque drapeau (points et bonus).</td></tr>
+    <tr><td>Fin de partie (combinables)</td><td><span class="ui">« Score à atteindre »</span>, <span class="ui">« Durée de jeu (min) »</span>, <span class="ui">« Victoire immédiate de l'équipe qui tient tous les drapeaux »</span>. Sans victoire avant, l'équipe en tête gagne quand vous terminez la partie.</td></tr>
+    <tr><td>« À la victoire »</td><td>Prévenir tout le monde (la partie continue), ou terminer la partie.</td></tr>
+  </table>
+  <h2>En direct</h2>
+  <p>Le panneau des drapeaux montre qui tient quoi et les captures en cours ; vous pouvez bloquer un drapeau. <span class="ui">« Corriger le score »</span> : des <span class="ui">« Points »</span> avec un <span class="ui">« Motif »</span> (pénalité, mission…), puis <span class="ui">« Ajouter »</span> ou <span class="ui">« Retirer »</span>. <span class="ui">« Remettre le score à zéro »</span> efface points, temps et victoire.</p>
+</section>
+
+<section class="chap" id="c30">
+  <div class="kicker">Chapitre 30</div>
+  <h1>Modes de jeu : escorte</h1>
+  <p class="lead">Un joueur désigné, l'escorté, doit être amené par son équipe jusqu'à une zone d'arrivée, en passant éventuellement par des zones d'étape. Les autres équipes défendent.</p>
+  <ol class="steps">
+    <li>Onglet <span class="ui">« Modes de jeu »</span> → <span class="ui">« Escorte »</span>.</li>
+    <li><span class="ui">« Escorté : »</span> choisissez le joueur ; son équipe escorte.</li>
+    <li>Ajoutez les zones dans l'ordre : <span class="ui">« + Ajouter une zone existante »</span>, ou <span class="ui">« ou tracer : »</span> polygone, rectangle, cercle. La dernière est l'<b>arrivée</b> ; ▲ ▼ changent l'ordre.</li>
+    <li>Réglez chaque zone et les règles (tableaux), puis cochez le mode. Tant qu'il manque quelque chose : <span class="ui">« Choisissez un escorté et au moins une zone. »</span></li>
+  </ol>
+  <table class="w3">
+    <thead><tr><th>Par zone</th><th>Effet</th></tr></thead>
+    <tr><td>« Tenir » (s)</td><td>Temps à passer dans la zone pour la valider ; 0 = y entrer suffit. Sortir met le temps en pause, il reprend au retour.</td></tr>
+    <tr><td>« Alerter l'adversaire »</td><td>Les défenseurs sont prévenus quand l'escorté entre dans cette zone.</td></tr>
+    <tr><td>« Alerte fin du temps »</td><td>Une alerte part quand l'escorté a tenu le temps demandé : à son équipe, à l'orga, et à l'adversaire si la case précédente est cochée.</td></tr>
+  </table>
+  <table class="w3">
+    <thead><tr><th>Règles</th><th>Effet</th></tr></thead>
+    <tr><td>« Ordre imposé (flèches sur la carte) »</td><td>Les zones se valident dans l'ordre de la liste. Décoché : n'importe quel ordre, l'arrivée toujours en dernier.</td></tr>
+    <tr><td>« L'avancement s'arrête quand l'escorté est touché »</td><td>Il reprend quand l'escorté repasse « Vivant ».</td></tr>
+    <tr><td>« Escorté « hors jeu » : la défense gagne »</td><td>Fin immédiate si l'escorté passe hors jeu.</td></tr>
+    <tr><td>« Temps de jeu pour la défense (min) »</td><td>Écoulé sans arrivée : la défense gagne. Pauses exclues.</td></tr>
+    <tr><td>« À la victoire »</td><td>Prévenir tout le monde, ou terminer la partie.</td></tr>
+  </table>
+  <p>Sans arrivée, la défense gagne quand vous terminez la partie. En direct, l'avancement s'affiche zone par zone ; <span class="ui">« Remettre l'escorte à zéro »</span> recommence tout. Les défenseurs ne voient jamais l'escorté ni son avancement.</p>
+</section>
+
+<section class="chap" id="c31">
+  <div class="kicker">Chapitre 31</div>
   <h1>Intégrations</h1>
-  <div class="cols">
-    <div>
-      <h2>BravoSierraMortar</h2>
-      <p>Reliez une session BravoSierraMortar depuis l'onglet « Intégrations » :</p>
-      <ul>
-        <li>chaque mortier apparaît sur la carte de son équipe ;</li>
-        <li>la trajectoire et l'obus en vol, pour l'équipe qui tire ;</li>
-        <li>la zone d'impact, pour tous ;</li>
-        <li>une alerte « touché » à chaque joueur dans la zone (et son statut changé, en option).</li>
-      </ul>
-      <h2>Drones <span class="tag soon">En essai</span></h2>
-      <ul>
-        <li><b>Vidéo</b> : la caméra du drone de l'équipe s'affiche dans l'app, en écran partagé avec la carte (portrait ou paysage).</li>
-        <li><b>Position</b> : un drone DJI piloté avec DJI Pilot 2 apparaît sur la carte grâce à un code d'appairage.</li>
-      </ul>
-    </div>
-    <div>
-      <h2>API ouverte</h2>
-      <p>Pour les développeurs et les outils tiers : tout ce que fait l'app passe par une API publique documentée.</p>
-      <ul>
-        <li><b>Clés API</b> par application, droits par ressource, restriction à une partie, révocation.</li>
-        <li><b>Webhooks</b> signés : statut de partie, arrivées, zones, perks, messages, ordres, drapeaux…</li>
-        <li><b>Exports</b> : GeoJSON, GPX, KML et CoT (pour les outils de type ATAK).</li>
-        <li><b>Import</b> de zones en GeoJSON.</li>
-      </ul>
-      <div class="panel"><h3>Application mobile</h3><p style="margin:0">L'app Android garde la position écran éteint, envoie des notifications natives, partage photos et exports, et se met à jour seule sans repasser par le store.</p></div>
-    </div>
-  </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>15</span></div>
+  <h2>BravoSierraMortar</h2>
+  <ol class="steps">
+    <li><span class="ui">« Code de session BSM »</span> : le code saisi dans BravoSierraMortar pour rejoindre la partie.</li>
+    <li>Associez <span class="ui">« Mortier Bleu »</span> et <span class="ui">« Mortier Rouge »</span> à vos équipes.</li>
+    <li>Si voulu, cochez <span class="ui">« Passer aussi le joueur au statut « touché » »</span>, puis <span class="ui">« Connecter »</span>.</li>
+  </ol>
+  <p>Chaque mortier apparaît sur la carte de son équipe ; la trajectoire et l'obus en vol chez l'équipe qui tire ; la zone d'impact chez tous ; chaque joueur dans la zone reçoit une alerte « touché ». <span class="ui">« Session lue à … »</span> confirme la liaison ; <span class="ui">« Déconnecter »</span> l'arrête.</p>
+  <h2>Webhooks</h2>
+  <p>Pour brancher un autre outil (bot Discord, tableau de score…) : <span class="ui">« Adresse (HTTPS) »</span>, cochez les <span class="ui">« Événements »</span> (statut de la partie, arrivées et retraits, entrées et sorties de zone, perks, messages, ordres, drapeaux, score, victoires, escorte, impacts de mortier), puis <span class="ui">« Ajouter le webhook »</span>. Le secret de signature n'est affiché qu'une fois. Ensuite : <span class="ui">« Essai »</span>, <span class="ui">« Activer »</span> / <span class="ui">« Désactiver »</span>, <span class="ui">« Supprimer »</span>.</p>
+  <h2>Exports</h2>
+  <table class="w2">
+    <tr><td>GeoJSON</td><td>Zones, dessins, positions et traces.</td></tr>
+    <tr><td>GPX</td><td>Traces des joueurs.</td></tr>
+    <tr><td>KML</td><td>Zones et traces, pour Google Earth.</td></tr>
+    <tr><td>CoT (ATAK)</td><td><span class="ui">« Exporter en CoT (ATAK) »</span>, avec <span class="ui">« Équipe amie pour le CoT »</span>.</td></tr>
+  </table>
+  <h2>API et clés</h2>
+  <p>Les applications tierces passent par l'API publique avec une clé, créée par le super-admin (<span class="ui">« Clés API »</span> en haut de la console) : droits par ressource, restriction à une partie, révocation.</p>
 </section>
 
-<section class="page roomy">
-  <div class="kicker">Pour finir</div>
-  <h1>Vie privée et bonnes pratiques</h1>
-  <div class="cols">
-    <div>
-      <h2>Vos données</h2>
-      <ul>
-        <li>Les joueurs n'ont pas de compte : un pseudo suffit.</li>
-        <li>La position n'est partagée que pendant la partie, avec votre équipe et l'organisation.</li>
-        <li>Les données d'une partie sont effacées à la fin de la durée de conservation choisie par l'orga ; une sortie rapide, quelques heures après.</li>
-        <li>« Quitter la partie » efface aussi tout ce que le téléphone avait gardé.</li>
-      </ul>
-      <p class="dim">Le détail est dans les règles de confidentialité, accessibles depuis les réglages.</p>
-    </div>
-    <div>
-      <h2>Avant la partie</h2>
-      <div class="step"><div class="num">1</div><div>Chargez la batterie, prenez une batterie externe.</div></div>
-      <div class="step"><div class="num">2</div><div>Téléchargez la carte hors ligne du terrain.</div></div>
-      <div class="step"><div class="num">3</div><div>Autorisez la position et les notifications.</div></div>
-      <div class="step"><div class="num">4</div><div>Activez « Garder l'écran allumé » ou installez l'app Android.</div></div>
-      <div class="step"><div class="num">5</div><div>Vérifiez votre indicatif, votre rôle et votre escouade.</div></div>
-    </div>
-  </div>
-  <div class="panel" style="margin-top:3mm">
-    <h3>Rappel</h3>
-    <p style="margin:0">MapLink est une aide au jeu : en cas de doute, la parole de l'organisateur et les règles de sécurité du terrain priment toujours.</p>
-  </div>
-  <div style="position:absolute; left:15mm; right:15mm; bottom:22mm; display:flex; align-items:center; gap:7mm;">
+<section class="chap" id="c32">
+  <div class="kicker">Chapitre 32</div>
+  <h1>Replay</h1>
+  <p class="lead"><span class="ui">« ▶ Replay »</span> en haut d'une partie : toute la partie rejouée sur la carte, même pendant qu'elle se déroule.</p>
+  <table class="w3">
+    <thead><tr><th>Commande</th><th>Effet</th></tr></thead>
+    <tr><td>Curseur « Instant de la partie »</td><td>Aller à n'importe quel moment.</td></tr>
+    <tr><td>« Lecture » / « Pause »</td><td>Dérouler la partie.</td></tr>
+    <tr><td>±10 s, ±1 min</td><td>Reculer ou avancer.</td></tr>
+    <tr><td>« Vitesse de lecture »</td><td>De ×1 à ×60.</td></tr>
+    <tr><td>Repères de la frise</td><td>Les événements (Partie, Perks, Zones, Statuts, Alertes, Drapeaux), filtrables.</td></tr>
+    <tr><td>« Point de vue »</td><td><span class="ui">« Vue globale »</span>, ou <span class="ui">« Comme … la voyait »</span> : exactement ce qu'une équipe voyait.</td></tr>
+    <tr><td>« Couleurs »</td><td>BLUFOR / REDFOR (<span class="ui">« Nouveau tirage »</span> change l'équipe en bleu) ou <span class="ui">« Vraies couleurs d'équipe »</span>.</td></tr>
+    <tr><td>« Traînées »</td><td>Aucune, ou les dernières minutes de déplacement de chacun.</td></tr>
+    <tr><td>« Afficher »</td><td>Marqueurs, Dessins, Zones, Perks, Drapeaux.</td></tr>
+    <tr><td>« Filtres »</td><td>Par équipe et par escouade.</td></tr>
+    <tr><td>« Journal », « Chat »</td><td>Synchronisés avec l'instant affiché.</td></tr>
+    <tr><td>« Exporter (JSON) »</td><td>Un fichier à garder. Dans la console, <span class="ui">« Ouvrir un replay »</span> le relit sur l'appareil, sans rien envoyer.</td></tr>
+    <tr><td>« Actualiser »</td><td>Pour une partie en cours : charge la suite.</td></tr>
+  </table>
+  <div class="panel tip"><div class="ptitle">Pour le débriefing</div><p>Rejouez à ×20 en vue globale, puis revoyez les moments clés « comme l'équipe X la voyait » : chacun comprend ce qu'il savait, et ce qu'il ignorait.</p></div>
+
+  <h1 id="c33" class="sub-chap"><span class="kicker" style="display:block">Chapitre 33</span>Fin de partie et données</h1>
+  <ol class="steps">
+    <li><span class="ui">« Passer à : Terminée »</span> : plus rien n'est partagé, les joueurs le voient.</li>
+    <li>Rejouez, exportez ce que vous voulez garder (replay JSON, GPX, KML…).</li>
+    <li><span class="ui">« Archivée »</span> si vous voulez la figer en lecture seule.</li>
+    <li>À la fin de la durée de conservation, tout est effacé automatiquement. <span class="ui">« Supprimer la partie »</span> le fait tout de suite.</li>
+  </ol>
+  <div class="panel"><div class="ptitle">Les données des joueurs</div><p>Les joueurs n'ont pas de compte : un pseudo suffit. Leur position n'est partagée que pendant la partie, avec leur équipe et l'organisation, et effacée avec la partie. Le détail est dans la politique de confidentialité (réglages).</p></div>
+</section>
+
+<!-- ================================================================ ANNEXES -->
+<section class="chap newpage" id="a1">
+  <div class="kicker">Annexe A</div>
+  <h1>Grades et droits</h1>
+  <p>Les noms des grades sont libres ; les droits suivent le niveau. « Branche » = son unité et toutes celles en dessous.</p>
+  <table class="grid">
+    <thead><tr><th>Droit</th><th>Commandant</th><th>Capitaine</th><th>Chef de groupe</th><th>Joueur</th></tr></thead>
+    <tr><td>Canal « Commandement »</td><td>oui</td><td>oui</td><td>—</td><td>—</td></tr>
+    <tr><td>Donner des ordres</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
+    <tr><td>Inviter (grade inférieur)</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
+    <tr><td>Organiser l'ORBAT</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
+    <tr><td>Modifier les objets d'un grade inférieur</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
+  </table>
+  <p class="dim">Chacun modifie ses propres objets. L'orga n'a aucune limite, dans toutes les équipes. Les perks et la capture de drapeaux peuvent en plus être réservés à certains grades par l'orga.</p>
+
+  <h1 id="a2" class="sub-chap"><span class="kicker" style="display:block">Annexe B</span>Rôles et symboles</h1>
+  <p>Le rôle choisi en rejoignant donne le symbole militaire (norme APP-6) du joueur ; l'indicatif s'écrit dessous.</p>
+  <div class="chips"><span>Fusilier</span><span>Chef</span><span>Médic</span><span>Tireur d'élite</span><span>Mitrailleur</span><span>Radio</span><span>Génie</span><span>Éclaireur</span><span>Opérateur drone</span></div>
+  <p>Symboles d'unité : Commandement, Infanterie, Reco, Tireurs, Médical, Transmissions, Génie, Drones. Au dézoom, les joueurs se replient sous le symbole de leur escouade, avec son nom et sa fréquence radio. Une croix sur un symbole signale un joueur touché.</p>
+</section>
+
+<section class="chap" id="a3">
+  <div class="kicker">Annexe C</div>
+  <h1>Dépannage</h1>
+  <table class="w3">
+    <thead><tr><th>Problème</th><th>Que faire</th></tr></thead>
+    <tr><td>« Accès à la position refusé »</td><td>Autorisez la position pour MapLink dans les réglages du navigateur ou du téléphone (dans l'app Android : lien <span class="ui">« Autoriser dans les réglages »</span>), puis rechargez.</td></tr>
+    <tr><td>« Recherche GPS… » qui dure</td><td>Sortez de sous les arbres ou d'un bâtiment ; activez la localisation précise du téléphone.</td></tr>
+    <tr><td>Ma position ne bouge plus écran éteint</td><td>Navigateur : cochez « Maintenir l'écran allumé ». Ou utilisez l'app Android.</td></tr>
+    <tr><td>« Hors ligne — reconnexion… »</td><td>Rien à faire : tout part au retour du réseau. Prévoyez la carte hors ligne.</td></tr>
+    <tr><td>La carte est vide sans réseau</td><td>La carte hors ligne n'a pas été téléchargée pour ce fond ou ce niveau de détail (chapitre 19).</td></tr>
+    <tr><td>Je ne vois pas mes équipiers</td><td>La partie n'a peut-être pas commencé (bandeau), ou ils n'ont pas de position récente (« vu il y a … »).</td></tr>
+    <tr><td>Le QR est refusé</td><td>Il a expiré, été révoqué, atteint son nombre d'utilisations, ou la partie n'est pas ouverte : demandez-en un autre.</td></tr>
+    <tr><td>Je ne peux pas modifier un marqueur</td><td>Il a été posé par un grade égal ou supérieur au vôtre (annexe A).</td></tr>
+    <tr><td>Pas de notifications</td><td>Messages → <span class="ui">« Activer les notifications »</span>, et autorisez-les pour le navigateur ou l'app.</td></tr>
+    <tr><td>« Session révoquée par l'orga »</td><td>Vous avez été retiré de la partie : voyez l'orga pour un nouveau QR.</td></tr>
+  </table>
+  <div class="panel" style="margin-top:6mm"><div class="ptitle">Rappel</div><p>MapLink est une aide au jeu : en cas de doute, la parole de l'organisateur et les règles de sécurité du terrain priment toujours.</p></div>
+  <div style="display:flex; align-items:center; gap:7mm; margin-top:12mm; break-inside: avoid;">
     <img src="img/bse-logo.png" alt="" style="width:34mm">
     <div>
       <div class="kicker">Bravo Sierra Events</div>
@@ -605,7 +1017,6 @@ figure { margin: 0; }
       <div class="dim">bravosierraevents.com</div>
     </div>
   </div>
-  <div class="foot"><span><b>BSE MapLink</b> · Guide des fonctionnalités</span><span>16</span></div>
 </section>
 
 </body>

@@ -1279,19 +1279,30 @@ choisit d'alerter quand l'escorté a fini de tenir le temps d'une étape.
   escorte, l'orga, et les adversaires si « Prévenir » est coché. Nom caché (D80)
   respecté.
 
-## D82 — Guide PDF des fonctionnalités
+## D82 — Manuel d'utilisation en PDF
 
 Demande du propriétaire : un PDF au style visuel de BSE qui explique toutes les
-possibilités de l'app, accessible depuis les options de l'accueil.
+possibilités de l'app, accessible depuis les options de l'accueil ; puis qu'il
+devienne un vrai manuel d'utilisation de toutes les options.
 
 - Source : `docs/guide/guide.html` (charte de l'app : fond nuit, or BSE, polices
-  embarquées Rajdhani / Sofia Sans Condensed / JetBrains Mono, une page A4 fixe
-  par chapitre) et ses images dans `docs/guide/img/` (captures d'une partie de
-  démonstration fictive, jamais de vraies parties ni de vrais joueurs).
-- `npm run guide` l'imprime avec Edge ou Chrome sans fenêtre et range le PDF dans
-  `web/public/guide/BSE-MapLink-guide.pdf` (commité : la CI ne le refait pas).
-  **À refaire quand une fonctionnalité change** ce que le guide décrit.
-- Réglages (roue dentée de l'accueil) : panneau « Guide de l'application ».
+  embarquées Rajdhani / Sofia Sans Condensed / JetBrains Mono) et ses images dans
+  `docs/guide/img/` (captures d'une partie de démonstration fictive, jamais de vraies
+  parties ni de vrais joueurs).
+- Forme d'un manuel : trois parties (prise en main, joueur, organisateur) et des
+  annexes (grades et droits, rôles, dépannage) ; chaque écran a son chapitre, avec
+  des marches à suivre numérotées et des tableaux « option → effet » qui citent les
+  libellés exacts de l'interface (fr.json). Les chapitres s'enchaînent (pas une page
+  fixe par chapitre : trop de pages à moitié vides) ; sommaire cliquable, signets.
+- `npm run guide` (`docs/guide/build.mjs`) pilote Edge ou Chrome sans fenêtre par le
+  protocole DevTools (`Page.printToPDF`) : en-tête et pied de page sombres dans les
+  marges, numéro de page, signets du PDF. Les modèles d'en-tête et de pied sont posés
+  par Chrome en retrait du bord : leurs bandeaux sont décalés pour couvrir la marge
+  (mesures dans build.mjs). Le `body` a `box-decoration-break: clone` : sa marge haute
+  se répète sur chaque page, la première ligne ne touche pas l'en-tête.
+- PDF rangé dans `web/public/guide/BSE-MapLink-guide.pdf` (commité : la CI ne le refait
+  pas). **À refaire quand une fonctionnalité change** ce que le manuel décrit.
+- Réglages (roue dentée de l'accueil) : panneau « Manuel d'utilisation ».
   Navigateur : le PDF s'ouvre dans un nouvel onglet. App Android / iPhone : menu
   de partage, pour l'ouvrir avec un lecteur PDF.
 - Pas dans le précache du service worker (≈ 1 Mo) : il faut du réseau pour

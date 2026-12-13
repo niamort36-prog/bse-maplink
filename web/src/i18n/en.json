@@ -144,9 +144,9 @@
     "keepAwakeHint": "Keeps GPS running but uses more battery.",
     "keepAwakeUnsupported": "Not supported by this browser.",
     "privacyPolicy": "Privacy policy",
-    "guide": "App guide",
-    "guideHint": "Everything MapLink can do, for players and organisers, in a PDF to read or share (in French).",
-    "guideOpen": "Open the guide (PDF)"
+    "guide": "User manual",
+    "guideHint": "Every MapLink screen and option, step by step, for players and organisers: a PDF to read or share (in French).",
+    "guideOpen": "Open the manual (PDF)"
   },
   "server": {
     "online": "Server online",
