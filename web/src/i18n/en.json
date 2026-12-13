@@ -490,6 +490,7 @@
     "coordsHint": "Tap the coordinates on the map to switch format."
   },
   "zones": {
+    "hideName": "Name hidden from players (only organisers see it)",
     "title": "Zones",
     "none": "No zones.",
     "newHint": "Draw a zone on the map:",

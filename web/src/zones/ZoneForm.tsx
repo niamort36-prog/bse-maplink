@@ -54,6 +54,9 @@ export function ZoneForm({ zone, teams, members, readOnly, onSave, onDelete, onC
         <div className="field">
           <label htmlFor="zone-name">{t('zones.name')}</label>
           <input id="zone-name" value={draft.name} maxLength={60} required onChange={(e) => set({ name: e.target.value })} />
+          <label className="check">
+            <input type="checkbox" checked={draft.style.hideName} onChange={(e) => setStyle({ hideName: e.target.checked })} /> {t('zones.hideName')}
+          </label>
         </div>
         <div className="field">
           <label htmlFor="zone-type">{t('zones.type')}</label>

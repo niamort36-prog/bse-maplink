@@ -12,7 +12,7 @@ export function ZoneAlerts({ alerts, onDismiss }: { alerts: Array<ZoneAlert & { 
         <button key={a.key} className={`zone-alert zone-alert-${a.event}`} onClick={() => onDismiss(a.key)} aria-label={t('zones.dismissAlert')}>
           <span aria-hidden>{a.event === 'enter' ? '⤓' : '⤒'}</span>
           <span>
-            <strong>{a.zoneName}</strong> <span className="data dim">{hhmm(a.at)}</span>
+            {a.zoneName && <strong>{a.zoneName}</strong>} <span className="data dim">{hhmm(a.at)}</span>
             <br />
             {a.message}
           </span>

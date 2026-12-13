@@ -490,6 +490,7 @@
     "coordsHint": "Touchez les coordonnées sur la carte pour changer de format."
   },
   "zones": {
+    "hideName": "Nom caché aux joueurs (seuls les orgas le voient)",
     "title": "Zones",
     "none": "Aucune zone.",
     "newHint": "Tracer une zone sur la carte :",

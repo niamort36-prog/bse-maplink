@@ -42,6 +42,8 @@ export const zoneStyleSchema = z.object({
   radius: z.number().min(1).max(50_000).nullable().default(null),
   /** Quadrillage (type `grid`) : côté d'un carré, en mètres. */
   gridSize: z.number().int().min(1).max(50_000).nullable().default(null),
+  /** Nom réservé aux orgas : les joueurs voient la zone sans son nom (ni sur la carte ni dans les alertes). */
+  hideName: z.boolean().default(false),
 });
 export type ZoneStyle = z.infer<typeof zoneStyleSchema>;
 
@@ -95,7 +97,7 @@ const zoneFields = {
   shape: z.enum(ZONE_SHAPES),
   type: z.enum(ZONE_TYPES).default('visual'),
   geometry: mapGeometrySchema,
-  style: zoneStyleSchema.default({ color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius: null, gridSize: null }),
+  style: zoneStyleSchema.default({ color: '#FFD24D', fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius: null, gridSize: null, hideName: false }),
   visibility: zoneVisibilitySchema.default({ mode: 'all', teamIds: [] }),
   triggers: z.array(zoneTriggerSchema).max(10).default([]),
 };
@@ -186,7 +188,9 @@ export function canSeeZone(viewer: ZoneViewer, visibility: ZoneVisibility): bool
 
 /** Ce qu'un joueur reçoit d'une zone : sans les déclencheurs. */
 export function zoneForViewer(zone: Zone, viewer: ZoneViewer): Zone {
-  return viewer.kind === 'orga' ? zone : { ...zone, triggers: [] };
+  if (viewer.kind === 'orga') return zone;
+  // Joueur : ni les déclencheurs ni, si l'orga l'a caché, le nom (filtré avant d'émettre, §0.5).
+  return { ...zone, name: zone.style.hideName ? '' : zone.name, triggers: [] };
 }
 
 export interface TriggerSubject {

@@ -10681,6 +10681,9 @@ paths:
                           type: integer
                           minimum: 1
                           maximum: 50000
+                        hideName:
+                          default: false
+                          type: boolean
                       required:
                         - color
                         - fillOpacity
@@ -10691,6 +10694,7 @@ paths:
                         - iconKey
                         - radius
                         - gridSize
+                        - hideName
                       additionalProperties: false
                     visibility:
                       type: object
@@ -11026,6 +11030,7 @@ paths:
                     iconKey: null
                     radius: null
                     gridSize: null
+                    hideName: false
                   type: object
                   properties:
                     color:
@@ -11076,6 +11081,9 @@ paths:
                       type: integer
                       minimum: 1
                       maximum: 50000
+                    hideName:
+                      default: false
+                      type: boolean
                 visibility:
                   default:
                     mode: all
@@ -11376,6 +11384,9 @@ paths:
                         type: integer
                         minimum: 1
                         maximum: 50000
+                      hideName:
+                        default: false
+                        type: boolean
                     required:
                       - color
                       - fillOpacity
@@ -11386,6 +11397,7 @@ paths:
                       - iconKey
                       - radius
                       - gridSize
+                      - hideName
                     additionalProperties: false
                   visibility:
                     type: object
@@ -12203,6 +12215,9 @@ paths:
                       type: integer
                       minimum: 1
                       maximum: 50000
+                    hideName:
+                      default: false
+                      type: boolean
                 visibility:
                   type: object
                   properties:
@@ -12502,6 +12517,9 @@ paths:
                         type: integer
                         minimum: 1
                         maximum: 50000
+                      hideName:
+                        default: false
+                        type: boolean
                     required:
                       - color
                       - fillOpacity
@@ -12512,6 +12530,7 @@ paths:
                       - iconKey
                       - radius
                       - gridSize
+                      - hideName
                     additionalProperties: false
                   visibility:
                     type: object
@@ -25434,6 +25453,9 @@ paths:
                                   type: integer
                                   minimum: 1
                                   maximum: 50000
+                                hideName:
+                                  default: false
+                                  type: boolean
                               required:
                                 - color
                                 - fillOpacity
@@ -25444,6 +25466,7 @@ paths:
                                 - iconKey
                                 - radius
                                 - gridSize
+                                - hideName
                               additionalProperties: false
                             visibility:
                               type: object
@@ -26988,6 +27011,9 @@ paths:
                                       type: integer
                                       minimum: 1
                                       maximum: 50000
+                                    hideName:
+                                      default: false
+                                      type: boolean
                                   required:
                                     - color
                                     - fillOpacity
@@ -26998,6 +27024,7 @@ paths:
                                     - iconKey
                                     - radius
                                     - gridSize
+                                    - hideName
                                   additionalProperties: false
                                 visibility:
                                   type: object

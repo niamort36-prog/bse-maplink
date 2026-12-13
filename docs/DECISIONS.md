@@ -1244,3 +1244,20 @@ garder la carte à jour entre joueurs équipés quand le réseau tombe.
   « Touché par un tir de mortier ! », et statut « touché » si l'orga l'a choisi.
   Journal (`mortar_shot`, `mortar_impact` avec les noms) et webhook `mortar.impact`.
 - Icône : « mortar » du catalogue du propriétaire ; surélevée en 3D (D78).
+
+## D80 — Nom de zone caché aux joueurs
+
+Demande du propriétaire : l'orga peut créer une zone dont le nom ne s'affiche
+pas chez les joueurs.
+
+- Case « Nom caché aux joueurs » dans la fiche de la zone (`style.hideName`,
+  rangé dans le style comme les autres réglages d'affichage : pas de migration).
+- Le serveur retire le nom **avant d'émettre** (§0.5) : liste, temps réel et
+  alertes de géofence arrivent aux joueurs avec un nom vide ; la zone reste
+  dessinée, sans étiquette. L'orga voit tout (console, journal, replay,
+  exports).
+- Mode escorte (D77) : l'alerte d'entrée dans une zone d'étape cachée arrive
+  aux équipes sans nom (« Escorte : étape atteinte »).
+- Le texte d'une alerte reste celui que l'orga a écrit : s'il y met `{zone}`,
+  le nom apparaît. C'est son choix.
+

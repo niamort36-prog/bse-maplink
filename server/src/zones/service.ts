@@ -295,7 +295,17 @@ export class ZoneService {
     const message = renderZoneMessage(trigger.message, { joueur: info.name, equipe: info.teamName, zone: zone.name, heure });
     const targets = alertTargets(trigger, { membershipId, teamId: info.teamId }, armed.teamIds);
     const roomList = [...new Set(targets.map((t) => roomOf(gameId, t)))];
-    if (roomList.length) this.app.io.to(roomList).emit('zone:alert', { zoneId: zone.id, zoneName: zone.name, event, message, at: at.toISOString() });
+    if (roomList.length) {
+      const alert = { zoneId: zone.id, zoneName: zone.name, event, message, at: at.toISOString() };
+      const orga = rooms.orga(gameId);
+      if (!zone.style.hideName) this.app.io.to(roomList).emit('zone:alert', alert);
+      else {
+        // Nom caché aux joueurs : l'orga le garde, les joueurs reçoivent l'alerte sans lui.
+        if (roomList.includes(orga)) this.app.io.to(orga).emit('zone:alert', alert);
+        const others = roomList.filter((r) => r !== orga);
+        if (others.length) this.app.io.to(others).except(orga).emit('zone:alert', { ...alert, zoneName: '' });
+      }
+    }
     await logEvent(this.app, {
       gameId,
       type: event === 'enter' ? 'zone_enter' : 'zone_exit',

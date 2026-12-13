@@ -195,8 +195,13 @@ export class EscortService {
   }
 
   private async zoneName(zoneId: string): Promise<string> {
-    const [z] = await this.db.select({ name: zones.name }).from(zones).where(eq(zones.id, zoneId));
-    return z?.name ?? '?';
+    return (await this.zoneInfo(zoneId)).name;
+  }
+
+  /** Nom de la zone et s'il est caché aux joueurs (D80). */
+  private async zoneInfo(zoneId: string): Promise<{ name: string; hidden: boolean }> {
+    const [z] = await this.db.select({ name: zones.name, style: zones.style }).from(zones).where(eq(zones.id, zoneId));
+    return { name: z?.name ?? '?', hidden: (z?.style as { hideName?: boolean } | null)?.hideName === true };
   }
 
   /** Boucle (1 s) des parties en cours en mode escorte. */
@@ -239,10 +244,17 @@ export class EscortService {
     // Entrée dans une zone d'étape : l'équipe qui escorte est prévenue, les adversaires si l'étape le dit.
     for (const zoneId of res.entered) {
       const step = steps.find((s) => s.zoneId === zoneId)!;
-      const zoneName = await this.zoneName(zoneId);
+      const { name: zoneName, hidden } = await this.zoneInfo(zoneId);
       const at = new Date(now).toISOString();
-      const targets = [rooms.orga(gameId), rooms.team(vip.teamId), ...(step.alertEnemies ? enemies.map(rooms.team) : [])];
-      this.app.io?.to(targets).emit('zone:alert', { zoneId, zoneName, event: 'enter', message: `Escorte : entrée dans « ${zoneName} »`, at });
+      const orga = rooms.orga(gameId);
+      const players = [rooms.team(vip.teamId), ...(step.alertEnemies ? enemies.map(rooms.team) : [])];
+      const alert = { zoneId, zoneName, event: 'enter' as const, message: `Escorte : entrée dans « ${zoneName} »`, at };
+      if (!hidden) this.app.io?.to([orga, ...players]).emit('zone:alert', alert);
+      else {
+        // Nom caché aux joueurs (D80) : l'orga le garde, les équipes reçoivent l'alerte sans lui.
+        this.app.io?.to(orga).emit('zone:alert', alert);
+        this.app.io?.to(players).except(orga).emit('zone:alert', { ...alert, zoneName: '', message: 'Escorte : étape atteinte' });
+      }
       await logEvent(this.app, { gameId, type: 'escort_enter', payload: { zoneId, zoneName, teamId: vip.teamId }, visibleToTeamIds: step.alertEnemies ? teamIds : [vip.teamId], occurredAt: new Date(now) });
     }
     for (const zoneId of res.completed) {

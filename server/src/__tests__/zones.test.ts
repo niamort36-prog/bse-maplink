@@ -88,6 +88,47 @@ describe('zones : visibilité (§3.3)', () => {
     expect(cb.of('zone:removed')).toEqual([{ id: zone.id }]);
   });
 
+  it("nom caché aux joueurs : la zone leur arrive sans nom, l'orga le garde, les alertes aussi", async () => {
+    const s = await scenario();
+    const cb = await client(s.b);
+    const ca = await client(s.a);
+    const co = await client(orga);
+    await emit(co.socket, 'orga:watch', { gameId: s.gameId });
+    await settle();
+    const res = await app.inject({
+      method: 'POST',
+      url: Z(s.gameId),
+      headers: orga,
+      payload: {
+        name: 'Cache d\'armes',
+        shape: 'polygon',
+        type: 'objective',
+        geometry: square,
+        style: { hideName: true },
+        triggers: [trigger({ on: 'enter', alert: { orga: true, ownTeam: true }, message: 'Zone atteinte' })],
+      },
+    });
+    expect(res.statusCode).toBe(201);
+    await settle();
+    expect(cb.of('zone:upserted')).toEqual([expect.objectContaining({ id: res.json().id, name: '' })]);
+    expect(JSON.stringify(cb.received)).not.toContain("Cache d'armes");
+    expect((await app.inject({ method: 'GET', url: Z(s.gameId), headers: s.b })).json()[0].name).toBe('');
+    expect((await app.inject({ method: 'GET', url: Z(s.gameId), headers: orga })).json()[0]).toMatchObject({ name: "Cache d'armes", style: { hideName: true } });
+
+    await emit(ca.socket, 'position', { lon: 2.3497, lat: 48.8503, accuracy: 5 });
+    await settle(1100);
+    await emit(ca.socket, 'position', { lon: 2.3502, lat: 48.8503, accuracy: 5 });
+    await settle(1100);
+    expect(co.of('zone:alert')).toEqual([expect.objectContaining({ zoneName: "Cache d'armes", message: 'Zone atteinte' })]);
+    expect(cb.of('zone:alert')).toEqual([expect.objectContaining({ zoneName: '', message: 'Zone atteinte' })]);
+    expect(JSON.stringify(cb.received)).not.toContain("Cache d'armes");
+
+    // L'orga rend le nom visible : les joueurs le reçoivent.
+    await app.inject({ method: 'PATCH', url: `${Z(s.gameId)}/${res.json().id}`, headers: orga, payload: { style: { hideName: false } } });
+    await settle();
+    expect(cb.of('zone:upserted').at(-1)).toMatchObject({ name: "Cache d'armes" });
+  });
+
   it('seul l\'orga crée, modifie, supprime', async () => {
     const s = await scenario();
     const body = { name: 'Z', shape: 'polygon', geometry: square };

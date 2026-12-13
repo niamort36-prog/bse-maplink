@@ -65,6 +65,8 @@ describe('escorte (D77)', () => {
     const a = await s.zone('Alpha', 2.35);
     const b = await s.zone('Bravo', 2.353);
     const fin = await s.zone('Arrivée', 2.356);
+    // Nom de l'arrivée caché aux joueurs (D80) : alerte sans nom chez eux.
+    await app.inject({ method: 'PATCH', url: `${G(s)}/zones/${fin}`, headers: orga, payload: { style: { hideName: true } } });
     const res = await s.rules({
       modes: ['escort'],
       escortRules: { vipMembershipId: s.vipId, ordered: true, onVictory: 'end', steps: [{ zoneId: a, holdSec: 10 }, { zoneId: b, holdSec: 0, alertEnemies: false }, { zoneId: fin, holdSec: 5 }] },
@@ -130,6 +132,10 @@ describe('escorte (D77)', () => {
     await settle(150);
     await tick(3000);
     await tick(3000);
+    await settle();
+    expect(JSON.stringify(cr.received)).not.toContain('Arrivée');
+    expect(JSON.stringify(cv.received)).not.toContain('Arrivée');
+    expect(cr.of('zone:alert').find((x: { zoneId: string }) => x.zoneId === fin)).toMatchObject({ zoneName: '', message: 'Escorte : étape atteinte' });
     const won = await s.state(s.red);
     expect(won.victory).toMatchObject({ side: 'attackers', teamId: s.blueId, reason: 'arrived' });
     expect((await app.inject({ method: 'GET', url: G(s), headers: orga })).json().status).toBe('ended');

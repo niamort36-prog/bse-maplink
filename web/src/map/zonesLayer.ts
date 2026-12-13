@@ -103,10 +103,11 @@ export function useZonesLayer(map: maplibregl.Map | null, zones: readonly Zone[]
         const area = z.shape !== 'line';
         shapes.push({ type: 'Feature', properties: { id: z.id, color: z.style.color, width: z.style.width, dashed: z.style.dashed, fill: area, fillOpacity: z.style.fillOpacity, selected: z.id === sel, ...patternProps(z.style) }, geometry });
         const grid = zoneGrid(z);
+        const named = z.name !== ''; // nom caché aux joueurs : pas d'étiquette
         // Le nom d'un quadrillage prend la même pastille que ses repères (souvent sombre : lisible sur le fond).
         const key = grid ? `grid|${z.name}|${z.style.color}` : zoneLabelKey(z);
-        if (!map.hasImage(key)) map.addImage(key, grid ? gridLabelImage(z.name, z.style.color, ratio) : labelImage(z, ratio), { pixelRatio: ratio });
-        labels.push({ type: 'Feature', properties: { id: z.id, icon: key, anchor: grid ? 'bottom-right' : 'center' }, geometry: { type: 'Point', coordinates: anchor } });
+        if (named && !map.hasImage(key)) map.addImage(key, grid ? gridLabelImage(z.name, z.style.color, ratio) : labelImage(z, ratio), { pixelRatio: ratio });
+        if (named) labels.push({ type: 'Feature', properties: { id: z.id, icon: key, anchor: grid ? 'bottom-right' : 'center' }, geometry: { type: 'Point', coordinates: anchor } });
         if (grid) {
           // Lignes intérieures fines, sans motif ; elles ne servent pas à sélectionner la zone.
           const thin = { id: z.id, color: z.style.color, width: Math.max(1, z.style.width / 2), dashed: false, fill: false, fillOpacity: 0, selected: false, grid: true, lp: '', lpw: 0, fp: '', fpo: 0 };
