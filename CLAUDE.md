@@ -168,7 +168,8 @@ web/src
   mortar/             useMortars (synchro + cache), MortarLinkPanel (onglet « Intégrations ») ; couche carte map/mortarLayer.ts
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
                       ZonesPanel, JournalPanel, ZoneAlerts ; couche carte dans map/zonesLayer.ts
-  icons/              catalogue déduit de assets/icons (catalog.ts, testé)
+  icons/              catalogue déduit de assets/icons (catalog.ts, testé) + symboles OTAN et missions ajoutés
+                      (generated.ts, D89) ; choix par onglets dans objects/IconPicker.tsx
   ui/                 thème (theme.css), Icon.tsx (icônes au trait : jamais d'emoji en couleur dans l'interface, D61)
   platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications / fichiers ;
                       bascule native si `isNative` (native.ts) : suivi écran éteint, HTTP natif, appUpdate (mises à jour)
@@ -204,7 +205,9 @@ assets/references     captures d'inspiration
   L'ombrage s'arrête au zoom 15 et renvoie des 404 hors couverture (normal).
 - **Polices** : embarquées via `@fontsource`. Jamais de police distante
   (hors ligne, les libellés disparaîtraient).
-- **Icônes** : ne jamais renommer les fichiers fournis ni inventer un symbole.
+- **Icônes** : ne jamais renommer les fichiers fournis ni inventer un symbole. Les symboles ajoutés (D89) viennent
+  d'un code SIDC normalisé dessiné par milsymbol, ou d'une tâche tactique APP-6 (icons/generated.ts) ; un nouvel
+  ajout s'y range avec sa catégorie d'onglet, et son libellé français dans `icons.<clé>` (fr.json / en.json).
   Si une icône manque, le signaler au propriétaire.
 - **CORS** : `@fastify/cors` 11 n'autorise plus que GET/HEAD/POST par défaut.
   Les méthodes sont listées explicitement dans `app.ts` (un test le vérifie).

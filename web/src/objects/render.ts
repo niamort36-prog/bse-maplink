@@ -1,4 +1,4 @@
-import { ICON_CATALOG, iconUrl, type IconEntry } from '../icons';
+import { ICON_CATALOG, iconUrl, isColorable, type IconEntry } from '../icons';
 import type { ShownObject } from './outbox';
 import { loadedPhotoUrl, photoUrl } from './photos';
 
@@ -195,7 +195,7 @@ export function renderObjectImage(o: ShownObject, ratio: number, onIconLoad: () 
     if (o.pending) ctx.globalAlpha = 0.7;
     // Mesure de coordination : liseré de la couleur choisie (§4.5, couleurs libres),
     // qui épouse la forme de l'icône au lieu d'un rectangle plein derrière elle.
-    if (entry?.kind === 'control') drawOutline(ctx, icon, o.style.color, cx - iconW / 2, cy - iconH / 2, iconW, iconH, 2 * r);
+    if (isColorable(entry)) drawOutline(ctx, icon, o.style.color, cx - iconW / 2, cy - iconH / 2, iconW, iconH, 2 * r);
     ctx.drawImage(icon, cx - iconW / 2, cy - iconH / 2, iconW, iconH);
     ctx.globalAlpha = 1;
     text(time, cx + iconW / 2 + 2 * r, cy + iconH / 2, timeFont, '#F2F2F2', 'left', 'bottom');

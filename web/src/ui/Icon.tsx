@@ -6,6 +6,14 @@ import type { ReactNode } from 'react';
  * maison sur une grille de 24, épaisseur 2.
  */
 const PATHS = {
+  /** Récents (horloge qui revient en arrière). */
+  history: (
+    <>
+      <path d="M4.5 12a7.5 7.5 0 107.5-7.5 7.6 7.6 0 00-6 3" />
+      <path d="M5.5 3.8v3.9h3.9" />
+      <path d="M12 8v4.3l3 1.8" />
+    </>
+  ),
   /** Messagerie. */
   mail: (
     <>

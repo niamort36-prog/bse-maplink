@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ARROW_STYLES, FILL_PATTERNS, MARKER_AFFILIATIONS, type ArrowStyle, type FillPattern, type LinePattern, type MapObjectKind, type MapObjectStyle, type ShareScope } from '@bse/shared';
 import { iconEntry, iconFile } from './render';
-import { iconUrl } from '../icons';
+import { iconLabel, iconUrl, isColorable } from '../icons';
 
 /** Couleurs proposées : les 4 affiliations OTAN, puis des couleurs libres (§4.5). */
 export const PALETTE = ['#4DA3FF', '#FF4D4D', '#4DCC66', '#FFD24D', '#FFFFFF', '#FF9F1C', '#B07CFF', '#0A0F0F'];
@@ -68,7 +68,7 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
       {entry && (
         <div className="object-form-head">
           <img src={iconUrl(iconFile(entry, v.style.affiliation ?? 'friend') ?? '')} alt="" />
-          <strong>{entry.label}</strong>
+          <strong>{iconLabel(entry, t)}</strong>
         </div>
       )}
 
@@ -101,7 +101,7 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
         </div>
       )}
 
-      {(isShape || kind === 'photo' || entry?.kind === 'control') && (
+      {(isShape || kind === 'photo' || isColorable(entry)) && (
         <div className="field">
           <span className="field-label">{t('objects.color')}</span>
           <div className="choice-row" role="radiogroup">

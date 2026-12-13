@@ -1435,3 +1435,27 @@ d'autres sources viendront ; le système est réglé par l'orga.
   (`command_points`) pour le replay. L'orga ajoute ou retire des points à la main
   avec une raison. Les joueurs voient le solde de leur équipe (pastille « PC ») et
   le prix dans la roue.
+
+## D89 — Choix des symboles par onglets, symboles OTAN ajoutés
+
+Demande du propriétaire : ranger les symboles en onglets qu'on fait défiler de côté,
+grille qui défile de haut en bas, et ajouter des symboles manquants.
+
+- Onglets : Récents (horloge, 12 derniers posés, sur l'appareil), Unités, Véhicules,
+  Équipements, Bases (structures), Points (mesures de coordination), Missions. On change
+  d'onglet par la barre (qui défile) ou en glissant sur la grille. La recherche couvre
+  tous les onglets. Dernier onglet retenu sur l'appareil (`bse.iconTab`,
+  `bse.recentIcons` : préférences, pas des données de partie, donc pas purgées par `leave()`).
+- Exception à « ne pas inventer de symbole », par décision du propriétaire : les
+  symboles absents de `assets/icons` sont ajoutés **sans dessin maison** : chaque
+  symbole OTAN vient de son code SIDC (APP-6 / 2525) rendu par milsymbol, déjà utilisé
+  pour les joueurs, aux 4 affiliations ; les missions sont les tâches tactiques APP-6
+  (lettre + trait), tracées au canvas. Les fichiers fournis restent prioritaires (même
+  clé) et ne sont jamais renommés.
+- Rendu à la demande en PNG (`data:`), pas en SVG : un SVG dessiné dans un canvas peut
+  le « salir » sur Safari. Les clés (`nato-…`, `task-…`) passent telles quelles dans
+  `iconKey` (≤ 80 caractères, radio comprise) : rien ne change côté serveur.
+- Missions : sans affiliation, couleur libre et liseré comme une mesure de coordination.
+- Libellés traduits (`icons.<clé>`), y compris pour les icônes fournies ; à défaut, le
+  nom tiré du fichier.
+- Observateur d'artillerie = SIDC APP-6D 130400 ; pas de moto (aucun code valide).

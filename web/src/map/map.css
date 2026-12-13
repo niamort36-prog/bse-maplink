@@ -88,12 +88,26 @@
   background: rgba(10, 15, 15, 0.92); border: 1px solid var(--gold); padding: 8px 14px; border-radius: var(--radius);
   font-family: var(--font-mono, monospace); max-width: calc(100% - 24px); text-align: center;
 }
+/* Choix du symbole (D89) : onglets qui défilent de gauche à droite, grille qui défile de haut en bas. */
+.player-panel.icon-picker { display: flex; flex-direction: column; gap: 0.5rem; overflow: hidden; height: min(70vh, calc(100% - 150px)); }
+.icon-tabs {
+  display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  scrollbar-width: none; flex: 0 0 auto; border-bottom: 1px solid var(--line);
+}
+.icon-tabs::-webkit-scrollbar { display: none; }
+.icon-tab {
+  flex: 0 0 auto; scroll-snap-align: start; min-height: var(--touch); padding: 0 12px;
+  background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--text-dim, #9aa);
+  font-family: var(--font-mono, monospace); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
+}
+.icon-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--gold); }
+.icon-scroll { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-bottom: 1rem; }
 .icon-cell {
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; min-height: var(--touch);
   background: transparent; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); cursor: pointer;
 }
-.icon-cell img { width: 48px; height: auto; }
+.icon-cell img { width: 56px; height: 42px; object-fit: contain; background: #ECEEE8; border-radius: 4px; padding: 3px; }
 .icon-cell span { font-size: 0.72rem; text-align: center; line-height: 1.1; }
 .icon-cell:hover, .icon-cell:focus-visible { border-color: var(--gold); }
 .object-form-head { display: flex; gap: 10px; align-items: center; margin-bottom: 0.75rem; }
@@ -358,6 +372,7 @@
     padding: 1rem 1.1rem; z-index: 20; overflow-y: auto;
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
   }
+  .map-pane .player-panel.icon-picker { display: flex; overflow: hidden; height: auto; }
   /* Le chat occupe toute la hauteur : la liste des messages prend la place libre. */
   .map-pane .player-panel.chat-panel .chat-list { flex: 1 1 auto; max-height: none; }
   .map-pane .player-panel.measure-panel .profile-chart svg { max-height: 200px; }
