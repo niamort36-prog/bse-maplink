@@ -1165,7 +1165,9 @@
       "both": "Degrees + mils",
       "deg": "Degrees",
       "mils": "Mils"
-    }
+    },
+    "compactGameInfo": "Compact game info",
+    "compactGameInfoHint": "Perk and game mode chips show only an icon and numbers, leaving more of the map visible. The name stays in the tooltip."
   },
   "escort": {
     "title": "Escort",

@@ -25,6 +25,8 @@ interface SettingsState {
   compass: boolean;
   /** Relief 3D (D69) : fond drapé sur le terrain, carte inclinable. */
   terrain3d: boolean;
+  /** Infos de jeu réduites (pastilles de perks et de modes : icône et chiffres seulement). */
+  compactGameInfo: boolean;
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 
@@ -45,6 +47,7 @@ export const useSettings = create<SettingsState>()(
       mgrsGrid: false,
       compass: false,
       terrain3d: false,
+      compactGameInfo: false,
       set: (patch) => set(patch),
     }),
     { name: 'bse.settings', partialize: ({ set: _set, ...rest }) => rest },

@@ -66,6 +66,14 @@ export function MapSettingsPanel({ position, onClose }: { position: [number, num
         <span className="hint data">{formatBearing(316, settings.angleUnit)}</span>
       </div>
 
+      <div className="field">
+        <label htmlFor="ms-compact">{t('mapSettings.compactGameInfo')}</label>
+        <button id="ms-compact" className="btn" aria-pressed={settings.compactGameInfo} onClick={() => settings.set({ compactGameInfo: !settings.compactGameInfo })}>
+          {settings.compactGameInfo ? 'ON' : 'OFF'}
+        </button>
+        <span className="hint">{t('mapSettings.compactGameInfoHint')}</span>
+      </div>
+
       {canFullscreen && (
         <button className="btn" aria-pressed={isFullscreen} onClick={toggleFullscreen} style={{ width: '100%' }}>
           {t('map.fullscreen')}

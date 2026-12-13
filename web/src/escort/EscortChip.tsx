@@ -29,8 +29,8 @@ export function EscortChip({ state, zones, teamId, me, running, now }: { state: 
     else text = state.paused && state.paused !== 'outside' ? `⏸ ${t(`escort.paused.${state.paused}`)}` : t('escort.stepsDone', { done, total: state.steps.length });
   } else text = t('escort.defend');
   return (
-    <span className={`perk-chip score-chip${state.victory ? ' score-final' : ''}`} role="status">
-      <Icon name="pin" /> <strong>{state.vip?.membershipId === me ? t('escort.youAreVip') : t('escort.title')}</strong> <span className="data">{text}</span>
+    <span className={`perk-chip score-chip${state.victory ? ' score-final' : ''}`} role="status" title={t('escort.title')}>
+      <Icon name="pin" /> <strong className="chip-title">{state.vip?.membershipId === me ? t('escort.youAreVip') : t('escort.title')}</strong> <span className="data">{text}</span>
       {left !== null && !state.victory && <span className="dim data">⏱ {mmss(left)}</span>}
     </span>
   );

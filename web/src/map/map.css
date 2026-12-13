@@ -269,18 +269,20 @@
 .perk-bar { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); top: calc(124px + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: calc(100vw - 140px); }
 .perk-chip { display: inline-flex; gap: 5px; align-items: center; min-height: 32px; padding: 2px 10px; background: var(--bg-panel); color: var(--text); border: 1px solid #4DA3FF; border-radius: 16px; font: inherit; font-size: 0.85rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
 /*
- * Téléphone en portrait : la barre se cale tout en haut, entre le bord gauche et la colonne
- * de boutons, et l'encadré de position descend d'autant (--perk-bar-h, posé par PerkBar).
- * Le nom du perk s'efface (icône + temps, nom au survol) : il reste dans l'infobulle.
+ * Téléphone en portrait : l'encadré du joueur reste en haut et la barre se range juste en
+ * dessous (--hud-h, hauteur réelle de l'encadré posée par PerkBar), entre le bord gauche et
+ * la colonne de boutons.
  */
 @media (orientation: portrait) and (max-width: 999px) {
   .perk-bar {
-    top: max(8px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: calc(var(--touch) + 36px);
+    top: calc(max(12px, env(safe-area-inset-top)) + var(--hud-h, 96px) + 6px); left: max(12px, env(safe-area-inset-left)); right: calc(var(--touch) + 36px);
     transform: none; max-width: none; justify-content: flex-start;
   }
-  .map-hud { top: calc(max(8px, env(safe-area-inset-top)) + var(--perk-bar-h, 4px)); }
-  .perk-chip .perk-name { display: none; }
 }
+/* Infos de jeu réduites (réglages de la carte) : icône et chiffres, le nom reste dans l'infobulle. */
+.perk-bar.compact .perk-name, .perk-bar.compact .chip-title, .perk-bar.compact .chip-detail { display: none; }
+.perk-bar.compact .perk-chip { min-height: 28px; padding: 1px 8px; font-size: 0.8rem; flex-wrap: nowrap; }
+.perk-bar.compact .rush-chip .field-row { flex-wrap: nowrap; }
 /* Téléphone en paysage : la barre monte tout en haut, à droite de l'encadré de position. */
 @media (orientation: landscape) and (max-height: 500px) {
   .perk-bar { top: max(8px, env(safe-area-inset-top)); left: max(300px, 36vw); right: calc(var(--touch) + 36px); transform: none; max-width: none; }

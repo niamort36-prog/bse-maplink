@@ -1165,7 +1165,9 @@
       "both": "Degrés + millièmes",
       "deg": "Degrés",
       "mils": "Millièmes (mils)"
-    }
+    },
+    "compactGameInfo": "Réduire les infos de jeu",
+    "compactGameInfoHint": "Pastilles des perks et des modes de jeu en icône et chiffres seulement : la carte reste plus visible. Le nom reste dans l'infobulle."
   },
   "escort": {
     "title": "Escorte",

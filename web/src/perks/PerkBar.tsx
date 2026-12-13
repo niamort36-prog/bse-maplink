@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { perkPhase, type PerkActivation } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
+import { useSettings } from '../state/settings';
 
 export const mmss = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -28,30 +29,34 @@ export function PerkBar({
   const extra = Array.isArray(children) ? children.some(Boolean) : Boolean(children);
   const ref = useRef<HTMLDivElement>(null);
   const shown = mine.length > 0 || extra;
-  // En portrait, la barre se cale tout en haut : sa hauteur réelle (--perk-bar-h) pousse
-  // l'encadré de position juste en dessous (map/map.css).
+  const compact = useSettings((s) => s.compactGameInfo);
+  // En portrait, la barre se range juste sous l'encadré du joueur (map/map.css) : on suit
+  // la hauteur réelle de cet encadré (--hud-h), qui change avec son contenu.
   useLayoutEffect(() => {
-    const el = ref.current;
-    const host = el?.parentElement;
-    if (!el || !host) return;
-    const set = () => host.style.setProperty('--perk-bar-h', `${Math.ceil(el.getBoundingClientRect().height) + 6}px`);
+    const host = ref.current?.parentElement;
+    const hud = host?.querySelector<HTMLElement>(':scope > .map-hud');
+    if (!host || !hud) return;
+    const set = () => host.style.setProperty('--hud-h', `${Math.ceil(hud.getBoundingClientRect().height)}px`);
     set();
     const ro = new ResizeObserver(set);
-    ro.observe(el);
+    ro.observe(hud);
     return () => {
       ro.disconnect();
-      host.style.removeProperty('--perk-bar-h');
+      host.style.removeProperty('--hud-h');
     };
   }, [shown]);
   if (!shown) return null;
   return (
-    <div className="perk-bar" role="status" ref={ref}>
+    <div className={`perk-bar${compact ? ' compact' : ''}`} role="status" ref={ref}>
       {children}
       {mine.map((a) => {
         const phase = perkPhase(a, now);
         const text =
           phase === 'inbound'
-            ? t('perks.inbound', { t: mmss(Date.parse(a.startsAt) - now) })
+            ? // Réduit : le temps seul, la bordure en pointillés dit déjà « en route ».
+              compact
+              ? mmss(Date.parse(a.startsAt) - now)
+              : t('perks.inbound', { t: mmss(Date.parse(a.startsAt) - now) })
             : phase === 'neutralized'
               ? t('perks.jammedShort')
               : mmss(Date.parse(a.endsAt) - now);

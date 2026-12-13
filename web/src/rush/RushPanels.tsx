@@ -209,23 +209,27 @@ export function RushChip({ state, zones, teamId }: { state: RushState; zones: re
   const active = state.sectors.filter((s) => state.active.includes(s.zoneId));
   const names = active.map((s) => `« ${zones.find((z) => z.id === s.zoneId)?.name ?? '?'} »`).join(', ');
   return (
-    <span className={`perk-chip score-chip rush-chip${state.victory ? ' score-final' : ''}`} role="status">
-      <Icon name="flag" /> <strong>{t('rush.title')}</strong>{' '}
+    <span
+      className={`perk-chip score-chip rush-chip${state.victory ? ' score-final' : ''}`}
+      role="status"
+      title={`${t('rush.title')} · ${t(attacker ? 'rush.take' : 'rush.hold', { zones: names, n: (state.line ?? 0) + 1, total: state.lines })}`}
+    >
+      <Icon name="flag" /> <strong className="chip-title">{t('rush.title')}</strong>{' '}
       {state.victory ? (
         <span className="data">{rushVictoryText(t, state, teamId, [])}</span>
       ) : (
         <>
-          <span className="data">{t(attacker ? 'rush.take' : 'rush.hold', { zones: names, n: (state.line ?? 0) + 1, total: state.lines })}</span>
+          <span className="data chip-detail">{t(attacker ? 'rush.take' : 'rush.hold', { zones: names, n: (state.line ?? 0) + 1, total: state.lines })}</span>
           {active.map((s) => {
             const pct = Math.round(s.progress * 100);
             return (
               <span key={s.zoneId} className="field-row" style={{ gap: 4 }}>
-                {active.length > 1 && <span className="dim">{zones.find((z) => z.id === s.zoneId)?.name ?? '?'}</span>}
+                {active.length > 1 && <span className="dim chip-detail">{zones.find((z) => z.id === s.zoneId)?.name ?? '?'}</span>}
                 <span className="rush-bar" aria-label={`${pct} %`}>
                   <span style={{ width: `${pct}%` }} />
                 </span>
                 <span className="data">{pct} %</span>
-                {s.contested && <span className="dim">{t('rush.contested')}</span>}
+                {s.contested && <span className="dim chip-detail">{t('rush.contested')}</span>}
               </span>
             );
           })}
