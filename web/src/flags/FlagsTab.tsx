@@ -482,7 +482,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
                     <details className="fold">
                       <summary>
                         {t('flags.conditions')}
-                        {conditionsSummary(f, flags.flags, teams) && ` : ${conditionsSummary(f, flags.flags, teams)}`}
+                        {conditionsSummary(f, flags.flags, teams, t('flags.free')) && ` : ${conditionsSummary(f, flags.flags, teams, t('flags.free'))}`}
                       </summary>
                       <FlagConditions flag={f} flags={flags.flags} teams={teams} colors={colors} frozen={frozen} onChange={(prerequisites) => void patch(f.id, { prerequisites })} />
                     </details>

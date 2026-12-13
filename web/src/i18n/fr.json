@@ -1009,7 +1009,7 @@
     "theirs": "Tenu par l'adversaire",
     "lock": "Capture bloquée",
     "conditions": "Conditions de capture",
-    "conditionsHint": "Cochez les drapeaux qu'une équipe doit tenir avant de pouvoir prendre celui-ci. Chaque équipe peut avoir son propre chemin. Une flèche les relie sur la carte.",
+    "conditionsHint": "Cochez les drapeaux qu'il faut tenir avant de pouvoir prendre celui-ci (une flèche les relie sur la carte). Si les camps partent face à face (chacun son QG), choisissez « Une logique par camp » : chaque équipe a alors son propre chemin.",
     "modeAll": "Tous ces drapeaux",
     "modeAny": "Au moins un de ces drapeaux",
     "qr": "QR",
@@ -1083,11 +1083,6 @@
       "frontLine": "Afficher la ligne de front",
       "frontLineHint": "Une ligne de front sépare les drapeaux tenus par chaque équipe et avance à chaque prise, sur la carte de tous les joueurs. Les drapeaux neutres ne comptent pas ; elle apparaît dès que deux équipes tiennent chacune un drapeau."
     },
-    "conditionsFor": "Conditions pour",
-    "allTeams": "Toutes les équipes",
-    "ownConditions": "Conditions propres à {{team}}",
-    "followsCommon": "{{team}} suit les conditions de toutes les équipes. Cochez la case pour lui donner les siennes.",
-    "ownConditionsList": "Ont leurs propres conditions : {{teams}}.",
     "scoring": {
       "enabled": "Calcul des points",
       "hint": "Par défaut, chaque drapeau tenu rapporte des points à chaque minute de jeu (les pauses ne comptent pas). Le score est visible de tous.",
@@ -1131,7 +1126,15 @@
       "reset": "Remettre le score à zéro",
       "resetConfirm": "Remettre à zéro les points, le temps de jeu et la victoire ?"
     },
-    "arrowAll": "Toutes les équipes"
+    "arrowAll": "Toutes les équipes",
+    "logic": "Logique de capture",
+    "logicCommon": "Même logique pour tous",
+    "logicTeam": "Une logique par camp",
+    "logicCommonConfirm": "Les camps ont des conditions différentes. Garder celles de {{team}} pour tout le monde ?",
+    "teamTakesAfter": "{{team}} : à tenir avant la prise",
+    "heldAtStart": "{{team}} tient ce drapeau au départ : ces conditions servent à le reprendre s'il est perdu.",
+    "noCondition": "Aucun drapeau coché : prise libre.",
+    "free": "libre"
   },
   "mesh": {
     "title": "Meshtastic",

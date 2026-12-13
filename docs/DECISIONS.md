@@ -1496,3 +1496,15 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   long ou clic droit sur un drapeau ouvre le drapeau.
 - Détails d'un symbole : coordonnées au format des réglages (centre pour un dessin),
   copiées d'une touche.
+
+## D92 — Logique de capture : la même pour tous ou une par camp
+
+- Les conditions par équipe (D75) se cachaient derrière des boutons radio « Conditions pour » et
+  une case « Conditions propres à … » : quand les camps partent face à face (un QG chacun),
+  l'orga ne voyait pas qui suivait quoi. Chaque drapeau a maintenant un choix explicite :
+  « Même logique pour tous » (`byTeam` vide) ou « Une logique par camp » (toutes les équipes
+  dans `byTeam`, conditions communes vidées), avec un cadre par équipe affiché ensemble.
+- Aucun changement de données ni d'API : le passage par camp copie les conditions communes à
+  chaque équipe ; le retour garde celles de la première équipe (confirmation si elles diffèrent).
+  D'anciennes données mixtes s'affichent par camp, une équipe absente montrant les conditions
+  communes qu'elle suit.

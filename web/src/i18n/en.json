@@ -1009,7 +1009,7 @@
     "theirs": "Held by the enemy",
     "lock": "Capture blocked",
     "conditions": "Capture conditions",
-    "conditionsHint": "Tick the flags a team must hold before it can take this one. Each team can have its own path. An arrow links them on the map.",
+    "conditionsHint": "Tick the flags that must be held before this one can be taken (an arrow links them on the map). If the sides start face to face (each with its HQ), choose “One logic per side”: each team then has its own path.",
     "modeAll": "All these flags",
     "modeAny": "At least one of these flags",
     "qr": "QR",
@@ -1083,11 +1083,6 @@
       "frontLine": "Show the front line",
       "frontLineHint": "A front line separates the flags held by each team and moves with every capture, on every player's map. Neutral flags do not count; it shows once two teams each hold a flag."
     },
-    "conditionsFor": "Conditions for",
-    "allTeams": "All teams",
-    "ownConditions": "Conditions specific to {{team}}",
-    "followsCommon": "{{team}} follows the all-teams conditions. Tick the box to give it its own.",
-    "ownConditionsList": "Have their own conditions: {{teams}}.",
     "scoring": {
       "enabled": "Scoring",
       "hint": "By default, every flag held earns points for each minute of play (pauses don't count). Everyone sees the score.",
@@ -1131,7 +1126,15 @@
       "reset": "Reset the score",
       "resetConfirm": "Reset points, play time and victory?"
     },
-    "arrowAll": "All teams"
+    "arrowAll": "All teams",
+    "logic": "Capture logic",
+    "logicCommon": "Same logic for everyone",
+    "logicTeam": "One logic per side",
+    "logicCommonConfirm": "The sides have different conditions. Keep {{team}}'s for everyone?",
+    "teamTakesAfter": "{{team}}: to hold before taking it",
+    "heldAtStart": "{{team}} holds this flag at start: these conditions apply to retaking it if lost.",
+    "noCondition": "No flag ticked: free capture.",
+    "free": "free"
   },
   "mesh": {
     "title": "Meshtastic",
