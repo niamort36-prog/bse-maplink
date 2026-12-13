@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { perkPhase, type PerkActivation } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
@@ -26,9 +26,26 @@ export function PerkBar({
   const { t } = useTranslation();
   const mine = activations.filter((a) => a.teamId === teamId);
   const extra = Array.isArray(children) ? children.some(Boolean) : Boolean(children);
-  if (mine.length === 0 && !extra) return null;
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = mine.length > 0 || extra;
+  // En portrait, la barre se cale tout en haut : sa hauteur réelle (--perk-bar-h) pousse
+  // l'encadré de position juste en dessous (map/map.css).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const host = el?.parentElement;
+    if (!el || !host) return;
+    const set = () => host.style.setProperty('--perk-bar-h', `${Math.ceil(el.getBoundingClientRect().height) + 6}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      host.style.removeProperty('--perk-bar-h');
+    };
+  }, [shown]);
+  if (!shown) return null;
   return (
-    <div className="perk-bar" role="status">
+    <div className="perk-bar" role="status" ref={ref}>
       {children}
       {mine.map((a) => {
         const phase = perkPhase(a, now);
@@ -39,8 +56,8 @@ export function PerkBar({
               ? t('perks.jammedShort')
               : mmss(Date.parse(a.endsAt) - now);
         return (
-          <button key={a.id} className={`perk-chip perk-${phase}`} onClick={() => onLocate(a)}>
-            <Icon name={perkIcon(a.perkId)} /> {t(`perks.ids.${a.perkId}`)} <span className="data">{text}</span>
+          <button key={a.id} className={`perk-chip perk-${phase}`} onClick={() => onLocate(a)} title={t(`perks.ids.${a.perkId}`)}>
+            <Icon name={perkIcon(a.perkId)} /> <span className="perk-name">{t(`perks.ids.${a.perkId}`)}</span> <span className="data">{text}</span>
           </button>
         );
       })}
