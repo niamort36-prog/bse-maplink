@@ -95,6 +95,11 @@ export function EscortEditor({
               <label title={t('escort.alertHint')}>
                 <input type="checkbox" checked={s.alertEnemies} disabled={disabled} onChange={(e) => setStep(i, { alertEnemies: e.target.checked })} /> {t('escort.alert')}
               </label>
+              {s.holdSec > 0 && !final && (
+                <label title={t('escort.alertDoneHint')}>
+                  <input type="checkbox" checked={s.alertDone} disabled={disabled} onChange={(e) => setStep(i, { alertDone: e.target.checked })} /> {t('escort.alertDone')}
+                </label>
+              )}
               <button className="btn" disabled={disabled || i === 0} onClick={() => move(i, -1)} aria-label={t('escort.up')}>▲</button>
               <button className="btn" disabled={disabled || final} onClick={() => move(i, 1)} aria-label={t('escort.down')}>▼</button>
               <button className="btn btn-danger" disabled={disabled} onClick={() => set({ steps: rules.steps.filter((_, j) => j !== i) })} aria-label={t('common.delete')}>✕</button>
@@ -106,7 +111,7 @@ export function EscortEditor({
         <select
           value=""
           disabled={disabled || free.length === 0 || rules.steps.length >= 10}
-          onChange={(e) => e.target.value && set({ steps: [...rules.steps, { zoneId: e.target.value, holdSec: 0, alertEnemies: true }] })}
+          onChange={(e) => e.target.value && set({ steps: [...rules.steps, { zoneId: e.target.value, holdSec: 0, alertEnemies: true, alertDone: false }] })}
           aria-label={t('escort.addZone')}
         >
           <option value="">{t('escort.addZone')}</option>

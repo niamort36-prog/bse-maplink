@@ -69,7 +69,7 @@ describe('escorte (D77)', () => {
     await app.inject({ method: 'PATCH', url: `${G(s)}/zones/${fin}`, headers: orga, payload: { style: { hideName: true } } });
     const res = await s.rules({
       modes: ['escort'],
-      escortRules: { vipMembershipId: s.vipId, ordered: true, onVictory: 'end', steps: [{ zoneId: a, holdSec: 10 }, { zoneId: b, holdSec: 0, alertEnemies: false }, { zoneId: fin, holdSec: 5 }] },
+      escortRules: { vipMembershipId: s.vipId, ordered: true, onVictory: 'end', steps: [{ zoneId: a, holdSec: 10, alertDone: true }, { zoneId: b, holdSec: 0, alertEnemies: false, alertDone: true }, { zoneId: fin, holdSec: 5, alertDone: true }] },
     });
     expect(res.statusCode).toBe(200);
     // Une zone inconnue ou en double est refusée.
@@ -108,6 +108,10 @@ describe('escorte (D77)', () => {
     await settle();
     const redAlerts = cr.of('zone:alert').map((x: { zoneName: string }) => x.zoneName);
     expect(redAlerts).toContain('Alpha');
+    // Option « alerte fin du temps » : Alpha tenue 10 s est annoncée ; Bravo (sans temps) et l'arrivée (victoire) non.
+    const held = (c: { of: (e: string) => Array<{ message: string }> }) => c.of('zone:alert').filter((x) => x.message.includes('temps tenu'));
+    expect(held(cr).map((x) => x.message)).toEqual(['Escorte : temps tenu dans « Alpha »']);
+    expect(held(cv)).toHaveLength(1);
     expect(redAlerts).not.toContain('Bravo');
     // Vu par les adversaires : ni l'escorté ni l'avancement ; l'étape discrète reste inconnue.
     const enemyView = await s.state(s.red);
@@ -136,6 +140,7 @@ describe('escorte (D77)', () => {
     expect(JSON.stringify(cr.received)).not.toContain('Arrivée');
     expect(JSON.stringify(cv.received)).not.toContain('Arrivée');
     expect(cr.of('zone:alert').find((x: { zoneId: string }) => x.zoneId === fin)).toMatchObject({ zoneName: '', message: 'Escorte : étape atteinte' });
+    expect(held(cr)).toHaveLength(1);
     const won = await s.state(s.red);
     expect(won.victory).toMatchObject({ side: 'attackers', teamId: s.blueId, reason: 'arrived' });
     expect((await app.inject({ method: 'GET', url: G(s), headers: orga })).json().status).toBe('ended');

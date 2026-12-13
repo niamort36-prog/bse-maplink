@@ -638,10 +638,14 @@ paths:
                               alertEnemies:
                                 default: true
                                 type: boolean
+                              alertDone:
+                                default: false
+                                type: boolean
                             required:
                               - zoneId
                               - holdSec
                               - alertEnemies
+                              - alertDone
                             additionalProperties: false
                         ordered:
                           default: true
@@ -1003,10 +1007,14 @@ paths:
                             alertEnemies:
                               default: true
                               type: boolean
+                            alertDone:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
                             - holdSec
                             - alertEnemies
+                            - alertDone
                           additionalProperties: false
                       ordered:
                         default: true
@@ -1360,10 +1368,14 @@ paths:
                             alertEnemies:
                               default: true
                               type: boolean
+                            alertDone:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
                             - holdSec
                             - alertEnemies
+                            - alertDone
                           additionalProperties: false
                       ordered:
                         default: true
@@ -1736,6 +1748,9 @@ paths:
                           alertEnemies:
                             default: true
                             type: boolean
+                          alertDone:
+                            default: false
+                            type: boolean
                         required:
                           - zoneId
                     ordered:
@@ -2043,10 +2058,14 @@ paths:
                             alertEnemies:
                               default: true
                               type: boolean
+                            alertDone:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
                             - holdSec
                             - alertEnemies
+                            - alertDone
                           additionalProperties: false
                       ordered:
                         default: true
@@ -2497,10 +2516,14 @@ paths:
                             alertEnemies:
                               default: true
                               type: boolean
+                            alertDone:
+                              default: false
+                              type: boolean
                           required:
                             - zoneId
                             - holdSec
                             - alertEnemies
+                            - alertDone
                           additionalProperties: false
                       ordered:
                         default: true

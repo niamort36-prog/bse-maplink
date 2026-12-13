@@ -490,6 +490,7 @@
     "coordsHint": "Touchez les coordonnées sur la carte pour changer de format."
   },
   "zones": {
+    "showZone": "Voir",
     "hideName": "Nom caché aux joueurs (seuls les orgas le voient)",
     "title": "Zones",
     "none": "Aucune zone.",
@@ -1137,6 +1138,8 @@
     "hold": "Tenir",
     "alert": "Alerter l'adversaire",
     "alertHint": "Les adversaires sont prévenus quand l'escorté entre dans cette zone.",
+    "alertDone": "Alerte fin du temps",
+    "alertDoneHint": "Une alerte part quand l'escorté a tenu le temps demandé (étape validée) : à son équipe, à l'orga, et aux adversaires si « Prévenir » est coché.",
     "up": "Monter",
     "down": "Descendre",
     "addZone": "+ Ajouter une zone existante",

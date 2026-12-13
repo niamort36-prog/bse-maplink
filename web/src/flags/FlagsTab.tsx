@@ -354,7 +354,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
                     geometry,
                     style: { color: ZONE_TYPE_COLORS.objective, fillOpacity: 0.15, width: 2, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius, gridSize: null },
                   });
-                  await saveEscort({ ...game.escortRules, steps: [...game.escortRules.steps, { zoneId: z.id, holdSec: 0, alertEnemies: true }] });
+                  await saveEscort({ ...game.escortRules, steps: [...game.escortRules.steps, { zoneId: z.id, holdSec: 0, alertEnemies: true, alertDone: false }] });
                 });
               }}
             />

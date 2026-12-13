@@ -219,10 +219,12 @@
 .journal li { padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .journal li.key { border-left: 3px solid var(--gold); }
 .zone-alerts { position: absolute; z-index: 30; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 24px)); display: grid; gap: 6px; }
-.zone-alert { display: flex; gap: 10px; align-items: flex-start; text-align: left; background: var(--bg-panel); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: 8px 10px; font: inherit; cursor: pointer; }
-.zone-alert > span:first-child { font-size: 1.4rem; color: var(--gold); }
+.zone-alert { display: flex; gap: 8px; align-items: center; background: var(--bg-panel); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: 8px 10px; }
+.zone-alert-body { flex: 1; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.zone-alert-body > span:first-child { font-size: 1.4rem; color: var(--gold); }
+.zone-alert-show { flex: none; }
 .zone-alert-exit { border-left-color: #4DA3FF; }
-.zone-alert-exit > span:first-child { color: #4DA3FF; }
+.zone-alert-exit .zone-alert-body > span:first-child { color: #4DA3FF; }
 .draw-bar.zone-draw-bar { display: flex; flex-wrap: wrap; align-items: center; bottom: 12px; padding: 6px 8px; }
 .zone-draw-bar > span { flex: 1 1 100%; font-size: 0.9rem; }
 .zone-draw-bar .btn { flex: 1 1 auto; min-height: 40px; }

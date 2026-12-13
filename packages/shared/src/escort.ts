@@ -15,6 +15,11 @@ export const escortStepSchema = z.object({
   holdSec: z.number().int().min(0).max(3600).default(0),
   /** Prévenir les équipes adverses quand l'escorté y entre. */
   alertEnemies: z.boolean().default(true),
+  /**
+   * Alerter quand le temps à tenir est écoulé (étape validée). Même public que
+   * l'entrée : l'équipe qui escorte, les adversaires si `alertEnemies`, l'orga.
+   */
+  alertDone: z.boolean().default(false),
 });
 export type EscortStep = z.infer<typeof escortStepSchema>;
 

@@ -194,6 +194,23 @@ export class EscortService {
     return rows.map((r) => r.id);
   }
 
+  /**
+   * Alerte d'escorte (comme une alerte de zone) à l'orga et aux équipes données.
+   * Nom caché aux joueurs (D80) : l'orga le garde, les équipes reçoivent l'alerte sans lui.
+   */
+  private async alert(gameId: string, zoneId: string, playerRooms: string[], now: number, text: (name: string | null) => string): Promise<void> {
+    const { name, hidden } = await this.zoneInfo(zoneId);
+    const at = new Date(now).toISOString();
+    const orga = rooms.orga(gameId);
+    const alert = { zoneId, zoneName: name, event: 'enter' as const, message: text(name), at };
+    if (!hidden) {
+      this.app.io?.to([orga, ...playerRooms]).emit('zone:alert', alert);
+      return;
+    }
+    this.app.io?.to(orga).emit('zone:alert', alert);
+    this.app.io?.to(playerRooms).except(orga).emit('zone:alert', { ...alert, zoneName: '', message: text(null) });
+  }
+
   private async zoneName(zoneId: string): Promise<string> {
     return (await this.zoneInfo(zoneId)).name;
   }
@@ -244,21 +261,20 @@ export class EscortService {
     // Entrée dans une zone d'étape : l'équipe qui escorte est prévenue, les adversaires si l'étape le dit.
     for (const zoneId of res.entered) {
       const step = steps.find((s) => s.zoneId === zoneId)!;
-      const { name: zoneName, hidden } = await this.zoneInfo(zoneId);
-      const at = new Date(now).toISOString();
-      const orga = rooms.orga(gameId);
-      const players = [rooms.team(vip.teamId), ...(step.alertEnemies ? enemies.map(rooms.team) : [])];
-      const alert = { zoneId, zoneName, event: 'enter' as const, message: `Escorte : entrée dans « ${zoneName} »`, at };
-      if (!hidden) this.app.io?.to([orga, ...players]).emit('zone:alert', alert);
-      else {
-        // Nom caché aux joueurs (D80) : l'orga le garde, les équipes reçoivent l'alerte sans lui.
-        this.app.io?.to(orga).emit('zone:alert', alert);
-        this.app.io?.to(players).except(orga).emit('zone:alert', { ...alert, zoneName: '', message: 'Escorte : étape atteinte' });
-      }
+      const zoneName = await this.zoneName(zoneId);
+      await this.alert(gameId, zoneId, [rooms.team(vip.teamId), ...(step.alertEnemies ? enemies.map(rooms.team) : [])], now, (name) =>
+        name ? `Escorte : entrée dans « ${name} »` : 'Escorte : étape atteinte',
+      );
       await logEvent(this.app, { gameId, type: 'escort_enter', payload: { zoneId, zoneName, teamId: vip.teamId }, visibleToTeamIds: step.alertEnemies ? teamIds : [vip.teamId], occurredAt: new Date(now) });
     }
     for (const zoneId of res.completed) {
       const step = steps.find((s) => s.zoneId === zoneId)!;
+      // Temps tenu (option de l'orga) ; inutile pour une étape sans temps (l'entrée l'a annoncée) ou l'arrivée (la victoire suit).
+      if (step.alertDone && step.holdSec > 0 && zoneId !== steps.at(-1)!.zoneId) {
+        await this.alert(gameId, zoneId, [rooms.team(vip.teamId), ...(step.alertEnemies ? enemies.map(rooms.team) : [])], now, (name) =>
+          name ? `Escorte : temps tenu dans « ${name} »` : 'Escorte : temps tenu, étape validée',
+        );
+      }
       await logEvent(this.app, {
         gameId,
         type: 'escort_step',

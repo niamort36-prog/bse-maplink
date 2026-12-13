@@ -7,7 +7,7 @@ import { ensurePatternImages, patternFillLayer, patternLineLayer, patternProps }
 
 const SOURCE = 'zones';
 const LABELS = 'zones-labels';
-const LAYERS = { fill: 'zones-fill', fillPattern: 'zones-fill-pattern', linePattern: 'zones-line-pattern', line: 'zones-line', dashed: 'zones-line-dashed', selected: 'zones-selected', hit: 'zones-hit', labels: 'zones-labels' };
+const LAYERS = { fill: 'zones-fill', fillPattern: 'zones-fill-pattern', linePattern: 'zones-line-pattern', line: 'zones-line', dashed: 'zones-line-dashed', selected: 'zones-selected', hit: 'zones-hit', labels: 'zones-labels', flash: 'zones-flash' };
 /** Les zones passent sous les objets et les joueurs : c'est le décor du terrain. */
 const BELOW = ['map-objects-fill', 'live-members-symbols'];
 const FONT = '700 13px "Rajdhani", "Sofia Sans Condensed", sans-serif';
@@ -85,9 +85,19 @@ export function zoneShape(z: Zone): { geometry: Feature['geometry']; anchor: [nu
 }
 
 /** Zones (§3.3), retracées à chaque changement de fond. `onSelect` : l'orga touche une zone pour l'éditer. */
-export function useZonesLayer(map: maplibregl.Map | null, zones: readonly Zone[], selected: string | null = null, onSelect?: (id: string | null) => void) {
-  const state = useRef({ zones, selected, onSelect });
-  state.current = { zones, selected, onSelect };
+/**
+ * `flash` : zones dont le contour clignote (alerte reçue, ex. escorte). Le clignotement
+ * s'arrête quand l'appelant les retire de la liste.
+ */
+export function useZonesLayer(
+  map: maplibregl.Map | null,
+  zones: readonly Zone[],
+  selected: string | null = null,
+  onSelect?: (id: string | null) => void,
+  flash: readonly string[] = NO_FLASH,
+) {
+  const state = useRef({ zones, selected, onSelect, flash });
+  state.current = { zones, selected, onSelect, flash };
   const redrawRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -95,13 +105,13 @@ export function useZonesLayer(map: maplibregl.Map | null, zones: readonly Zone[]
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const redraw = () => {
       if (!whenStyleReady(map, redraw)) return;
-      const { zones: list, selected: sel } = state.current;
+      const { zones: list, selected: sel, flash: fl } = state.current;
       const shapes: Feature[] = [];
       const labels: Feature[] = [];
       for (const z of list) {
         const { geometry, anchor } = zoneShape(z);
         const area = z.shape !== 'line';
-        shapes.push({ type: 'Feature', properties: { id: z.id, color: z.style.color, width: z.style.width, dashed: z.style.dashed, fill: area, fillOpacity: z.style.fillOpacity, selected: z.id === sel, ...patternProps(z.style) }, geometry });
+        shapes.push({ type: 'Feature', properties: { id: z.id, color: z.style.color, width: z.style.width, dashed: z.style.dashed, fill: area, fillOpacity: z.style.fillOpacity, selected: z.id === sel, flashing: fl.includes(z.id), ...patternProps(z.style) }, geometry });
         const grid = zoneGrid(z);
         const named = z.name !== ''; // nom caché aux joueurs : pas d'étiquette
         // Le nom d'un quadrillage prend la même pastille que ses repères (souvent sombre : lisible sur le fond).
@@ -134,6 +144,7 @@ export function useZonesLayer(map: maplibregl.Map | null, zones: readonly Zone[]
       map.addLayer({ id: LAYERS.fill, type: 'fill', source: SOURCE, filter: ['all', ['==', ['get', 'fill'], true], ['==', ['get', 'fp'], '']], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'fillOpacity'] } }, before);
       map.addLayer(patternFillLayer(LAYERS.fillPattern, SOURCE), before);
       map.addLayer({ id: LAYERS.selected, type: 'line', source: SOURCE, filter: ['==', ['get', 'selected'], true], paint: { 'line-color': '#FFFFFF', 'line-width': ['+', ['get', 'width'], 6], 'line-opacity': 0.6 } }, before);
+      map.addLayer({ id: LAYERS.flash, type: 'line', source: SOURCE, filter: ['==', ['get', 'flashing'], true], paint: { 'line-color': ['get', 'color'], 'line-width': ['+', ['get', 'width'], 8], 'line-opacity': 0 } }, before);
       map.addLayer({ id: LAYERS.line, type: 'line', source: SOURCE, filter: ['all', ['!=', ['get', 'dashed'], true], ['==', ['get', 'lp'], '']], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'] } }, before);
       map.addLayer({ id: LAYERS.dashed, type: 'line', source: SOURCE, filter: ['all', ['==', ['get', 'dashed'], true], ['==', ['get', 'lp'], '']], paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-dasharray': [3, 2] } }, before);
       map.addLayer(patternLineLayer(LAYERS.linePattern, SOURCE), before);
@@ -161,5 +172,25 @@ export function useZonesLayer(map: maplibregl.Map | null, zones: readonly Zone[]
 
   useEffect(() => {
     redrawRef.current();
-  }, [map, zones, selected]);
+  }, [map, zones, selected, flash]);
+
+  // Clignotement : contour épais à la couleur de la zone, allumé puis éteint, tant qu'elle est signalée.
+  const flashing = flash.length > 0;
+  useEffect(() => {
+    if (!map || !flashing) return;
+    let on = false;
+    const set = (v: number) => {
+      if (map.getLayer(LAYERS.flash)) map.setPaintProperty(LAYERS.flash, 'line-opacity', v);
+    };
+    const id = window.setInterval(() => {
+      on = !on;
+      set(on ? 0.9 : 0);
+    }, 400);
+    return () => {
+      window.clearInterval(id);
+      set(0);
+    };
+  }, [map, flashing]);
 }
+
+const NO_FLASH: readonly string[] = [];

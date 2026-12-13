@@ -490,6 +490,7 @@
     "coordsHint": "Tap the coordinates on the map to switch format."
   },
   "zones": {
+    "showZone": "Show",
     "hideName": "Name hidden from players (only organisers see it)",
     "title": "Zones",
     "none": "No zones.",
@@ -1137,6 +1138,8 @@
     "hold": "Hold",
     "alert": "Alert the enemy",
     "alertHint": "The enemy is told when the escorted player enters this zone.",
+    "alertDone": "Alert when held",
+    "alertDoneHint": "An alert goes out once the escorted player has held the zone for the required time (step done): to their team, the organisers, and the enemy if alerting is on.",
     "up": "Move up",
     "down": "Move down",
     "addZone": "+ Add an existing zone",

@@ -1261,3 +1261,21 @@ pas chez les joueurs.
 - Le texte d'une alerte reste celui que l'orga a écrit : s'il y met `{zone}`,
   le nom apparaît. C'est son choix.
 
+## D81 — Escorte : zone qui clignote, « Voir », alerte de fin du temps
+
+Demande du propriétaire : quand un joueur reçoit une alerte d'escorte, le contour
+de la zone doit clignoter un moment et il doit pouvoir aller la voir ; l'orga
+choisit d'alerter quand l'escorté a fini de tenir le temps d'une étape.
+
+- **Clignotement** (app joueur) : toute alerte de zone (escorte ou géofence) fait
+  clignoter le contour de la zone, épaissi à sa propre couleur, pendant 12 s.
+  Purement local à l'appareil : seulement pour une zone que le joueur voit déjà.
+- **« Voir »** sur l'alerte : centre la carte sur la zone (zoom 17 au plus) et
+  relance le clignotement. Le bouton n'apparaît pas si la zone n'est pas visible
+  du joueur (une alerte de perk ou de drapeau n'en a pas).
+- **Alerte de fin du temps** : case par étape (`alertDone`, défaut non), proposée
+  seulement pour une étape avec un temps à tenir et qui n'est pas l'arrivée (la
+  victoire est déjà annoncée). Même public que l'alerte d'entrée : l'équipe qui
+  escorte, l'orga, et les adversaires si « Prévenir » est coché. Nom caché (D80)
+  respecté.
+

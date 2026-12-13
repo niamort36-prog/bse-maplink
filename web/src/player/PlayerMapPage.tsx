@@ -60,7 +60,7 @@ import { MeshPanel } from '../mesh/MeshPanel';
 import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
-import type { LiveSnapshot, PositionInput } from '@bse/shared';
+import type { LiveSnapshot, PositionInput, ZoneAlert } from '@bse/shared';
 import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
 import { ScoreLine, victoryText } from '../flags/ScoreBoard';
@@ -81,6 +81,9 @@ const NO_OBJECTS: ShownObject[] = [];
 type Track = { kind: 'member' | 'object'; id: string; name: string };
 
 /** Écran carte du joueur (§4.2). Sans session de partie, c'est un simple aperçu de carte. */
+/** Durée du clignotement d'une zone signalée. */
+const FLASH_MS = 12_000;
+
 export function PlayerMapPage() {
   const { t, i18n } = useTranslation();
   const settings = useSettings();
@@ -194,8 +197,30 @@ export function PlayerMapPage() {
   );
   const objects = useMapObjects({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', owner });
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
-  const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: zoneAlerts.push });
-  useZonesLayer(map, profile ? zones.zones : []);
+  // Alerte d'une zone que le joueur voit (géofence, escorte) : son contour clignote un moment.
+  const [flashing, setFlashing] = useState<string[]>([]);
+  const onZoneAlert = useCallback(
+    (a: ZoneAlert) => {
+      zoneAlerts.push(a);
+      setFlashing((l) => [...l.filter((x) => x !== a.zoneId), a.zoneId]);
+      window.setTimeout(() => setFlashing((l) => l.filter((x) => x !== a.zoneId)), FLASH_MS);
+    },
+    [zoneAlerts],
+  );
+  const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: onZoneAlert });
+  useZonesLayer(map, profile ? zones.zones : [], null, undefined, flashing);
+  const showZone = (zoneId: string) => {
+    const z = zones.zones.find((x) => x.id === zoneId);
+    if (!z || !map) return;
+    setPanel(null);
+    const pts = z.geometry.type === 'Point' ? [z.geometry.coordinates] : z.geometry.type === 'LineString' ? z.geometry.coordinates : z.geometry.coordinates[0]!;
+    const pad = z.shape === 'circle' ? (z.style.radius ?? 50) / 80_000 : 0; // ~ mètres → degrés
+    const lons = pts.map((p) => p[0]);
+    const lats = pts.map((p) => p[1]);
+    map.fitBounds([[Math.min(...lons) - pad, Math.min(...lats) - pad], [Math.max(...lons) + pad, Math.max(...lats) + pad]], { padding: 80, maxZoom: 17, duration: 800 });
+    setFlashing((l) => (l.includes(zoneId) ? l : [...l, zoneId]));
+    window.setTimeout(() => setFlashing((l) => l.filter((x) => x !== zoneId)), FLASH_MS);
+  };
   // BravoSierraMortar (D79) : mortier de l'équipe, tirs en vol, impacts ; l'alerte « touché » arrive comme une alerte de zone.
   const mortars = useMortars({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   useMortarLayer(map, mortars.state, profile?.team?.id ?? null);
@@ -431,7 +456,7 @@ export function PlayerMapPage() {
         </PerkBar>
       )}
       {notice && <div className="map-toast" role="status" onClick={() => setNotice(null)}>{notice}</div>}
-      {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} />}
+      {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} canShow={(id) => zones.zones.some((z) => z.id === id)} onShow={showZone} />}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
       {profile && chat.toAck[0] && panel !== 'orders' && (
