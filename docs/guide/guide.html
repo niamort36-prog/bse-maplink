@@ -616,7 +616,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« En pause : un ennemi est dans la zone »</td><td>La capture reprend quand il en sort.</td></tr>
     <tr><td>« En pause : drapeau verrouillé »</td><td>Un perk verrou est actif : restez, la capture reprendra.</td></tr>
     <tr><td>« Capture … annulée : vous êtes sorti de la zone »</td><td>Recommencez le scan.</td></tr>
-    <tr><td>« Il faut d'abord tenir : … »</td><td>Votre équipe doit tenir d'autres drapeaux avant (flèches sur la carte).</td></tr>
+    <tr><td>« Il faut d'abord tenir : … »</td><td>Votre équipe doit tenir d'autres drapeaux avant. Sur la carte, les flèches bleues portant le nom de votre équipe montrent votre ordre de capture ; celui des adversaires ne vous est pas montré.</td></tr>
     <tr><td>« Votre grade ne permet pas de capturer les drapeaux »</td><td>L'orga a réservé la capture à certains grades.</td></tr>
     <tr><td>« Votre drapeau … est en cours de capture ! »</td><td>Un ennemi est en train de le prendre.</td></tr>
   </table>
@@ -905,7 +905,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w3">
     <tr><td>« Déplacer », « Voir »</td><td>Changer sa position ; centrer la carte dessus.</td></tr>
     <tr><td>« Capture bloquée »</td><td>Personne ne peut le prendre (contrôle de l'orga, en direct aussi).</td></tr>
-    <tr><td>« Conditions de capture »</td><td>Cochez les drapeaux qu'une équipe doit tenir avant de pouvoir prendre celui-ci : <span class="ui">« Tous ces drapeaux »</span> ou <span class="ui">« Au moins un de ces drapeaux »</span>. Une flèche les relie sur la carte.</td></tr>
+    <tr><td>« Conditions de capture »</td><td>Cochez les drapeaux qu'une équipe doit tenir avant de pouvoir prendre celui-ci : <span class="ui">« Tous ces drapeaux »</span> ou <span class="ui">« Au moins un de ces drapeaux »</span>. Une flèche les relie sur la carte, avec au milieu le nom de l'équipe concernée : blanche et <span class="ui">« Toutes les équipes »</span> pour une condition commune, à la couleur et au nom de l'équipe pour son propre chemin (deux équipes sur le même trajet : deux flèches côte à côte).</td></tr>
     <tr><td>« Conditions pour »</td><td>Toutes les équipes, ou cochez <span class="ui">« Conditions propres à … »</span> pour donner à une équipe son propre chemin.</td></tr>
   </table>
   <h2>« Règles de capture »</h2>
@@ -966,7 +966,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Des défenseurs plus nombreux font redescendre la barre »</td><td>Décoché : la barre s'arrête seulement.</td></tr>
     <tr><td>« Temps de jeu pour la défense (min) », « À la victoire »</td><td>Comme pour l'escorte.</td></tr>
   </table>
-  <p>L'attaque gagne quand le dernier secteur tombe ; la défense, à la fin du temps ou de la partie. En direct (onglet <span class="ui">« Ruée »</span> de la vue Direct), chaque secteur montre sa barre et le nombre d'attaquants et de défenseurs présents, que les joueurs ne voient pas. <span class="ui">« Remettre la Ruée à zéro »</span> recommence tout.</p>
+  <p>L'attaque gagne quand le dernier secteur tombe ; la défense, à la fin du temps ou de la partie. En direct (onglet <span class="ui">« Ruée »</span> de la vue Direct), chaque secteur montre sa barre et le nombre d'attaquants et de défenseurs présents, que les joueurs ne voient pas. Arbitrage : sous chaque secteur, <span class="ui">« Donner à … »</span> le donne aux attaquants (pris tout de suite, sans points de commandement) et <span class="ui">« Rendre à … »</span> le rend à la défense (à reprendre, barre à zéro ; le front recule si besoin). Tout le monde est prévenu et le journal le note. <span class="ui">« Remettre la Ruée à zéro »</span> recommence tout.</p>
 </section>
 
 <section class="chap" id="c31">

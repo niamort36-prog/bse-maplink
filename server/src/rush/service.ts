@@ -31,6 +31,16 @@ export class RushService {
   /** Secteurs dont l'attaque a déjà été annoncée aux défenseurs. */
   private warned = new Map<string, Set<string>>();
   private sent = new Map<string, { key: string; at: number }>();
+  /**
+   * La boucle, l'arbitrage et la remise à zéro lisent puis réécrivent la même ligne :
+   * ils passent l'un après l'autre, sinon un pas de boucle remettrait l'ancien état.
+   */
+  private queue: Promise<unknown> = Promise.resolve();
+  private exclusive<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.catch(() => {});
+    return run;
+  }
 
   constructor(private readonly app: FastifyInstance) {}
 
@@ -186,15 +196,19 @@ export class RushService {
     if (this.ticking) return;
     this.ticking = true;
     try {
-      const running = await this.db.select({ id: games.id, settings: games.settings }).from(games).where(eq(games.status, 'running'));
-      const ids = new Set(running.map((g) => g.id));
-      for (const id of [...this.last.keys()]) if (!ids.has(id)) this.last.delete(id);
-      for (const g of running) {
-        if (!modesOf(g.settings).includes('rush')) continue;
-        await this.step(g.id, rushRulesOf((g.settings as { rushRules?: unknown } | null)?.rushRules), now);
-      }
+      await this.exclusive(() => this.tickAll(now));
     } finally {
       this.ticking = false;
+    }
+  }
+
+  private async tickAll(now: number): Promise<void> {
+    const running = await this.db.select({ id: games.id, settings: games.settings }).from(games).where(eq(games.status, 'running'));
+    const ids = new Set(running.map((g) => g.id));
+    for (const id of [...this.last.keys()]) if (!ids.has(id)) this.last.delete(id);
+    for (const g of running) {
+      if (!modesOf(g.settings).includes('rush')) continue;
+      await this.step(g.id, rushRulesOf((g.settings as { rushRules?: unknown } | null)?.rushRules), now);
     }
   }
 
@@ -248,45 +262,98 @@ export class RushService {
       .values({ gameId, captured: nextCaptured, bars, playedMs: dt })
       .onConflictDoUpdate({ target: rushState.gameId, set: { captured: nextCaptured, bars, playedMs: sql`${rushState.playedMs} + ${dt}` } });
 
-    if (taken.length) {
-      const lines = sectorLines(sectors);
-      const doneAfter = new Set(nextCaptured.map((c) => c.zoneId));
-      const lineOf = (zoneId: string) => lines[sectors.findIndex((s) => s.zoneId === zoneId)]!;
-      const line = lineOf(taken[0]!.zoneId);
-      const leftInLine = sectors.filter((s, i) => lines[i] === line && !doneAfter.has(s.zoneId)).length;
-      const leftAll = sectors.length - nextCaptured.length;
-      for (const [k, x] of taken.entries()) {
-        const { name } = await this.zoneInfo(x.zoneId);
-        await logEvent(this.app, {
-          gameId,
-          type: 'rush_captured',
-          payload: {
-            zoneId: x.zoneId,
-            zoneName: name,
-            teamId: rules.attackerTeamId,
-            membershipIds: x.membershipIds,
-            index: captured.length + k + 1,
-            total: sectors.length,
-            line,
-            lineDone: leftInLine === 0,
-          },
-          visibleToTeamIds: teamIds,
-          isKeyEvent: true,
-          occurredAt: new Date(now),
-        });
-        await this.app.command?.award(gameId, rules.attackerTeamId, 'rushSector', now, name);
-        await this.alert(gameId, x.zoneId, [rooms.game(gameId)], now, (n) => {
-          const what = n ? `« ${n} » est tombé` : 'secteur tombé';
-          if (leftAll === 0) return `Ruée : ${what}, dernier secteur`;
-          if (leftInLine > 0) return `Ruée : ${what}. Encore ${leftInLine} secteur(s) sur cette ligne`;
-          return `Ruée : ${what}, le front avance. Repli sur la ligne suivante`;
-        });
-      }
-      if (leftAll === 0) await this.decide(gameId, 'attackers', rules.attackerTeamId, 'captured', rules, now);
-    } else if (rules.timeLimitMin !== null && (r?.playedMs ?? 0) + dt >= rules.timeLimitMin * 60_000) {
+    if (taken.length) await this.announce(gameId, rules, sectors, captured.length, taken, teamIds, now, false);
+    else if (rules.timeLimitMin !== null && (r?.playedMs ?? 0) + dt >= rules.timeLimitMin * 60_000) {
       await this.decide(gameId, 'defenders', defenders.length === 1 ? defenders[0]! : null, 'time', rules, now);
     }
     await this.emit(gameId, taken.length > 0);
+  }
+
+  /** Secteurs qui viennent de tomber : journal, points, alerte à tous, victoire s'il n'en reste plus. */
+  private async announce(
+    gameId: string,
+    rules: RushRules,
+    sectors: RushRules['sectors'],
+    before: number,
+    taken: Array<{ zoneId: string; membershipIds: string[] }>,
+    teamIds: string[],
+    now: number,
+    forced: boolean,
+  ): Promise<void> {
+    const r = await this.row(gameId);
+    const doneAfter = new Set((r?.captured ?? []).map((c) => c.zoneId));
+    const lines = sectorLines(sectors);
+    const line = lines[sectors.findIndex((s) => s.zoneId === taken[0]!.zoneId)]!;
+    const leftInLine = sectors.filter((s, i) => lines[i] === line && !doneAfter.has(s.zoneId)).length;
+    const leftAll = sectors.filter((s) => !doneAfter.has(s.zoneId)).length;
+    for (const [k, x] of taken.entries()) {
+      const { name } = await this.zoneInfo(x.zoneId);
+      await logEvent(this.app, {
+        gameId,
+        type: 'rush_captured',
+        payload: {
+          zoneId: x.zoneId,
+          zoneName: name,
+          teamId: rules.attackerTeamId,
+          membershipIds: x.membershipIds,
+          index: before + k + 1,
+          total: sectors.length,
+          line,
+          lineDone: leftInLine === 0,
+          ...(forced ? { forced: true } : {}),
+        },
+        visibleToTeamIds: teamIds,
+        isKeyEvent: true,
+        occurredAt: new Date(now),
+      });
+      // Un secteur donné par l'orga ne rapporte pas de points de commandement (pas d'objectif atteint).
+      if (!forced) await this.app.command?.award(gameId, rules.attackerTeamId!, 'rushSector', now, name);
+      await this.alert(gameId, x.zoneId, [rooms.game(gameId)], now, (n) => {
+        const what = n ? `« ${n} » ${forced ? 'est donné aux attaquants par l\'orga' : 'est tombé'}` : forced ? 'secteur donné aux attaquants par l\'orga' : 'secteur tombé';
+        if (leftAll === 0) return `Ruée : ${what}, dernier secteur`;
+        if (leftInLine > 0) return `Ruée : ${what}. Encore ${leftInLine} secteur(s) sur cette ligne`;
+        return `Ruée : ${what}, le front avance. Repli sur la ligne suivante`;
+      });
+    }
+    if (leftAll === 0) await this.decide(gameId, 'attackers', rules.attackerTeamId, 'captured', rules, now);
+  }
+
+  /**
+   * L'orga donne un secteur à un camp (arbitrage) : aux attaquants, il est pris tout de
+   * suite (sans points de commandement) ; à la défense, il redevient à prendre, barre à zéro,
+   * et le front recule s'il le faut. Refusé une fois la Ruée gagnée (remise à zéro d'abord).
+   */
+  assign(gameId: string, zoneId: string, side: 'attackers' | 'defenders', now = Date.now()): Promise<RushState> {
+    return this.exclusive(() => this.assignNow(gameId, zoneId, side, now));
+  }
+
+  private async assignNow(gameId: string, zoneId: string, side: 'attackers' | 'defenders', now: number): Promise<RushState> {
+    const g = await this.game(gameId);
+    if (!g?.on || !g.rules.attackerTeamId) throw new HttpError(409, 'CONFLICT', 'La Ruée n\'est pas active dans cette partie.');
+    const sectors = await this.liveSectors(gameId, g.rules);
+    if (!sectors.some((s) => s.zoneId === zoneId)) throw new HttpError(404, 'NOT_FOUND', 'Ce secteur ne fait pas partie de la Ruée.');
+    const r = await this.row(gameId);
+    if (r?.victoryReason) throw new HttpError(409, 'CONFLICT', 'Ruée terminée : remettez-la à zéro pour changer un secteur.');
+    const captured = r?.captured ?? [];
+    const has = captured.some((c) => c.zoneId === zoneId);
+    if ((side === 'attackers') === has) return this.state(gameId, true);
+    const bars = { ...(r?.bars ?? {}) };
+    delete bars[zoneId];
+    const next = side === 'attackers' ? [...captured, { zoneId, at: new Date(now).toISOString() }] : captured.filter((c) => c.zoneId !== zoneId);
+    await this.db
+      .insert(rushState)
+      .values({ gameId, captured: next, bars })
+      .onConflictDoUpdate({ target: rushState.gameId, set: { captured: next, bars } });
+    this.warned.get(gameId)?.delete(zoneId);
+    const teamIds = (await this.db.select({ id: teams.id }).from(teams).where(eq(teams.gameId, gameId))).map((t) => t.id);
+    if (side === 'attackers') await this.announce(gameId, g.rules, sectors, captured.length, [{ zoneId, membershipIds: [] }], teamIds, now, true);
+    else {
+      const { name } = await this.zoneInfo(zoneId);
+      await logEvent(this.app, { gameId, type: 'rush_returned', payload: { zoneId, zoneName: name, forced: true }, visibleToTeamIds: teamIds, isKeyEvent: true, occurredAt: new Date(now) });
+      await this.alert(gameId, zoneId, [rooms.game(gameId)], now, (n) => `Ruée : ${n ? `« ${n} »` : 'un secteur'} est rendu à la défense par l'orga`);
+    }
+    await this.emit(gameId, true);
+    return this.state(gameId, true);
   }
 
   private async decide(gameId: string, side: 'attackers' | 'defenders', teamId: string | null, reason: RushReason, rules: RushRules, now: number): Promise<void> {
@@ -321,7 +388,11 @@ export class RushService {
   }
 
   /** Remise à zéro par l'orga : secteurs, barre, temps de jeu, victoire. */
-  async reset(gameId: string): Promise<RushState> {
+  reset(gameId: string): Promise<RushState> {
+    return this.exclusive(() => this.resetNow(gameId));
+  }
+
+  private async resetNow(gameId: string): Promise<RushState> {
     await this.db.delete(rushState).where(eq(rushState.gameId, gameId));
     this.last.delete(gameId);
     this.live.delete(gameId);

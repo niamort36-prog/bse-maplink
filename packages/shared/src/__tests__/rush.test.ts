@@ -36,6 +36,16 @@ describe('mode Ruée (D87)', () => {
     expect(rushAt({ ...rules, attackerTeamId: null }, events, 50)).toBeNull();
   });
 
+  it('replay : un secteur rendu à la défense par l\'orga redevient à prendre, le front recule', () => {
+    const rules = { attackerTeamId: '11111111-1111-4111-8111-111111111111', baseZoneId: null, sectors: [{ zoneId: 'a', withPrevious: false }, { zoneId: 'b', withPrevious: false }] };
+    const ev = (type: string, at: number, payload: Record<string, unknown> = {}) => ({ type, occurredAt: new Date(at).toISOString(), payload });
+    const events = [ev('rush_captured', 10, { zoneId: 'a', forced: true }), ev('rush_returned', 20, { zoneId: 'a', forced: true })];
+    expect(rushAt(rules, events, 15)!.active).toEqual(['b']);
+    const back = rushAt(rules, events, 25)!;
+    expect(back.active).toEqual(['a']);
+    expect(back.sectors[0]!.capturedAt).toBeNull();
+  });
+
   it('la barre avance selon l\'écart, plafonné', () => {
     expect(advanceRush(0, { ...base, attackers: 1, defenders: 0 }).progress).toBeCloseTo(0.1);
     expect(advanceRush(0, { ...base, attackers: 3, defenders: 1 }).progress).toBeCloseTo(0.2);

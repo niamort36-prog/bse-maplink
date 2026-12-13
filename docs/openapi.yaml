@@ -19118,6 +19118,347 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/games/{gameId}/rush/sectors/{zoneId}:
+    post:
+      summary: Donner un secteur à un camp (orga)
+      tags:
+        - ruee
+      description: "Arbitrage : `attackers` le donne aux attaquants (pris tout de
+        suite, sans points de commandement), `defenders` le rend à la défense (à
+        reprendre, barre à zéro ; le front recule si besoin). Journal et alerte
+        à toute la partie. Refusé une fois la Ruée gagnée."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                side:
+                  type: string
+                  enum:
+                    - attackers
+                    - defenders
+              required:
+                - side
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: zoneId
+          required: true
+      security: *a11
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  attackerTeamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  baseZoneId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  sectors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zoneId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        line:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        capturedAt:
+                          nullable: true
+                          type: string
+                        progress:
+                          type: number
+                        contested:
+                          type: boolean
+                        counts:
+                          nullable: true
+                          type: object
+                          properties:
+                            attackers:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            defenders:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                          required:
+                            - attackers
+                            - defenders
+                          additionalProperties: false
+                      required:
+                        - zoneId
+                        - line
+                        - capturedAt
+                        - progress
+                        - contested
+                        - counts
+                      additionalProperties: false
+                  active:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  line:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  lines:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  timeLimitMin:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      side:
+                        type: string
+                        enum:
+                          - attackers
+                          - defenders
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      reason:
+                        type: string
+                        enum:
+                          - captured
+                          - time
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - side
+                      - teamId
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - attackerTeamId
+                  - baseZoneId
+                  - sectors
+                  - active
+                  - line
+                  - lines
+                  - playedMs
+                  - timeLimitMin
+                  - victory
+                  - at
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/command:
     get:
       summary: Points de commandement
@@ -24147,6 +24488,7 @@ paths:
                           - escort.zone
                           - escort.victory
                           - rush.captured
+                          - rush.returned
                           - rush.victory
                           - mortar.impact
                           - message.created
@@ -24429,7 +24771,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -24447,6 +24789,7 @@ paths:
                       - escort.zone
                       - escort.victory
                       - rush.captured
+                      - rush.returned
                       - rush.victory
                       - mortar.impact
                       - message.created
@@ -24505,6 +24848,7 @@ paths:
                             - escort.zone
                             - escort.victory
                             - rush.captured
+                            - rush.returned
                             - rush.victory
                             - mortar.impact
                             - message.created
@@ -24792,7 +25136,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 17
+                  maxItems: 18
                   type: array
                   items:
                     type: string
@@ -24810,6 +25154,7 @@ paths:
                       - escort.zone
                       - escort.victory
                       - rush.captured
+                      - rush.returned
                       - rush.victory
                       - mortar.impact
                       - message.created
@@ -24869,6 +25214,7 @@ paths:
                         - escort.zone
                         - escort.victory
                         - rush.captured
+                        - rush.returned
                         - rush.victory
                         - mortar.impact
                         - message.created

@@ -76,9 +76,9 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
     case 'escort_reset':
       return t('journal.escort_reset');
     case 'rush_captured':
-      return t('journal.rush_captured', { zone: String(p.zoneName ?? ''), team: teamNameOf(String(p.teamId ?? '')), n: Number(p.index ?? 0), total: Number(p.total ?? 0) });
-    case 'rush_victory':
-      return t('journal.rush_victory', { side: p.teamId ? teamNameOf(String(p.teamId)) : t(p.side === 'attackers' ? 'escort.attackers' : 'escort.defenders'), reason: t(`rush.reasons.${String(p.reason)}`) });
+      return t(p.forced ? 'journal.rush_given' : 'journal.rush_captured', { zone: String(p.zoneName ?? ''), team: teamNameOf(String(p.teamId ?? '')), n: Number(p.index ?? 0), total: Number(p.total ?? 0) });
+    case 'rush_returned':
+      return t('journal.rush_returned', { zone: String(p.zoneName ?? '') });
     case 'rush_reset':
       return t('journal.rush_reset');
     case 'command_points': {

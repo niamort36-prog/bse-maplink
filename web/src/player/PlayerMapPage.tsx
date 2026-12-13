@@ -74,6 +74,7 @@ import { useEscortLayer } from '../map/escortLayer';
 import { useRush } from '../rush/useRush';
 import { RushChip } from '../rush/RushPanels';
 import { useRushLayer } from '../map/rushLayer';
+
 import { pointsOf, useCommand } from '../command/useCommand';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
@@ -293,7 +294,11 @@ export function PlayerMapPage() {
   }, [flags.captures, flags.flags, profile?.team?.id, t, zoneAlerts.push]);
   const [flagId, setFlagId] = useState<string | null>(null);
   const flagLocks = useMemo(() => new Set(perks.activations.filter((a) => a.perkId === 'flagLock' && !a.neutralizedAt && a.flagId).map((a) => a.flagId!)), [perks.activations]);
-  const flagViewer = useMemo(() => ({ teamId: profile?.team?.id ?? null }), [profile?.team?.id]);
+  // Flèches des drapeaux : le chemin de l'équipe du joueur, à son nom.
+  const flagViewer = useMemo(
+    () => ({ teamId: profile?.team?.id ?? null, names: profile?.team ? new Map([[profile.team.id, profile.team.name]]) : undefined }),
+    [profile?.team?.id, profile?.team?.name],
+  );
   const selectFlag = (id: string) => {
     setMenuOpen(false);
     setPanel(null);

@@ -57,6 +57,11 @@ export function useRush({ socket, gameId, as }: { socket: LiveSocket | null; gam
   }, [socket, refresh]);
 
   const reset = useCallback(async () => receive(await api<RushState>(`/games/${gameId}/rush/reset`, { as, method: 'POST' })), [gameId, as, receive]);
+  /** Arbitrage de l'orga : donner un secteur aux attaquants ou le rendre à la défense. */
+  const assign = useCallback(
+    async (zoneId: string, side: 'attackers' | 'defenders') => receive(await api<RushState>(`/games/${gameId}/rush/sectors/${zoneId}`, { as, method: 'POST', body: { side } })),
+    [gameId, as, receive],
+  );
 
-  return { state, refresh, reset };
+  return { state, refresh, reset, assign };
 }

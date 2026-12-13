@@ -12,6 +12,18 @@ export const NEUTRAL_FLAG_COLOR = '#9AA0A0';
 export interface FlagViewer {
   teamId: string | null;
   colors?: ReadonlyMap<string, string>;
+  /** Noms d'équipe pour l'étiquette des flèches ; clé `*` : conditions communes à toutes les équipes. */
+  names?: ReadonlyMap<string, string>;
+}
+
+/** Couleur des flèches communes à toutes les équipes (console, replay global). */
+export const SHARED_ARROW_COLOR = '#E8E8E8';
+/** Clé de `FlagViewer.names` pour les conditions communes. */
+export const ALL_TEAMS = '*';
+
+/** Noms des étiquettes de flèches : chaque équipe, et `*` pour les conditions communes. Pur. */
+export function arrowNames(teams: readonly { id: string; name: string }[], allLabel: string): Map<string, string> {
+  return new Map([...teams.map((x) => [x.id, x.name] as [string, string]), [ALL_TEAMS, allLabel]]);
 }
 
 /** Couleur d'un drapeau selon son équipe. Pur. */
@@ -36,6 +48,12 @@ export interface FlagArrow {
   line: [LonLat, LonLat];
   head: LonLat[];
   color: string;
+  /** Équipe dont c'est le chemin ; null : condition commune à toutes les équipes. */
+  team: string | null;
+  /** Étiquette au milieu de la flèche (nom de l'équipe), si connue. */
+  label: string | null;
+  /** Milieu du trait, pour l'étiquette. */
+  mid: LonLat;
   /** La flèche part d'un drapeau de l'équipe vers un drapeau qu'elle peut prendre. */
   open: boolean;
 }
@@ -43,25 +61,33 @@ export interface FlagArrow {
 const GAP_M = 22;
 const HEAD_M = 18;
 
+/** Décalage latéral entre deux chemins d'équipes différentes sur le même trajet. */
+const LANE_M = 9;
+
 /**
- * Flèches des conditions : de chaque drapeau requis vers celui qu'il ouvre,
- * de la couleur de l'équipe qui tient le drapeau requis. Un joueur ne voit que
- * le chemin de son équipe (D75) ; sans équipe (console, replay global), les
- * conditions propres à une équipe s'ajoutent, à la couleur de cette équipe. Pur.
+ * Flèches des conditions (ordre de capture) : de chaque drapeau requis vers
+ * celui qu'il ouvre, **à la couleur de l'équipe dont c'est le chemin**, avec son
+ * nom au milieu. Un joueur ne voit que le chemin de son équipe (D75), donc en
+ * bleu ; sans équipe (console, replay global), les conditions communes sont
+ * blanches (« toutes les équipes ») et celles d'une équipe à sa couleur, côte à
+ * côte quand deux équipes empruntent le même trajet. Pur.
  */
 export function flagArrows(flags: readonly Flag[], viewer: FlagViewer): FlagArrow[] {
   const byId = new Map(flags.map((f) => [f.id, f]));
   const out: FlagArrow[] = [];
   const seen = new Set<string>();
+  const lanes = new Map<string, number>();
   for (const to of flags) {
     const sets: Array<{ ids: string[]; team: string | null }> = viewer.teamId
       ? [{ ids: conditionsFor(to.prerequisites, viewer.teamId).flagIds, team: null }]
       : [{ ids: to.prerequisites.flagIds, team: null }, ...Object.entries(to.prerequisites.byTeam ?? {}).map(([team, c]) => ({ ids: c.flagIds, team }))];
-    for (const { ids, team } of sets) for (const id of ids) {
+    for (const { ids, team: own } of sets) for (const id of ids) {
       const from = byId.get(id);
       if (!from) continue;
-      const color = team ? flagColor(team, viewer) : flagColor(from.ownerTeamId, viewer);
-      const key = `${from.id}|${to.id}|${color}`;
+      // Joueur : tout ce qu'il voit est le chemin de son équipe.
+      const team = viewer.teamId ?? own;
+      const color = team ? flagColor(team, viewer) : SHARED_ARROW_COLOR;
+      const key = `${from.id}|${to.id}|${team ?? ALL_TEAMS}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const a = from.position as LonLat;
@@ -69,8 +95,15 @@ export function flagArrows(flags: readonly Flag[], viewer: FlagViewer): FlagArro
       const d = distance(a, b);
       if (d < GAP_M * 3) continue;
       const az = bearing(a, b);
-      const start = destination(a, az, GAP_M);
-      const tip = destination(a, az, d - GAP_M);
+      // Plusieurs équipes sur le même trajet (dans un sens ou l'autre) : chacune sa voie.
+      const pair = [from.id, to.id].sort().join('|');
+      const lane = lanes.get(pair) ?? 0;
+      lanes.set(pair, lane + 1);
+      const shift = lane === 0 ? 0 : (lane % 2 ? 1 : -1) * Math.ceil(lane / 2) * LANE_M;
+      const side = az + 90;
+      const a2 = shift ? destination(a, side, shift) : a;
+      const start = destination(a2, az, GAP_M);
+      const tip = destination(a2, az, d - GAP_M);
       const back = az + 180;
       out.push({
         from: from.id,
@@ -78,6 +111,10 @@ export function flagArrows(flags: readonly Flag[], viewer: FlagViewer): FlagArro
         line: [start, tip],
         head: [tip, destination(tip, back - 28, HEAD_M), destination(tip, back + 28, HEAD_M), tip],
         color,
+        team,
+        label: viewer.names?.get(team ?? ALL_TEAMS) ?? null,
+        // Étiquettes de voies voisines décalées le long du trait, pour ne pas se cacher.
+        mid: destination(a2, az, d * (lane === 0 ? 0.5 : lane % 2 ? 0.3 : 0.7)),
         open: viewer.teamId !== null && from.ownerTeamId === viewer.teamId && capturableBy(to, viewer.teamId, flags),
       });
     }

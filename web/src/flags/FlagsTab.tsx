@@ -21,6 +21,7 @@ import { useEscort } from '../escort/useEscort';
 import { EscortEditor, EscortStatus } from '../escort/EscortEditor';
 import { useRush } from '../rush/useRush';
 import { RushEditor, RushStatus } from '../rush/RushPanels';
+import { arrowNames } from './model';
 import { useRushLayer } from '../map/rushLayer';
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
@@ -176,7 +177,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
   const enabled = game.modes.includes('flags');
   const frozen = readOnly || game.status === 'ended';
   const colors = useMemo(() => new Map(teams.map((tm) => [tm.id, tm.color])), [teams]);
-  const viewer = useMemo(() => ({ teamId: null, colors }), [colors]);
+  const viewer = useMemo(() => ({ teamId: null, colors, names: arrowNames(teams, t('flags.arrowAll')) }), [colors, teams, t]);
   useFlagsLayer(
     map,
     flags.flags,
@@ -383,7 +384,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
             />
             <div className="stack">
               <h3 style={{ margin: 0 }}>{t('escort.progress')}</h3>
-              <RushStatus state={rush.state} zones={zones.zones} teams={teams} readOnly={readOnly || game.status === 'archived'} onReset={() => void run(() => rush.reset())} />
+              <RushStatus state={rush.state} zones={zones.zones} teams={teams} readOnly={readOnly || game.status === 'archived'} onReset={() => void run(() => rush.reset())} onAssign={(z, side) => void run(() => rush.assign(z, side))} />
             </div>
           </div>
         )}

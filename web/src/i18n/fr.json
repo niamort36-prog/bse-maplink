@@ -637,7 +637,9 @@
     "rush_captured": "Ruée : « {{zone}} » pris par {{team}} ({{n}}/{{total}})",
     "rush_victory": "Ruée : victoire de {{side}} ({{reason}})",
     "rush_reset": "Ruée remise à zéro",
-    "command_points": "Points de commandement {{team}} : {{delta}} ({{why}}), solde {{balance}}"
+    "command_points": "Points de commandement {{team}} : {{delta}} ({{why}}), solde {{balance}}",
+    "rush_given": "Ruée : « {{zone}} » donné à {{team}} par l'orga ({{n}}/{{total}})",
+    "rush_returned": "Ruée : « {{zone}} » rendu à la défense par l'orga"
   },
   "perks": {
     "title": "Perks",
@@ -1124,7 +1126,8 @@
       "remove": "Retirer",
       "reset": "Remettre le score à zéro",
       "resetConfirm": "Remettre à zéro les points, le temps de jeu et la victoire ?"
-    }
+    },
+    "arrowAll": "Toutes les équipes"
   },
   "mesh": {
     "title": "Meshtastic",
@@ -1305,7 +1308,13 @@
     "lineN": "Ligne {{n}} / {{total}}",
     "lineActive": "à prendre",
     "withPrevious": "même ligne que le précédent",
-    "linesHint": "Cochez « même ligne que le précédent » pour former une ligne de plusieurs secteurs : ils s'attaquent en même temps, et le front n'avance qu'une fois la ligne entière prise."
+    "linesHint": "Cochez « même ligne que le précédent » pour former une ligne de plusieurs secteurs : ils s'attaquent en même temps, et le front n'avance qu'une fois la ligne entière prise.",
+    "giveTo": "Donner à {{team}}",
+    "returnTo": "Rendre à {{team}}",
+    "giveConfirm": "Donner « {{zone}} » à {{team}} ? Le secteur est pris tout de suite (sans points de commandement) et tout le monde est prévenu.",
+    "returnConfirm": "Rendre « {{zone}} » à {{team}} ? Il redevient à prendre, barre à zéro ; le front recule si besoin. Tout le monde est prévenu.",
+    "attackSide": "l'attaque",
+    "defenseSide": "la défense"
   },
   "command": {
     "title": "Points de commandement",

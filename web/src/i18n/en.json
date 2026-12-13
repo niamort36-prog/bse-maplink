@@ -637,7 +637,9 @@
     "rush_captured": "Rush: “{{zone}}” taken by {{team}} ({{n}}/{{total}})",
     "rush_victory": "Rush: {{side}} wins ({{reason}})",
     "rush_reset": "Rush reset",
-    "command_points": "Command points {{team}}: {{delta}} ({{why}}), balance {{balance}}"
+    "command_points": "Command points {{team}}: {{delta}} ({{why}}), balance {{balance}}",
+    "rush_given": "Rush: “{{zone}}” given to {{team}} by the organizer ({{n}}/{{total}})",
+    "rush_returned": "Rush: “{{zone}}” returned to the defense by the organizer"
   },
   "perks": {
     "title": "Perks",
@@ -1124,7 +1126,8 @@
       "remove": "Remove",
       "reset": "Reset the score",
       "resetConfirm": "Reset points, play time and victory?"
-    }
+    },
+    "arrowAll": "All teams"
   },
   "mesh": {
     "title": "Meshtastic",
@@ -1305,7 +1308,13 @@
     "lineN": "Line {{n}} / {{total}}",
     "lineActive": "to take",
     "withPrevious": "same line as the previous one",
-    "linesHint": "Tick “same line as the previous one” to build a line of several sectors: they are attacked at the same time, and the front only moves once the whole line is taken."
+    "linesHint": "Tick “same line as the previous one” to build a line of several sectors: they are attacked at the same time, and the front only moves once the whole line is taken.",
+    "giveTo": "Give to {{team}}",
+    "returnTo": "Return to {{team}}",
+    "giveConfirm": "Give “{{zone}}” to {{team}}? The sector is taken at once (no command points) and everyone is told.",
+    "returnConfirm": "Return “{{zone}}” to {{team}}? It must be taken again, bar reset; the front moves back if needed. Everyone is told.",
+    "attackSide": "the attack",
+    "defenseSide": "the defense"
   },
   "command": {
     "title": "Command points",

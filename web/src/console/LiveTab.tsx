@@ -39,6 +39,7 @@ import { EscortStatus } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
 import { useRush } from '../rush/useRush';
 import { RushStatus } from '../rush/RushPanels';
+import { arrowNames } from '../flags/model';
 import { useRushLayer } from '../map/rushLayer';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
@@ -79,7 +80,7 @@ export function LiveTab({ game }: { game: Game }) {
   // Drapeaux (D71) : vraies couleurs d'équipe ; un clic ouvre leur liste à côté.
   const flags = useFlags({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [flagId, setFlagId] = useState<string | null>(null);
-  const flagViewer = useMemo(() => ({ teamId: null, colors: teamColors }), [teamColors]);
+  const flagViewer = useMemo(() => ({ teamId: null, colors: teamColors, names: arrowNames(live.snapshot?.teams ?? [], t('flags.arrowAll')) }), [teamColors, live.snapshot?.teams, t]);
   const flagLocks = useMemo(() => new Set(perks.activations.filter((a) => a.perkId === 'flagLock' && !a.neutralizedAt && a.flagId).map((a) => a.flagId!)), [perks.activations]);
   useFlagsLayer(
     map,
@@ -286,7 +287,7 @@ export function LiveTab({ game }: { game: Game }) {
         )}
         {sideTab === 'rush' && (
           <section className="panel stack">
-            <RushStatus state={rush.state} zones={zones.zones} teams={teams} readOnly={game.status === 'archived'} onReset={() => void guard(() => rush.reset())} />
+            <RushStatus state={rush.state} zones={zones.zones} teams={teams} readOnly={game.status === 'archived'} onReset={() => void guard(() => rush.reset())} onAssign={(z, side) => void guard(() => rush.assign(z, side))} />
           </section>
         )}
         {sideTab === 'flags' && game.flagRules.scoring.enabled && (

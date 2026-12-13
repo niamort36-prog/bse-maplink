@@ -97,6 +97,10 @@ export function activeLine(sectors: readonly { zoneId: string; withPrevious?: bo
   return i < 0 ? null : lines[i]!;
 }
 
+/** Arbitrage de l'orga : à qui donner un secteur. */
+export const rushAssignSchema = z.object({ side: z.enum(['attackers', 'defenders']) });
+export type RushAssign = z.infer<typeof rushAssignSchema>;
+
 /** Secteurs à prendre maintenant : ceux de la ligne active pas encore pris. */
 export function activeSectors(sectors: readonly { zoneId: string; withPrevious?: boolean }[], captured: ReadonlySet<string>): string[] {
   const lines = sectorLines(sectors);
@@ -122,6 +126,7 @@ export function rushAt(
       captured.clear();
       victory = null;
     } else if (e.type === 'rush_captured' && typeof e.payload.zoneId === 'string') captured.set(e.payload.zoneId, e.occurredAt);
+    else if (e.type === 'rush_returned' && typeof e.payload.zoneId === 'string') captured.delete(e.payload.zoneId);
     else if (e.type === 'rush_victory') {
       const p = e.payload as { side?: 'attackers' | 'defenders'; teamId?: string | null; reason?: RushReason };
       if (p.side && p.reason) victory = { side: p.side, teamId: p.teamId ?? null, reason: p.reason, at: e.occurredAt };

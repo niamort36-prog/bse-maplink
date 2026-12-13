@@ -179,6 +179,43 @@ describe('Ruée (D87)', () => {
     expect(caps.reverse()).toEqual([['Alpha', 0, true], ['Bravo', 1, false], ['Charlie', 1, true]]);
   }, 20_000);
 
+  it('arbitrage de l\'orga : secteur donné aux attaquants puis rendu à la défense, le front suit', async () => {
+    const s = await scenario();
+    const a = await s.zone('Alpha', 2.35);
+    const b = await s.zone('Bravo', 2.353);
+    await s.rules({ modes: ['rush'], rushRules: { attackerTeamId: s.blueId, sectors: [{ zoneId: a }, { zoneId: b }] }, commandRules: { enabled: true, rewards: { rushSector: 40 } } });
+    await app.inject({ method: 'POST', url: `${G(s)}/status`, headers: orga, payload: { status: 'running' } });
+    const cr = await client(s.r1);
+    const assign = (h: Headers, zoneId: string, side: string) => app.inject({ method: 'POST', url: `${G(s)}/rush/sectors/${zoneId}`, headers: h, payload: { side } });
+    // Un joueur ne peut pas arbitrer.
+    expect((await assign(s.b1, a, 'attackers')).statusCode).toBe(404); // comme toute route d'orga
+    const given = await assign(orga, a, 'attackers');
+    expect(given.statusCode).toBe(200);
+    expect(given.json()).toMatchObject({ active: [b], line: 1 });
+    // Sans points de commandement : ce n'est pas un objectif atteint.
+    const cmd = (await app.inject({ method: 'GET', url: `${G(s)}/command`, headers: orga })).json();
+    expect(cmd.ledger.filter((l: { reason: string }) => l.reason === 'rushSector')).toEqual([]);
+    // Rendu à la défense : à reprendre, le front recule.
+    const back = await assign(orga, a, 'defenders');
+    expect(back.json()).toMatchObject({ active: [a], line: 0 });
+    expect(back.json().sectors[0].capturedAt).toBeNull();
+    await settle();
+    const alerts = cr.of('zone:alert').map((x: { message: string }) => x.message);
+    expect(alerts).toContain('Ruée : « Alpha » est donné aux attaquants par l\'orga, le front avance. Repli sur la ligne suivante');
+    expect(alerts).toContain('Ruée : « Alpha » est rendu à la défense par l\'orga');
+    const journal = (await app.inject({ method: 'GET', url: `${G(s)}/journal`, headers: orga })).json();
+    expect(journal.map((e: { type: string }) => e.type).slice(0, 2)).toEqual(['rush_returned', 'rush_captured']);
+    expect(journal.find((e: { type: string }) => e.type === 'rush_captured').payload.forced).toBe(true);
+    // Tout donner aux attaquants : victoire, puis plus d'arbitrage avant la remise à zéro.
+    await assign(orga, a, 'attackers');
+    expect((await assign(orga, b, 'attackers')).json().victory).toMatchObject({ side: 'attackers', reason: 'captured' });
+    expect((await assign(orga, b, 'defenders')).statusCode).toBe(409);
+    // Une zone hors Ruée est refusée.
+    const other = await s.zone('Ailleurs', 2.36);
+    await app.inject({ method: 'POST', url: `${G(s)}/rush/reset`, headers: orga });
+    expect((await assign(orga, other, 'attackers')).statusCode).toBe(404);
+  }, 20_000);
+
   it('limite de temps : la défense gagne', async () => {
     const s = await scenario();
     const a = await s.zone('Alpha', 2.35);

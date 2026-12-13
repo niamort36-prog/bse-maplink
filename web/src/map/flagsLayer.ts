@@ -11,7 +11,7 @@ const ARROWS = 'flag-arrows';
 const ZONES = 'flag-zones';
 /** Pas de la barre de chargement (40 crans) : autant d'images par drapeau au plus. */
 const STEPS = 40;
-const LAYERS = { zoneFill: 'flag-zones-fill', zoneLine: 'flag-zones-line', arrowCasing: 'flag-arrows-casing', headCasing: 'flag-arrows-head-casing', arrowLine: 'flag-arrows-line', arrowOpen: 'flag-arrows-open', arrowHead: 'flag-arrows-head', ring: 'flags-ring', icon: 'flags-icon' };
+const LAYERS = { zoneFill: 'flag-zones-fill', zoneLine: 'flag-zones-line', arrowCasing: 'flag-arrows-casing', headCasing: 'flag-arrows-head-casing', arrowLine: 'flag-arrows-line', arrowOpen: 'flag-arrows-open', arrowHead: 'flag-arrows-head', arrowLabel: 'flag-arrows-label', ring: 'flags-ring', icon: 'flags-icon' };
 const FONT = '"Rajdhani", "Sofia Sans Condensed", sans-serif';
 /** Au-dessus des objets et des zones, sous les joueurs. */
 const BELOW = 'live-members-symbols';
@@ -102,9 +102,32 @@ function flagImage(
   return { data: g.getImageData(0, 0, w, h), height: h };
 }
 
+/** Étiquette d'une flèche de condition : nom de l'équipe dont c'est le chemin, liseré à sa couleur. */
+function arrowLabelImage(text: string, color: string, r: number): ImageData {
+  const ctx0 = document.createElement('canvas').getContext('2d')!;
+  ctx0.font = `700 ${11 * r}px ${FONT}`;
+  const w = Math.ceil(ctx0.measureText(text).width + 12 * r);
+  const h = Math.ceil(16 * r);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d')!;
+  g.fillStyle = 'rgba(10,15,15,0.88)';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = color;
+  g.lineWidth = 1.5 * r;
+  g.strokeRect(0.75 * r, 0.75 * r, w - 1.5 * r, h - 1.5 * r);
+  g.font = `700 ${11 * r}px ${FONT}`;
+  g.fillStyle = '#F2F2F2';
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.fillText(text, w / 2, h / 2 + 0.5 * r);
+  return g.getImageData(0, 0, w, h);
+}
+
 /**
  * Drapeaux du mode « capture » (D71) : fanion de l'équipe qui le tient,
- * flèches des conditions (de la couleur du drapeau requis), anneau doré sur
+ * flèches des conditions (à la couleur de l'équipe dont c'est le chemin, son nom au milieu), anneau doré sur
  * ceux que l'équipe peut prendre. `lockedIds` : verrous de perk en cours.
  */
 export function useFlagsLayer(
@@ -142,10 +165,18 @@ export function useFlagsLayer(
           geometry: { type: 'Point' as const, coordinates: f.position },
         };
       });
-      const arrows = flagArrows(list, v).flatMap((a) => [
-        { type: 'Feature' as const, properties: { color: a.color, open: a.open }, geometry: { type: 'LineString' as const, coordinates: a.line } },
-        { type: 'Feature' as const, properties: { color: a.color, open: a.open }, geometry: { type: 'Polygon' as const, coordinates: [a.head] } },
-      ]);
+      const arrows = flagArrows(list, v).flatMap((a) => {
+        const out: Array<{ type: 'Feature'; properties: Record<string, unknown>; geometry: { type: 'LineString' | 'Polygon' | 'Point'; coordinates: unknown } }> = [
+          { type: 'Feature' as const, properties: { color: a.color, open: a.open }, geometry: { type: 'LineString' as const, coordinates: a.line } },
+          { type: 'Feature' as const, properties: { color: a.color, open: a.open }, geometry: { type: 'Polygon' as const, coordinates: [a.head] } },
+        ];
+        if (a.label) {
+          const key = `flag-arrow|${a.label}|${a.color}`;
+          if (!map.hasImage(key)) map.addImage(key, arrowLabelImage(a.label, a.color, ratio), { pixelRatio: ratio });
+          out.push({ type: 'Feature' as const, properties: { label: key }, geometry: { type: 'Point' as const, coordinates: a.mid } });
+        }
+        return out;
+      });
       const radius = capture?.zoneDiameter ? capture.zoneDiameter / 2 : 0;
       const zones = radius
         ? list.map((f) => {
@@ -225,6 +256,17 @@ export function useFlagsLayer(
         { id: LAYERS.arrowHead, type: 'fill', source: ARROWS, filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.95 } },
         before,
       );
+      // Nom de l'équipe au milieu de la flèche : à qui s'applique cet ordre de capture.
+      map.addLayer(
+        {
+          id: LAYERS.arrowLabel,
+          type: 'symbol',
+          source: ARROWS,
+          filter: ['==', ['geometry-type'], 'Point'],
+          layout: { 'icon-image': ['get', 'label'], 'icon-allow-overlap': false, 'icon-padding': 2 },
+        },
+        before,
+      );
       map.addLayer(
         {
           id: LAYERS.ring,
@@ -271,7 +313,7 @@ export function useFlagsLayer(
   const captureKey = (capture?.captures ?? []).map((c) => `${c.flagId}:${c.paused}:${c.localAt}`).join();
   useEffect(() => {
     redrawRef.current();
-  }, [map, flags, viewer.teamId, viewer.colors, lockKey, captureKey, capture?.zoneDiameter]);
+  }, [map, flags, viewer.teamId, viewer.colors, viewer.names, lockKey, captureKey, capture?.zoneDiameter]);
   // La barre avance seule entre deux messages du serveur.
   const running = (capture?.captures ?? []).some((c) => c.paused === null);
   useEffect(() => {

@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, rushStateSchema } from '@bse/shared';
+import { apiErrorSchema, rushAssignSchema, rushStateSchema } from '@bse/shared';
 import { requireSession } from '../auth/guard.js';
 import { actorFor } from '../access/actor.js';
 import { requireGameOrga } from '../access/games.js';
@@ -46,6 +46,28 @@ export const rushRoutes: FastifyPluginAsyncZod = async (app) => {
       const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
       if (game.status === 'archived') throw new HttpError(409, 'GAME_ARCHIVED', 'Partie archivée : Ruée figée.');
       return app.rush.reset(game.id);
+    },
+  );
+
+  app.post(
+    '/games/:gameId/rush/sectors/:zoneId',
+    {
+      preHandler: requireSession,
+      schema: {
+        tags: ['ruee'],
+        summary: 'Donner un secteur à un camp (orga)',
+        description:
+          'Arbitrage : `attackers` le donne aux attaquants (pris tout de suite, sans points de commandement), `defenders` le rend à la défense (à reprendre, barre à zéro ; le front recule si besoin). Journal et alerte à toute la partie. Refusé une fois la Ruée gagnée.',
+        security,
+        params: gameParams.extend({ zoneId: z.uuid() }),
+        body: rushAssignSchema,
+        response: { 200: rushStateSchema, 403: apiErrorSchema, 404: apiErrorSchema, 409: apiErrorSchema },
+      },
+    },
+    async (req) => {
+      const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
+      if (game.status === 'archived') throw new HttpError(409, 'GAME_ARCHIVED', 'Partie archivée : Ruée figée.');
+      return app.rush.assign(game.id, req.params.zoneId, req.body.side);
     },
   );
 };

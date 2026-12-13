@@ -1459,3 +1459,26 @@ grille qui défile de haut en bas, et ajouter des symboles manquants.
 - Libellés traduits (`icons.<clé>`), y compris pour les icônes fournies ; à défaut, le
   nom tiré du fichier.
 - Observateur d'artillerie = SIDC APP-6D 130400 ; pas de moto (aucun code valide).
+
+## D90 — Flèches de capture par équipe, arbitrage des secteurs de Ruée
+
+Demande du propriétaire : on ne savait pas à qui s'appliquaient les flèches des
+conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un camp.
+
+- Flèches : couleur et nom de l'**équipe dont c'est le chemin**, plus celles du drapeau
+  requis (souvent neutre, donc gris). Joueur : il ne voit que son chemin (D75), en bleu,
+  à son nom. Console et replay global : condition commune en blanc « Toutes les
+  équipes », chemin propre à une équipe à sa couleur ; deux équipes sur le même trajet,
+  deux flèches côte à côte (voies décalées de 9 m, étiquettes décalées le long du
+  trait). Étiquettes dessinées en image (pas de glyphes). Le replay global montre
+  désormais tous les chemins, plus seulement celui de l'équipe tirée en BLUFOR.
+- Arbitrage Ruée : `POST /rush/sectors/{zoneId}` `{ side }` (orga). Donné aux
+  attaquants : pris tout de suite, journal `rush_captured` `forced: true`, **sans points
+  de commandement** (rien n'a été atteint sur le terrain), alerte à tous, victoire si
+  c'était le dernier. Rendu à la défense : `rush_returned` (journal, replay, webhook
+  `rush.returned`), barre à zéro, le front recule si un secteur plus ancien redevient à
+  prendre (la règle « prise définitive » ne lie que les joueurs). Refusé après la
+  victoire : remettre à zéro d'abord.
+- La boucle de la Ruée, l'arbitrage et la remise à zéro lisent puis réécrivent la même
+  ligne `rush_state` : ils passent en file (`RushService.exclusive`), sinon un pas de
+  boucle remettait l'ancien état.

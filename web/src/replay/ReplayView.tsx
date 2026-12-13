@@ -37,6 +37,7 @@ import { ReportPanel } from './ReportPanel';
 import { useSettings } from '../state/settings';
 import { describeEntry } from '../zones/JournalPanel';
 import type { Viewer } from '../live/features';
+import { arrowNames } from '../flags/model';
 import { MARKER_COLORS, Timeline, type TimelineMarker } from './Timeline';
 
 /** Cadence d'affichage pendant la lecture (≈ 10 images/s : assez fluide, léger pour la carte). */
@@ -157,7 +158,10 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
 
   // Drapeaux (D71) : leur camp à l'instant t, verrous de perk compris.
   const flags = useMemo(() => (layers.flags ? flagsAt(meta.flags ?? [], t) : []), [meta.flags, t, layers.flags]);
-  const flagViewer = useMemo(() => ({ teamId: effectiveBlufor, colors }), [effectiveBlufor, colors]);
+  const flagViewer = useMemo(
+    () => ({ teamId: view, colors, names: arrowNames(meta.teams, tr('flags.arrowAll')) }),
+    [view, colors, meta.teams, tr],
+  );
   const flagLocks = useMemo(() => new Set(activePerks.filter((a) => a.perkId === 'flagLock' && a.flagId && !(a.neutralizedAt && Date.parse(a.neutralizedAt) <= t)).map((a) => a.flagId!)), [activePerks, t]);
   useFlagsLayer(map, flags, flagViewer, flagLocks);
   // Ruée (D87) : secteurs pris et ligne de front à l'instant affiché, d'après le journal.

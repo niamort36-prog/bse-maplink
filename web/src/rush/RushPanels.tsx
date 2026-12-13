@@ -150,11 +150,29 @@ export function RushEditor({
 }
 
 /** Avancement de la Ruée (console : onglet « Modes de jeu » et vue live), effectifs compris. */
-export function RushStatus({ state, zones, teams, readOnly, onReset }: { state: RushState | null; zones: readonly Zone[]; teams: readonly { id: string; name: string }[]; readOnly: boolean; onReset: () => void }) {
+export function RushStatus({
+  state,
+  zones,
+  teams,
+  readOnly,
+  onReset,
+  onAssign,
+}: {
+  state: RushState | null;
+  zones: readonly Zone[];
+  teams: readonly { id: string; name: string }[];
+  readOnly: boolean;
+  onReset: () => void;
+  /** Arbitrage : donner le secteur aux attaquants ou le rendre à la défense. */
+  onAssign: (zoneId: string, side: 'attackers' | 'defenders') => void;
+}) {
   const { t } = useTranslation();
   if (!state) return null;
   if (!state.enabled) return <p className="hint">{t('rush.notReady')}</p>;
   const zoneName = (id: string) => zones.find((z) => z.id === id)?.name ?? '?';
+  const attackName = teams.find((x) => x.id === state.attackerTeamId)?.name ?? t('rush.attackSide');
+  const defense = teams.filter((x) => x.id !== state.attackerTeamId);
+  const defenseName = defense.length === 1 ? defense[0]!.name : t('rush.defenseSide');
   return (
     <div className="stack">
       <ol className="rows escort-steps">
@@ -180,6 +198,19 @@ export function RushStatus({ state, zones, teams, readOnly, onReset }: { state: 
                 )}
               </div>
               {here && <progress max={1} value={s.progress} style={{ width: '100%' }} />}
+              {!readOnly && !state.victory && (
+                <div className="row-actions">
+                  {s.capturedAt ? (
+                    <button className="btn" onClick={() => confirm(t('rush.returnConfirm', { zone: zoneName(s.zoneId), team: defenseName })) && onAssign(s.zoneId, 'defenders')}>
+                      {t('rush.returnTo', { team: defenseName })}
+                    </button>
+                  ) : (
+                    <button className="btn" onClick={() => confirm(t('rush.giveConfirm', { zone: zoneName(s.zoneId), team: attackName })) && onAssign(s.zoneId, 'attackers')}>
+                      {t('rush.giveTo', { team: attackName })}
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

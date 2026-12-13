@@ -140,7 +140,8 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `flag.score_adjusted` | équipe, points ajoutés ou retirés, motif, nouveau total |
 | `escort.zone` | escorte : zone validée (nom, équipe qui escorte, arrivée ou non) |
 | `escort.victory` | escorte : camp gagnant (`attackers` / `defenders`), équipe, raison (`arrived`, `vipOut`, `time`, `ended`) |
-| `rush.captured` | Ruée : secteur pris (zone, nom, équipe qui attaque, joueurs présents, rang et nombre de secteurs) |
+| `rush.captured` | Ruée : secteur pris (zone, nom, équipe qui attaque, joueurs présents, rang et nombre de secteurs ; `forced` s'il est donné par l'orga) |
+| `rush.returned` | Ruée : secteur rendu à la défense par l'orga (zone, nom) |
 | `rush.victory` | Ruée : camp gagnant, équipe, raison (`captured`, `time`, `ended`) |
 | `mortar.impact` | BravoSierraMortar : impact (équipe qui tire, point, rayon, joueurs touchés) |
 | `flag.victory` | équipe gagnante (null = égalité), raison (`target`, `allFlags`, `time`, `ended`), scores |
@@ -278,6 +279,10 @@ capture, accélération plafonnée, recul de la barre, limite de temps, fin). Ta
   présents). En direct : `rush:update`. Dans `rushRules.sectors`, `withPrevious: true`
   place un secteur sur la même ligne que le précédent ;
 - `POST /games/{gameId}/rush/reset` (orga) : tout redevient à prendre.
+- `POST /games/{gameId}/rush/sectors/{zoneId}` (orga), corps `{ "side": "attackers" | "defenders" }` :
+  arbitrage. Aux attaquants, le secteur est pris tout de suite (`rush_captured` avec
+  `forced: true`, sans points de commandement) ; à la défense, il redevient à prendre
+  (`rush_returned`, webhook `rush.returned`). `409` une fois la Ruée gagnée.
 
 La ligne de front n'est pas envoyée : chaque client la calcule depuis l'état
 public (`web/src/rush/front.ts`).
