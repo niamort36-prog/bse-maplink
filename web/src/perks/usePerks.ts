@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PerkActivation, PerkGrant, RevealedMember } from '@bse/shared';
+import type { InterceptedMessage, PerkActivation, PerkGrant, RevealedMember } from '@bse/shared';
 import { api, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
 
@@ -8,7 +8,20 @@ import type { LiveSocket } from '../live/useLiveGame';
  * perks en cours visibles, ennemis révélés par nos drones. Rien n'est décidé
  * ici : le serveur envoie déjà ce qu'on a le droit de voir.
  */
-export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket | null; gameId: string | null; as: Identity; onJammed?: (activationId: string) => void }) {
+export function usePerks({
+  socket,
+  gameId,
+  as,
+  onJammed,
+  onIntercept,
+}: {
+  socket: LiveSocket | null;
+  gameId: string | null;
+  as: Identity;
+  onJammed?: (activationId: string) => void;
+  /** Interception radio (D84) : message rapide adverse capté par notre équipe. */
+  onIntercept?: (m: InterceptedMessage) => void;
+}) {
   const [grants, setGrants] = useState<PerkGrant[]>([]);
   const [activations, setActivations] = useState<PerkActivation[]>([]);
   const [reveals, setReveals] = useState<Record<string, RevealedMember[]>>({});
@@ -17,6 +30,10 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
   const [now, setNow] = useState(() => Date.now());
   const onJammedRef = useRef(onJammed);
   onJammedRef.current = onJammed;
+  const onInterceptRef = useRef(onIntercept);
+  onInterceptRef.current = onIntercept;
+  /** Messages captés par nos interceptions radio (D84), les plus récents en dernier. */
+  const [intercepts, setIntercepts] = useState<InterceptedMessage[]>([]);
 
   const refresh = useCallback(async () => {
     if (!gameId) return;
@@ -34,12 +51,17 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
     const reveal = ({ activationId, members }: { activationId: string; members: RevealedMember[] }) => setReveals((r) => ({ ...r, [activationId]: members }));
     const jammed = ({ activationId }: { activationId: string }) => onJammedRef.current?.(activationId);
     const mapJammed = ({ until }: { until: string | null }) => setMapJammedUntil(until);
+    const intercept = (m: InterceptedMessage) => {
+      setIntercepts((list) => [...list.slice(-49), m]);
+      onInterceptRef.current?.(m);
+    };
     socket.on('connect', onConnect);
     socket.on('perk:grants', onConnect);
     socket.on('perk:upserted', upsert);
     socket.on('perk:reveal', reveal);
     socket.on('perk:jammed', jammed);
     socket.on('perk:mapJammed', mapJammed);
+    socket.on('perk:intercept', intercept);
     if (socket.connected) onConnect();
     return () => {
       socket.off('connect', onConnect);
@@ -48,6 +70,7 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
       socket.off('perk:reveal', reveal);
       socket.off('perk:jammed', jammed);
       socket.off('perk:mapJammed', mapJammed);
+      socket.off('perk:intercept', intercept);
     };
   }, [socket, gameId, refresh]);
 
@@ -71,5 +94,5 @@ export function usePerks({ socket, gameId, as, onJammed }: { socket: LiveSocket 
   // Le serveur annonce la fin ; l'heure de fin couvre une coupure réseau pendant le brouillage.
   const jammedUntil = mapJammedUntil && Date.parse(mapJammedUntil) > now ? mapJammedUntil : null;
 
-  return { grants, activations: live, revealed, now, refresh, launch, mapJammedUntil: jammedUntil };
+  return { grants, activations: live, revealed, intercepts, now, refresh, launch, mapJammedUntil: jammedUntil };
 }

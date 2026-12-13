@@ -490,7 +490,20 @@
       "utm": "UTM"
     },
     "track": "Track",
-    "coordsHint": "Tap the coordinates on the map to switch format."
+    "coordsHint": "Tap the coordinates on the map to switch format.",
+    "sight": "Line of sight",
+    "sightPoint": "chosen point",
+    "sightFrom": "From: {{name}}",
+    "sightShare": "{{pct}}% visible",
+    "sightBusy": "computing…",
+    "sightError": "Terrain data unavailable here (offline or out of coverage).",
+    "sightRadius": "Radius",
+    "sightHeight": "Eye height",
+    "sightFromMe": "From my position",
+    "me": "me",
+    "sightVisible": "visible",
+    "sightHidden": "hidden by terrain",
+    "sightHint": "Terrain only: trees and buildings are not taken into account."
   },
   "zones": {
     "showZone": "Show",
@@ -604,7 +617,8 @@
     "escort_reset": "Escort reset",
     "mortar_shot": "Mortar shot by {{team}} ({{by}})",
     "mortar_impact": "Mortar impact by {{team}}: nobody hit",
-    "mortar_impact_hits": "Mortar impact by {{team}}: {{names}} hit"
+    "mortar_impact_hits": "Mortar impact by {{team}}: {{names}} hit",
+    "perk_intercept": "Intercept ({{team}}): “{{body}}”"
   },
   "perks": {
     "title": "Perks",
@@ -613,7 +627,8 @@
       "jammer": "Jammer",
       "satellite": "Satellite",
       "flagLock": "Lock",
-      "flagAlarm": "Alarm"
+      "flagAlarm": "Alarm",
+      "radioIntercept": "Radio intercept"
     },
     "inbound": "arrives in {{t}}",
     "jammedShort": "signal lost",
@@ -652,7 +667,9 @@
     "mapJammed": "Map jammed",
     "satelliteHint": "Reveals every enemy on the map to the team during its pass. Cannot be jammed.",
     "flagLockHint": "Launched on one of the team's flags (by tapping it): nobody can take it for the duration. An enemy jammer covering it cancels it.",
-    "flagAlarmHint": "Launched on one of the team's flags: the team is warned when an enemy enters the radius. An enemy jammer overlapping the circle cancels it."
+    "flagAlarmHint": "Launched on one of the team's flags: the team is warned when an enemy enters the radius. An enemy jammer overlapping the circle cancels it.",
+    "radioInterceptHint": "Launched on a map point: for its duration, quick messages that enemies send from inside the circle are shown to the team (text only, neither the sender nor their position). Typed messages are never intercepted. An enemy jammer overlapping the circle cancels it.",
+    "intercepted": "Intercepted: “{{body}}”"
   },
   "offline": {
     "title": "Offline map",
@@ -796,7 +813,8 @@
     "side": {
       "journal": "Log",
       "chat": "Chat",
-      "filters": "Filters"
+      "filters": "Filters",
+      "report": "Summary"
     },
     "layers": "Show",
     "layer": {
@@ -804,7 +822,8 @@
       "drawings": "Drawings",
       "zones": "Zones",
       "perks": "Perks",
-      "flags": "Flags"
+      "flags": "Flags",
+      "heat": "Heat map"
     }
   },
   "quick": {
@@ -1203,5 +1222,25 @@
     "inFlight": "in flight",
     "hits_one": "{{count}} hit",
     "hits_other": "{{count}} hit"
+  },
+  "report": {
+    "loading": "Loading positions for the whole game…",
+    "duration": "Duration",
+    "mvp": "MVP",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "teams": "Teams",
+    "players": "Players",
+    "distance": "Distance",
+    "captures": "Flags",
+    "objectives": "Objectives",
+    "perks": "Perks",
+    "hits": "Hit",
+    "pts": "Pts",
+    "timeline": "Game objectives",
+    "perksUsed": "Perks used",
+    "neutralized_one": "{{count}} jammed",
+    "neutralized_other": "{{count}} jammed",
+    "mvpRule": "MVP: {{capture}} pts per flag taken, {{objective}} per zone taken while inside, {{perk}} per perk launched, {{per100m}} per 100 m covered. GPS jumps and gaps don't count towards distance."
   }
 }

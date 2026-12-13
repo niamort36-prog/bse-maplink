@@ -149,6 +149,8 @@ export class ChatService {
     const [msg] = await this.loadMessages(eq(messages.id, input.id), 1);
     this.app.io.to(messageAudience(msg!)).emit('message:new', msg!);
     this.app.bus.publish(gameId, 'message.created', { message: msg! });
+    // Interception radio adverse (D84) : seulement les messages rapides, à l'envoi.
+    if (actor.kind === 'member') await this.app.perks.intercept(gameId, actor.teamId, actor.membershipId, input.body);
     return msg!;
   }
 

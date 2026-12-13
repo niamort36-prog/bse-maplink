@@ -68,27 +68,53 @@ export const flagAlarmParamsSchema = z.object({
 });
 export type FlagAlarmParams = z.infer<typeof flagAlarmParamsSchema>;
 
+/**
+ * Interception radio (D84) : pendant la durée, les messages rapides que les
+ * adversaires envoient depuis le cercle sont recopiés à l'équipe lanceuse.
+ * Un brouilleur adverse qui recoupe le cercle l'éteint.
+ */
+export const radioInterceptParamsSchema = z.object({
+  radius: z.number().min(10).max(2000).default(150),
+  durationSec: z.number().int().min(10).max(3600).default(300),
+});
+export type RadioInterceptParams = z.infer<typeof radioInterceptParamsSchema>;
+
+/** Message rapide intercepté (D84) : le texte et l'heure, ni l'auteur ni sa position. */
+export const interceptedMessageSchema = z.object({
+  activationId: z.uuid(),
+  body: z.string(),
+  at: z.string(),
+});
+export type InterceptedMessage = z.infer<typeof interceptedMessageSchema>;
+
+/** Le texte est-il l'un des messages rapides de la partie ? (D84) */
+export function isQuickMessage(body: string, quickMessages: readonly string[]): boolean {
+  const b = body.trim();
+  return quickMessages.some((q) => q.trim() === b);
+}
+
 export const PERK_REGISTRY = {
   drone: { params: droneParamsSchema, icon: 'uav' },
   jammer: { params: jammerParamsSchema, icon: null },
   satellite: { params: satelliteParamsSchema, icon: null },
   flagLock: { params: flagLockParamsSchema, icon: null },
   flagAlarm: { params: flagAlarmParamsSchema, icon: null },
+  radioIntercept: { params: radioInterceptParamsSchema, icon: null },
 } as const;
-export const PERK_IDS = ['drone', 'jammer', 'satellite', 'flagLock', 'flagAlarm'] as const;
+export const PERK_IDS = ['drone', 'jammer', 'satellite', 'flagLock', 'flagAlarm', 'radioIntercept'] as const;
 export type PerkId = (typeof PERK_IDS)[number];
-export type PerkParams = { drone: DroneParams; jammer: JammerParams; satellite: SatelliteParams; flagLock: FlagLockParams; flagAlarm: FlagAlarmParams };
+export type PerkParams = { drone: DroneParams; jammer: JammerParams; satellite: SatelliteParams; flagLock: FlagLockParams; flagAlarm: FlagAlarmParams; radioIntercept: RadioInterceptParams };
 
 /** Perks qui révèlent les ennemis à l'équipe lanceuse. */
 export const REVEALING_PERKS: readonly PerkId[] = ['drone', 'satellite'];
 /** Perks lancés sur un drapeau de l'équipe (D71) plutôt que sur un point de la carte. */
 export const FLAG_PERKS: readonly PerkId[] = ['flagLock', 'flagAlarm'];
 /** Perks qu'un brouilleur adverse qui les recouvre neutralise. */
-export const JAMMABLE_PERKS: readonly PerkId[] = ['drone', 'flagLock', 'flagAlarm'];
+export const JAMMABLE_PERKS: readonly PerkId[] = ['drone', 'flagLock', 'flagAlarm', 'radioIntercept'];
 
 /** Délai d'arrivée et durée d'effet d'un perk, en secondes. */
 export function perkTiming(id: PerkId, params: unknown): { arrivalSec: number; durationSec: number } {
-  if (id === 'jammer' || id === 'flagLock' || id === 'flagAlarm') return { arrivalSec: 0, durationSec: perkParams(id, params).durationSec };
+  if (id === 'jammer' || id === 'flagLock' || id === 'flagAlarm' || id === 'radioIntercept') return { arrivalSec: 0, durationSec: perkParams(id, params).durationSec };
   const p = perkParams(id, params);
   return { arrivalSec: p.arrivalSec, durationSec: p.durationSec };
 }
@@ -104,6 +130,7 @@ export function perkParams<P extends PerkId>(id: P, raw: unknown): PerkParams[P]
 export function perkRadius(id: PerkId, params: unknown): number {
   if (id === 'satellite' || id === 'flagLock') return 0;
   if (id === 'flagAlarm') return perkParams('flagAlarm', params).radius;
+  if (id === 'radioIntercept') return perkParams('radioIntercept', params).radius;
   return id === 'drone' ? perkParams('drone', params).diameter / 2 : perkParams('jammer', params).radius;
 }
 

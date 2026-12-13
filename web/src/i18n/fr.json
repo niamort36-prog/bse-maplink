@@ -490,7 +490,20 @@
       "utm": "UTM"
     },
     "track": "Suivre",
-    "coordsHint": "Touchez les coordonnées sur la carte pour changer de format."
+    "coordsHint": "Touchez les coordonnées sur la carte pour changer de format.",
+    "sight": "Ligne de vue",
+    "sightPoint": "point choisi",
+    "sightFrom": "Depuis : {{name}}",
+    "sightShare": "{{pct}} % visible",
+    "sightBusy": "calcul…",
+    "sightError": "Relief indisponible ici (hors ligne ou hors couverture).",
+    "sightRadius": "Rayon",
+    "sightHeight": "Hauteur de l'œil",
+    "sightFromMe": "Depuis ma position",
+    "me": "moi",
+    "sightVisible": "visible",
+    "sightHidden": "caché par le relief",
+    "sightHint": "Relief seul : les arbres et les bâtiments ne sont pas pris en compte."
   },
   "zones": {
     "showZone": "Voir",
@@ -604,7 +617,8 @@
     "escort_reset": "Escorte remise à zéro",
     "mortar_shot": "Tir de mortier de {{team}} ({{by}})",
     "mortar_impact": "Impact de mortier de {{team}} : personne touché",
-    "mortar_impact_hits": "Impact de mortier de {{team}} : {{names}} touché(s)"
+    "mortar_impact_hits": "Impact de mortier de {{team}} : {{names}} touché(s)",
+    "perk_intercept": "Interception ({{team}}) : « {{body}} »"
   },
   "perks": {
     "title": "Perks",
@@ -613,7 +627,8 @@
       "jammer": "Brouilleur",
       "satellite": "Satellite",
       "flagLock": "Verrou",
-      "flagAlarm": "Alarme"
+      "flagAlarm": "Alarme",
+      "radioIntercept": "Interception radio"
     },
     "inbound": "arrive dans {{t}}",
     "jammedShort": "signal perdu",
@@ -652,7 +667,9 @@
     "mapJammed": "Carte brouillée",
     "satelliteHint": "Révèle tous les ennemis de la carte à l'équipe pendant son passage. Ne peut pas être brouillé.",
     "flagLockHint": "Lancé sur un drapeau de l'équipe (en le touchant) : personne ne peut le prendre pendant la durée. Un brouilleur adverse qui le couvre l'annule.",
-    "flagAlarmHint": "Lancé sur un drapeau de l'équipe : elle est prévenue quand un ennemi entre dans le rayon. Un brouilleur adverse qui recoupe le cercle l'annule."
+    "flagAlarmHint": "Lancé sur un drapeau de l'équipe : elle est prévenue quand un ennemi entre dans le rayon. Un brouilleur adverse qui recoupe le cercle l'annule.",
+    "radioInterceptHint": "Lancée sur un point de la carte : pendant la durée, les messages rapides que les adversaires envoient depuis le cercle s'affichent chez l'équipe (le texte seulement, ni l'auteur ni sa position). Les messages tapés à la main ne sont jamais captés. Un brouilleur adverse qui recoupe le cercle l'annule.",
+    "intercepted": "Capté : « {{body}} »"
   },
   "offline": {
     "title": "Carte hors ligne",
@@ -796,7 +813,8 @@
     "side": {
       "journal": "Journal",
       "chat": "Chat",
-      "filters": "Filtres"
+      "filters": "Filtres",
+      "report": "Bilan"
     },
     "layers": "Afficher",
     "layer": {
@@ -804,7 +822,8 @@
       "drawings": "Dessins",
       "zones": "Zones",
       "perks": "Perks",
-      "flags": "Drapeaux"
+      "flags": "Drapeaux",
+      "heat": "Carte de chaleur"
     }
   },
   "quick": {
@@ -1203,5 +1222,25 @@
     "inFlight": "en vol",
     "hits_one": "{{count}} touché",
     "hits_other": "{{count}} touchés"
+  },
+  "report": {
+    "loading": "Chargement des positions de toute la partie…",
+    "duration": "Durée",
+    "mvp": "MVP",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "teams": "Équipes",
+    "players": "Joueurs",
+    "distance": "Distance",
+    "captures": "Drapeaux",
+    "objectives": "Objectifs",
+    "perks": "Perks",
+    "hits": "Touché",
+    "pts": "Pts",
+    "timeline": "Objectifs de la partie",
+    "perksUsed": "Perks utilisés",
+    "neutralized_one": "{{count}} brouillé",
+    "neutralized_other": "{{count}} brouillés",
+    "mvpRule": "MVP : {{capture}} pts par drapeau pris, {{objective}} par zone prise en étant dedans, {{perk}} par perk lancé, {{per100m}} par 100 m parcourus. Les sauts de GPS et les coupures ne comptent pas dans la distance."
   }
 }

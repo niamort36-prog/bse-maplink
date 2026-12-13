@@ -34,6 +34,7 @@ import { OrbatPanel } from '../orbat/OrbatPanel';
 import { useGridLayer } from '../map/gridLayer';
 import { Compass } from '../tools/Compass';
 import { MeasureTool } from '../tools/MeasureTool';
+import { LineOfSight } from '../tools/LineOfSight';
 import { Bloodhound } from '../tools/Bloodhound';
 import { useTrackLayer } from '../map/trackLayer';
 import { COORD_FORMATS, formatCoords } from '../tools/coords';
@@ -115,6 +116,8 @@ export function PlayerMapPage() {
   const [map, setMap] = useState<MlMap | null>(null);
   const [measureFrom, setMeasureFrom] = useState<LonLat | null>(null);
   const [track, setTrack] = useState<Track | null>(null);
+  /** Ligne de vue (D86) : depuis un point, un objet ou un allié. */
+  const [sight, setSight] = useState<{ at: LonLat; name: string } | null>(null);
   useWakeLock(settings.keepAwake);
   useGridLayer(map, settings.mgrsGrid);
 
@@ -153,6 +156,8 @@ export function PlayerMapPage() {
     as: 'player',
     onJammed: (activationId) =>
       zoneAlerts.push({ zoneId: activationId, zoneName: t('perks.ids.drone'), event: 'exit', message: t('perks.signalLost'), at: new Date().toISOString() }),
+    // Interception radio (D84) : le message adverse capté s'affiche comme une alerte.
+    onIntercept: (m) => zoneAlerts.push({ zoneId: `${m.activationId}-${m.at}`, zoneName: t('perks.ids.radioIntercept'), event: 'enter', message: t('perks.intercepted', { body: m.body }), at: m.at }),
   });
   usePerksLayer(map, profile ? perks.activations : [], profile?.team?.id ?? null);
   // Carte brouillée par un brouilleur adverse (D61, décidé par le serveur) : plus que soi-même sur la carte.
@@ -440,12 +445,29 @@ export function PlayerMapPage() {
             };
           })}
           onTrack={(o) => setTrack({ kind: 'object', id: o.id, name: o.label || t(`objects.kind.${o.kind}`) })}
+          onSight={(at, name) => {
+            setPanel(null);
+            setSight({ at, name });
+          }}
         />
       )}
       {settings.compass && <Compass map={map} />}
       {map && measureFrom && <MeasureTool key={measureFrom.join()} map={map} start={measureFrom} myPosition={myPosition} onClose={() => setMeasureFrom(null)} />}
       {profile && perks.mapJammedUntil && <JamStatic until={perks.mapJammedUntil} now={perks.now} />}
-      {showTrack && <Bloodhound name={track.name} target={trackTarget} me={myPosition} onClose={() => setTrack(null)} />}
+      {showTrack && (
+        <Bloodhound
+          name={track.name}
+          target={trackTarget}
+          me={myPosition}
+          onClose={() => setTrack(null)}
+          onSight={() => {
+            if (!trackTarget) return;
+            setPanel(null);
+            setSight({ at: trackTarget, name: track.name });
+          }}
+        />
+      )}
+      {map && sight && <LineOfSight key={`${sight.at.join()}-${sight.name}`} map={map} at={sight.at} name={sight.name} myPosition={myPosition} onClose={() => setSight(null)} />}
       {profile && (
         <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])}>
           {escort.state?.enabled && (

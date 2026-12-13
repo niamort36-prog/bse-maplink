@@ -139,6 +139,8 @@ export interface ServerEvents {
   'perk:grants': (p: { teamId: string }) => void;
   /** « Signal perdu » : mon drone vient d'être brouillé. */
   'perk:jammed': (p: { activationId: string }) => void;
+  /** Interception radio (D84) : message rapide adverse capté, à l'équipe lanceuse seulement. */
+  'perk:intercept': (p: { activationId: string; body: string; at: string }) => void;
   /** Ma carte est brouillée jusqu'à `until` (null : plus brouillée), D61. */
   'perk:mapJammed': (p: { until: string | null }) => void;
   'orga:alert': (p: { type: string; message: string; membershipId?: string }) => void;

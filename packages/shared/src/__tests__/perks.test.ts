@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activationRefusal, circlesOverlap, jammedBy, mapJammedAt, perkAudienceTeams, perkParams, perkPhase, perkRadius, perkTiming, readyAt } from '../perks.js';
+import { activationRefusal, circlesOverlap, isQuickMessage, jammedBy, JAMMABLE_PERKS, mapJammedAt, perkAudienceTeams, perkParams, perkPhase, perkRadius, perkTiming, readyAt } from '../perks.js';
 import { memberVisibleTo } from '../replay.js';
 
 const A = '11111111-1111-4111-8111-111111111111';
@@ -86,5 +86,16 @@ describe('satellite et brouillage de carte (D61)', () => {
     expect(memberVisibleTo(A, { teamId: B }, far, [sat as never], Date.parse('2026-01-01T00:01:00Z'))).toBe(true);
     expect(memberVisibleTo(A, { teamId: B }, far, [sat as never], Date.parse('2026-01-01T00:00:10Z'))).toBe(false);
     expect(memberVisibleTo(B, { teamId: C }, far, [sat as never], Date.parse('2026-01-01T00:01:00Z'))).toBe(false);
+  });
+
+  it('interception radio : rayon, durée, brouillable, messages rapides reconnus', () => {
+    expect(perkParams('radioIntercept', {})).toEqual({ radius: 150, durationSec: 300 });
+    expect(perkRadius('radioIntercept', { radius: 80 })).toBe(80);
+    expect(perkTiming('radioIntercept', { durationSec: 60 })).toEqual({ arrivalSec: 0, durationSec: 60 });
+    expect(JAMMABLE_PERKS).toContain('radioIntercept');
+    const quick = ['Contact !', 'Besoin médic'];
+    expect(isQuickMessage('  Contact ! ', quick)).toBe(true);
+    expect(isQuickMessage('Contact ! au nord', quick)).toBe(false);
+    expect(isQuickMessage('Contact !', [])).toBe(false);
   });
 });

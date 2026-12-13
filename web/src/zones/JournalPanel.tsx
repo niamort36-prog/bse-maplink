@@ -36,6 +36,8 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.perk_activated', { name: who, perk: t(`perks.ids.${String(p.perkId)}`) });
     case 'perk_neutralized':
       return t('journal.perk_neutralized');
+    case 'perk_intercept':
+      return t('journal.perk_intercept', { team: teamNameOf(String(p.teamId ?? '')), body: String(p.body ?? '') });
     case 'game_status':
       return t('journal.game_status', { status: t(`status.${String(p.status)}`) });
     case 'flag_captured':

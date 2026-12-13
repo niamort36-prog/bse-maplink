@@ -2,7 +2,9 @@ import { and, count, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm
 import type { FastifyInstance } from 'fastify';
 import {
   activationRefusal,
+  distanceMeters,
   FLAG_PERKS,
+  isQuickMessage,
   JAMMABLE_PERKS,
   jammedBy,
   mapJammedAt,
@@ -24,6 +26,7 @@ import {
 } from '@bse/shared';
 import { flags, games, memberships, perkActivations, perkGrants, players, positions, teams } from '../db/schema.js';
 import { HttpError, notFound } from '../errors.js';
+import { quickMessagesOf } from '../access/games.js';
 import { logEvent } from '../live/journal.js';
 import { rooms } from '../live/rooms.js';
 
@@ -292,6 +295,32 @@ export class PerkService {
       .where(eq(positions.membershipId, membershipId));
     if (!pos) return false;
     return jammers.some((j) => jammedBy({ teamId: teamId ?? '', center: [Number(pos.lon), Number(pos.lat)], radius: 0 }, [{ teamId: j.teamId, center: [j.lon, j.lat], radius: j.radius }]) !== null);
+  }
+
+  /**
+   * Interception radio (D84) : un message rapide envoyé depuis le cercle d'une
+   * interception adverse active est recopié à l'équipe lanceuse (texte et heure,
+   * ni l'auteur ni sa position). Appelé par le chat après l'envoi.
+   */
+  async intercept(gameId: string, teamId: string | null, membershipId: string, body: string, now = Date.now()): Promise<void> {
+    const active = [...this.live.values()].filter(
+      (r) => r.gameId === gameId && r.perkId === 'radioIntercept' && r.teamId !== teamId && !r.cancelledAt && !r.neutralizedAt && r.startsAt.getTime() <= now && r.endsAt.getTime() > now,
+    );
+    if (active.length === 0) return;
+    const [game] = await this.db.select({ settings: games.settings }).from(games).where(eq(games.id, gameId));
+    if (!game || !isQuickMessage(body, quickMessagesOf(game.settings))) return;
+    const [pos] = await this.db
+      .select({ lon: sql<number>`ST_X(${positions.point})`, lat: sql<number>`ST_Y(${positions.point})`, recordedAt: positions.recordedAt })
+      .from(positions)
+      .where(eq(positions.membershipId, membershipId));
+    if (!pos || now - pos.recordedAt.getTime() > STALE_AFTER_MS) return;
+    const at = new Date(now).toISOString();
+    for (const r of active) {
+      if (distanceMeters({ lon: Number(pos.lon), lat: Number(pos.lat) }, { lon: r.lon, lat: r.lat }) > r.radius) continue;
+      const payload = { activationId: r.id, body: body.trim(), at };
+      this.app.io.to(rooms.team(r.teamId)).emit('perk:intercept', payload);
+      await logEvent(this.app, { gameId, type: 'perk_intercept', payload: { ...payload, teamId: r.teamId }, visibleToTeamIds: [r.teamId] });
+    }
   }
 
   /** Fin du brouillage de la carte d'un membre, ou null s'il n'est pas brouillé (D61). */

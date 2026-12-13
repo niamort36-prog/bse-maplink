@@ -15,7 +15,7 @@ function Player({ source }: { source: ReplaySource }) {
   if (replay.error && !replay.meta) return <p className="error">{errorMessage(replay.error, t, i18n.language)}</p>;
   if (!replay.meta) return <p className="dim">{t('common.loading')}</p>;
   if (replay.meta.members.length === 0 && replay.meta.events.length === 0) return <p className="notice">{t('replay.empty')}</p>;
-  return <ReplayView meta={replay.meta} tracks={replay.tracks} version={replay.version} loading={replay.loading} ensure={replay.ensure} />;
+  return <ReplayView meta={replay.meta} tracks={replay.tracks} version={replay.version} loading={replay.loading} ensure={replay.ensure} ensureAll={replay.ensureAll} complete={replay.complete} />;
 }
 
 /** Replay d'une partie depuis le serveur (§3.8). */

@@ -30,6 +30,12 @@ const PATHS = {
     </>
   ),
   /** Fréquence radio. */
+  eye: (
+    <>
+      <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
   radio: (
     <>
       <rect x="4" y="9" width="16" height="11" rx="1.5" />
@@ -163,5 +169,5 @@ export function Icon({ name, size = '1.15em' }: { name: IconName; size?: string 
 }
 
 /** Icône d'un perk (roue, bandeau des perks en cours). */
-const PERK_ICONS: Record<string, IconName> = { drone: 'drone', satellite: 'satellite', jammer: 'jammer', flagLock: 'lock', flagAlarm: 'alarm' };
+const PERK_ICONS: Record<string, IconName> = { drone: 'drone', satellite: 'satellite', jammer: 'jammer', flagLock: 'lock', flagAlarm: 'alarm', radioIntercept: 'radio' };
 export const perkIcon = (perkId: string): IconName => PERK_ICONS[perkId] ?? 'perks';

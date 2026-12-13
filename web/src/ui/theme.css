@@ -207,6 +207,15 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 .replay-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
 .replay-journal { max-height: 60vh; overflow: auto; }
 .replay-journal .row { padding: 0.35rem 0; }
+/* Bilan de fin de partie (D85). */
+.report-panel { max-height: 70vh; overflow: auto; }
+.report-panel h4 { margin: 0.5rem 0 0.1rem; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; font-size: 0.85rem; }
+.report-mvp { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.6rem 0.8rem; border: 1px solid var(--gold); border-radius: 6px; }
+.report-mvp strong { font-size: 1.25rem; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.report-table th { text-align: right; font-weight: 600; color: var(--text-dim, #9aa); padding: 0.2rem 0.35rem; }
+.report-table td { text-align: right; padding: 0.25rem 0.35rem; border-top: 1px solid rgba(255, 255, 255, 0.08); white-space: nowrap; }
+.report-table td:first-child, .report-table th:first-child { text-align: left; white-space: normal; }
 
 /*
  * Console sur PC (souris, grand écran) : la taille tactile pensée pour les

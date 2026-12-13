@@ -53,6 +53,8 @@ interface Props {
   /** Outils (§4.7) : mesure depuis la roue, suivi « bloodhound » d'un objet. */
   onMeasure?: (at: LonLat) => void;
   onTrack?: (o: ShownObject) => void;
+  /** Ligne de vue (D86) depuis un point touché ou un objet. */
+  onSight?: (at: LonLat, name: string) => void;
   /** Perks de l'équipe (§5), lancés depuis la roue sur le point touché. */
   perks?: Array<{ id: string; label: string; icon: ReactNode; disabled: boolean; onLaunch: (at: LonLat) => void }>;
   /** Un autre outil occupe les touches sur la carte (mesure en cours). */
@@ -308,6 +310,19 @@ export function MapObjectTools(props: Props) {
           close();
         },
       },
+      ...(props.onSight
+        ? [
+            {
+              id: 'sight',
+              label: t('tools.sight'),
+              icon: <Icon name="eye" />,
+              onSelect: () => {
+                props.onSight?.(mode.at, t('tools.sightPoint'));
+                close();
+              },
+            },
+          ]
+        : []),
       // Sans perks du tout (console, sortie rapide D59) : l'entrée disparaît de la roue.
       ...(props.perks ? [{ id: 'perks', label: t('perks.title'), icon: <Icon name="perks" />, disabled: !props.perks.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) }] : []),
       ...(props.gameId
@@ -411,6 +426,19 @@ export function MapObjectTools(props: Props) {
           close();
         },
       },
+      ...(props.onSight
+        ? [
+            {
+              id: 'sight',
+              label: t('tools.sight'),
+              icon: <Icon name="eye" />,
+              onSelect: () => {
+                props.onSight?.(anchor(selected), selected.label || t(`objects.kind.${selected.kind}`));
+                close();
+              },
+            },
+          ]
+        : []),
       ...(props.onTrack
         ? [
             {

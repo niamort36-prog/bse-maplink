@@ -16,6 +16,7 @@ import {
   trailAt,
   zonesAt,
   zoneVisibleTo,
+  heatPoints,
   type ReplayEvent,
   type ReplayMarkerKind,
   type ReplayMeta,
@@ -29,6 +30,8 @@ import { usePerksLayer } from '../map/perksLayer';
 import { useFlagsLayer } from '../map/flagsLayer';
 import { useObjectsLayer } from '../map/objectsLayer';
 import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
+import { useHeatLayer } from '../map/heatLayer';
+import { ReportPanel } from './ReportPanel';
 import { useSettings } from '../state/settings';
 import { describeEntry } from '../zones/JournalPanel';
 import type { Viewer } from '../live/features';
@@ -46,6 +49,9 @@ interface Props {
   version: number;
   loading: boolean;
   ensure: (t: number) => void;
+  /** Charger toute la partie (bilan, carte de chaleur). */
+  ensureAll: () => void;
+  complete: boolean;
 }
 
 /**
@@ -53,7 +59,7 @@ interface Props {
  * avec les mêmes couches que la vue live. Tout est calculé ici à partir de
  * l'historique : rien n'est rejoué côté serveur.
  */
-export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
+export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, complete }: Props) {
   const { t: tr, i18n } = useTranslation();
   const hms = (iso: string) => new Date(iso).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const basemap = useSettings((s) => s.basemap);
@@ -70,8 +76,12 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
   const [hiddenKinds, setHiddenKinds] = useState<Set<ReplayMarkerKind>>(new Set(['status']));
   const [hiddenTeams, setHiddenTeams] = useState<Set<string>>(new Set());
   const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
-  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, perks: true });
-  const [side, setSide] = useState<'journal' | 'chat' | 'filters'>('journal');
+  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, perks: true, heat: false });
+  const [side, setSide] = useState<'journal' | 'chat' | 'filters' | 'report'>('journal');
+  // Bilan et carte de chaleur portent sur toute la partie : on charge tout (D85).
+  useEffect(() => {
+    if (side === 'report' || layers.heat) ensureAll();
+  }, [side, layers.heat, ensureAll]);
 
   // Lecture : le curseur avance de FRAME_MS × vitesse à chaque image.
   useEffect(() => {
@@ -196,6 +206,21 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
   }, [events, t, speed, hiddenKinds, tracks, meta]);
   useReplayLayer(map, trails, flashes);
 
+  // Carte de chaleur (D85) : passages jusqu'au curseur, joueurs affichés seulement (équipe de la vue, filtres).
+  const heatT = Math.floor(t / 30_000);
+  const heat = useMemo(() => {
+    if (!layers.heat) return null;
+    const until = (heatT + 1) * 30_000;
+    const shown = new Map(meta.members.map((m) => [m.membershipId, m]));
+    const keep = (id: string) => {
+      const m = shown.get(id);
+      return !!m && !!m.teamId && (view === null || m.teamId === view) && !hiddenTeams.has(m.teamId) && !(m.unitId && hiddenUnits.has(m.unitId));
+    };
+    return heatPoints([...tracks].map(([id, pts]) => [id, pts.filter((p) => p[0] <= until)] as [string, TrackPoint[]]), keep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layers.heat, heatT, meta.members, view, hiddenTeams, hiddenUnits, tracks, version]);
+  useHeatLayer(map, heat);
+
   const toggle = <T,>(set: Set<T>, value: T) => {
     const next = new Set(set);
     if (next.has(value)) next.delete(value);
@@ -277,7 +302,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
         </div>
         <div className="live-side">
           <div className="tabs" role="tablist">
-            {(['journal', 'chat', 'filters'] as const).map((id) => (
+            {(['journal', 'chat', 'filters', 'report'] as const).map((id) => (
               <button key={id} role="tab" className="btn" aria-selected={side === id} onClick={() => setSide(id)}>
                 {tr(`replay.side.${id}`)}
               </button>
@@ -312,11 +337,14 @@ export function ReplayView({ meta, tracks, version, loading, ensure }: Props) {
               ))}
             </ul>
           )}
+          {side === 'report' && (
+            <ReportPanel meta={meta} tracks={tracks} version={version} complete={complete} colors={colors} nameOf={nameOf} teamNameOf={teamNameOf} onSeek={seek} />
+          )}
           {side === 'filters' && (
             <div className="panel stack">
               <fieldset className="field">
                 <legend>{tr('replay.layers')}</legend>
-                {(['markers', 'drawings', 'zones', 'flags', 'perks'] as const).map((k) => (
+                {(['markers', 'drawings', 'zones', 'flags', 'perks', 'heat'] as const).map((k) => (
                   <label key={k} className="check">
                     <input type="checkbox" checked={layers[k]} onChange={() => setLayers((l) => ({ ...l, [k]: !l[k] }))} /> {tr(`replay.layer.${k}`)}
                   </label>

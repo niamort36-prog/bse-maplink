@@ -190,3 +190,39 @@ describe('satellite et carte brouillée (D61)', () => {
     expect((await app.inject({ method: 'GET', url: `${G(s)}/perks`, headers: s.a })).json().mapJammedUntil).toBeNull();
   }, 15_000);
 });
+
+describe('interception radio (D84)', () => {
+  it('les messages rapides adverses envoyés dans la zone vont à la seule équipe lanceuse ; un brouilleur l\'éteint', async () => {
+    const s = await scenario();
+    await app.inject({ method: 'PATCH', url: G(s), headers: orga, payload: { quickMessages: ['Contact !', 'En position'] } });
+    await grant(s, s.blueId, 'radioIntercept', { params: { radius: 200, durationSec: 120 } });
+    await grant(s, s.redId, 'jammer', { params: { radius: 100 } });
+    const ca = await client(s.a);
+    const cr = await client(s.r);
+    await emit(cr.socket, 'position', { lon: 2.3502, lat: 48.8501, accuracy: 5 });
+    const act = (await launch(s, s.a, 'radioIntercept', [2.35, 48.85])).json();
+    expect(act.radius).toBe(200);
+    const send = (h: Headers, body: string) => app.inject({ method: 'POST', url: `${G(s)}/messages`, headers: h, payload: { id: crypto.randomUUID(), channel: 'team', body } });
+    await send(s.r, 'Contact !');
+    await send(s.r, 'Ennemi au nord de la ferme'); // texte libre : jamais intercepté
+    await send(s.a, 'En position'); // sa propre équipe : rien à intercepter
+    await settle();
+    expect(ca.of('perk:intercept')).toEqual([{ activationId: act.id, body: 'Contact !', at: expect.any(String) }]);
+    expect(cr.of('perk:intercept')).toEqual([]);
+    const journal = (await app.inject({ method: 'GET', url: `${G(s)}/journal`, headers: orga })).json();
+    expect(journal.find((e: { type: string }) => e.type === 'perk_intercept')?.payload).toMatchObject({ body: 'Contact !', teamId: s.blueId });
+    // Un autre rouge hors du cercle : rien.
+    const far = (await join(app, (await createInvite(app, orga, s.gameId, { teamId: s.redId, level: 5 })).json().token, 'Rouge-loin')).headers!;
+    await emit((await client(far)).socket, 'position', { lon: 2.36, lat: 48.85, accuracy: 5 });
+    await send(far, 'Contact !');
+    await settle();
+    expect(ca.of('perk:intercept')).toHaveLength(1);
+    // Brouilleur rouge sur la zone : l'interception tombe.
+    await launch(s, s.r, 'jammer', [2.351, 48.85]);
+    await settle(1600);
+    expect(ca.of('perk:upserted').filter((a: { id: string }) => a.id === act.id).at(-1).neutralizedAt).not.toBeNull();
+    await send(s.r, 'Contact !');
+    await settle();
+    expect(ca.of('perk:intercept')).toHaveLength(1);
+  }, 15_000);
+});
