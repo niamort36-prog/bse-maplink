@@ -14,7 +14,7 @@ import {
 } from '@bse/shared';
 import { games, memberships, positionHistory, positions } from '../db/schema.js';
 import { HttpError } from '../errors.js';
-import { memberAudience, rooms } from './rooms.js';
+import { memberAudience, rooms, visibleMarshal } from './rooms.js';
 import { Presence } from './presence.js';
 import { logEvent } from './journal.js';
 
@@ -23,6 +23,9 @@ export interface Sender {
   membershipId: string;
   gameId: string;
   teamId: string | null;
+  /** Marshall (D93) : ne déclenche aucune zone ; visible, sa position part à toute la partie. */
+  marshal?: boolean;
+  marshalVisible?: boolean;
 }
 
 /** On ignore les positions plus rapprochées que cela, même si le client insiste (§9 : limitation de débit). */
@@ -131,12 +134,12 @@ export class LiveService {
     }
     this.last.set(sender.membershipId, next);
 
-    this.app.io.to(memberAudience(sender.gameId, sender.teamId, sender.membershipId)).emit('member:position', {
+    this.app.io.to(memberAudience(sender.gameId, sender.teamId, sender.membershipId, visibleMarshal(sender))).emit('member:position', {
       membershipId: sender.membershipId,
       position: { lon: input.lon, lat: input.lat, accuracy: input.accuracy ?? null, heading: input.heading ?? null, recordedAt: recordedAt.toISOString() },
     });
     // Géofences (§3.3) : seulement en jeu. Une erreur ici ne doit pas faire perdre la position.
-    if (status === 'running') {
+    if (status === 'running' && !sender.marshal) {
       await this.app.zones.evaluate(sender.gameId, sender.membershipId, input.lon, input.lat, now).catch((err: unknown) => this.app.log.error(err));
     }
   }
@@ -216,11 +219,11 @@ export class LiveService {
       payload: { membershipId: sender.membershipId, status },
       visibleToTeamIds: sender.teamId ? [sender.teamId] : null,
     });
-    this.app.io.to(memberAudience(sender.gameId, sender.teamId, sender.membershipId)).emit('member:status', { membershipId: sender.membershipId, status });
+    this.app.io.to(memberAudience(sender.gameId, sender.teamId, sender.membershipId, visibleMarshal(sender))).emit('member:status', { membershipId: sender.membershipId, status });
   }
 
   presenceChanged(sender: Sender, online: boolean): void {
-    this.app.io.to(memberAudience(sender.gameId, sender.teamId, sender.membershipId)).emit('member:presence', { membershipId: sender.membershipId, online });
+    this.app.io.to(memberAudience(sender.gameId, sender.teamId, sender.membershipId, visibleMarshal(sender))).emit('member:presence', { membershipId: sender.membershipId, online });
   }
 
   forget(membershipId: string): void {

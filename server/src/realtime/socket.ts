@@ -56,8 +56,9 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
   });
 
   function onPlayer(socket: LiveSocket, p: Extract<Principal, { kind: 'player' }>) {
-    const sender = { membershipId: p.membershipId, gameId: p.gameId, teamId: p.teamId };
-    const viewer = { kind: 'player' as const, teamId: p.teamId, membershipId: p.membershipId };
+    const sender = { membershipId: p.membershipId, gameId: p.gameId, teamId: p.teamId, marshal: p.marshal, marshalVisible: p.marshalVisible };
+    // Marshall (D93) : la vue omnisciente de l'orga, en lecture seule.
+    const viewer = p.marshal ? ({ kind: 'orga' } as const) : { kind: 'player' as const, teamId: p.teamId, membershipId: p.membershipId };
     const sendSnapshot = async () => socket.emit('snapshot', await buildSnapshot(app.db, live.presence, p.gameId, viewer));
 
     socket.on('position', (input, ack) => {
@@ -97,6 +98,7 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
           rooms.player(p.membershipId),
           ...(p.teamId ? [rooms.team(p.teamId)] : []),
           ...(p.teamId && p.level <= COMMAND_MAX_LEVEL ? [rooms.command(p.teamId)] : []),
+          ...(p.marshal ? [rooms.orga(p.gameId), rooms.marshal(p.gameId)] : []),
           ...unitList,
         ]))
       .then(sendSnapshot)

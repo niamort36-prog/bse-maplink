@@ -46,6 +46,7 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
     teamId: i.teamId,
     unitId: i.unitId,
     level: i.level,
+    marshal: i.marshal,
     token: decryptToken(secret, i.tokenCiphertext),
     expiresAt: i.expiresAt?.toISOString() ?? null,
     maxUses: i.maxUses,
@@ -90,7 +91,10 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
 
       let createdByMembershipId: string | null = null;
       let verdict;
-      if (orga) {
+      if (body.marshal) {
+        // Marshall (D93) : l'orga seulement, sans équipe ni unité.
+        verdict = orga ? { ok: true as const } : { ok: false as const, reason: 'ORGA_ONLY' };
+      } else if (orga) {
         verdict = checkInvite({ kind: 'orga' }, body, teamUnits);
       } else if (p.kind === 'player') {
         const [me] = await app.db.select({ unitId: memberships.unitId }).from(memberships).where(eq(memberships.id, p.membershipId));
@@ -106,9 +110,10 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
         .insert(invites)
         .values({
           gameId,
-          teamId: body.level === LEVEL.orga ? null : body.teamId,
-          unitId: body.level === LEVEL.orga ? null : body.unitId,
-          level: body.level,
+          teamId: body.level === LEVEL.orga || body.marshal ? null : body.teamId,
+          unitId: body.level === LEVEL.orga || body.marshal ? null : body.unitId,
+          level: body.marshal ? LEVEL.player : body.level,
+          marshal: body.marshal,
           tokenHash: hashInviteToken(token),
           tokenCiphertext: encryptToken(secret, token),
           createdByAccountId: p.kind === 'account' ? p.accountId : null,
@@ -216,7 +221,8 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
         teamName: row.teamName,
         unitName: row.unitName,
         level: invite.level,
-        rankLabel: invite.level === LEVEL.orga ? 'Orga' : (row.rankLabel ?? `Niveau ${invite.level}`),
+        rankLabel: invite.marshal ? 'Marshall' : invite.level === LEVEL.orga ? 'Orga' : (row.rankLabel ?? `Niveau ${invite.level}`),
+        marshal: invite.marshal,
       };
     },
   );
@@ -279,7 +285,7 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
           .returning({ id: players.id });
         const [membership] = await tx
           .insert(memberships)
-          .values({ gameId: game.id, playerId: player!.id, teamId: invite.teamId, unitId: invite.unitId, level: invite.level })
+          .values({ gameId: game.id, playerId: player!.id, teamId: invite.teamId, unitId: invite.unitId, level: invite.level, marshal: invite.marshal })
           .returning({ id: memberships.id });
         return membership!.id;
       });

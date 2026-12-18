@@ -14,6 +14,8 @@ export async function loadProfile(db: Db, membershipId: string): Promise<PlayerP
       callsign: players.callsign,
       individualRole: players.individualRole,
       level: memberships.level,
+      marshal: memberships.marshal,
+      marshalVisible: memberships.marshalVisible,
       rankLabel: ranks.label,
       gameId: games.id,
       gameName: games.name,
@@ -43,7 +45,7 @@ export async function loadProfile(db: Db, membershipId: string): Promise<PlayerP
     callsign: row.callsign,
     individualRole: row.individualRole as PlayerProfile['individualRole'],
     level: row.level,
-    rankLabel: row.rankLabel ?? `Niveau ${row.level}`,
+    rankLabel: row.marshal ? 'Marshall' : (row.rankLabel ?? `Niveau ${row.level}`),
     game: {
       id: row.gameId,
       name: row.gameName,
@@ -55,5 +57,6 @@ export async function loadProfile(db: Db, membershipId: string): Promise<PlayerP
     },
     team: row.teamId && row.teamName ? { id: row.teamId, name: row.teamName } : null,
     unit: row.unitId && row.unitName ? { id: row.unitId, name: row.unitName } : null,
+    ...(row.marshal ? { marshal: true, marshalVisible: row.marshalVisible } : {}),
   };
 }

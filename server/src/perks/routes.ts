@@ -26,7 +26,7 @@ export const perkRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
-      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
       const viewer = actor.kind === 'orga' ? actor : { kind: 'member' as const, teamId: actor.teamId };
       return {
         grants: await app.perks.grants(req.params.gameId, viewer),

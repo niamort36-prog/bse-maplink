@@ -32,6 +32,12 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.player_removed', { name: who });
     case 'player_left':
       return t('journal.player_left', { name: who });
+    case 'referee_note':
+      return t(p.kind === 'warning' ? 'journal.referee_warning' : 'journal.referee_good', {
+        by: String(p.byName ?? ''),
+        name: String(p.targetName ?? ''),
+        note: p.note ? ` : ${String(p.note)}` : '',
+      });
     case 'perk_activated':
       return t('journal.perk_activated', { name: who, perk: t(`perks.ids.${String(p.perkId)}`) });
     case 'perk_neutralized':

@@ -160,6 +160,12 @@ export const memberships = pgTable(
     status: playerStatus('status').notNull().default('alive'),
     /** Retiré par l'orga (§3.7) : la session est révoquée, l'historique reste. */
     removedAt: timestamp('removed_at', { withTimezone: true }),
+    /**
+     * Marshall (arbitre, D93) : sans équipe, vue omnisciente, canal « Staff » avec les
+     * orgas, sans accès à la console. `marshalVisible` : sa position est montrée à tous.
+     */
+    marshal: boolean('marshal').notNull().default(false),
+    marshalVisible: boolean('marshal_visible').notNull().default(false),
     joinedAt: createdAt(),
   },
   (t) => [
@@ -180,6 +186,8 @@ export const invites = pgTable(
     teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
     unitId: uuid('unit_id').references(() => units.id, { onDelete: 'cascade' }),
     level: integer('level').notNull(),
+    /** Invitation Marshall (D93) : émise par l'orga seulement, sans équipe. */
+    marshal: boolean('marshal').notNull().default(false),
     tokenHash: text('token_hash').notNull(),
     /** Jeton chiffré (AES-GCM) : permet de réafficher le QR, illisible sans INVITE_SECRET. */
     tokenCiphertext: text('token_ciphertext').notNull(),
@@ -676,4 +684,26 @@ export const webhooks = pgTable(
     failures: integer('failures').notNull().default(0),
   },
   (t) => [index('webhooks_game_idx').on(t.gameId)],
+);
+
+/**
+ * Bons points et avertissements du Marshall (D93) : à un joueur ou à une unité.
+ * Historisés pour le replay et le bilan ; effacés avec la partie.
+ */
+export const refereeNotes = pgTable(
+  'referee_notes',
+  {
+    id: id(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    targetMembershipId: uuid('target_membership_id').references(() => memberships.id, { onDelete: 'cascade' }),
+    targetUnitId: uuid('target_unit_id').references(() => units.id, { onDelete: 'set null' }),
+    /** Équipe visée (celle du joueur ou de l'unité), pour le journal et le bilan. */
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+    note: text('note'),
+    byMembershipId: uuid('by_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    byAccountId: uuid('by_account_id').references(() => accounts.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('referee_notes_game_idx').on(t.gameId)],
 );

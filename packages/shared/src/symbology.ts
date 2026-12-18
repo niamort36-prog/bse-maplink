@@ -37,5 +37,8 @@ export function sidcFor(opts: { affiliation: Affiliation; entity?: string; echel
   return `100${IDENTITY[opts.affiliation]}1000${echelon}${entity}0000`;
 }
 
+/** Marshall (arbitre, D93) : police militaire (141200), identité neutre — un carré vert « MP » pour tous. */
+export const MARSHAL_SIDC = sidcFor({ affiliation: 'neutral', entity: '141200' });
+
 export const roleSidc = (role: string, affiliation: Affiliation) =>
   sidcFor({ affiliation, entity: ROLE_ENTITY[role] ?? ROLE_ENTITY.rifleman! });

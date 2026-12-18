@@ -100,6 +100,13 @@ const PATHS = {
       <path d="M16 8V5.5A1.5 1.5 0 0014.5 4h-9A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16H8" />
     </>
   ),
+  /** Sifflet : arbitrage du Marshall (D93). */
+  whistle: (
+    <>
+      <path d="M3.5 10.5h9.5l3-3h4.5v4h-2.5a6 6 0 11-11-1z" />
+      <circle cx="10" cy="14.5" r="1.6" />
+    </>
+  ),
   /** Perks (entrée de la roue). */
   perks: <path d="M12 3l2.2 6.8H21l-5.5 4 2.1 6.7L12 16.4l-5.6 4.1 2.1-6.7L3 9.8h6.8z" />,
   drone: (

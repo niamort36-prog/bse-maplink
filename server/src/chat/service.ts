@@ -22,7 +22,8 @@ const REASONS: Record<string, string> = {
   NO_TEAM: 'Vous n\'êtes dans aucune équipe.',
   NO_UNIT: 'Vous n\'êtes dans aucune escouade.',
   NOT_COMMAND: 'Canal réservé au commandement.',
-  ORGA_CHANNEL_ONLY: 'L\'orga écrit dans le canal orga.',
+  ORGA_CHANNEL_ONLY: 'L\'orga et le Marshall écrivent dans les canaux orga et staff.',
+  STAFF_ONLY: 'Canal réservé aux orgas et aux Marshalls.',
   RANK: 'Votre grade ne permet pas de donner des ordres.',
   OTHER_TEAM: 'Vous ne commandez pas cette équipe.',
   OUT_OF_BRANCH: 'Cette unité n\'est pas sous vos ordres.',
@@ -48,9 +49,15 @@ export function messageAudience(m: Message): string[] {
     case 'dm':
       if (m.recipientMembershipId) list.push(rooms.player(m.recipientMembershipId));
       break;
+    case 'staff':
+      // La room orga compte aussi les Marshalls (D93) : c'est tout le staff.
+      break;
   }
   return list;
 }
+
+/** Les Marshalls sont dans la room orga mais ne lisent que les canaux orga et staff (D93). */
+export const marshalsSee = (m: Pick<Message, 'channel'>) => m.channel === 'orga' || m.channel === 'staff';
 
 const lonLat = (lon: number | null, lat: number | null) => (lon !== null && lat !== null ? { lon, lat } : null);
 
@@ -110,15 +117,15 @@ export class ChatService {
     const verdict = canSendMessage(actor, input.channel);
     if (!verdict.ok) throw forbidden(REASONS[verdict.reason]);
     // Brouilleur adverse qui coupe le chat (§5.2, option orga).
-    if (actor.kind === 'member' && (await this.app.perks.chatJammed(gameId, actor.membershipId, actor.teamId))) {
+    if (actor.kind === 'member' && !actor.marshal && (await this.app.perks.chatJammed(gameId, actor.membershipId, actor.teamId))) {
       throw new HttpError(409, 'JAMMED', 'Brouillage : impossible d\'émettre depuis cette zone.');
     }
 
     let teamId: string | null;
     let unitId: string | null = null;
     let recipient: string | null = null;
-    if (actor.kind === 'orga') {
-      teamId = input.teamId ?? null;
+    if (actor.kind === 'orga' || actor.marshal) {
+      teamId = input.channel === 'staff' ? null : (input.teamId ?? null);
     } else {
       teamId = actor.teamId;
       if (input.channel === 'unit') unitId = actor.unitId;
@@ -147,10 +154,11 @@ export class ChatService {
       lat: input.position?.lat ?? null,
     });
     const [msg] = await this.loadMessages(eq(messages.id, input.id), 1);
-    this.app.io.to(messageAudience(msg!)).emit('message:new', msg!);
+    const to = this.app.io.to(messageAudience(msg!));
+    (marshalsSee(msg!) ? to : to.except(rooms.marshal(gameId))).emit('message:new', msg!);
     this.app.bus.publish(gameId, 'message.created', { message: msg! });
     // Interception radio adverse (D84) : seulement les messages rapides, à l'envoi.
-    if (actor.kind === 'member') await this.app.perks.intercept(gameId, actor.teamId, actor.membershipId, input.body);
+    if (actor.kind === 'member' && !actor.marshal) await this.app.perks.intercept(gameId, actor.teamId, actor.membershipId, input.body);
     return msg!;
   }
 
@@ -169,7 +177,8 @@ export class ChatService {
         .returning({ messageId: messageReads.messageId });
       if (inserted.length === 0) continue;
       const to = [rooms.orga(gameId), ...(r.senderMembershipId ? [rooms.player(r.senderMembershipId)] : [])];
-      this.app.io.to(to).emit('message:read', { messageId: r.id, membershipId: actor.membershipId });
+      const target = this.app.io.to(to);
+      (marshalsSee(r as Pick<Message, 'channel'>) ? target : target.except(rooms.marshal(gameId))).emit('message:read', { messageId: r.id, membershipId: actor.membershipId });
     }
   }
 
@@ -269,7 +278,7 @@ export class ChatService {
       await tx.insert(orderRecipients).values(recipients.map((membershipId) => ({ orderId: input.id, membershipId })));
     });
     const [order] = await this.loadOrders(eq(orders.id, input.id));
-    this.app.io.to(this.orderAudience(order!)).emit('order:new', order!);
+    this.app.io.to(this.orderAudience(order!)).except(rooms.marshal(gameId)).emit('order:new', order!);
     this.app.bus.publish(order!.gameId, 'order.created', { order: order! });
     return order!;
   }
@@ -285,6 +294,6 @@ export class ChatService {
       .where(and(eq(orderRecipients.orderId, orderId), eq(orderRecipients.membershipId, actor.membershipId), isNull(orderRecipients.ackAt)))
       .returning({ ackAt: orderRecipients.ackAt });
     if (!row?.ackAt) return; // déjà reçu : rien à rediffuser
-    this.app.io.to(this.orderAudience(order)).emit('order:ack', { orderId, membershipId: actor.membershipId, ackAt: row.ackAt.toISOString() });
+    this.app.io.to(this.orderAudience(order)).except(rooms.marshal(gameId)).emit('order:ack', { orderId, membershipId: actor.membershipId, ackAt: row.ackAt.toISOString() });
   }
 }

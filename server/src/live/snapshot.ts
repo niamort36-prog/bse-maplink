@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { LiveMember, LiveSnapshot, LiveUnit } from '@bse/shared';
 import type { Db } from '../db/client.js';
 import { games, memberships, players, positions, teams, units } from '../db/schema.js';
@@ -18,6 +18,7 @@ const memberColumns = {
   teamId: memberships.teamId,
   unitId: memberships.unitId,
   status: memberships.status,
+  marshal: memberships.marshal,
   lon: sql<number | null>`ST_X(${positions.point})`,
   lat: sql<number | null>`ST_Y(${positions.point})`,
   accuracy: positions.accuracy,
@@ -34,6 +35,7 @@ type MemberRow = {
   teamId: string | null;
   unitId: string | null;
   status: LiveMember['status'];
+  marshal: boolean;
   lon: number | null;
   lat: number | null;
   accuracy: number | null;
@@ -52,6 +54,7 @@ export function toLiveMember(row: MemberRow, presence: Presence): LiveMember {
     unitId: row.unitId,
     status: row.status,
     online: presence.isOnline(row.membershipId),
+    ...(row.marshal ? { marshal: true } : {}),
     position:
       row.lon !== null && row.lat !== null && row.recordedAt
         ? { lon: Number(row.lon), lat: Number(row.lat), accuracy: row.accuracy, heading: row.heading, recordedAt: row.recordedAt.toISOString() }
@@ -71,12 +74,14 @@ export async function loadLiveMember(db: Db, presence: Presence, membershipId: s
 
 export async function buildSnapshot(db: Db, presence: Presence, gameId: string, viewer: Viewer): Promise<LiveSnapshot> {
   const [game] = await db.select({ status: games.status, settings: games.settings }).from(games).where(eq(games.id, gameId));
+  // Un joueur voit son équipe (ou lui seul) et les Marshalls rendus visibles (D93).
   const scope =
     viewer.kind === 'orga'
       ? undefined
-      : viewer.teamId
-        ? eq(memberships.teamId, viewer.teamId)
-        : eq(memberships.id, viewer.membershipId);
+      : or(
+          viewer.teamId ? eq(memberships.teamId, viewer.teamId) : eq(memberships.id, viewer.membershipId),
+          and(eq(memberships.marshal, true), eq(memberships.marshalVisible, true)),
+        );
 
   const rows = await db
     .select(memberColumns)

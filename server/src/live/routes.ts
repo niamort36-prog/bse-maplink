@@ -34,6 +34,7 @@ export const liveRoutes: FastifyPluginAsyncZod = async (app) => {
       const { gameId } = req.params;
       if (await isGameOrga(app.db, p, gameId)) return buildSnapshot(app.db, app.live.presence, gameId, { kind: 'orga' });
       if (p.kind !== 'player' || p.gameId !== gameId) throw notFound('Partie introuvable.');
+      if (p.marshal) return buildSnapshot(app.db, app.live.presence, gameId, { kind: 'orga' });
       return buildSnapshot(app.db, app.live.presence, gameId, { kind: 'player', teamId: p.teamId, membershipId: p.membershipId });
     },
   );

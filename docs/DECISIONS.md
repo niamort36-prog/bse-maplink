@@ -1508,3 +1508,24 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   chaque équipe ; le retour garde celles de la première équipe (confirmation si elles diffèrent).
   D'anciennes données mixtes s'affichent par camp, une équipe absente montrant les conditions
   communes qu'elle suit.
+
+## D93 — Marshall (arbitre)
+
+- Invitation propre (`marshal: true` sur `POST /games/{gameId}/invites`, orga seulement,
+  sans équipe ni unité). Le Marshall est un membre (`memberships.marshal`) sans équipe,
+  avec une session joueur : il garde l'app du téléphone, n'a jamais la console.
+- Vue omnisciente **en lecture seule** : il rejoint la room `game:<id>:orga` et lit les
+  routes GET comme l'orga (`actorFor(…, { read: true })`) ; toute écriture le traite en
+  membre sans équipe (rien de ce qui est réservé à l'orga). Ses positions ne déclenchent
+  aucune zone.
+- Chat : il partage le canal orga (tous les fils équipe ↔ orga, annonces) et un nouveau
+  canal `staff`, entre orgas et Marshalls seulement. Le chat des équipes et les ordres
+  partent à la room orga avec `.except(game:<id>:marshal)` : rien dans ses trames.
+- Visible ou non des joueurs (`memberships.marshal_visible`, `PUT …/marshal/visibility`,
+  par lui-même) : visible, sa position part à `game:<id>` et la photo live de chaque
+  joueur l'inclut ; la bascule coupe ses sockets pour qu'il se reconnecte avec la bonne
+  audience (comme D34). Symbole : police militaire APP-6D (141200), identité neutre — un
+  carré vert « MP » pour les deux camps, hors de l'agrégation et des filtres d'unités.
+- Bons points et avertissements (`referee_notes`, tag `arbitrage`) : à un joueur ou à une
+  unité, avec un motif ; journal (`referee_note`, avertissement en événement clé), alerte
+  `referee:note` au joueur ou à toute l'unité. Pas d'effet sur le score : l'orga décide.

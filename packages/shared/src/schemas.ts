@@ -128,6 +128,8 @@ export const inviteSchema = z.object({
   teamId: z.uuid().nullable(),
   unitId: z.uuid().nullable(),
   level: z.number().int(),
+  /** Invitation Marshall (arbitre, D93). */
+  marshal: z.boolean(),
   /** Jeton complet : renvoyé seulement à qui a le droit de réafficher le QR. */
   token: z.string(),
   expiresAt: z.string().nullable(),
@@ -142,6 +144,8 @@ export const createInviteSchema = z.object({
   teamId: z.uuid().nullable().default(null),
   unitId: z.uuid().nullable().default(null),
   level: z.number().int().min(1).max(5),
+  /** Marshall (arbitre, D93) : orga seulement, sans équipe ni unité ; `level` ignoré. */
+  marshal: z.boolean().default(false),
   expiresAt: z.iso.datetime({ offset: true }).nullable().default(null),
   maxUses: z.number().int().min(1).max(1000).nullable().default(null),
 });
@@ -154,6 +158,7 @@ export const invitePreviewSchema = z.object({
   unitName: z.string().nullable(),
   level: z.number().int(),
   rankLabel: z.string(),
+  marshal: z.boolean(),
 });
 export type InvitePreview = z.infer<typeof invitePreviewSchema>;
 
@@ -204,6 +209,9 @@ export const playerProfileSchema = z.object({
   }),
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   unit: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  /** Marshall (arbitre, D93) et sa visibilité sur la carte des joueurs. */
+  marshal: z.boolean().optional(),
+  marshalVisible: z.boolean().optional(),
 });
 export type PlayerProfile = z.infer<typeof playerProfileSchema>;
 

@@ -1,6 +1,7 @@
 import {
   affiliationFor,
   aggregateByUnit,
+  MARSHAL_SIDC,
   roleSidc,
   sidcFor,
   STALE_AFTER_MS,
@@ -139,8 +140,8 @@ export function buildMapSymbols(snapshot: LiveSnapshot, zoom: number, viewer: Vi
       lat: m.position!.lat,
       stale: isStale(m),
       spec: {
-        sidc: roleSidc(m.individualRole, affiliation(m.teamId)),
-        fill: fill(m.teamId),
+        sidc: m.marshal ? MARSHAL_SIDC : roleSidc(m.individualRole, affiliation(m.teamId)),
+        fill: m.marshal ? null : fill(m.teamId),
         label: m.callsign || m.nickname,
         topLeft: leads ? unit!.name : null,
         bottomLeft: leads ? unit!.radioFrequency : null,
@@ -158,7 +159,9 @@ export function buildMapSymbols(snapshot: LiveSnapshot, zoom: number, viewer: Vi
 
   // Zoom éloigné : un symbole par escouade, posé sur son chef. Le joueur
   // lui-même compte pour placer son escouade, même s'il n'est pas dessiné.
-  const all = filtered.members.filter((m) => m.position);
+  // Les Marshalls (D93) restent toujours à part, quel que soit le filtre.
+  const marshals = members.filter((m) => m.marshal).map(memberSymbol);
+  const all = filtered.members.filter((m) => m.position && !m.marshal);
   const { groups, loose } = aggregateByUnit(all, filtered.units);
   const unitSymbols = groups.map(
     (g): MapSymbol => ({
@@ -179,6 +182,6 @@ export function buildMapSymbols(snapshot: LiveSnapshot, zoom: number, viewer: Vi
       },
     }),
   );
-  if (filter.display !== 'auto') return unitSymbols;
-  return [...unitSymbols, ...loose.filter((m) => m.membershipId !== viewer.selfId).map(memberSymbol)];
+  if (filter.display !== 'auto') return [...unitSymbols, ...marshals];
+  return [...unitSymbols, ...marshals, ...loose.filter((m) => m.membershipId !== viewer.selfId).map(memberSymbol)];
 }

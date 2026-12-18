@@ -6,7 +6,7 @@ import { canSendOrder, type ChatActor, type Message, type Order, type SendMessag
  */
 
 /** Fil de discussion : un canal, ou une conversation privée avec quelqu'un. */
-export type ThreadKey = 'team' | 'unit' | 'command' | 'orga' | `dm:${string}`;
+export type ThreadKey = 'team' | 'unit' | 'command' | 'orga' | 'staff' | `dm:${string}`;
 
 export type ShownMessage = Message & { pending?: boolean };
 

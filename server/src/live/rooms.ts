@@ -9,6 +9,8 @@
  *                    de son unité et de toutes ses unités parentes)
  *   command:<team>   commandement d'une équipe (commandant et capitaines)
  *   player:<id>      un membre (alertes et messages ciblés)
+ *   game:<id>:marshal Marshalls (D93) : ils sont AUSSI dans la room orga (vue omnisciente) ;
+ *                    ce qui ne les regarde pas (chat des équipes, ordres) part avec .except(marshal)
  */
 export const rooms = {
   game: (gameId: string) => `game:${gameId}`,
@@ -17,12 +19,18 @@ export const rooms = {
   unit: (unitId: string) => `unit:${unitId}`,
   command: (teamId: string) => `command:${teamId}`,
   player: (membershipId: string) => `player:${membershipId}`,
+  marshal: (gameId: string) => `game:${gameId}:marshal`,
 };
 
 /**
  * Qui a le droit de voir la position et le statut d'un membre : son équipe et
  * les orgas. Les ennemis jamais, sauf révélation par un perk (phase 9).
  */
-export function memberAudience(gameId: string, teamId: string | null, membershipId: string): string[] {
+export function memberAudience(gameId: string, teamId: string | null, membershipId: string, visibleToAll = false): string[] {
+  // Un Marshall rendu visible (D93) se montre à toute la partie.
+  if (visibleToAll) return [rooms.game(gameId), rooms.orga(gameId), rooms.player(membershipId)];
   return [rooms.orga(gameId), teamId ? rooms.team(teamId) : rooms.player(membershipId)];
 }
+
+/** Un Marshall visible : seul cas où une position part à toute la partie. */
+export const visibleMarshal = (p: { marshal?: boolean; marshalVisible?: boolean }) => Boolean(p.marshal && p.marshalVisible);

@@ -72,6 +72,15 @@ describe('symboles de la carte', () => {
     const stale = Object.fromEntries(buildMapSymbols(s, 17, { teamId: T_BLUE, omniscient: false }, NOW + 1).map((x) => [x.id, x.stale]));
     expect(stale).toEqual({ off: true, old: true, ok: false });
   });
+  it('Marshall : symbole neutre « police militaire », gardé au dézoom et avec « sections seulement » (D93)', () => {
+    const ref = { ...member('ref', T_BLUE), teamId: null, marshal: true };
+    const snap = snapshot([member('a', T_BLUE, { unitId: 'g1' }), ref]);
+    const close = buildMapSymbols(snap, 17, { teamId: T_RED, omniscient: false }, NOW).find((s) => s.id === 'ref');
+    expect(close?.spec.sidc).toBe('10041000001412000000');
+    expect(buildMapSymbols(snap, 10, { teamId: T_RED, omniscient: false }, NOW).map((s) => s.id).sort()).toEqual(['ref', 'unit:g1']);
+    const sections: UnitFilter = { display: 'sections', hiddenUnits: new Set(), hiddenTeams: new Set() };
+    expect(buildMapSymbols(snap, 17, { teamId: null, omniscient: true, filter: sections }, NOW).map((s) => s.id)).toContain('ref');
+  });
   it('arrondit le cap au quart de quadrant pour limiter les images', () => {
     expect(buildMapSymbols(snapshot([member('a', T_BLUE)]), 17, { teamId: T_BLUE, omniscient: false }, NOW)[0]?.spec.heading).toBe(90);
   });

@@ -7,11 +7,12 @@ import { isUnread, threadOf, type ShownMessage, type ThreadKey } from './model';
 import type { ChatState } from './useChat';
 import { Icon } from '../ui/Icon';
 
-type Tab = 'team' | 'unit' | 'command' | 'orga' | 'dm' | 'listen';
+type Tab = 'team' | 'unit' | 'command' | 'orga' | 'staff' | 'dm' | 'listen';
 
 interface Props {
   chat: ChatState;
-  mode: 'player' | 'orga';
+  /** `marshal` : arbitre (D93), canal orga (avec toutes les équipes) et canal staff. */
+  mode: 'player' | 'orga' | 'marshal';
   /** `noOrga` : sortie rapide (D59), personne ne lirait le canal orga. */
   me: { membershipId: string | null; level: number; hasUnit: boolean; noOrga?: boolean };
   /** Coéquipiers, pour les messages privés (joueur). */
@@ -32,8 +33,10 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
   const { t } = useTranslation();
   const tabs: Tab[] =
     mode === 'orga'
-      ? ['orga', 'listen']
-      : (['team', ...(me.hasUnit ? ['unit'] : []), ...(me.level <= COMMAND_MAX_LEVEL ? ['command'] : []), ...(me.noOrga ? [] : ['orga']), 'dm'] as Tab[]);
+      ? ['orga', 'staff', 'listen']
+      : mode === 'marshal'
+        ? ['orga', 'staff']
+        : (['team', ...(me.hasUnit ? ['unit'] : []), ...(me.level <= COMMAND_MAX_LEVEL ? ['command'] : []), ...(me.noOrga ? [] : ['orga']), 'dm'] as Tab[]);
   const [tab, setTab] = useState<Tab>(tabs[0]!);
   const [peer, setPeer] = useState<string | null>(null);
   const [orgaTeam, setOrgaTeam] = useState<string>('');
@@ -44,7 +47,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
 
   const thread: ThreadKey | null = tab === 'dm' ? (peer ? `dm:${peer}` : null) : tab === 'listen' ? null : tab;
   const visible = useMemo(() => {
-    if (tab === 'listen') return chat.messages.filter((m) => m.channel !== 'orga');
+    if (tab === 'listen') return chat.messages.filter((m) => m.channel !== 'orga' && m.channel !== 'staff');
     if (!thread) return [];
     return chat.messages.filter((m) => threadOf(m, me.membershipId) === thread);
   }, [chat.messages, tab, thread, me.membershipId]);
@@ -72,7 +75,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
       channel,
       body: clean,
       recipientMembershipId: channel === 'dm' ? peer : null,
-      teamId: mode === 'orga' ? orgaTeam || null : null,
+      teamId: mode !== 'player' && channel === 'orga' ? orgaTeam || null : null,
       position: withPosition && myPosition ? { lon: myPosition[0], lat: myPosition[1] } : null,
     });
     setText('');
@@ -139,12 +142,13 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
             {visible.length === 0 && <p className="dim">{t('chat.empty')}</p>}
             {visible.map((m) => {
               const mine = mode === 'orga' ? m.senderMembershipId === null : m.senderMembershipId === me.membershipId;
+              const staffView = mode !== 'player';
               const team = teamOf(m.teamId);
               return (
                 <div key={m.id} className={`chat-msg${mine ? ' mine' : ''}`}>
                   <div className="chat-meta">
                     <strong>{m.senderName}</strong>
-                    {mode === 'orga' && (
+                    {staffView && (
                       <span className="dim">
                         {' · '}
                         {team && <><span className="swatch" style={{ background: team.color }} /> {team.name} · </>}
@@ -173,7 +177,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
             submit(text);
           }}
         >
-          {mode === 'orga' && (
+          {mode !== 'player' && tab === 'orga' && (
             <label className="field">
               <span className="field-label">{t('chat.to')}</span>
               <select value={orgaTeam} onChange={(e) => setOrgaTeam(e.target.value)}>

@@ -4,6 +4,7 @@ import type { RushState } from './rush.js';
 import type { CommandEntry } from './command.js';
 import type { MortarShot } from './mortar.js';
 import { z } from 'zod';
+import type { RefereeNote } from './referee.js';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
 import type { Message, Order } from './chat.js';
@@ -63,6 +64,8 @@ export const liveMemberSchema = z.object({
   status: playerStatusSchema,
   online: z.boolean(),
   position: livePositionSchema.nullable(),
+  /** Marshall (arbitre, D93) : sans équipe, dessiné avec son propre symbole. */
+  marshal: z.boolean().optional(),
 });
 export type LiveMember = z.infer<typeof liveMemberSchema>;
 
@@ -175,6 +178,8 @@ export interface ServerEvents {
   'mortar:impact': (p: MortarShot & { gameId: string }) => void;
   /** Liaison modifiée : chacun relit l'état. */
   'mortar:changed': () => void;
+  /** Bon point ou avertissement d'un Marshall (D93), au joueur ou à l'unité notée. */
+  'referee:note': (note: RefereeNote) => void;
 }
 
 export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };

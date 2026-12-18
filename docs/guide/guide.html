@@ -792,7 +792,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w3">
     <tr><td>« Équipe »</td><td>Obligatoire pour un joueur.</td></tr>
     <tr><td>« Unité (facultatif) »</td><td>Sinon le joueur arrive sans unité, à placer dans l'ORBAT.</td></tr>
-    <tr><td>« Grade »</td><td>Commandant, Capitaine, Chef de groupe, Soldat, ou <span class="ui">« Orga (co-organisateur) »</span> pour un autre orga.</td></tr>
+    <tr><td>« Grade »</td><td>Commandant, Capitaine, Chef de groupe, Soldat, <span class="ui">« Orga (co-organisateur) »</span> pour un autre orga, ou <span class="ui">« Marshall (arbitre) »</span> (ci-dessous).</td></tr>
     <tr><td>« Expire le (facultatif) »</td><td>Date après laquelle le QR est refusé.</td></tr>
     <tr><td>« Utilisations max (facultatif) »</td><td>Nombre de joueurs qui peuvent s'en servir.</td></tr>
   </table>
@@ -807,6 +807,15 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <p>Chaque QR montre <span class="ui">« Active »</span>, <span class="ui">« Expirée »</span> ou <span class="ui">« Révoquée »</span> et son compteur d'utilisations. Les anciens sont repliés sous <span class="ui">« Expirées ou révoquées »</span>.</p>
   <div class="panel"><div class="ptitle">Invitations en cascade</div><p>Inutile de tout distribuer vous-même : donnez un QR de chef à chaque chef, il invitera ses hommes depuis son téléphone (menu ☰ → « Inviter »), dans sa branche et à un grade inférieur au sien.</p></div>
 
+  <h2>Marshall (arbitre)</h2>
+  <p>Un QR <span class="ui">« Marshall (arbitre) »</span> fait entrer un arbitre sans équipe, depuis son téléphone. Il voit toute la carte comme vous (les deux camps, les objectifs), sans rien pouvoir y régler, et n'a pas accès à la console. Il partage le canal <span class="ui">« Orga »</span> (les questions des équipes, les annonces) et le canal <span class="ui">« Staff »</span> avec les orgas.</p>
+  <ol class="steps">
+    <li>Sur son téléphone, le bouton sifflet ouvre <span class="ui">« Arbitrage »</span>.</li>
+    <li><span class="ui">« Visible des joueurs »</span> : coché, les deux camps voient son symbole vert « MP » sur leur carte ; décoché, seuls les orgas et les autres Marshalls le voient.</li>
+    <li>Sous <span class="ui">« Noter un joueur ou une unité »</span>, il touche un joueur ou une unité de l'ORBAT (⌖ centre la carte sur le joueur), écrit un <span class="ui">« Motif »</span> s'il veut, puis <span class="ui">« Bon point »</span> ou <span class="ui">« Avertissement »</span>.</li>
+    <li>Le joueur noté (ou toute l'unité) reçoit l'alerte et une vibration ; la note entre au <b>Journal</b> (un avertissement est un événement clé) et dans <span class="ui">« Notes de la partie »</span>. Les points ne changent pas le score : c'est vous qui décidez.</li>
+  </ol>
+
   <h1 id="c25" class="sub-chap"><span class="kicker" style="display:block">Chapitre 25</span>Joueurs</h1>
   <p>La liste des inscrits par équipe, avec leur grade, leur unité et leur heure d'arrivée. Pour retirer un joueur, passez par l'onglet <b>Direct</b> (chapitre 26) : sa session est révoquée et il est déconnecté.</p>
 </section>
@@ -819,7 +828,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w2">
     <thead><tr><th>Sous-onglet</th><th>Contenu</th></tr></thead>
     <tr><td>« Joueurs »</td><td>Par équipe : statut, rôle, unité, connecté ou non, <span class="ui">« vu il y a … »</span>. <span class="ui">« Retirer »</span> exclut un joueur (session révoquée). En tête, replié, <span class="ui">« Unités affichées »</span> filtre la carte : équipes, <span class="ui">« Tout »</span> (chacun son symbole de près, l'escouade en dézoomant), <span class="ui">« Groupes seulement »</span> (un symbole par unité à tout zoom, plus de joueurs isolés) ou <span class="ui">« Sections seulement »</span> (groupes et équipes de feu remontent à leur section) ; décocher une unité la masque avec ses sous-unités ; <span class="ui">« Tout réafficher »</span> annule. Affichage de l'appareil seulement.</td></tr>
-    <tr><td>« Messages »</td><td>Tous les canaux en <span class="ui">« Écoute »</span>, le canal orga, et les annonces à <span class="ui">« Toutes les équipes »</span>.</td></tr>
+    <tr><td>« Messages »</td><td>Tous les canaux en <span class="ui">« Écoute »</span>, le canal orga, les annonces à <span class="ui">« Toutes les équipes »</span>, et <span class="ui">« Staff »</span> : entre orgas et Marshalls, jamais lu des joueurs.</td></tr>
     <tr><td>« Ordres »</td><td>Tous les ordres et leurs accusés ; l'orga peut aussi en donner.</td></tr>
     <tr><td>« Zones »</td><td>Tracer et régler les zones (chapitre 27).</td></tr>
     <tr><td>« Drapeaux »</td><td>Qui tient quoi, captures en cours, score (chapitre 29).</td></tr>

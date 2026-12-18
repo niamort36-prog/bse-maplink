@@ -33,7 +33,7 @@ export const flagRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
-      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
       return app.flags.list(req.params.gameId, actor.kind === 'orga' ? actor : { kind: 'member', teamId: actor.teamId });
     },
   );
@@ -113,7 +113,7 @@ export const flagRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
-      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
       return {
         rules: await app.flags.rules(req.params.gameId),
         score: await app.scores.board(req.params.gameId),

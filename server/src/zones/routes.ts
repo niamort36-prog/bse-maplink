@@ -33,7 +33,7 @@ export const zoneRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
-      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
       return app.zones.list(req.params.gameId, actor.kind === 'orga' ? actor : { kind: 'member', teamId: actor.teamId });
     },
   );

@@ -36,7 +36,7 @@ export const droneRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: { tags: ['drones'], summary: 'Drones visibles : ceux de son équipe, tous pour l\'orga', security, params: gameParams, response: { 200: z.array(droneSchema), 404: apiErrorSchema } },
     },
     async (req) => {
-      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
       return app.drones.list(req.params.gameId, actor);
     },
   );

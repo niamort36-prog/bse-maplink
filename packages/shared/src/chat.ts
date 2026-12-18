@@ -13,9 +13,10 @@ import { isInSubtree, type UnitNode } from './orbat.js';
  * - unit    : l'escouade de l'émetteur et ses sous-unités ;
  * - command : commandement de l'équipe (commandant et capitaines) ;
  * - orga    : fil entre une équipe et l'orga (teamId null : annonce de l'orga à toutes les équipes) ;
- * - dm      : message privé entre deux membres de la même équipe.
+ * - dm      : message privé entre deux membres de la même équipe ;
+ * - staff   : orgas et Marshalls (arbitres, D93) entre eux, jamais aux joueurs.
  */
-export const CHANNEL_KINDS = ['team', 'unit', 'command', 'orga', 'dm'] as const;
+export const CHANNEL_KINDS = ['team', 'unit', 'command', 'orga', 'dm', 'staff'] as const;
 export type ChannelKind = (typeof CHANNEL_KINDS)[number];
 
 /** Niveau maximal (inclus) pour le canal commandement : commandant et capitaines. */
@@ -64,7 +65,7 @@ export type Message = z.infer<typeof messageSchema>;
 
 export type ChatActor =
   | { kind: 'orga' }
-  | { kind: 'member'; membershipId: string; teamId: string | null; unitId: string | null; level: number };
+  | { kind: 'member'; membershipId: string; teamId: string | null; unitId: string | null; level: number; marshal?: boolean };
 
 export interface MessageFacts {
   channel: ChannelKind;
@@ -78,6 +79,8 @@ export interface MessageFacts {
 export function canReadMessage(actor: ChatActor, m: MessageFacts, units: readonly UnitNode[]): boolean {
   if (actor.kind === 'orga') return true;
   if (m.senderMembershipId === actor.membershipId) return true;
+  // Le Marshall (D93) partage le canal orga (tous les fils équipe ↔ orga) et le staff, rien d'autre des équipes.
+  if (actor.marshal) return m.channel === 'staff' || m.channel === 'orga';
   switch (m.channel) {
     case 'team':
       return m.teamId !== null && m.teamId === actor.teamId;
@@ -89,14 +92,18 @@ export function canReadMessage(actor: ChatActor, m: MessageFacts, units: readonl
       return m.teamId === null || m.teamId === actor.teamId;
     case 'dm':
       return m.recipientMembershipId === actor.membershipId;
+    case 'staff':
+      return false;
   }
 }
 
-export type SendVerdict = { ok: true } | { ok: false; reason: 'NO_TEAM' | 'NO_UNIT' | 'NOT_COMMAND' | 'ORGA_CHANNEL_ONLY' };
+export type SendVerdict = { ok: true } | { ok: false; reason: 'NO_TEAM' | 'NO_UNIT' | 'NOT_COMMAND' | 'ORGA_CHANNEL_ONLY' | 'STAFF_ONLY' };
 
-/** Qui peut écrire où. L'orga n'écrit que dans le canal orga (ses annonces). */
+/** Qui peut écrire où. L'orga et le Marshall écrivent dans le canal orga (annonces, réponses aux équipes) et le staff. */
 export function canSendMessage(actor: ChatActor, channel: ChannelKind): SendVerdict {
-  if (actor.kind === 'orga') return channel === 'orga' ? { ok: true } : { ok: false, reason: 'ORGA_CHANNEL_ONLY' };
+  if (actor.kind === 'orga') return channel === 'orga' || channel === 'staff' ? { ok: true } : { ok: false, reason: 'ORGA_CHANNEL_ONLY' };
+  if (actor.marshal) return channel === 'orga' || channel === 'staff' ? { ok: true } : { ok: false, reason: 'ORGA_CHANNEL_ONLY' };
+  if (channel === 'staff') return { ok: false, reason: 'STAFF_ONLY' };
   if (actor.teamId === null) return { ok: false, reason: 'NO_TEAM' };
   if (channel === 'unit' && actor.unitId === null) return { ok: false, reason: 'NO_UNIT' };
   if (channel === 'command' && actor.level > COMMAND_MAX_LEVEL) return { ok: false, reason: 'NOT_COMMAND' };

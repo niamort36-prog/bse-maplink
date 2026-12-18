@@ -29,7 +29,7 @@ export const orbatRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: { tags: ['orbat'], summary: 'Unités visibles (toutes pour l\'orga, celles de mon équipe pour un joueur)', security, params: gameParams, response: { 200: z.array(unitSchema), 404: apiErrorSchema } },
     },
     async (req) => {
-      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
       if (actor.kind === 'orga') return app.orbat.gameUnits(req.params.gameId);
       return actor.teamId ? app.orbat.teamUnits(actor.teamId) : [];
     },

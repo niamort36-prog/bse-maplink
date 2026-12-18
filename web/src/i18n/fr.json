@@ -227,7 +227,9 @@
     "scanHint": "Scannez pour rejoindre",
     "fullscreenClose": "Touchez pour fermer",
     "inactive": "Expirées ou révoquées ({{n}})",
-    "limits": "Expiration et nombre d’utilisations"
+    "limits": "Expiration et nombre d’utilisations",
+    "marshal": "Marshall (arbitre)",
+    "marshalHint": "Le Marshall n'a pas d'équipe : il voit toute la carte, partage le canal orga et un canal staff avec vous, note joueurs et unités, sans accès à la console."
   },
   "roles": {
     "rifleman": "Fusilier",
@@ -416,7 +418,8 @@
       "command": "Commandement",
       "orga": "Orga",
       "dm": "Privés",
-      "listen": "Écoute"
+      "listen": "Écoute",
+      "staff": "Staff"
     },
     "pending": "En attente d'envoi",
     "sent": "Envoyé",
@@ -643,7 +646,9 @@
     "rush_reset": "Ruée remise à zéro",
     "command_points": "Points de commandement {{team}} : {{delta}} ({{why}}), solde {{balance}}",
     "rush_given": "Ruée : « {{zone}} » donné à {{team}} par l'orga ({{n}}/{{total}})",
-    "rush_returned": "Ruée : « {{zone}} » rendu à la défense par l'orga"
+    "rush_returned": "Ruée : « {{zone}} » rendu à la défense par l'orga",
+    "referee_good": "{{by}} : bon point à {{name}}{{note}}",
+    "referee_warning": "{{by}} : avertissement à {{name}}{{note}}"
   },
   "perks": {
     "title": "Perks",
@@ -1489,5 +1494,23 @@
     "arrived": "Arrivé : dernier point atteint",
     "arrivedShort": "arrivé",
     "noGps": "En attente de la position GPS…"
+  },
+  "referee": {
+    "title": "Arbitrage",
+    "visible": "Visible des joueurs",
+    "visibleHint": "Les joueurs des deux camps voient votre symbole « MP » sur leur carte.",
+    "hiddenHint": "Invisible : seuls les orgas et les autres Marshalls vous voient.",
+    "pick": "Noter un joueur ou une unité",
+    "emptyTeam": "Personne dans cette équipe.",
+    "locate": "Centrer la carte sur {{name}}",
+    "note": "Motif",
+    "notePlaceholder": "Motif (facultatif)",
+    "good": "Bon point",
+    "warning": "Avertissement",
+    "goodGiven": "Bon point donné à {{name}}.",
+    "warningGiven": "Avertissement donné à {{name}}.",
+    "history": "Notes de la partie ({{count}})",
+    "receivedGood": "Bon point du Marshall {{name}}",
+    "receivedWarning": "Avertissement du Marshall {{name}}"
   }
 }

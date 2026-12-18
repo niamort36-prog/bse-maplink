@@ -434,3 +434,18 @@
 .route-point.current { background: #FFD24D; color: #0A0F0F; box-shadow: 0 0 0 4px rgba(255, 210, 77, 0.35); }
 .route-point.passed { border-color: #8A8F8F; color: #8A8F8F; }
 .route-guide { margin: 0 0 4px; }
+
+/* Arbitrage du Marshall (D93) */
+.referee-tree { display: grid; gap: 6px; max-height: 38vh; overflow: auto; }
+.referee-team { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 8px; margin: 0; }
+.referee-row { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.referee-row .link-button { text-align: left; }
+.referee-row .link-button[aria-pressed='true'] { color: var(--gold); font-weight: 700; text-decoration: underline; }
+.referee-unit { font-weight: 700; letter-spacing: 0.02em; }
+.referee-give { display: grid; gap: 6px; margin-top: 8px; padding: 8px; border: 1px solid var(--gold); border-radius: var(--radius); }
+.referee-good { color: #6FCF7F; font-weight: 700; }
+.referee-warning { color: #FF8A5C; font-weight: 700; }
+.zone-alert.referee-alert-good { border-left-color: #6FCF7F; }
+.zone-alert.referee-alert-good .zone-alert-body > span:first-child { color: #6FCF7F; }
+.zone-alert.referee-alert-warning { border-left-color: #FF8A5C; }
+.zone-alert.referee-alert-warning .zone-alert-body > span:first-child { color: #FF8A5C; }

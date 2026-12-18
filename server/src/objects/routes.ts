@@ -27,9 +27,11 @@ const errors = { 400: apiErrorSchema, 403: apiErrorSchema, 404: apiErrorSchema, 
 /** Marqueurs et dessins (§4.5, §4.6) — mêmes routes pour l'app et les tiers (§10). */
 export const objectRoutes: FastifyPluginAsyncZod = async (app) => {
   /** L'appelant vu par les règles : orga de la partie, ou membre de cette partie. */
-  async function actorFor(p: Principal, gameId: string): Promise<{ actor: ObjectActor; accountId: string | null }> {
+  async function actorFor(p: Principal, gameId: string, opts: { read?: boolean } = {}): Promise<{ actor: ObjectActor; accountId: string | null }> {
     if (await isGameOrga(app.db, p, gameId)) return { actor: { kind: 'orga' }, accountId: p.kind === 'account' ? p.accountId : null };
     if (p.kind === 'player' && p.gameId === gameId) {
+      // Marshall (D93) : voit toute la carte, ne dessine qu'en son nom (sans équipe, donc pour lui seul).
+      if (p.marshal && opts.read) return { actor: { kind: 'orga' }, accountId: null };
       return { actor: { kind: 'member', membershipId: p.membershipId, teamId: p.teamId, unitId: p.unitId, level: p.level }, accountId: null };
     }
     throw notFound('Partie introuvable.');
@@ -50,7 +52,7 @@ export const objectRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: { tags: ['carte'], summary: 'Marqueurs et dessins visibles par l\'appelant', security, params: gameParams, response: { 200: z.array(mapObjectSchema), 404: apiErrorSchema } },
     },
     async (req) => {
-      const { actor } = await actorFor(req.principal!, req.params.gameId);
+      const { actor } = await actorFor(req.principal!, req.params.gameId, { read: true });
       return app.objects.list(req.params.gameId, actor);
     },
   );
@@ -164,7 +166,7 @@ export const objectRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req, reply) => {
       const { gameId, photoId } = req.params;
-      const { actor } = await actorFor(req.principal!, gameId);
+      const { actor } = await actorFor(req.principal!, gameId, { read: true });
       const [row] = await app.db
         .select({ mime: photos.mime, data: req.query.size === 'thumb' ? photos.thumb : photos.full, uploader: photos.uploaderMembershipId })
         .from(photos)

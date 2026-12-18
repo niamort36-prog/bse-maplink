@@ -2,6 +2,9 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { isInSubtree, LEVEL, type Invite, type Rank, type Team, type Unit } from '@bse/shared';
+
+/** Valeur du choix « Marshall » dans la liste des grades (aucun grade n'a ce niveau). */
+const MARSHAL = 0;
 import { api, joinUrl, type Identity } from '../api/client';
 import { QrCode } from '../ui/QrCode';
 import { useAsync } from '../ui/useAsync';
@@ -31,18 +34,20 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
   const teamId = picked || teams[0]?.id || '';
   const [printing, setPrinting] = useState(false);
 
+  // MARSHAL : choix « Marshall » (arbitre, D93), réservé à l'orga ; ce n'est pas un grade.
   const levels = useMemo(() => {
-    const all = [LEVEL.orga, LEVEL.commander, LEVEL.captain, LEVEL.squadLeader, LEVEL.player] as number[];
+    const all = [LEVEL.orga, MARSHAL, LEVEL.commander, LEVEL.captain, LEVEL.squadLeader, LEVEL.player] as number[];
     return all.filter((l) => (viewerLevel <= LEVEL.orga ? true : l > viewerLevel));
   }, [viewerLevel]);
+  const teamless = (l: number) => l === LEVEL.orga || l === MARSHAL;
   const [level, setLevel] = useState<number>(levels[levels.length - 1] ?? LEVEL.player);
 
-  const rankLabel = (l: number) => (l === LEVEL.orga ? t('invite.orgaLevel') : (ranks.find((r) => r.level === l)?.label ?? t('console.rankLevel', { level: l })));
+  const rankLabel = (l: number) => (l === MARSHAL ? t('invite.marshal') : l === LEVEL.orga ? t('invite.orgaLevel') : (ranks.find((r) => r.level === l)?.label ?? t('console.rankLevel', { level: l })));
   const teamUnits = units.filter((u) => u.teamId === teamId && (!viewerUnitId || isInSubtree(units, viewerUnitId, u.id)));
   const describe = (inv: Invite) =>
     [
       teams.find((x) => x.id === inv.teamId)?.name,
-      rankLabel(inv.level),
+      rankLabel(inv.marshal ? MARSHAL : inv.level),
       units.find((u) => u.id === inv.unitId)?.name,
     ]
       .filter(Boolean)
@@ -67,9 +72,10 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
         as,
         method: 'POST',
         body: {
-          level,
-          teamId: level === LEVEL.orga ? null : teamId || null,
-          unitId: level === LEVEL.orga ? null : unitId || null,
+          level: level === MARSHAL ? LEVEL.player : level,
+          marshal: level === MARSHAL,
+          teamId: teamless(level) ? null : teamId || null,
+          unitId: teamless(level) ? null : unitId || null,
           expiresAt: expires ? new Date(expires).toISOString() : null,
           maxUses: maxUses ? Number(maxUses) : null,
         },
@@ -151,7 +157,8 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
                 ))}
               </select>
             </div>
-            {level !== LEVEL.orga && (
+            {level === MARSHAL && <p className="hint" style={{ gridColumn: '1 / -1' }}>{t('invite.marshalHint')}</p>}
+            {!teamless(level) && (
               <>
                 <div className="field" hidden={teams.length <= 1}>
                   <label htmlFor="inv-team">{t('invite.team')}</label>
@@ -182,7 +189,7 @@ export function InvitePanel({ gameId, as, viewerLevel, teams, units, ranks, view
             </details>
           )}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn btn-primary" type="submit" disabled={level !== LEVEL.orga && !teamId}>
+          <button className="btn btn-primary" type="submit" disabled={!teamless(level) && !teamId}>
             {t('invite.create')}
           </button>
         </form>

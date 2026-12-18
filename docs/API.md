@@ -107,6 +107,7 @@ jamais ce qu'il n'a pas le droit de voir.
 | `flag:capture` | capture avec délai lancée, en pause ou reprise (`progressMs` à l'heure `at`, `paused`) ; `by` seulement pour l'équipe et les orgas |
 | `flag:captureEnded` | `{ flagId, teamId, result: 'captured' \| 'cancelled', reason }` |
 | `orga:alert` | alerte pour les orgas (anomalie GPS…) |
+| `referee:note` | bon point ou avertissement d'un Marshall (D93), au joueur noté ou à toute l'unité |
 
 ### Événements client → serveur
 
@@ -308,3 +309,15 @@ Perk `radioIntercept` (`radius`, `durationSec`) : pendant sa durée, un message
 recopié à l'équipe lanceuse (`perk:intercept`, texte et heure seulement) et noté au
 journal (`perk_intercept`). Un brouilleur adverse qui recoupe le cercle l'éteint.
 
+## Marshall (arbitre, D93)
+
+Invité par l'orga (`POST /games/{gameId}/invites` avec `marshal: true`), sans équipe.
+Session joueur, vue omnisciente en lecture (photo live, objets, zones, ORBAT, modes de
+jeu), canaux de chat `orga` et `staff` (le canal `staff` réunit orgas et Marshalls, jamais
+les joueurs). Tag `arbitrage` :
+
+- `PUT /games/{gameId}/marshal/visibility` `{ visible }` (le Marshall lui-même) : visible,
+  il apparaît sur la carte de tous les joueurs (`marshal: true` dans le membre live) ;
+- `POST /games/{gameId}/referee-notes` `{ kind: 'good' | 'warning', membershipId | unitId, note }`
+  (orga ou Marshall) : noté au journal (`referee_note`) et signalé par `referee:note` ;
+- `GET /games/{gameId}/referee-notes` : les notes de la partie, les plus récentes d'abord.

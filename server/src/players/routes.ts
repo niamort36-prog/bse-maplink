@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { apiErrorSchema, playerProfileSchema, updateMeSchema } from '@bse/shared';
 import { memberships, players } from '../db/schema.js';
-import { memberAudience } from '../live/rooms.js';
+import { memberAudience, visibleMarshal } from '../live/rooms.js';
 import { loadLiveMember } from '../live/snapshot.js';
 import { requireSession } from '../auth/guard.js';
 import { revokeSession } from '../auth/sessions.js';
@@ -40,7 +40,7 @@ export const playerRoutes: FastifyPluginAsyncZod = async (app) => {
       const patch = { ...req.body, ...(req.body.callsign !== undefined ? { callsign: req.body.callsign || null } : {}) };
       if (m && Object.keys(patch).length > 0) await app.db.update(players).set(patch).where(eq(players.id, m.playerId));
       const live = await loadLiveMember(app.db, app.live.presence, p.membershipId);
-      if (live) app.io.to(memberAudience(p.gameId, p.teamId, p.membershipId)).emit('member:updated', live);
+      if (live) app.io.to(memberAudience(p.gameId, p.teamId, p.membershipId, visibleMarshal(p))).emit('member:updated', live);
       return loadProfile(app.db, p.membershipId);
     },
   );

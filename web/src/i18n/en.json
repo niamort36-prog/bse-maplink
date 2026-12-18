@@ -227,7 +227,9 @@
     "scanHint": "Scan to join",
     "fullscreenClose": "Tap to close",
     "inactive": "Expired or revoked ({{n}})",
-    "limits": "Expiry and number of uses"
+    "limits": "Expiry and number of uses",
+    "marshal": "Marshal (referee)",
+    "marshalHint": "The marshal has no team: they see the whole map, share the organiser channel and a staff channel with you, and rate players and units, without console access."
   },
   "roles": {
     "rifleman": "Rifleman",
@@ -416,7 +418,8 @@
       "command": "Command",
       "orga": "Orga",
       "dm": "Direct",
-      "listen": "Monitor"
+      "listen": "Monitor",
+      "staff": "Staff"
     },
     "pending": "Waiting to send",
     "sent": "Sent",
@@ -643,7 +646,9 @@
     "rush_reset": "Rush reset",
     "command_points": "Command points {{team}}: {{delta}} ({{why}}), balance {{balance}}",
     "rush_given": "Rush: “{{zone}}” given to {{team}} by the organizer ({{n}}/{{total}})",
-    "rush_returned": "Rush: “{{zone}}” returned to the defense by the organizer"
+    "rush_returned": "Rush: “{{zone}}” returned to the defense by the organizer",
+    "referee_good": "{{by}}: good point to {{name}}{{note}}",
+    "referee_warning": "{{by}}: warning to {{name}}{{note}}"
   },
   "perks": {
     "title": "Perks",
@@ -1489,5 +1494,23 @@
     "arrived": "Arrived: last waypoint reached",
     "arrivedShort": "arrived",
     "noGps": "Waiting for GPS position…"
+  },
+  "referee": {
+    "title": "Refereeing",
+    "visible": "Visible to players",
+    "visibleHint": "Players on both sides see your “MP” symbol on their map.",
+    "hiddenHint": "Hidden: only organisers and other marshals see you.",
+    "pick": "Rate a player or a unit",
+    "emptyTeam": "Nobody in this team.",
+    "locate": "Centre the map on {{name}}",
+    "note": "Reason",
+    "notePlaceholder": "Reason (optional)",
+    "good": "Good point",
+    "warning": "Warning",
+    "goodGiven": "Good point given to {{name}}.",
+    "warningGiven": "Warning given to {{name}}.",
+    "history": "Game notes ({{count}})",
+    "receivedGood": "Good point from marshal {{name}}",
+    "receivedWarning": "Warning from marshal {{name}}"
   }
 }

@@ -25,7 +25,7 @@ export const rushRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
-      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
       return app.rush.state(req.params.gameId, actor.kind === 'orga');
     },
   );

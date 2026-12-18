@@ -14,7 +14,18 @@ export interface ApiKeyGrant {
 
 export type Principal =
   | { kind: 'account'; sessionId: string; accountId: string; role: 'superadmin' | 'orga'; apiKey?: ApiKeyGrant }
-  | { kind: 'player'; sessionId: string; membershipId: string; gameId: string; teamId: string | null; unitId: string | null; level: number };
+  | {
+      kind: 'player';
+      sessionId: string;
+      membershipId: string;
+      gameId: string;
+      teamId: string | null;
+      unitId: string | null;
+      level: number;
+      /** Marshall (arbitre, D93) ; sa visibilité change en coupant ses sockets (comme D34). */
+      marshal?: boolean;
+      marshalVisible?: boolean;
+    };
 
 export async function createAccountSession(db: Db, accountId: string): Promise<string> {
   const token = newToken();
@@ -41,6 +52,8 @@ export async function resolveToken(db: Db, token: string): Promise<Principal | n
       teamId: memberships.teamId,
       unitId: memberships.unitId,
       level: memberships.level,
+      marshal: memberships.marshal,
+      marshalVisible: memberships.marshalVisible,
       removedAt: memberships.removedAt,
     })
     .from(sessions)
@@ -62,6 +75,7 @@ export async function resolveToken(db: Db, token: string): Promise<Principal | n
       teamId: row.teamId,
       unitId: row.unitId,
       level: row.level,
+      ...(row.marshal ? { marshal: true, marshalVisible: Boolean(row.marshalVisible) } : {}),
     };
   }
   return null;

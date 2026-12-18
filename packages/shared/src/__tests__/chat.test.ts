@@ -35,6 +35,21 @@ describe('lecture des canaux (§4.8)', () => {
     expect(canReadMessage(m('b', 5, 'G2'), dm, units)).toBe(true);
     expect(canReadMessage(m('c', 5, 'G1'), dm, units)).toBe(false);
   });
+  it('Marshall : le canal orga et le staff, rien des équipes (D93)', () => {
+    const marshal: ChatActor = { kind: 'member', membershipId: 'ref', teamId: null, unitId: null, level: 5, marshal: true };
+    expect(canReadMessage(marshal, msg({ channel: 'orga' }), units)).toBe(true);
+    expect(canReadMessage(marshal, msg({ channel: 'staff', teamId: null }), units)).toBe(true);
+    expect(canReadMessage(marshal, msg({}), units)).toBe(false);
+    expect(canReadMessage(marshal, msg({ channel: 'command' }), units)).toBe(false);
+    expect(canSendMessage(marshal, 'staff')).toEqual({ ok: true });
+    expect(canSendMessage(marshal, 'orga')).toEqual({ ok: true });
+    expect(canSendMessage(marshal, 'team').ok).toBe(false);
+  });
+  it('staff : jamais un joueur', () => {
+    expect(canReadMessage(m('cpt', 2, 'S'), msg({ channel: 'staff', teamId: null }), units)).toBe(false);
+    expect(canSendMessage(m('cpt', 2, 'S'), 'staff')).toEqual({ ok: false, reason: 'STAFF_ONLY' });
+    expect(canSendMessage({ kind: 'orga' }, 'staff')).toEqual({ ok: true });
+  });
   it('l\'orga lit tout', () => {
     expect(canReadMessage({ kind: 'orga' }, msg({ channel: 'dm', recipientMembershipId: 'b' }), units)).toBe(true);
   });

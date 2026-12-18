@@ -34,6 +34,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   drones: 'objects',
   chat: 'messages',
   ordres: 'messages',
+  arbitrage: 'games',
   webhooks: 'webhooks',
   exports: 'export',
 };

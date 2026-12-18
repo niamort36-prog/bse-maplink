@@ -141,6 +141,13 @@
       "when": 1797432015939,
       "tag": "0019_rank_soldat",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797557257712,
+      "tag": "0020_outgoing_roughhouse",
+      "breakpoints": true
     }
   ]
 }

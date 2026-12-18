@@ -61,7 +61,8 @@ import { MeshPanel } from '../mesh/MeshPanel';
 import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
-import type { LiveSnapshot, PositionInput, ZoneAlert } from '@bse/shared';
+import type { LiveSnapshot, PositionInput, RefereeNote, ZoneAlert } from '@bse/shared';
+import { vibrate } from '../platform/notify';
 import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
 import { ScoreLine, victoryText } from '../flags/ScoreBoard';
@@ -78,6 +79,7 @@ import { useRushLayer } from '../map/rushLayer';
 import { UnitFilterPanel } from '../live/UnitFilterPanel';
 import { NO_FILTER, type UnitFilter } from '../live/features';
 import { loadRoute, RouteTool } from '../tools/RouteTool';
+import { RefereeAlerts, RefereePanel } from '../referee/RefereePanel';
 import { pointsOf, useCommand } from '../command/useCommand';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
@@ -105,7 +107,7 @@ export function PlayerMapPage() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -155,10 +157,27 @@ export function PlayerMapPage() {
   }, [me?.unitId, me?.level, profile?.unit?.id, profile?.level, refreshProfile]); // eslint-disable-line react-hooks/exhaustive-deps
   // Filtre d'affichage des unités (local à l'appareil, affichage seulement).
   const [unitFilter, setUnitFilter] = useState<UnitFilter>(NO_FILTER);
+  // Marshall (arbitre, D93) : vue omnisciente, comme l'orga, mais sans la console.
+  const marshal = Boolean(profile?.marshal);
   const viewer = useMemo(
-    () => ({ teamId: profile?.team?.id ?? null, omniscient: false, selfId: profile?.membershipId ?? null, filter: unitFilter }),
-    [profile?.team?.id, profile?.membershipId, unitFilter],
+    () => ({ teamId: profile?.team?.id ?? null, omniscient: marshal, selfId: profile?.membershipId ?? null, filter: unitFilter }),
+    [profile?.team?.id, profile?.membershipId, unitFilter, marshal],
   );
+  const setProfile = usePlayerSession((st) => st.setProfile);
+  // Bons points et avertissements d'un Marshall, reçus par le joueur noté (ou son unité).
+  const [refNotes, setRefNotes] = useState<Array<RefereeNote & { key: string }>>([]);
+  useEffect(() => {
+    const socket = live.socket;
+    if (!socket) return;
+    const onNote = (n: RefereeNote) => {
+      vibrate(n.kind === 'warning' ? [300, 100, 300, 100, 300] : [150]);
+      setRefNotes((list) => [{ ...n, key: n.id }, ...list.filter((x) => x.id !== n.id)].slice(0, 3));
+    };
+    socket.on('referee:note', onNote);
+    return () => {
+      socket.off('referee:note', onNote);
+    };
+  }, [live.socket]);
   const zoneAlerts = useZoneAlerts();
   const [notice, setNotice] = useState<string | null>(null);
   const flash = (text: string) => {
@@ -364,7 +383,7 @@ export function PlayerMapPage() {
   );
   const myTeam = live.snapshot?.teams.filter((x) => x.id === profile?.team?.id) ?? [];
   const canWrite = gameStatus !== 'archived';
-  const toggle = (p: 'chat' | 'orders') => {
+  const toggle = (p: 'chat' | 'orders' | 'referee') => {
     setMenuOpen(false);
     setPanel((cur) => (cur === p ? null : p));
   };
@@ -560,7 +579,11 @@ export function PlayerMapPage() {
       {profile && chat.toAck[0] && panel !== 'orders' && (
         <OrderAlert order={chat.toAck[0]} more={chat.toAck.length - 1} onAck={() => void chat.ack(chat.toAck[0]!.id)} onLocate={locate} />
       )}
-      {profile && !panel && !menuOpen && <StatusPicker
+      {profile && marshal && panel === 'referee' && (
+        <RefereePanel profile={profile} snapshot={live.snapshot} onVisibility={setProfile} onLocate={locate} onClose={() => setPanel(null)} />
+      )}
+      {profile && <RefereeAlerts notes={refNotes} onDismiss={(key) => setRefNotes((list) => list.filter((n) => n.key !== key))} />}
+      {profile && !marshal && !panel && !menuOpen && <StatusPicker
           status={me?.status ?? 'alive'}
           onChange={(status) => {
             live.sendStatus(status);
@@ -624,7 +647,12 @@ export function PlayerMapPage() {
             <Icon name="mail" />{chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
           </button>
         )}
-        {profile && (
+        {profile && marshal && (
+          <button className="btn btn-icon btn-primary" aria-label={t('referee.title')} title={t('referee.title')} aria-expanded={panel === 'referee'} onClick={() => toggle('referee')}>
+            <Icon name="whistle" />
+          </button>
+        )}
+        {profile && !marshal && (
           <button className="btn btn-icon" aria-label={t('orders.open')} aria-expanded={panel === 'orders'} onClick={() => toggle('orders')}>
             ⚑{chat.toAck.length > 0 && <span className="count-badge">{chat.toAck.length}</span>}
           </button>
@@ -760,11 +788,11 @@ export function PlayerMapPage() {
       {panel === 'chat' && profile && (
         <ChatPanel
           chat={meshChat}
-          mode="player"
+          mode={marshal ? 'marshal' : 'player'}
           me={{ membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick }}
           teammates={teammates}
-          teams={myTeam}
-          quickMessages={live.snapshot?.quickMessages ?? []}
+          teams={marshal ? (live.snapshot?.teams ?? []) : myTeam}
+          quickMessages={marshal ? [] : (live.snapshot?.quickMessages ?? [])}
           myPosition={myPosition}
           canWrite={canWrite}
           onLocate={locate}
