@@ -415,6 +415,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
         <tr><td><span class="sym">↗</span> « Traits »</td><td>Sous-roue : <span class="ui">« Ligne »</span> ou <span class="ui">« Flèche »</span>.</td></tr>
         <tr><td><span class="sym">⬠</span> « Zones »</td><td>Sous-roue : <span class="ui">« Polygone »</span>, <span class="ui">« Rectangle »</span>, <span class="ui">« Cercle »</span>. Ce sont des dessins, à ne pas confondre avec les zones de l'orga.</td></tr>
         <tr><td>« Mesure »</td><td>Mesurer depuis ce point (chapitre 13).</td></tr>
+        <tr><td>« Cheminement »</td><td>Un parcours par points de passage qui part de ce point (chapitre 13).</td></tr>
         <tr><td>« Perks »</td><td>Lancer un perk ici (chapitre 15). Grisé si l'équipe n'en a pas.</td></tr>
         <tr><td>« Photo »</td><td>Prendre une photo et la poser ici.</td></tr>
         <tr><td>« Ennemi »</td><td>Signaler un ennemi en un geste : le marqueur est posé tout de suite ; touchez-le pour le compléter.</td></tr>
@@ -540,7 +541,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 
 <section class="chap" id="c13">
   <div class="kicker">Chapitre 13</div>
-  <h1>Outils : mesure, profil, suivi, ligne de vue</h1>
+  <h1>Outils : mesure, cheminement, profil, suivi, ligne de vue</h1>
   <div class="side">
     <div>
       <h2>Mesurer</h2>
@@ -548,6 +549,13 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
         <li>Appui long au point de départ → <span class="ui">« Mesure »</span>. Ou <span class="ui">« Depuis moi »</span> pour partir de votre position.</li>
         <li>Touchez la carte pour ajouter des points : chaque segment donne sa distance et son azimut, chaque virage son angle, et le total s'affiche.</li>
         <li><span class="ui">« Profil »</span> : le relief le long du tracé, d'après l'IGN (min et max, dénivelés positif et négatif). Il faut du réseau.</li>
+      </ol>
+      <h2>Cheminement par points de passage</h2>
+      <ol class="steps">
+        <li>Appui long au premier point → <span class="ui">« Cheminement »</span>. Touchez la carte pour poser les points suivants, dans l'ordre (<span class="ui">« Retirer le point »</span> enlève le dernier, <span class="ui">« Depuis moi »</span> part de votre position).</li>
+        <li><span class="ui">« Passage à »</span> : la distance à laquelle un point compte comme franchi (10 à 50 m).</li>
+        <li><span class="ui">« Partir »</span> : le panneau donne la distance et l'azimut du prochain point et ce qu'il reste à parcourir. Le téléphone vibre deux fois à chaque point franchi, trois fois longuement au dernier. Un point plus loin atteint compte aussi ceux d'avant ; <span class="ui">« Point suivant »</span> en saute un, <span class="ui">« Modifier »</span> revient à la pose.</li>
+        <li>Le parcours reste sur le téléphone (rien n'est envoyé) et reprend si vous rouvrez l'app ; la croix le termine. Écran éteint, gardez l'app ouverte : les vibrations viennent de l'app.</li>
       </ol>
       <h2>Suivre un équipier ou un objet</h2>
       <ol class="steps">

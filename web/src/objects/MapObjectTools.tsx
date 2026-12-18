@@ -53,6 +53,8 @@ interface Props {
   defaultScope?: FormValue['shareScope'];
   /** Outils (§4.7) : mesure depuis la roue, suivi « bloodhound » d'un objet. */
   onMeasure?: (at: LonLat) => void;
+  /** Cheminement par points de passage depuis le point touché. */
+  onRoute?: (at: LonLat) => void;
   onTrack?: (o: ShownObject) => void;
   /** Ligne de vue (D86) depuis un point touché ou un objet. */
   onSight?: (at: LonLat, name: string) => void;
@@ -321,6 +323,19 @@ export function MapObjectTools(props: Props) {
           close();
         },
       },
+      ...(props.onRoute
+        ? [
+            {
+              id: 'route',
+              label: t('route.title'),
+              icon: '⋯',
+              onSelect: () => {
+                props.onRoute?.(mode.at);
+                close();
+              },
+            },
+          ]
+        : []),
       ...(props.onSight
         ? [
             {

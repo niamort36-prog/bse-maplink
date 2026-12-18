@@ -1471,5 +1471,23 @@
     "units": "Unités",
     "reset": "Tout réafficher",
     "active": "filtré"
+  },
+  "route": {
+    "title": "Cheminement",
+    "hint": "Touchez la carte pour poser les points de passage, dans l'ordre, puis « Partir ». Le téléphone vibre à chaque point franchi.",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "go": "Partir",
+    "edit": "Modifier",
+    "skip": "Point suivant",
+    "end": "Terminer le cheminement",
+    "radius": "Passage à",
+    "progress": "point {{n}}/{{total}}",
+    "toPoint": "point {{n}}",
+    "remaining": "reste {{d}}",
+    "reached": "Point {{n}}/{{total}} franchi",
+    "arrived": "Arrivé : dernier point atteint",
+    "arrivedShort": "arrivé",
+    "noGps": "En attente de la position GPS…"
   }
 }

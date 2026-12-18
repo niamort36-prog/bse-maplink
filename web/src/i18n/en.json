@@ -1471,5 +1471,23 @@
     "units": "Units",
     "reset": "Show everything",
     "active": "filtered"
+  },
+  "route": {
+    "title": "Waypoints",
+    "hint": "Tap the map to place the waypoints in order, then “Go”. The phone vibrates at each waypoint reached.",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "go": "Go",
+    "edit": "Edit",
+    "skip": "Next waypoint",
+    "end": "End the route",
+    "radius": "Reached within",
+    "progress": "point {{n}}/{{total}}",
+    "toPoint": "point {{n}}",
+    "remaining": "{{d}} left",
+    "reached": "Waypoint {{n}}/{{total}} reached",
+    "arrived": "Arrived: last waypoint reached",
+    "arrivedShort": "arrived",
+    "noGps": "Waiting for GPS position…"
   }
 }

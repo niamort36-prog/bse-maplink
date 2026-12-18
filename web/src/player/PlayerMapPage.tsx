@@ -77,6 +77,7 @@ import { useRushLayer } from '../map/rushLayer';
 
 import { UnitFilterPanel } from '../live/UnitFilterPanel';
 import { NO_FILTER, type UnitFilter } from '../live/features';
+import { loadRoute, RouteTool } from '../tools/RouteTool';
 import { pointsOf, useCommand } from '../command/useCommand';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
@@ -124,6 +125,9 @@ export function PlayerMapPage() {
   const endedReason = usePlayerSession((st) => st.endedReason);
   const [map, setMap] = useState<MlMap | null>(null);
   const [measureFrom, setMeasureFrom] = useState<LonLat | null>(null);
+  // Cheminement par points de passage : repris à l'ouverture s'il en reste un pour cette partie.
+  const [route, setRoute] = useState<{ start: LonLat | null } | null>(() => (profile && loadRoute(profile.game.id) ? { start: null } : null));
+  const [routePlanning, setRoutePlanning] = useState(false);
   const [track, setTrack] = useState<Track | null>(null);
   /** Ligne de vue (D86) : depuis un point, un objet ou un allié. */
   const [sight, setSight] = useState<{ at: LonLat; name: string } | null>(null);
@@ -448,7 +452,7 @@ export function PlayerMapPage() {
           myPosition={myPosition}
           teammates={teammates}
           hasUnit={profile.unit !== null}
-          paused={measureFrom !== null}
+          paused={measureFrom !== null || (route !== null && routePlanning)}
           onPressFeature={(p) => {
             const id = map && profile ? flagAt(map, p) : null;
             if (id) selectFlag(id);
@@ -458,6 +462,12 @@ export function PlayerMapPage() {
             setPanel(null);
             setMenuOpen(false);
             setMeasureFrom(at);
+          }}
+          onRoute={(at) => {
+            setPanel(null);
+            setMenuOpen(false);
+            setMeasureFrom(null);
+            setRoute({ start: at });
           }}
           perks={profile.game.quick ? undefined : perks.grants.filter((g) => !FLAG_PERKS.includes(g.perkId)).map((g) => {
             const left = g.uses === null ? null : g.uses - g.used;
@@ -484,6 +494,20 @@ export function PlayerMapPage() {
         />
       )}
       {settings.compass && <Compass map={map} />}
+      {map && profile && route && !measureFrom && (
+        <RouteTool
+          key={route.start?.join() ?? 'saved'}
+          map={map}
+          scope={profile.game.id}
+          start={route.start}
+          myPosition={myPosition}
+          onPlanning={setRoutePlanning}
+          onClose={() => {
+            setRoute(null);
+            setRoutePlanning(false);
+          }}
+        />
+      )}
       {map && measureFrom && <MeasureTool key={measureFrom.join()} map={map} start={measureFrom} myPosition={myPosition} onClose={() => setMeasureFrom(null)} />}
       {profile && perks.mapJammedUntil && <JamStatic until={perks.mapJammedUntil} now={perks.now} />}
       {showTrack && (

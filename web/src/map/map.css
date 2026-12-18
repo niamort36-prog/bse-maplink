@@ -428,3 +428,9 @@
 
 /* Filtre d'affichage des unités : une unité par ligne, en retrait selon l'arbre. */
 .unit-filter-team .check { display: flex; }
+
+/* Cheminement : points numérotés, le prochain en or, les franchis en gris. */
+.route-point { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #0A0F0F; color: #FFD24D; border: 2px solid #FFD24D; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.route-point.current { background: #FFD24D; color: #0A0F0F; box-shadow: 0 0 0 4px rgba(255, 210, 77, 0.35); }
+.route-point.passed { border-color: #8A8F8F; color: #8A8F8F; }
+.route-guide { margin: 0 0 4px; }

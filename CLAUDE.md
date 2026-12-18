@@ -145,7 +145,8 @@ web/src
   orbat/              OrbatEditor (arbre + glisser-déposer au doigt, useDrag), tree (pur, testé),
                       OrbatPanel (téléphone, depuis la photo live) ; la console l'utilise dans l'onglet ORBAT
   tools/              outils (§4.7) : coords (UTM/MGRS, grille ; pur, testé), measure, profile (IGN elevationLine),
-                      Compass, MeasureTool + ProfileChart, Bloodhound, LineOfSight + viewshed (ligne de vue, pur, testé ; D86)
+                      Compass, MeasureTool + ProfileChart, RouteTool + route (cheminement par points de passage, pur, testé), Bloodhound,
+                      LineOfSight + viewshed (ligne de vue, pur, testé ; D86)
                       — locaux à l'appareil (D38)
   offline/            hors-ligne (§7) : tiles (calcul des tuiles, pur, testé), useOfflineTiles + OfflineMapPanel
                       (télécharger l'emprise), backlog (trace GPS gardée pendant une coupure), localCache,
@@ -262,7 +263,7 @@ assets/references     captures d'inspiration
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.
-- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.command.*`, `bse.mortar.*`, `bse.mesh.*`, `bse.chat.*`, `bse.backlog`) :
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.command.*`, `bse.mortar.*`, `bse.mesh.*`, `bse.chat.*`, `bse.route.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
