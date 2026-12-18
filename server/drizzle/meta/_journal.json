@@ -134,6 +134,13 @@
       "when": 1797136932674,
       "tag": "0018_rush_lines",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797432015939,
+      "tag": "0019_rank_soldat",
+      "breakpoints": true
     }
   ]
 }

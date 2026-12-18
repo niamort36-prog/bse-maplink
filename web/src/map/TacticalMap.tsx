@@ -33,6 +33,10 @@ interface Props {
   /** Quand vrai, la carte tourne avec le cap du joueur (§4.2). */
   followHeading?: boolean;
   recenterSignal?: number;
+  /** Suivi GPS : la carte reste centrée sur le joueur à chaque position. */
+  follow?: boolean;
+  /** Le joueur a déplacé la carte à la main : le suivi s'arrête. */
+  onFollowStop?: () => void;
   /** Emprise du terrain (§3.1), tracée en pointillés dorés. */
   bounds?: Polygon | null;
   /** Cadrer la carte sur l'emprise à l'ouverture, faute de position GPS. */
@@ -82,7 +86,7 @@ export function boundsBox(bounds: Polygon): [[number, number], [number, number]]
   ];
 }
 
-export function TacticalMap({ basemap, fix, followHeading = false, recenterSignal = 0, bounds, fitToBounds = false, onReady }: Props) {
+export function TacticalMap({ basemap, fix, followHeading = false, recenterSignal = 0, follow = false, onFollowStop, bounds, fitToBounds = false, onReady }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MlMap | null>(null);
   const meMarker = useRef<maplibregl.Marker | null>(null);
@@ -178,6 +182,22 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     if (!map) return;
     if (!followHeading) map.easeTo({ bearing: 0, duration: 300 });
   }, [map, followHeading]);
+
+  // Suivi GPS : recentrer à chaque position (le zoom reste celui du joueur).
+  useEffect(() => {
+    if (map && fix && follow) map.easeTo({ center: [fix.lon, fix.lat], duration: 400 });
+  }, [map, fix, follow]);
+  const followStop = useRef(onFollowStop);
+  followStop.current = onFollowStop;
+  useEffect(() => {
+    if (!map || !follow) return;
+    // dragstart ne vient que d'un geste : un déplacement à la main arrête le suivi.
+    const stop = () => followStop.current?.();
+    map.on('dragstart', stop);
+    return () => {
+      map.off('dragstart', stop);
+    };
+  }, [map, follow]);
 
   useEffect(() => {
     if (map && fix && recenterSignal > 0) map.easeTo({ center: [fix.lon, fix.lat], zoom: Math.max(map.getZoom(), 16) });

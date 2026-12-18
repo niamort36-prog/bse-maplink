@@ -99,6 +99,8 @@ export function PlayerMapPage() {
   const [layersOpen, setLayersOpen] = useState(false);
   const [followHeading, setFollowHeading] = useState(false);
   const [recenter, setRecenter] = useState(0);
+  // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
+  const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
@@ -422,6 +424,8 @@ export function PlayerMapPage() {
         fix={fix}
         followHeading={followHeading}
         recenterSignal={recenter}
+        follow={follow && !!fix}
+        onFollowStop={() => setFollow(false)}
         bounds={profile?.game.bounds ?? null}
         fitToBounds
         onReady={setMap}
@@ -600,7 +604,17 @@ export function PlayerMapPage() {
         <button className="btn btn-icon" aria-label={t('map.layers')} aria-expanded={layersOpen} onClick={() => setLayersOpen((o) => !o)}>
           ▦
         </button>
-        <button className="btn btn-icon" aria-label={t('map.recenter')} disabled={!fix} onClick={() => setRecenter((n) => n + 1)}>
+        <button
+          className="btn btn-icon"
+          aria-label={follow ? t('map.followStop') : t('map.follow')}
+          title={follow ? t('map.followStop') : t('map.follow')}
+          aria-pressed={follow}
+          disabled={!fix}
+          onClick={() => {
+            if (!follow) setRecenter((n) => n + 1);
+            setFollow((f) => !f);
+          }}
+        >
           ◎
         </button>
         <button

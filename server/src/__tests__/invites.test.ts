@@ -22,7 +22,7 @@ describe('invitations QR (§3.6)', () => {
     expect(invite.token).toMatch(/^[\w-]+\.[\w-]+$/);
 
     const preview = await app.inject({ method: 'GET', url: `/api/v1/invites/${invite.token}/preview` });
-    expect(preview.json()).toMatchObject({ gameName: 'Opération Test', teamName: 'Bleus', rankLabel: 'Joueur' });
+    expect(preview.json()).toMatchObject({ gameName: 'Opération Test', teamName: 'Bleus', rankLabel: 'Soldat' });
 
     const { res, headers } = await join(app, invite.token, 'Viper');
     expect(res.statusCode).toBe(200);

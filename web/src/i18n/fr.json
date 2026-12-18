@@ -127,7 +127,9 @@
     "geoDenied": "Accès à la position refusé",
     "accuracy": "± {{d}}",
     "terrain3d": "Relief 3D",
-    "terrain3dHint": "Fond de carte en relief : inclinez la carte en glissant deux doigts vers le haut ou le bas (clic droit glissé à la souris)."
+    "terrain3dHint": "Fond de carte en relief : inclinez la carte en glissant deux doigts vers le haut ou le bas (clic droit glissé à la souris).",
+    "follow": "Me suivre (recentrer en continu)",
+    "followStop": "Arrêter le suivi"
   },
   "basemap": {
     "ign-plan": "IGN Plan",
@@ -582,7 +584,7 @@
       "2": "Commandant",
       "3": "Capitaine",
       "4": "Chef de groupe",
-      "5": "Joueur"
+      "5": "Soldat"
     },
     "alert": {
       "orga": "Orga",
@@ -1177,7 +1179,8 @@
       "mils": "Millièmes (mils)"
     },
     "compactGameInfo": "Réduire les infos de jeu",
-    "compactGameInfoHint": "Pastilles des perks et des modes de jeu en icône et chiffres seulement : la carte reste plus visible. Le nom reste dans l'infobulle."
+    "compactGameInfoHint": "Pastilles des perks et des modes de jeu en icône et chiffres seulement : la carte reste plus visible. Le nom reste dans l'infobulle.",
+    "more": "Langue, guide, serveur…"
   },
   "escort": {
     "title": "Escorte",

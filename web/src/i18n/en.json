@@ -127,7 +127,9 @@
     "geoDenied": "Location access denied",
     "accuracy": "± {{d}}",
     "terrain3d": "3D terrain",
-    "terrain3dHint": "Base map in relief: tilt the map by sliding two fingers up or down (right-click drag with a mouse)."
+    "terrain3dHint": "Base map in relief: tilt the map by sliding two fingers up or down (right-click drag with a mouse).",
+    "follow": "Follow me (keep centred)",
+    "followStop": "Stop following"
   },
   "basemap": {
     "ign-plan": "IGN Map",
@@ -582,7 +584,7 @@
       "2": "Commander",
       "3": "Captain",
       "4": "Squad leader",
-      "5": "Player"
+      "5": "Soldier"
     },
     "alert": {
       "orga": "Orga",
@@ -1177,7 +1179,8 @@
       "mils": "Mils"
     },
     "compactGameInfo": "Compact game info",
-    "compactGameInfoHint": "Perk and game mode chips show only an icon and numbers, leaving more of the map visible. The name stays in the tooltip."
+    "compactGameInfoHint": "Perk and game mode chips show only an icon and numbers, leaving more of the map visible. The name stays in the tooltip.",
+    "more": "Language, guide, server…"
   },
   "escort": {
     "title": "Escort",

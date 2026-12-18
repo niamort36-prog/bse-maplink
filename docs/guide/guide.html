@@ -320,7 +320,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td><span class="sym">✉</span> Messages</td><td>Le chat. Une pastille compte les messages non lus (chapitre 10).</td></tr>
     <tr><td><span class="sym">⚑</span> Ordres</td><td>Ordres reçus et donnés. Une pastille compte les ordres à accuser (chapitre 11).</td></tr>
     <tr><td><span class="sym">▦</span> Fond de carte</td><td>Fonds, boussole, grille MGRS, relief 3D, carte hors ligne (chapitre 7).</td></tr>
-    <tr><td><span class="sym">◎</span> Recentrer</td><td>Ramène la carte sur votre position (grisé tant que le GPS n'a pas de position).</td></tr>
+    <tr><td><span class="sym">◎</span> Me suivre</td><td>Ramène la carte sur votre position et la garde centrée sur vous à chaque déplacement (bouton doré). Faire glisser la carte à la main, ou retoucher le bouton, arrête le suivi. Grisé tant que le GPS n'a pas de position.</td></tr>
     <tr><td><span class="sym">N</span> / <span class="sym">⇧</span></td><td><span class="ui">« Nord en haut »</span>, ou <span class="ui">« Suivre le cap »</span> : la carte tourne avec vous.</td></tr>
     <tr><td><span class="sym">☾</span> Mode nuit</td><td>Interface rouge et sombre : préserve la vision nocturne et ne vous éclaire pas dans le noir.</td></tr>
     <tr><td><span class="sym">⚙</span> Réglages</td><td>Plein écran, coordonnées, unités (chapitre 8).</td></tr>
@@ -396,7 +396,9 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Coordonnées »</td><td>Degrés décimaux (DD), degrés minutes (DMM), degrés minutes secondes (DMS), MGRS, UTM. Toucher les coordonnées en haut à gauche passe aussi de l'un à l'autre.</td></tr>
     <tr><td>« Distances »</td><td>Mètres / kilomètres, pieds / miles, yards / miles.</td></tr>
     <tr><td>« Azimuts »</td><td>Degrés + millièmes, degrés, millièmes (mils).</td></tr>
-    <tr><td>« Réduire les infos de jeu »</td><td>Les pastilles du haut (perks, points « PC », Ruée, escorte) n'affichent plus que l'icône et les chiffres, en plus petit : la carte reste plus visible. Le nom reste dans l'infobulle. En portrait, ces pastilles se rangent sous l'encadré de votre indicatif.</td></tr>
+    <tr><td>« Réduire les infos de jeu »</td><td>Les pastilles du haut (perks, points « PC », Ruée, escorte) n'affichent plus que l'icône et les chiffres, en plus petit : la carte reste plus visible. Le nom reste dans l'infobulle. En portrait, ces pastilles se rangent sous l'encadré de votre indicatif ; sur un écran large, tout en haut au milieu.</td></tr>
+    <tr><td>« Maintenir l'écran allumé », « Mode économie (GPS moins fréquent) », « Économie automatique sur batterie faible »</td><td>Les mêmes réglages que sur la page Réglages de l'accueil, ici pour ne pas quitter la partie.</td></tr>
+    <tr><td>« Langue, guide, serveur… »</td><td>Replié : langue, manuel PDF, adresse du serveur, règles de confidentialité et version de l'app.</td></tr>
   </table>
 </section>
 
@@ -756,7 +758,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <p><span class="ui">« Nom de l'équipe »</span>, <span class="ui">« Couleur (console uniquement) »</span>, puis <span class="ui">« Ajouter l'équipe »</span>. Autant d'équipes que nécessaire.</p>
   <div class="panel"><div class="ptitle">BLUFOR / REDFOR</div><p>La couleur ne sert qu'à la console. Sur son téléphone, chaque joueur voit toujours son camp en <span style="color:var(--friend)"><b>bleu</b></span> et l'adversaire en <span style="color:var(--hostile)"><b>rouge</b></span> : pas de confusion possible.</p></div>
   <h2>Onglet Grades</h2>
-  <p>Quatre niveaux, dont vous choisissez le nom (par défaut : Commandant, Capitaine, Chef de groupe, Joueur). Le niveau, lui, fixe les droits : voir l'annexe A. Nommer un chef d'unité dans l'ORBAT lui donne le grade de sa fonction.</p>
+  <p>Quatre niveaux, dont vous choisissez le nom (par défaut : Commandant, Capitaine, Chef de groupe, Soldat). Le niveau, lui, fixe les droits : voir l'annexe A. Nommer un chef d'unité dans l'ORBAT lui donne le grade de sa fonction.</p>
 
   <h1 id="c23" class="sub-chap"><span class="kicker" style="display:block">Chapitre 23</span>ORBAT</h1>
   <p>L'arbre de chaque équipe, côte à côte. Les joueurs sans unité sont sous <span class="ui">« Commandement / sans unité »</span>.</p>
@@ -781,7 +783,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w3">
     <tr><td>« Équipe »</td><td>Obligatoire pour un joueur.</td></tr>
     <tr><td>« Unité (facultatif) »</td><td>Sinon le joueur arrive sans unité, à placer dans l'ORBAT.</td></tr>
-    <tr><td>« Grade »</td><td>Commandant, Capitaine, Chef de groupe, Joueur, ou <span class="ui">« Orga (co-organisateur) »</span> pour un autre orga.</td></tr>
+    <tr><td>« Grade »</td><td>Commandant, Capitaine, Chef de groupe, Soldat, ou <span class="ui">« Orga (co-organisateur) »</span> pour un autre orga.</td></tr>
     <tr><td>« Expire le (facultatif) »</td><td>Date après laquelle le QR est refusé.</td></tr>
     <tr><td>« Utilisations max (facultatif) »</td><td>Nombre de joueurs qui peuvent s'en servir.</td></tr>
   </table>
@@ -1032,7 +1034,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h1>Grades et droits</h1>
   <p>Les noms des grades sont libres ; les droits suivent le niveau. « Branche » = son unité et toutes celles en dessous.</p>
   <table class="grid">
-    <thead><tr><th>Droit</th><th>Commandant</th><th>Capitaine</th><th>Chef de groupe</th><th>Joueur</th></tr></thead>
+    <thead><tr><th>Droit</th><th>Commandant</th><th>Capitaine</th><th>Chef de groupe</th><th>Soldat</th></tr></thead>
     <tr><td>Canal « Commandement »</td><td>oui</td><td>oui</td><td>—</td><td>—</td></tr>
     <tr><td>Donner des ordres</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
     <tr><td>Inviter (grade inférieur)</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>

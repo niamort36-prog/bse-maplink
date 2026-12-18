@@ -20,7 +20,7 @@ export const DEFAULT_RANKS: ReadonlyArray<{ level: Level; label: string }> = [
   { level: LEVEL.commander, label: 'Commandant' },
   { level: LEVEL.captain, label: 'Capitaine' },
   { level: LEVEL.squadLeader, label: 'Chef de groupe' },
-  { level: LEVEL.player, label: 'Joueur' },
+  { level: LEVEL.player, label: 'Soldat' },
 ];
 
 /**

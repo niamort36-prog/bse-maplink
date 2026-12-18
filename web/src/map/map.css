@@ -20,6 +20,9 @@
   display: flex; flex-direction: column; gap: 8px; z-index: 10;
 }
 .map-controls .btn { background: var(--bg-panel); }
+/* Bouton principal de la colonne (« Inviter des amis ») : doré, icône sombre, jamais sombre sur sombre. */
+.map-controls .btn.btn-primary { background: var(--gold); border-color: var(--gold); color: #0a0f0f; }
+.map-controls .btn.btn-primary[aria-expanded='true'] { color: #0a0f0f; box-shadow: inset 0 0 0 2px #0a0f0f; }
 /* Le bouton de la fenêtre ouverte reste marqué. */
 .map-controls .btn[aria-expanded='true'] { border-color: var(--gold); color: var(--gold); }
 .map-hud {
@@ -270,7 +273,7 @@
 
 /* Perks (§5) */
 .perk-drone { width: 40px; height: 40px; background: center / contain no-repeat; filter: drop-shadow(0 0 3px #0A0F0F); pointer-events: none; transition: transform 0.15s linear; }
-.perk-bar { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); top: calc(124px + env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: calc(100vw - 140px); }
+.perk-bar { position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); top: max(12px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: calc(100vw - 2 * 300px); /* tout en haut, entre l'encadré du joueur et la colonne de boutons */ }
 .perk-chip { display: inline-flex; gap: 5px; align-items: center; min-height: 32px; padding: 2px 10px; background: var(--bg-panel); color: var(--text); border: 1px solid #4DA3FF; border-radius: 16px; font: inherit; font-size: 0.85rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
 /*
  * Téléphone en portrait : l'encadré du joueur reste en haut et la barre se range juste en

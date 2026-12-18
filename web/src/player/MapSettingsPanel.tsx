@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { ANGLE_UNITS, DISTANCE_UNITS, formatBearing, formatDistance, type AngleUnit, type DistanceUnit } from '../objects/geometry';
 import { useSettings } from '../state/settings';
 import { COORD_FORMATS, formatCoords, type CoordFormat } from '../tools/coords';
+import { AboutLines, ApiUrlField, GuideButton, LanguageField, PowerFields } from '../app/settingsFields';
 
 /** Point d'exemple quand le GPS ne répond pas encore (Saint-Just-le-Martel). */
 const SAMPLE: [number, number] = [1.3926, 45.8622];
 
 /**
- * Réglages rapides de la carte (D74), à la place de l'ancien bouton plein écran :
- * format des coordonnées, unités de distance et d'azimut. Locaux à l'appareil,
- * appliqués partout (bandeau GPS, mesure, suivi, boussole, roue).
+ * Réglages de la carte (D74) : format des coordonnées, unités de distance et
+ * d'azimut, infos de jeu réduites, écran allumé et économie ; replié, le reste des
+ * réglages de l'accueil (langue, guide, serveur). Locaux à l'appareil, appliqués
+ * partout (bandeau GPS, mesure, suivi, boussole, roue).
  */
 export function MapSettingsPanel({ position, onClose }: { position: [number, number] | null; onClose: () => void }) {
   const { t } = useTranslation();
@@ -74,11 +76,22 @@ export function MapSettingsPanel({ position, onClose }: { position: [number, num
         <span className="hint">{t('mapSettings.compactGameInfoHint')}</span>
       </div>
 
+      <PowerFields prefix="ms-" />
+
       {canFullscreen && (
         <button className="btn" aria-pressed={isFullscreen} onClick={toggleFullscreen} style={{ width: '100%' }}>
           {t('map.fullscreen')}
         </button>
       )}
+
+      {/* Réglages de l'accueil, aussi ici pour ne pas quitter la partie (repliés : rarement touchés). */}
+      <details className="fold">
+        <summary>{t('mapSettings.more')}</summary>
+        <LanguageField id="ms-lang" />
+        <GuideButton className="btn" />
+        <ApiUrlField id="ms-api" />
+        <AboutLines />
+      </details>
     </div>
   );
 }
