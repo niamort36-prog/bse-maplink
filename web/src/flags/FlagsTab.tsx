@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
-import { LEVEL, ZONE_TYPE_COLORS, type EscortRules, type RushRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
+import { GAME_MODES, LEVEL, ZONE_TYPE_COLORS, type GameMode, type EscortRules, type RushRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
 import { api, flagQrUrl } from '../api/client';
 import { useSettings } from '../state/settings';
 import { TacticalMap } from '../map/TacticalMap';
@@ -269,6 +269,17 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
     };
   }, [map, placing, flags, run]);
 
+  // Un onglet par mode (le premier actif d'abord) ; la carte reste commune à tous.
+  const [modeTab, setModeTab] = useState<GameMode>(() => {
+    const saved = sessionStorage.getItem(`bse.modeTab.${game.id}`) as GameMode | null;
+    return saved && GAME_MODES.includes(saved) ? saved : (GAME_MODES.find((m) => game.modes.includes(m)) ?? 'flags');
+  });
+  const pickTab = (m: GameMode) => {
+    sessionStorage.setItem(`bse.modeTab.${game.id}`, m);
+    setPlacing(null);
+    setModeTab(m);
+  };
+
   const toggleMode = (on: boolean) =>
     run(async () => onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { modes: on ? [...new Set([...game.modes, 'flags'])] : game.modes.filter((m) => m !== 'flags') } })));
   const patch = (id: string, body: FlagPatch) => run(() => flags.update(id, body));
@@ -299,8 +310,16 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
 
   return (
     <div className="stack">
+      <div className="chat-tabs mode-tabs" role="tablist" aria-label={t('flags.modesTitle')}>
+        {GAME_MODES.map((m) => (
+          <button key={m} role="tab" className="btn" aria-selected={modeTab === m} onClick={() => pickTab(m)}>
+            <Icon name={m === 'escort' ? 'pin' : 'flag'} /> {t(`flags.modeTab.${m}`)}
+            {game.modes.includes(m) && <span className="mode-on" title={t('flags.modeActive')}>{t('flags.modeActiveShort')}</span>}
+          </button>
+        ))}
+      </div>
+      {modeTab === 'flags' && (
       <section className="panel stack">
-        <h2 style={{ margin: 0 }}>{t('flags.modesTitle')}</h2>
         <label className="field-row">
           <input type="checkbox" checked={enabled} disabled={readOnly} onChange={(e) => void toggleMode(e.target.checked)} /> <Icon name="flag" /> {t('flags.modeFlags')}
         </label>
@@ -313,7 +332,8 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
           />
         )}
       </section>
-      {enabled && game.flagRules.scoring.enabled && (
+      )}
+      {modeTab === 'flags' && enabled && game.flagRules.scoring.enabled && (
         <section className="panel stack">
           <h3 style={{ margin: 0 }}>{t('flags.score.title')}</h3>
           <ScorePanel
@@ -329,6 +349,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
         </section>
       )}
 
+      {modeTab === 'escort' && (
       <section className="panel stack">
         <label className="field-row">
           <input type="checkbox" checked={escortOn} disabled={readOnly} onChange={(e) => void toggleEscort(e.target.checked)} /> <Icon name="pin" /> {t('escort.mode')}
@@ -365,7 +386,9 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
           </div>
         )}
       </section>
+      )}
 
+      {modeTab === 'rush' && (
       <section className="panel stack">
         <label className="field-row">
           <input type="checkbox" checked={rushOn} disabled={readOnly} onChange={(e) => void toggleRush(e.target.checked)} /> <Icon name="flag" /> {t('rush.mode')}
@@ -393,8 +416,9 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
           </div>
         )}
       </section>
+      )}
 
-      <div className="live-console">
+      <div className={`live-console${modeTab === 'flags' ? '' : ' map-only'}`}>
         <div className="live-map panel" style={{ padding: 0 }}>
           {map && drawingZone && (
             <ZoneDrawer
@@ -421,6 +445,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
           <TacticalMap basemap={basemap} bounds={game.bounds} fitToBounds onReady={setMap} />
           {placing && <div className="map-toast" role="status">{t(placing.kind === 'new' ? 'flags.placeHint' : 'flags.moveHint')}</div>}
         </div>
+        {modeTab === 'flags' && (
         <div className="live-side">
           <section className="panel stack">
             <div className="topbar">
@@ -533,6 +558,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
             </ul>
           </section>
         </div>
+        )}
       </div>
 
       {printing &&

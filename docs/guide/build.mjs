@@ -93,5 +93,11 @@ try {
 } finally {
   proc.kill();
   await sleep(300);
-  rmSync(profile, { recursive: true, force: true });
+  // Le navigateur peut garder un fichier du profil ouvert quelques instants (Windows) :
+  // on réessaie, et un profil temporaire laissé derrière n'empêche pas le manuel d'être écrit.
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  } catch {
+    console.warn(`Profil temporaire non effacé (encore ouvert) : ${profile}`);
+  }
 }

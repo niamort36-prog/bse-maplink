@@ -1136,7 +1136,14 @@
     "teamTakesAfter": "{{team}} : à tenir avant la prise",
     "heldAtStart": "{{team}} tient ce drapeau au départ : ces conditions servent à le reprendre s'il est perdu.",
     "noCondition": "Aucun drapeau coché : prise libre.",
-    "free": "libre"
+    "free": "libre",
+    "modeTab": {
+      "flags": "Capture de drapeaux",
+      "escort": "Escorte",
+      "rush": "Ruée"
+    },
+    "modeActive": "Mode activé pour cette partie",
+    "modeActiveShort": "actif"
   },
   "mesh": {
     "title": "Meshtastic",

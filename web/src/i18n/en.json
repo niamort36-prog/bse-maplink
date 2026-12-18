@@ -1136,7 +1136,14 @@
     "teamTakesAfter": "{{team}}: to hold before taking it",
     "heldAtStart": "{{team}} holds this flag at start: these conditions apply to retaking it if lost.",
     "noCondition": "No flag ticked: free capture.",
-    "free": "free"
+    "free": "free",
+    "modeTab": {
+      "flags": "Flag capture",
+      "escort": "Escort",
+      "rush": "Rush"
+    },
+    "modeActive": "Mode on for this game",
+    "modeActiveShort": "on"
   },
   "mesh": {
     "title": "Meshtastic",
