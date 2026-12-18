@@ -343,7 +343,7 @@ export function frameAt(input: ReplayFrameInput): LiveSnapshot {
 
 /* ---------- Repères de la frise ---------- */
 
-export const REPLAY_MARKER_KINDS = ['game', 'flag', 'perk', 'zone', 'status', 'alert'] as const;
+export const REPLAY_MARKER_KINDS = ['game', 'flag', 'perk', 'zone', 'status', 'medic', 'alert'] as const;
 export type ReplayMarkerKind = (typeof REPLAY_MARKER_KINDS)[number];
 
 /** Famille d'un événement pour les repères et le filtre (§3.8), ou null s'il ne mérite pas de repère. */
@@ -353,6 +353,7 @@ export function markerKind(e: Pick<ReplayEvent, 'type' | 'isKeyEvent'>): ReplayM
   if (e.type.startsWith('perk_')) return 'perk';
   if (e.type === 'zone_enter' || e.type === 'zone_exit') return 'zone';
   if (e.type === 'player_status' || e.type === 'player_removed' || e.type === 'player_left') return 'status';
+  if (e.type === 'medic_draw') return 'medic';
   if (e.type === 'gps_anomaly') return 'alert';
   return e.isKeyEvent ? 'alert' : null;
 }

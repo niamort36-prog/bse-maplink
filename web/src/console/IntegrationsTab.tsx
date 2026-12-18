@@ -5,6 +5,7 @@ import { WEBHOOK_EVENTS, type Game, type Team, type Webhook, type WebhookEvent }
 import { api, apiBase, apiDownload } from '../api/client';
 import { useAsync } from '../ui/useAsync';
 import { MortarLinkPanel } from '../mortar/MortarLinkPanel';
+import { MedicLinkPanel } from '../medic/MedicLinkPanel';
 
 interface Props {
   game: Game;
@@ -82,6 +83,7 @@ export function IntegrationsTab({ game, teams, readOnly, run, onSaved }: Props) 
   return (
     <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', alignItems: 'start' }}>
       <MortarLinkPanel game={game} teams={teams} readOnly={readOnly} run={run} onSaved={onSaved} />
+      <MedicLinkPanel game={game} teams={teams} readOnly={readOnly} run={run} onSaved={onSaved} />
       <section className="panel">
         <h2>{t('integrations.webhooks')}</h2>
         <p className="hint">{t('integrations.webhooksHint')}</p>

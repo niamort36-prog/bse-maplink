@@ -11,6 +11,11 @@ const config: CapacitorConfig = {
   appName: 'BSE MapLink',
   // Build « native » de Vite : base « / », sans le chemin GitHub Pages.
   webDir: 'dist-native',
+  server: {
+    // BSE Médical (D103) : le bouton médical l'ouvre dans l'app même, qui revient ensuite
+    // sur https://localhost (Android) ou capacitor://localhost (iPhone).
+    allowNavigation: ['project-bsm-7d32c.web.app'],
+  },
   android: {
     // Sans le pont historique, Android coupe les positions au bout de 5 min en arrière-plan
     // (@capacitor-community/background-geolocation).

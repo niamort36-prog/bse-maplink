@@ -51,6 +51,8 @@ import { OverlayService } from './overlays/service.js';
 import { overlayRoutes } from './overlays/routes.js';
 import { MortarService, type BsmFetch } from './mortar/service.js';
 import { mortarRoutes } from './mortar/routes.js';
+import { medicRoutes } from './medic/routes.js';
+import { MedicService } from './medic/service.js';
 import { PerkService } from './perks/service.js';
 import { perkRoutes } from './perks/routes.js';
 import { DroneService } from './drones/service.js';
@@ -88,6 +90,7 @@ declare module 'fastify' {
     br: BrService;
     command: CommandService;
     mortars: MortarService;
+    medic: MedicService;
     bus: EventBus;
     webhooks: WebhookService;
     replay: ReplayService;
@@ -202,6 +205,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
       await v1.register(brRoutes);
       await v1.register(commandRoutes);
       await v1.register(mortarRoutes);
+      await v1.register(medicRoutes);
       await v1.register(perkRoutes);
       await v1.register(droneRoutes);
       await v1.register(meshRoutes);
@@ -256,6 +260,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   // BravoSierraMortar (D79) : lecture des sessions liées et impacts.
   const mortars = new MortarService(app, opts.bsmFetch);
   app.decorate('mortars', mortars);
+  app.decorate('medic', new MedicService(app));
   app.addHook('onReady', async () => mortars.start());
   app.addHook('onClose', async () => mortars.stop());
   // Connecteurs (§10) : le cœur publie sur le bus, chaque connecteur s'y abonne.

@@ -112,6 +112,8 @@ server/src
   terrains/           terrains enregistrés (D96) : service.ts (photo de la partie → modèle au compte, chargement dans un brouillon
                       avec identifiants réécrits par remapIds), routes.ts (+ export / import JSON)
   referee/routes.ts   Marshall (arbitre, D93) : bons points / avertissements, visibilité sur la carte des joueurs
+  medic/              connecteur BSE Médical (D103) : service.ts (lecture Firebase anonyme de la partie BSE Médical,
+                      bouton par équipe rattachée, tirages journalisés avec la position), routes.ts
   mortar/             connecteur BravoSierraMortar (D79) : service.ts (lecture REST de la session Firebase de BSM,
                       tirs lus une fois, impacts et alertes « touché »), routes.ts
   zones/              zones et géofences (§3.3) : service.ts (CRUD, diffusion sans déclencheurs aux joueurs,
@@ -181,6 +183,8 @@ web/src
   overlays/           useOverlays (synchro + cache), images (réduction, cache hors ligne, recadrage), OverlaysPanel (Direct →
                       « Images » : import, poignées, recadrage, opacité) ; couche carte map/overlaysLayer.ts
   command/            useCommand (soldes, prix ; cache), CommandPanel (réglages, soldes, ajustements, registre ; onglet Perks)
+  medic/              useMedic (bouton, aller-retour avec BSE Médical, tirages gardés hors ligne), MedicLinkPanel (Intégrations) ;
+                      couche replay map/medicLayer.ts
   mortar/             useMortars (synchro + cache), MortarLinkPanel (onglet « Intégrations ») ; couche carte map/mortarLayer.ts
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
                       ZonesPanel, JournalPanel, ZoneAlerts ; couche carte dans map/zonesLayer.ts
@@ -286,7 +290,7 @@ assets/references     captures d'inspiration
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.
-- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.br.*`, `bse.overlays.*` (+ cache d'images `bse-overlays`), `bse.command.*`, `bse.mortar.*`, `bse.mesh.*`, `bse.chat.*`, `bse.route.*`, `bse.missions.*`, `bse.backlog`) :
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.br.*`, `bse.overlays.*` (+ cache d'images `bse-overlays`), `bse.command.*`, `bse.mortar.*`, `bse.medic.*`, `bse.mesh.*`, `bse.chat.*`, `bse.route.*`, `bse.missions.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
@@ -327,6 +331,10 @@ assets/references     captures d'inspiration
   (format binaire compact, chaque octet compte, `MESH_MAX_PLAIN`) et dans `meshRelaySchema`, vérifié par le serveur.
   Seul ce que toute l'équipe a le droit de voir passe par radio (clé d'équipe) ; même identifiant que l'envoi réseau.
   En dev, `window.__bseMeshFrame(octets)` simule une trame reçue du module.
+- **BSE Médical** (D103) : le dépôt `tactical-medic` (BSE Médical) a un mode « ouvert depuis MapLink » (`?maplink=1`) ;
+  changer ses paramètres ou `MEDIC_RETURN_PARAM` touche les deux apps. Une nouvelle adresse de MapLink (domaine) doit
+  être ajoutée à `ML_ORIGINES` dans BSE Médical, sinon le retour est refusé. En test, jamais la vraie base
+  (`app.medic.fetchMedic` remplacé).
 - **BravoSierraMortar** (D79) : l'API lit la base Firebase de BSM (`BSM_DB_URL`) ; en test, jamais la vraie base
   (`testApp` pointe ailleurs ; une fausse base HTTP dans mortar.test.ts). Un tir n'est lu qu'une fois (clé BSM) ;
   la trajectoire et le tireur ne partent jamais à l'adversaire (`MortarService`, émission par room).
@@ -371,5 +379,6 @@ sur un vrai téléphone.
 | 23. Import / export KMZ | ✅ export de la carte en KMZ (zones, marqueurs, dessins, images ; D102) ; import des fichiers Google Earth / map.army / ATAK (D101) : repères en marqueurs, traits et surfaces en dessins ou en zones, images calées en images superposées, dossiers à cocher, couleurs gardées, visibilité au choix |
 | 22. Images superposées | ✅ plans, vues aériennes et croquis importés par l'orga (D100) : déplacer, redimensionner, tourner par poignées sur la carte, recadrage sans déplacement, opacité, visibles par tous / une équipe / orgas, ordre d'empilement, hors ligne, terrains, replay |
 | 21. Battle Royale | ✅ mode Battle Royale (D99) : solo (coéquipiers masqués) ou par équipes, cercle qui se referme par paliers (cercle suivant tiré au hasard) ou quadrillage dont les carrés se verrouillent (des bords ou au hasard), tolérance hors zone réglable avec bandeau, bips et vibration au joueur, élimination (hors zone, « hors jeu », orga), remise en jeu, victoire et fin de partie automatiques, journal, webhooks, replay |
+| 24. BSE Médical | ✅ connecteur (D103) : partie BSE Médical liée depuis « Intégrations », équipes rattachées, bouton médical qui ouvre BSE Médical sur la bonne partie et revient seul après la carte tirée, journal (joueur, heure, position), webhook, croix au replay (filtre, durée) ; essayé de bout en bout contre une partie d'essai Firebase, pas encore dans les apps natives |
 | 18. BravoSierraMortar | ✅ connecteur (D79) : session BSM liée depuis « Intégrations », mortier sur la carte de son équipe, trajectoire et obus en vol pour l'équipe qui tire, zone d'impact pour tous, alerte « touché » (et statut en option), journal, webhook ; vérifié contre une fausse base, jamais contre la vraie session Firebase |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |

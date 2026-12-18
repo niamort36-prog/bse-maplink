@@ -39,6 +39,7 @@ export const ERROR_CODES = [
   'PERK_POINTS',
   'JAMMED',
   'API_SCOPE',
+  'UPSTREAM',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

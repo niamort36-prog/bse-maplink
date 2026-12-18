@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Map as MlMap } from 'maplibre-gl';
 import {
+  MEDIC_REPLAY_DURATIONS,
   drawBlufor,
   eventVisibleTo,
   frameAt,
@@ -31,6 +32,7 @@ import { usePerksLayer } from '../map/perksLayer';
 import { useFlagsLayer } from '../map/flagsLayer';
 import { useObjectsLayer } from '../map/objectsLayer';
 import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
+import { useMedicLayer, type MedicMark } from '../map/medicLayer';
 import { useHeatLayer } from '../map/heatLayer';
 import { useRushLayer } from '../map/rushLayer';
 import { useOverlaysLayer } from '../map/overlaysLayer';
@@ -85,7 +87,9 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   const [hiddenTeams, setHiddenTeams] = useState<Set<string>>(new Set());
   const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
   const [unitDisplay, setUnitDisplay] = useState<UnitDisplay>('auto');
-  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, rush: true, perks: true, overlays: true, heat: false });
+  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, rush: true, perks: true, overlays: true, medic: true, heat: false });
+  // Cartes BSE Médical (D103) : durée d'affichage de chaque tirage, en minutes (0 = jusqu'à la fin).
+  const [medicMin, setMedicMin] = useState<(typeof MEDIC_REPLAY_DURATIONS)[number]>(5);
   const [side, setSide] = useState<'journal' | 'chat' | 'filters' | 'report' | 'pdf'>('journal');
   // Bilan et carte de chaleur portent sur toute la partie : on charge tout (D85).
   useEffect(() => {
@@ -237,6 +241,25 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
     return out;
   }, [events, t, speed, hiddenKinds, tracks, meta]);
   useReplayLayer(map, trails, flashes);
+
+  // Cartes BSE Médical tirées (D103) : à la position du joueur, couleur de son équipe.
+  const hasMedic = useMemo(() => meta.events.some((e) => e.type === 'medic_draw'), [meta.events]);
+  const medicMarks = useMemo<MedicMark[]>(() => {
+    if (!layers.medic) return [];
+    const span = medicMin * 60_000;
+    const out: MedicMark[] = [];
+    for (const e of events) {
+      if (e.type !== 'medic_draw') continue;
+      const at = Date.parse(e.occurredAt);
+      if (at > t) break;
+      if (span && t - at > span) continue;
+      const p = e.payload as { position?: [number, number] | null; teamId?: string | null };
+      if (!p.position || (p.teamId && hiddenTeams.has(p.teamId))) continue;
+      out.push({ id: e.id, lon: p.position[0], lat: p.position[1], color: (p.teamId && colors.get(p.teamId)) || '#E8E8E8', fade: span ? 1 - (t - at) / span : 1 });
+    }
+    return out;
+  }, [events, t, layers.medic, medicMin, hiddenTeams, colors]);
+  useMedicLayer(map, medicMarks);
 
   // Carte de chaleur (D85) : passages jusqu'au curseur, joueurs affichés seulement (équipe de la vue, filtres).
   const heatT = Math.floor(t / 30_000);
@@ -404,11 +427,21 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
             <div className="panel stack">
               <fieldset className="field">
                 <legend>{tr('replay.layers')}</legend>
-                {(['markers', 'drawings', 'zones', 'flags', ...(meta.rush || meta.br ? (['rush'] as const) : []), 'perks', ...(meta.overlays?.length ? (['overlays'] as const) : []), 'heat'] as const).map((k) => (
+                {(['markers', 'drawings', 'zones', 'flags', ...(meta.rush || meta.br ? (['rush'] as const) : []), 'perks', ...(meta.overlays?.length ? (['overlays'] as const) : []), ...(hasMedic ? (['medic'] as const) : []), 'heat'] as const).map((k) => (
                   <label key={k} className="check">
                     <input type="checkbox" checked={layers[k]} onChange={() => setLayers((l) => ({ ...l, [k]: !l[k] }))} /> {tr(`replay.layer.${k}`)}
                   </label>
                 ))}
+                {hasMedic && layers.medic && (
+                  <label className="field-row">
+                    {tr('replay.medicFor')}{' '}
+                    <select value={medicMin} onChange={(e) => setMedicMin(Number(e.target.value) as (typeof MEDIC_REPLAY_DURATIONS)[number])}>
+                      {MEDIC_REPLAY_DURATIONS.map((m) => (
+                        <option key={m} value={m}>{m ? tr('replay.medicMin', { count: m }) : tr('replay.medicAll')}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
               </fieldset>
               <fieldset className="field">
                 <legend>{tr('unitFilter.title')}</legend>

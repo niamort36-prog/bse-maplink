@@ -29,6 +29,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   'battle-royale': 'games',
   images: 'objects',
   mortier: 'live',
+  medical: 'live',
   invitations: 'games',
   'temps réel': 'live',
   replay: 'live',
@@ -99,6 +100,7 @@ export const WEBHOOK_EVENTS = [
   'br.eliminated',
   'br.victory',
   'mortar.impact',
+  'medic.draw',
   'message.created',
   'order.created',
   'mission.assigned',
@@ -159,6 +161,7 @@ export const JOURNAL_WEBHOOK_EVENT: Partial<Record<string, WebhookEvent>> = {
   br_eliminated: 'br.eliminated',
   br_victory: 'br.victory',
   mortar_impact: 'mortar.impact',
+  medic_draw: 'medic.draw',
   player_removed: 'member.removed',
   player_left: 'member.removed',
 };

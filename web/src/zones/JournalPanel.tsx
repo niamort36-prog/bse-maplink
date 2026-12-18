@@ -83,6 +83,11 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       const hits = Array.isArray(p.hits) ? (p.hits as Array<{ name?: string }>).map((h) => h.name).filter(Boolean) : [];
       return hits.length ? t('journal.mortar_impact_hits', { team: teamNameOf(String(p.teamId ?? '')), names: hits.join(', ') }) : t('journal.mortar_impact', { team: teamNameOf(String(p.teamId ?? '')) });
     }
+    case 'medic_draw': {
+      const pos = Array.isArray(p.position) ? (p.position as number[]) : null;
+      const card = [p.card, p.severity].filter(Boolean).join(' · ');
+      return t(pos ? 'journal.medic_draw_at' : 'journal.medic_draw', { name: String(p.name ?? '?'), team: teamNameOf(String(p.teamId ?? '')), card: card || '—', lat: pos?.[1]?.toFixed(5), lon: pos?.[0]?.toFixed(5) });
+    }
     case 'escort_reset':
       return t('journal.escort_reset');
     case 'rush_captured':

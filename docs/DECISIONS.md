@@ -1671,3 +1671,21 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   qui garde la rotation).
 - Icône et affiliation des marqueurs dans `ExtendedData` (`bse:icon`, `bse:affiliation`) : l'import (D101) les
   relit, donc exporter puis importer reprend une carte d'une partie à l'autre sans passer par les terrains (D96).
+
+## D103 — Connecteur BSE Médical
+
+- Onglet Intégrations → « BSE Médical » (replié, discret) : code de la partie multijoueur BSE Médical
+  (liaison en ligne, Firebase), lue par le serveur (`GET /medic-link/game`, identité anonyme Firebase renouvelée,
+  jamais un nouveau compte par heure) ; chaque équipe MapLink est rattachée à une équipe BSE Médical ou à aucune.
+  Réglage `medicLink` de la partie (comme `mortarLink`, non gardé dans les terrains).
+- Bouton à la croix dorée (forme de l'icône de BSE Médical, au trait : D61) pour les joueurs des équipes rattachées.
+  Il ouvre BSE Médical avec `?maplink=1&join=&fb=1&team=&name=&ret=` : BSE Médical rejoint la partie et l'équipe
+  sans menu, montre l'écran de tirage et, la fiche fermée, revient sur `ret` avec `?bseMedic={drawn, card,
+  severity, source}`. `ret` n'est accepté que vers les adresses de MapLink (Pages, `https://localhost`,
+  `capacitor://localhost`, localhost de dev). Les apps Android / iPhone ouvrent BSE Médical dans leur vue
+  (`server.allowNavigation`, changement natif : versionCode 3).
+- Le tirage est rapporté par le téléphone (gardé sur l'appareil s'il n'a pas de réseau, `bse.medic.*`) ; le serveur
+  y met son heure, le nom, l'équipe et la dernière position connue, et le journalise (`medic_draw`, visible de
+  l'équipe, webhook `medic.draw`). Un même identifiant n'est noté qu'une fois, même envoyé deux fois en même temps.
+- Replay : croix à la couleur de l'équipe (couleurs de la vue), décalée du symbole du joueur, qui pâlit sur sa durée
+  (« Visibles » 1 / 5 / 15 / 60 min ou jusqu'à la fin), couche « Cartes médicales » et repère « Médical » de la frise.

@@ -201,7 +201,8 @@
     "FLAG_TOO_FAR": "Vous êtes hors de la zone de capture du drapeau.",
     "FLAG_BUSY": "Une capture est déjà en cours sur ce drapeau.",
     "MESH_STALE": "Donnée radio trop ancienne.",
-    "PERK_POINTS": "Pas assez de points de commandement pour ce perk."
+    "PERK_POINTS": "Pas assez de points de commandement pour ce perk.",
+    "UPSTREAM": "L'application reliée ne répond pas."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, gardées pour le replay de la partie.",
   "invite": {
@@ -658,7 +659,9 @@
     "br_eliminated": "Battle Royale : {{name}} éliminé ({{reason}})",
     "br_revived": "Battle Royale : {{name}} remis en jeu",
     "br_victory": "Battle Royale : victoire de {{name}}",
-    "br_reset": "Battle Royale remis à zéro"
+    "br_reset": "Battle Royale remis à zéro",
+    "medic_draw": "{{name}} ({{team}}) a tiré une carte BSE Médical : {{card}}",
+    "medic_draw_at": "{{name}} ({{team}}) a tiré une carte BSE Médical : {{card}} — {{lat}}, {{lon}}"
   },
   "perks": {
     "title": "Perks",
@@ -805,7 +808,8 @@
       "br.eliminated": "Battle Royale : joueur éliminé",
       "br.victory": "Battle Royale : victoire",
       "mission.assigned": "Mission attribuée",
-      "mission.resolved": "Mission jugée"
+      "mission.resolved": "Mission jugée",
+      "medic.draw": "BSE Médical : carte tirée"
     },
     "exports": "Exports",
     "kmz": "KMZ (carte)",
@@ -856,7 +860,8 @@
       "zone": "Zones",
       "status": "Statuts",
       "alert": "Alertes",
-      "flag": "Drapeaux"
+      "flag": "Drapeaux",
+      "medic": "Médical"
     },
     "side": {
       "journal": "Journal",
@@ -874,10 +879,14 @@
       "flags": "Drapeaux",
       "rush": "Modes de jeu (Ruée, Battle Royale)",
       "heat": "Carte de chaleur",
-      "overlays": "Images superposées"
+      "overlays": "Images superposées",
+      "medic": "Cartes médicales"
     },
     "homeTitle": "Replays",
-    "homeNone": "Aucune partie jouée pour l'instant."
+    "homeNone": "Aucune partie jouée pour l'instant.",
+    "medicFor": "Visibles",
+    "medicMin": "{{count}} min",
+    "medicAll": "jusqu'à la fin"
   },
   "quick": {
     "open": "Inviter des amis (sortie rapide)",
@@ -1827,5 +1836,22 @@
     "sendingImages": "Envoi des images ({{done}}/{{total}})…",
     "done": "Importé : {{objects}} marqueur(s) et dessin(s), {{zones}} zone(s), {{images}} image(s) ; {{skipped}} élément(s) ignoré(s).",
     "partial": "Import interrompu après {{objects}} marqueur(s) et dessin(s), {{zones}} zone(s), {{images}} image(s)."
+  },
+  "medic": {
+    "hint": "Relie une partie multijoueur de BSE Médical (liaison en ligne) : les joueurs des équipes rattachées ont un bouton médical qui ouvre BSE Médical sur cette partie et revient ensuite sur la carte. Chaque carte tirée est notée au journal avec le joueur, l'heure et sa position.",
+    "linkedTo": "reliée à {{code}}",
+    "code": "Code de la partie BSE Médical",
+    "codeHint": "Dans BSE Médical : Multijoueur → partie en liaison en ligne, code « TM32-… ».",
+    "read": "Lire",
+    "closed": "partie clôturée",
+    "noTeams": "Cette partie BSE Médical n'a pas d'équipe.",
+    "noButton": "Pas de bouton médical",
+    "connect": "Relier",
+    "save": "Enregistrer",
+    "disconnect": "Délier",
+    "button": "BSE Médical",
+    "opening": "Ouverture de BSE Médical…",
+    "sent": "Carte notée : {{card}}",
+    "pending": "Carte notée sur l'appareil, envoyée au retour du réseau."
   }
 }

@@ -68,6 +68,7 @@ import { MapSettingsPanel } from './MapSettingsPanel';
 import { ScoreLine, victoryText } from '../flags/ScoreBoard';
 import { useEscort } from '../escort/useEscort';
 import { useMortars } from '../mortar/useMortars';
+import { useMedic } from '../medic/useMedic';
 import { useMortarLayer } from '../map/mortarLayer';
 import { EscortChip } from '../escort/EscortChip';
 import { escortVictoryText } from '../escort/EscortEditor';
@@ -200,6 +201,11 @@ export function PlayerMapPage() {
   }, [live.socket]);
   const zoneAlerts = useZoneAlerts();
   const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [notice]);
   const flash = (text: string) => {
     setNotice(text);
     window.setTimeout(() => setNotice((cur) => (cur === text ? null : cur)), 5000);
@@ -283,6 +289,13 @@ export function PlayerMapPage() {
   };
   // BravoSierraMortar (D79) : mortier de l'équipe, tirs en vol, impacts ; l'alerte « touché » arrive comme une alerte de zone.
   const mortars = useMortars({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  // BSE Médical (D103) : bouton si l'équipe est rattachée ; tirage rapporté au retour.
+  const medic = useMedic({
+    socket: live.socket,
+    gameId: profile?.game.id ?? null,
+    name: profile ? profile.callsign || profile.nickname : '',
+    onSent: (card, queued) => setNotice(queued ? t('medic.pending') : t('medic.sent', { card: card || '—' })),
+  });
   useMortarLayer(map, mortars.state, profile?.team?.id ?? null);
   // Escorte (D77) : état filtré par le serveur (l'équipe qui escorte voit l'avancement), chemin imposé.
   const escort = useEscort({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
@@ -685,6 +698,11 @@ export function PlayerMapPage() {
         {profile && !marshal && (
           <button className="btn btn-icon" aria-label={t('orders.open')} aria-expanded={panel === 'orders'} onClick={() => toggle('orders')}>
             ⚑{chat.toAck.length > 0 && <span className="count-badge">{chat.toAck.length}</span>}
+          </button>
+        )}
+        {profile && medic.enabled && (
+          <button className="btn btn-icon medic-btn" aria-label={t('medic.button')} title={t('medic.button')} onClick={medic.open}>
+            <Icon name="medic" />
           </button>
         )}
         <button className="btn btn-icon" aria-label={t('map.layers')} aria-expanded={layersOpen} onClick={() => setLayersOpen((o) => !o)}>

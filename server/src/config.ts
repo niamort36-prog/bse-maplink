@@ -34,6 +34,13 @@ const envSchema = z.object({
   /* ---------- BravoSierraMortar (D79) ---------- */
   /** Base Firebase de BSM (Realtime Database, lue en REST) ; vide = connecteur coupé. */
   BSM_DB_URL: z.string().default('https://bravosierramortar-default-rtdb.europe-west1.firebasedatabase.app'),
+  /* ---------- BSE Médical (D103) ---------- */
+  /** Base Firebase de BSE Médical (lue en REST, identité anonyme) ; vide = lecture coupée. */
+  MEDIC_DB_URL: z.string().default('https://project-bsm-7d32c-default-rtdb.europe-west1.firebasedatabase.app'),
+  /** Clé web publique du projet Firebase de BSE Médical (celle de sa page), pour l'identité anonyme. */
+  MEDIC_API_KEY: z.string().default('AIzaSyDMohnSPAJwkefm9q5hUrLdzLxriS9KyQE'),
+  /** Adresse de BSE Médical ouverte par le bouton médical. */
+  MEDIC_APP_URL: z.string().default('https://project-bsm-7d32c.web.app/index.html'),
 });
 
 export type Config = z.infer<typeof envSchema>;

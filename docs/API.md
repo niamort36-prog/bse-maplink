@@ -152,6 +152,7 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `br.eliminated` | Battle Royale : joueur éliminé (membre, équipe, nom, raison `zone`, `declared` ou `orga`) |
 | `br.victory` | Battle Royale : vainqueur (équipe, ou joueur en solo, nom) et raison (`last`, `none`, `ended`) |
 | `mortar.impact` | BravoSierraMortar : impact (équipe qui tire, point, rayon, joueurs touchés) |
+| `medic.draw` | BSE Médical : carte tirée (joueur, équipe, carte, gravité, source, position) |
 | `flag.victory` | équipe gagnante (null = égalité), raison (`target`, `allFlags`, `time`, `ended`), scores |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |
 | `order.created` | `{ order }` |
@@ -265,6 +266,12 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
   tirs en vol (équipe qui tire) et impacts récents ; en direct `mortar:position`,
   `mortar:shot`, `mortar:impact`. Liaison dans `mortarLink` de `PATCH /games/{gameId}` ;
   `POST /games/{gameId}/mortar-link/sync` (orga) lit la session tout de suite ;
+- BSE Médical (D103) : liaison dans `medicLink` de `PATCH /games/{gameId}`
+  (`{ enabled, code, teams: { <équipe>: <équipe BSE Médical> } }`) ;
+  `GET /games/{gameId}/medic-link/game?code=` (orga) lit la partie BSE Médical et ses équipes ;
+  `GET /games/{gameId}/medic` : bouton médical de l'appelant (adresse, code, équipe) ;
+  `POST /games/{gameId}/medic/draws` (joueur) `{ id, card, severity, source }` : journalisé
+  `medic_draw` avec l'heure du serveur et la dernière position connue, une fois par `id` ;
 - `GET /games/{gameId}/escort-state` : mode escorte (D77), état filtré selon
   l'appelant (l'équipe qui escorte et les orgas voient l'escorté et l'avancement) ;
   en direct `escort:update`. Règles dans `escortRules` de `PATCH /games/{gameId}` ;

@@ -79,7 +79,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       // Partie archivée : figée, sauf sa durée de conservation (§9), qu'on peut encore allonger ou réduire.
       const onlyRetention = Object.keys(req.body).every((k) => k === 'retentionDays');
       if (!onlyRetention) assertMutable(game);
-      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, rushRules, brRules, commandRules, mortarLink, disabledFeatures, ...rest } = req.body;
+      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, rushRules, brRules, commandRules, mortarLink, medicLink, disabledFeatures, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
       const settings = {
         ...(aggregationZoom !== undefined ? { aggregationZoom } : {}),
@@ -92,6 +92,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         ...(rushRules !== undefined ? { rushRules: await app.rush.checkRules(game.id, rushRules) } : {}),
         ...(brRules !== undefined ? { brRules: await app.br.checkRules(game.id, brRules) } : {}),
         ...(mortarLink !== undefined ? { mortarLink: await app.mortars.checkLink(game.id, mortarLink) } : {}),
+        ...(medicLink !== undefined ? { medicLink: await app.medic.checkLink(game.id, medicLink) } : {}),
       };
       if (Object.keys(settings).length > 0) {
         patch.settings = sql`${games.settings} || ${JSON.stringify(settings)}::jsonb` as unknown as Record<string, unknown>;
@@ -116,6 +117,8 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         app.mortars.linkChanged(game.id);
         app.io?.to(rooms.game(game.id)).emit('mortar:changed');
       }
+      // BSE Médical (D103) : les téléphones relisent leur bouton médical.
+      if (medicLink !== undefined) app.io?.to(rooms.game(game.id)).emit('medic:changed');
       return loadGame(app.db, game.id);
     },
   );

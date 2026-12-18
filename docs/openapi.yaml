@@ -157,6 +157,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -274,6 +275,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -365,6 +367,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -1039,6 +1042,32 @@ paths:
                         - teams
                         - hitSetsStatus
                       additionalProperties: false
+                    medicLink:
+                      type: object
+                      properties:
+                        enabled:
+                          default: false
+                          type: boolean
+                        code:
+                          default: ""
+                          anyOf:
+                            - type: string
+                              pattern: ^[A-Za-z0-9_-]{1,64}$
+                            - type: string
+                              enum:
+                                - ""
+                        teams:
+                          default: {}
+                          type: object
+                          additionalProperties:
+                            type: string
+                            minLength: 1
+                            maxLength: 40
+                      required:
+                        - enabled
+                        - code
+                        - teams
+                      additionalProperties: false
                     disabledFeatures:
                       type: array
                       items:
@@ -1076,6 +1105,7 @@ paths:
                     - brRules
                     - commandRules
                     - mortarLink
+                    - medicLink
                     - disabledFeatures
                     - createdAt
                   additionalProperties: false
@@ -1739,6 +1769,32 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  medicLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      code:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default: {}
+                        type: object
+                        additionalProperties:
+                          type: string
+                          minLength: 1
+                          maxLength: 40
+                    required:
+                      - enabled
+                      - code
+                      - teams
+                    additionalProperties: false
                   disabledFeatures:
                     type: array
                     items:
@@ -1776,6 +1832,7 @@ paths:
                   - brRules
                   - commandRules
                   - mortarLink
+                  - medicLink
                   - disabledFeatures
                   - createdAt
                 additionalProperties: false
@@ -2431,6 +2488,32 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  medicLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      code:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default: {}
+                        type: object
+                        additionalProperties:
+                          type: string
+                          minLength: 1
+                          maxLength: 40
+                    required:
+                      - enabled
+                      - code
+                      - teams
+                    additionalProperties: false
                   disabledFeatures:
                     type: array
                     items:
@@ -2468,6 +2551,7 @@ paths:
                   - brRules
                   - commandRules
                   - mortarLink
+                  - medicLink
                   - disabledFeatures
                   - createdAt
                 additionalProperties: false
@@ -2518,6 +2602,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -3064,6 +3149,27 @@ paths:
                     hitSetsStatus:
                       default: false
                       type: boolean
+                medicLink:
+                  type: object
+                  properties:
+                    enabled:
+                      default: false
+                      type: boolean
+                    code:
+                      default: ""
+                      anyOf:
+                        - type: string
+                          pattern: ^[A-Za-z0-9_-]{1,64}$
+                        - type: string
+                          enum:
+                            - ""
+                    teams:
+                      default: {}
+                      type: object
+                      additionalProperties:
+                        type: string
+                        minLength: 1
+                        maxLength: 40
                 disabledFeatures:
                   maxItems: 20
                   type: array
@@ -3725,6 +3831,32 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  medicLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      code:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default: {}
+                        type: object
+                        additionalProperties:
+                          type: string
+                          minLength: 1
+                          maxLength: 40
+                    required:
+                      - enabled
+                      - code
+                      - teams
+                    additionalProperties: false
                   disabledFeatures:
                     type: array
                     items:
@@ -3762,6 +3894,7 @@ paths:
                   - brRules
                   - commandRules
                   - mortarLink
+                  - medicLink
                   - disabledFeatures
                   - createdAt
                 additionalProperties: false
@@ -3835,6 +3968,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -4515,6 +4649,32 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  medicLink:
+                    type: object
+                    properties:
+                      enabled:
+                        default: false
+                        type: boolean
+                      code:
+                        default: ""
+                        anyOf:
+                          - type: string
+                            pattern: ^[A-Za-z0-9_-]{1,64}$
+                          - type: string
+                            enum:
+                              - ""
+                      teams:
+                        default: {}
+                        type: object
+                        additionalProperties:
+                          type: string
+                          minLength: 1
+                          maxLength: 40
+                    required:
+                      - enabled
+                      - code
+                      - teams
+                    additionalProperties: false
                   disabledFeatures:
                     type: array
                     items:
@@ -4552,6 +4712,7 @@ paths:
                   - brRules
                   - commandRules
                   - mortarLink
+                  - medicLink
                   - disabledFeatures
                   - createdAt
                 additionalProperties: false
@@ -4602,6 +4763,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -5145,6 +5307,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -5416,6 +5579,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -5473,6 +5637,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -5754,6 +5919,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -5811,6 +5977,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -5868,6 +6035,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -6084,6 +6252,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -6321,6 +6490,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -6616,6 +6786,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -6691,6 +6862,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -6966,6 +7138,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -7078,6 +7251,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -7135,6 +7309,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -7588,6 +7763,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8110,6 +8286,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8167,6 +8344,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8224,6 +8402,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8281,6 +8460,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8389,6 +8569,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8446,6 +8627,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8503,6 +8685,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -8560,6 +8743,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9069,6 +9253,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9126,6 +9311,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9183,6 +9369,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9240,6 +9427,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9327,6 +9515,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9384,6 +9573,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9441,6 +9631,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9498,6 +9689,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9608,6 +9800,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9665,6 +9858,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9722,6 +9916,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9779,6 +9974,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -9873,6 +10069,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10062,6 +10259,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10338,6 +10536,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10395,6 +10594,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10452,6 +10652,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10509,6 +10710,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10592,6 +10794,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10850,6 +11053,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10907,6 +11111,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -10964,6 +11169,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11021,6 +11227,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11107,6 +11314,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11164,6 +11372,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11221,6 +11430,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11278,6 +11488,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11439,6 +11650,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11652,6 +11864,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11709,6 +11922,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11766,6 +11980,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11823,6 +12038,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11920,6 +12136,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -11977,6 +12194,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12034,6 +12252,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12091,6 +12310,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12251,6 +12471,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12455,6 +12676,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12512,6 +12734,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12569,6 +12792,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12626,6 +12850,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12714,6 +12939,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12771,6 +12997,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12828,6 +13055,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -12885,6 +13113,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13008,6 +13237,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13181,6 +13411,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13238,6 +13469,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13295,6 +13527,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13352,6 +13585,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13529,6 +13763,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13586,6 +13821,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13643,6 +13879,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13700,6 +13937,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13788,6 +14026,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13845,6 +14084,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13902,6 +14142,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -13959,6 +14200,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -14061,6 +14303,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -14118,6 +14361,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -14175,6 +14419,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -14232,6 +14477,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -14646,6 +14892,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15350,6 +15597,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15407,6 +15655,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15464,6 +15713,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15521,6 +15771,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15652,6 +15903,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15709,6 +15961,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15766,6 +16019,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -15823,6 +16077,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16509,6 +16764,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16566,6 +16822,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16623,6 +16880,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16680,6 +16938,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16767,6 +17026,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16824,6 +17084,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16881,6 +17142,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -16938,6 +17200,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -17056,6 +17319,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -17245,6 +17509,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -17515,6 +17780,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -17572,6 +17838,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -17629,6 +17896,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -17686,6 +17954,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -17954,6 +18223,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18011,6 +18281,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18068,6 +18339,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18125,6 +18397,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18212,6 +18485,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18269,6 +18543,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18326,6 +18601,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18383,6 +18659,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18658,6 +18935,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18715,6 +18993,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18772,6 +19051,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -18829,6 +19109,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19152,6 +19433,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19311,6 +19593,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19368,6 +19651,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19425,6 +19709,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19482,6 +19767,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19614,6 +19900,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19671,6 +19958,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19728,6 +20016,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19785,6 +20074,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19884,6 +20174,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -19991,6 +20282,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20048,6 +20340,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20105,6 +20398,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20162,6 +20456,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20263,6 +20558,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20320,6 +20616,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20377,6 +20674,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20434,6 +20732,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20522,6 +20821,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20579,6 +20879,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20636,6 +20937,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20693,6 +20995,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -20895,6 +21198,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21093,6 +21397,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21150,6 +21455,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21207,6 +21513,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21413,6 +21720,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21616,6 +21924,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21673,6 +21982,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21730,6 +22040,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -21957,6 +22268,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -22014,6 +22326,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -22071,6 +22384,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -22449,6 +22763,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -22835,6 +23150,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -22892,6 +23208,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -22949,6 +23266,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -23335,6 +23653,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -23392,6 +23711,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -23449,6 +23769,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -23823,6 +24144,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -23880,6 +24202,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -23937,6 +24260,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24095,6 +24419,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24272,6 +24597,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24329,6 +24655,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24386,6 +24713,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24443,6 +24771,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24642,6 +24971,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24838,6 +25168,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24895,6 +25226,683 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/medic-link/game:
+    get:
+      summary: Lire une partie BSE Médical et ses équipes (orga)
+      tags:
+        - medical
+      description: Sert au rattachement des équipes BSE Médical aux équipes de la
+        partie (réglage `medicLink` de la partie).
+      parameters:
+        - schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,64}$
+          in: query
+          name: code
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a17
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  name:
+                    type: string
+                  closed:
+                    type: boolean
+                  teams:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        color:
+                          type: string
+                      required:
+                        - id
+                        - name
+                        - color
+                      additionalProperties: false
+                required:
+                  - code
+                  - name
+                  - closed
+                  - teams
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "502":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/medic:
+    get:
+      summary: Accès à BSE Médical (bouton médical)
+      tags:
+        - medical
+      description: Activé pour un joueur seulement si son équipe est rattachée à une
+        équipe BSE Médical ; donne l'adresse de BSE Médical, le code de la
+        partie et l'équipe à rejoindre.
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a17
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  appUrl:
+                    type: string
+                  code:
+                    type: string
+                  medicTeamId:
+                    nullable: true
+                    type: string
+                required:
+                  - enabled
+                  - appUrl
+                  - code
+                  - medicTeamId
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/medic/draws:
+    post:
+      summary: Rapporter une carte tirée dans BSE Médical (joueur)
+      tags:
+        - medical
+      description: Journalisé (`medic_draw`) avec l'heure du serveur, le nom, l'équipe
+        et la dernière position connue du joueur. Un même `id` n'est journalisé
+        qu'une fois.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                card:
+                  default: ""
+                  type: string
+                  maxLength: 80
+                severity:
+                  default: ""
+                  type: string
+                  maxLength: 40
+                source:
+                  default: ""
+                  type: string
+                  maxLength: 40
+              required:
+                - id
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a17
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recorded:
+                    type: boolean
+                required:
+                  - recorded
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "502":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -24921,7 +25929,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a17
+      security: &a18
         - bearer: []
       responses:
         "200":
@@ -25128,6 +26136,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25204,7 +26213,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "204":
           description: Default Response
@@ -25262,6 +26271,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25319,6 +26329,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25376,6 +26387,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25433,6 +26445,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25474,7 +26487,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "204":
           description: Default Response
@@ -25532,6 +26545,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25589,6 +26603,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25646,6 +26661,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25703,6 +26719,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25765,7 +26782,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "201":
           description: Default Response
@@ -25895,6 +26912,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -25952,6 +26970,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26009,6 +27028,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26066,6 +27086,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26096,7 +27117,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "204":
           description: Default Response
@@ -26154,6 +27175,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26211,6 +27233,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26268,6 +27291,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26325,6 +27349,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26348,7 +27373,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a18
+      security: &a19
         - bearer: []
       responses:
         "200":
@@ -26477,6 +27502,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26519,7 +27545,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -26645,6 +27671,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26702,6 +27729,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26759,6 +27787,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26816,6 +27845,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -26849,7 +27879,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -26995,6 +28025,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27052,6 +28083,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27109,6 +28141,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27166,6 +28199,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27196,7 +28230,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -27260,6 +28294,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27317,6 +28352,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27374,6 +28410,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27431,6 +28468,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27461,7 +28499,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "204":
           description: Default Response
@@ -27519,6 +28557,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27576,6 +28615,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27633,6 +28673,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27690,6 +28731,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27720,7 +28762,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -27784,6 +28826,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27841,6 +28884,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27898,6 +28942,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -27955,6 +29000,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28088,6 +29134,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28145,6 +29192,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28202,6 +29250,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28259,6 +29308,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28351,6 +29401,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28408,6 +29459,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28431,7 +29483,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a19
+      security: &a20
         - bearer: []
       responses:
         "200":
@@ -28539,6 +29591,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28596,6 +29649,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28653,6 +29707,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28710,6 +29765,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28763,7 +29819,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "201":
           description: Default Response
@@ -28868,6 +29924,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28925,6 +29982,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -28982,6 +30040,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29039,6 +30098,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29073,7 +30133,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -29273,6 +30333,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29330,6 +30391,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29387,6 +30449,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29444,6 +30507,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29467,7 +30531,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a20
+      security: &a21
         - bearer: []
       responses:
         "200":
@@ -29653,6 +30717,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29723,7 +30788,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "201":
           description: Default Response
@@ -29906,6 +30971,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -29963,6 +31029,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30020,6 +31087,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30077,6 +31145,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30154,7 +31223,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -30337,6 +31406,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30394,6 +31464,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30451,6 +31522,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30508,6 +31580,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30537,7 +31610,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "204":
           description: Default Response
@@ -30595,6 +31668,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30652,6 +31726,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30709,6 +31784,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30766,6 +31842,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -30830,7 +31907,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -31013,6 +32090,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31070,6 +32148,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31127,6 +32206,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31184,6 +32264,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31214,7 +32295,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -31397,6 +32478,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31454,6 +32536,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31511,6 +32594,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31568,6 +32652,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31623,7 +32708,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -31806,6 +32891,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31863,6 +32949,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31920,6 +33007,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31977,6 +33065,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -31992,7 +33081,7 @@ paths:
       summary: Mes terrains enregistrés
       tags:
         - terrains
-      security: &a21
+      security: &a22
         - bearer: []
       responses:
         "200":
@@ -32431,7 +33520,7 @@ paths:
               required:
                 - name
                 - data
-      security: *a21
+      security: *a22
       responses:
         "201":
           description: Default Response
@@ -32539,6 +33628,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -32596,6 +33686,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -32653,6 +33744,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -32710,6 +33802,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -32733,7 +33826,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -33214,6 +34307,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33271,6 +34365,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33328,6 +34423,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33385,6 +34481,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33407,7 +34504,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "204":
           description: Default Response
@@ -33465,6 +34562,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33522,6 +34620,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33579,6 +34678,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33636,6 +34736,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33679,7 +34780,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "201":
           description: Default Response
@@ -33787,6 +34888,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33844,6 +34946,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33901,6 +35004,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33958,6 +35062,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -33994,7 +35099,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -34088,6 +35193,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34145,6 +35251,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34202,6 +35309,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34259,6 +35367,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34274,7 +35383,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a22
+      security: &a23
         - bearer: []
       responses:
         "200":
@@ -34386,6 +35495,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34451,7 +35561,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a22
+      security: *a23
       responses:
         "201":
           description: Default Response
@@ -34569,6 +35679,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34626,6 +35737,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34649,7 +35761,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "204":
           description: Default Response
@@ -34707,6 +35819,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34764,6 +35877,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34787,7 +35901,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a23
+      security: &a24
         - bearer: []
       responses:
         "200":
@@ -34832,6 +35946,7 @@ paths:
                           - br.eliminated
                           - br.victory
                           - mortar.impact
+                          - medic.draw
                           - message.created
                           - order.created
                           - mission.assigned
@@ -34914,6 +36029,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -34971,6 +36087,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35028,6 +36145,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35085,6 +36203,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35114,7 +36233,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 22
+                  maxItems: 23
                   type: array
                   items:
                     type: string
@@ -35137,6 +36256,7 @@ paths:
                       - br.eliminated
                       - br.victory
                       - mortar.impact
+                      - medic.draw
                       - message.created
                       - order.created
                       - mission.assigned
@@ -35155,7 +36275,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "201":
           description: Default Response
@@ -35200,6 +36320,7 @@ paths:
                             - br.eliminated
                             - br.victory
                             - mortar.impact
+                            - medic.draw
                             - message.created
                             - order.created
                             - mission.assigned
@@ -35288,6 +36409,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35345,6 +36467,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35402,6 +36525,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35459,6 +36583,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35487,7 +36612,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 22
+                  maxItems: 23
                   type: array
                   items:
                     type: string
@@ -35510,6 +36635,7 @@ paths:
                       - br.eliminated
                       - br.victory
                       - mortar.impact
+                      - medic.draw
                       - message.created
                       - order.created
                       - mission.assigned
@@ -35532,7 +36658,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -35574,6 +36700,7 @@ paths:
                         - br.eliminated
                         - br.victory
                         - mortar.impact
+                        - medic.draw
                         - message.created
                         - order.created
                         - mission.assigned
@@ -35656,6 +36783,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35713,6 +36841,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35770,6 +36899,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35827,6 +36957,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35856,7 +36987,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "204":
           description: Default Response
@@ -35914,6 +37045,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -35971,6 +37103,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36028,6 +37161,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36085,6 +37219,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36115,7 +37250,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -36183,6 +37318,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36240,6 +37376,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36297,6 +37434,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36354,6 +37492,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36414,7 +37553,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a24
+      security: &a25
         - bearer: []
       responses:
         "200":
@@ -36482,6 +37621,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36539,6 +37679,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36596,6 +37737,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36647,7 +37789,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "200":
           description: Default Response
@@ -36702,6 +37844,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36759,6 +37902,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36816,6 +37960,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36849,7 +37994,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "200":
           description: Default Response
@@ -36903,6 +38048,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -36960,6 +38106,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37017,6 +38164,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37068,7 +38216,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "200":
           description: Default Response
@@ -37123,6 +38271,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37180,6 +38329,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37237,6 +38387,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37277,7 +38428,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "200":
           description: Default Response
@@ -37332,6 +38483,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37389,6 +38541,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37446,6 +38599,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37469,7 +38623,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a25
+      security: &a26
         - bearer: []
       responses:
         "200":
@@ -37549,6 +38703,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37606,6 +38761,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37663,6 +38819,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37720,6 +38877,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37770,7 +38928,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a25
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -37847,6 +39005,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37904,6 +39063,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -37961,6 +39121,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -38018,6 +39179,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -38043,7 +39205,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a26
+      security: &a27
         - bearer: []
       responses:
         "200":
@@ -39591,6 +40753,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -39648,6 +40811,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -39705,6 +40869,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -39744,7 +40909,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a26
+      security: *a27
       responses:
         "200":
           description: Default Response
@@ -39820,6 +40985,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -39877,6 +41043,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -39934,6 +41101,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -39958,7 +41126,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a26
+      security: *a27
       responses:
         "200":
           description: Default Response
@@ -41536,6 +42704,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -41593,6 +42762,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string
@@ -41650,6 +42820,7 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - UPSTREAM
                           - INTERNAL
                       message:
                         type: string

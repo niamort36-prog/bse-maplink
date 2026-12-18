@@ -509,3 +509,6 @@
 .grip-n { left: calc(50% - 9px); top: -10px; cursor: ns-resize; } .grip-s { left: calc(50% - 9px); bottom: -10px; cursor: ns-resize; }
 .grip-e { right: -10px; top: calc(50% - 9px); cursor: ew-resize; } .grip-w { left: -10px; top: calc(50% - 9px); cursor: ew-resize; }
 @media (pointer: coarse) { .overlay-crop-grip { width: 28px; height: 28px; } }
+
+/* Bouton médical (D103) : or, comme l'icône de BSE Médical. */
+.medic-btn { color: var(--gold); }

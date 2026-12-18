@@ -1,4 +1,4 @@
-import { DEFAULT_QUICK_MESSAGES, brRulesOf, disabledFeaturesOf, escortRulesOf, rushRulesOf, commandRulesOf, mortarLinkOf, flagRulesOf, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
+import { DEFAULT_QUICK_MESSAGES, brRulesOf, disabledFeaturesOf, escortRulesOf, rushRulesOf, commandRulesOf, mortarLinkOf, medicLinkOf, flagRulesOf, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Game } from '@bse/shared';
 import type { Db } from '../db/client.js';
@@ -68,6 +68,7 @@ export function toGame(row: GameRow): Game {
     brRules: brRulesOf((row.settings as { brRules?: unknown } | null)?.brRules),
     commandRules: commandRulesOf((row.settings as { commandRules?: unknown } | null)?.commandRules),
     mortarLink: mortarLinkOf((row.settings as { mortarLink?: unknown } | null)?.mortarLink),
+    medicLink: medicLinkOf((row.settings as { medicLink?: unknown } | null)?.medicLink),
     disabledFeatures: disabledFeaturesOf(row.settings),
     createdAt: iso(row.createdAt)!,
   };

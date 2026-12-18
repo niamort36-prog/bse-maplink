@@ -7,6 +7,7 @@ export const MARKER_COLORS: Record<ReplayMarkerKind, string> = {
   perk: '#B57CFF',
   zone: '#FF9F1C',
   status: '#FF4D4D',
+  medic: '#E8E8E8',
   alert: '#FFD24D',
 };
 

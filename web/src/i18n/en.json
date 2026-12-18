@@ -201,7 +201,8 @@
     "FLAG_TOO_FAR": "You are outside the flag's capture zone.",
     "FLAG_BUSY": "A capture is already in progress on this flag.",
     "MESH_STALE": "Radio data too old.",
-    "PERK_POINTS": "Not enough command points for this perk."
+    "PERK_POINTS": "Not enough command points for this perk.",
+    "UPSTREAM": "The linked app is not responding."
   },
   "privacy": "Minimal data: nickname and game positions, kept for the game's replay.",
   "invite": {
@@ -658,7 +659,9 @@
     "br_eliminated": "Battle Royale: {{name}} eliminated ({{reason}})",
     "br_revived": "Battle Royale: {{name}} back in play",
     "br_victory": "Battle Royale: {{name}} wins",
-    "br_reset": "Battle Royale reset"
+    "br_reset": "Battle Royale reset",
+    "medic_draw": "{{name}} ({{team}}) drew a BSE Medical card: {{card}}",
+    "medic_draw_at": "{{name}} ({{team}}) drew a BSE Medical card: {{card}} — {{lat}}, {{lon}}"
   },
   "perks": {
     "title": "Perks",
@@ -805,7 +808,8 @@
       "br.eliminated": "Battle Royale: player eliminated",
       "br.victory": "Battle Royale: victory",
       "mission.assigned": "Mission assigned",
-      "mission.resolved": "Mission resolved"
+      "mission.resolved": "Mission resolved",
+      "medic.draw": "BSE Medical: card drawn"
     },
     "exports": "Exports",
     "kmz": "KMZ (map)",
@@ -856,7 +860,8 @@
       "zone": "Zones",
       "status": "Statuses",
       "alert": "Alerts",
-      "flag": "Flags"
+      "flag": "Flags",
+      "medic": "Medical"
     },
     "side": {
       "journal": "Log",
@@ -874,10 +879,14 @@
       "flags": "Flags",
       "rush": "Game modes (Rush, Battle Royale)",
       "heat": "Heat map",
-      "overlays": "Image overlays"
+      "overlays": "Image overlays",
+      "medic": "Medical cards"
     },
     "homeTitle": "Replays",
-    "homeNone": "No game played yet."
+    "homeNone": "No game played yet.",
+    "medicFor": "Shown",
+    "medicMin": "{{count}} min",
+    "medicAll": "until the end"
   },
   "quick": {
     "open": "Invite friends (quick outing)",
@@ -1827,5 +1836,22 @@
     "sendingImages": "Sending images ({{done}}/{{total}})…",
     "done": "Imported: {{objects}} marker(s) and drawing(s), {{zones}} zone(s), {{images}} image(s); {{skipped}} item(s) skipped.",
     "partial": "Import stopped after {{objects}} marker(s) and drawing(s), {{zones}} zone(s), {{images}} image(s)."
+  },
+  "medic": {
+    "hint": "Links a BSE Medical multiplayer game (online link): players of the linked teams get a medical button that opens BSE Medical on that game and then returns to the map. Each card drawn is logged with the player, the time and their position.",
+    "linkedTo": "linked to {{code}}",
+    "code": "BSE Medical game code",
+    "codeHint": "In BSE Medical: Multiplayer → online-linked game, code “TM32-…”.",
+    "read": "Read",
+    "closed": "game closed",
+    "noTeams": "This BSE Medical game has no team.",
+    "noButton": "No medical button",
+    "connect": "Link",
+    "save": "Save",
+    "disconnect": "Unlink",
+    "button": "BSE Medical",
+    "opening": "Opening BSE Medical…",
+    "sent": "Card logged: {{card}}",
+    "pending": "Card kept on the device, sent when the network is back."
   }
 }

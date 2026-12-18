@@ -7,6 +7,7 @@ import { rushRulesSchema } from './rush.js';
 import { brRulesSchema } from './br.js';
 import { commandRulesSchema } from './command.js';
 import { mortarLinkSchema } from './mortar.js';
+import { medicLinkSchema } from './medic.js';
 
 /* Schémas d'échange de l'API publique (§10). */
 
@@ -50,6 +51,8 @@ export const gameSchema = z.object({
   commandRules: commandRulesSchema,
   /** Connecteur BravoSierraMortar (D79). */
   mortarLink: mortarLinkSchema,
+  /** Connecteur BSE Médical (D103). */
+  medicLink: medicLinkSchema,
   /** Outils retirés aux joueurs (profils d'options, D95). */
   disabledFeatures: z.array(playerFeatureSchema),
   createdAt: z.string(),
@@ -80,6 +83,7 @@ export const updateGameSchema = z
     brRules: brRulesSchema,
     commandRules: commandRulesSchema,
     mortarLink: mortarLinkSchema,
+    medicLink: medicLinkSchema,
     disabledFeatures: z.array(playerFeatureSchema).max(20),
   })
   .partial();

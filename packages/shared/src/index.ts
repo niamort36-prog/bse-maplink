@@ -23,6 +23,7 @@ export * from './drones.js';
 export * from './flags.js';
 export * from './escort.js';
 export * from './mortar.js';
+export * from './medic.js';
 export * from './mesh.js';
 export * from './report.js';
 export * from './rush.js';

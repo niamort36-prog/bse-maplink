@@ -117,6 +117,13 @@ const PATHS = {
     </>
   ),
   /** Sifflet : arbitrage du Marshall (D93). */
+  /** BSE Médical (D103) : la croix dans son cadre, comme l'icône de l'app, au trait. */
+  medic: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="0.5" />
+      <path d="M10 7h4v3h3v4h-3v3h-4v-3H7v-4h3z" />
+    </>
+  ),
   whistle: (
     <>
       <path d="M3.5 10.5h9.5l3-3h4.5v4h-2.5a6 6 0 11-11-1z" />
