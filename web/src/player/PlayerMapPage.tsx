@@ -76,6 +76,8 @@ import { useRush } from '../rush/useRush';
 import { RushChip } from '../rush/RushPanels';
 import { useRushLayer } from '../map/rushLayer';
 import { useBr } from '../br/useBr';
+import { useOverlays } from '../overlays/useOverlays';
+import { useOverlaysLayer } from '../map/overlaysLayer';
 import { BrChip, BrWarningBanner } from '../br/BrPanels';
 import { useBrLayer } from '../map/brLayer';
 
@@ -293,6 +295,9 @@ export function PlayerMapPage() {
   // Battle Royale (D99) : zone qui se réduit, avertissement hors zone à moi seul.
   const br = useBr({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   useBrLayer(map, profile && br.state?.enabled ? br.state : null);
+  // Images superposées par l'orga (D100) : celles que l'équipe a le droit de voir.
+  const overlays = useOverlays({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  useOverlaysLayer(map, profile?.game.id ?? null, profile ? overlays.overlays : [], 'player');
   // Économie de perks (D88) : solde de mon équipe et prix des perks.
   const command = useCommand({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   const myPoints = pointsOf(command.state, profile?.team?.id);

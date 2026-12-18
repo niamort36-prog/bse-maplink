@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { OVERLAYS_PER_GAME, overlayPlacementSchema } from './overlay.js';
 
 /*
  * Terrains enregistrés (D96) : un modèle de partie rangé au compte de l'orga
@@ -57,6 +58,21 @@ export const terrainDataSchema = z.object({
       }),
     )
     .max(200),
+  /** Images superposées (D100), image comprise (base64). Absent des terrains plus anciens. */
+  overlays: z
+    .array(
+      z.object({
+        name: z.string(),
+        image: z.string(),
+        imageWidth: z.number().int(),
+        imageHeight: z.number().int(),
+        placement: overlayPlacementSchema,
+        visibility: z.string(),
+        teamId: z.string().nullable(),
+      }),
+    )
+    .max(OVERLAYS_PER_GAME)
+    .default([]),
 });
 export type TerrainData = z.infer<typeof terrainDataSchema>;
 
@@ -86,6 +102,7 @@ export const applyTerrainResultSchema = z.object({
   objects: z.number().int(),
   zones: z.number().int(),
   flags: z.number().int(),
+  overlays: z.number().int().default(0),
   /** Réglages laissés de côté (ex. escorté : un joueur n'est pas dans un terrain). */
   skipped: z.array(z.string()),
 });

@@ -169,6 +169,13 @@
       "when": 1797587322674,
       "tag": "0023_blue_thena",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797590168756,
+      "tag": "0024_numerous_hardball",
+      "breakpoints": true
     }
   ]
 }

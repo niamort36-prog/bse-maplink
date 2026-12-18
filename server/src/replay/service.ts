@@ -108,6 +108,7 @@ export class ReplayService {
       flags: flagVersions(events),
       rush: game.modes.includes('rush') && game.rushRules.attackerTeamId ? { rules: game.rushRules } : null,
       br: game.modes.includes('br') ? await this.app.br.replayBase(gameId) : null,
+      overlays: await this.app.overlays.list(gameId, { orga: true }),
       flagFront: game.modes.includes('flags') && game.flagRules.frontLine,
       messages,
     };

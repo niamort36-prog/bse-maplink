@@ -47,6 +47,8 @@ import { CommandService } from './command/service.js';
 import { commandRoutes } from './command/routes.js';
 import { rushRoutes } from './rush/routes.js';
 import { brRoutes } from './br/routes.js';
+import { OverlayService } from './overlays/service.js';
+import { overlayRoutes } from './overlays/routes.js';
 import { MortarService, type BsmFetch } from './mortar/service.js';
 import { mortarRoutes } from './mortar/routes.js';
 import { PerkService } from './perks/service.js';
@@ -93,6 +95,7 @@ declare module 'fastify' {
     drones: DroneService;
     missions: MissionService;
     terrains: TerrainService;
+    overlays: OverlayService;
   }
 }
 
@@ -189,6 +192,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
       await v1.register(quickRoutes);
       await v1.register(liveRoutes);
       await v1.register(objectRoutes);
+      await v1.register(overlayRoutes);
       await v1.register(chatRoutes);
       await v1.register(orbatRoutes);
       await v1.register(zoneRoutes);
@@ -219,6 +223,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   app.decorate('chat', new ChatService(app));
   app.decorate('missions', new MissionService(app));
   app.decorate('terrains', new TerrainService(app));
+  app.decorate('overlays', new OverlayService(app));
   app.decorate('orbat', new OrbatService(app));
   app.decorate('zones', new ZoneService(app));
   const flagsSvc = new FlagService(app);

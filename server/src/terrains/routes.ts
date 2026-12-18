@@ -34,6 +34,8 @@ export const terrainRoutes: FastifyPluginAsyncZod = async (app) => {
     '/terrains',
     {
       preHandler: requireAccount,
+      // Un terrain peut porter ses images superposées (D100).
+      bodyLimit: 120 * 1024 * 1024,
       schema: { tags: ['terrains'], summary: 'Importer un terrain exporté', security, body: importTerrainSchema, response: { 201: terrainSummarySchema, ...errors } },
     },
     async (req, reply) => reply.code(201).send(await app.terrains.store(account(req.principal), req.body.name, TerrainService.check(req.body.data), null)),

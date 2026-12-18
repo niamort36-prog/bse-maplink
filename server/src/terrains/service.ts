@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   brRulesOf,
   createMapObjectSchema,
+  createOverlaySchema,
   flagInputSchema,
   remapIds,
   terrainDataSchema,
@@ -138,6 +139,7 @@ export class TerrainService {
         tagId: f.tagId,
         value: f.value,
       })),
+      overlays: await this.app.overlays.exportAll(gameId),
     };
   }
 
@@ -150,7 +152,7 @@ export class TerrainService {
     const data = terrainDataSchema.parse(raw);
     const ids = new Map<string, string>();
     const skipped: string[] = [];
-    const count = { teams: 0, units: 0, objects: 0, zones: 0, flags: 0 };
+    const count = { teams: 0, units: 0, objects: 0, zones: 0, flags: 0, overlays: 0 };
 
     // Équipes : reprises par nom, sinon créées.
     const existingTeams = await this.db.select({ id: teams.id, name: teams.name }).from(teams).where(eq(teams.gameId, gameId));
@@ -267,6 +269,31 @@ export class TerrainService {
         count.objects++;
       } catch {
         skipped.push(`object:${o.label || o.kind}`);
+      }
+    }
+
+    // Images superposées (D100) : réimportées avec leur image ; l'équipe qui les voit est réécrite.
+    for (const o of data.overlays) {
+      const teamId = o.teamId ? (ids.get(o.teamId) ?? null) : null;
+      const parsed = createOverlaySchema.safeParse({
+        id: crypto.randomUUID(),
+        name: o.name,
+        image: o.image,
+        imageWidth: o.imageWidth,
+        imageHeight: o.imageHeight,
+        placement: o.placement,
+        visibility: o.visibility === 'team' && !teamId ? 'orga' : o.visibility,
+        teamId,
+      });
+      if (!parsed.success) {
+        skipped.push(`overlay:${o.name}`);
+        continue;
+      }
+      try {
+        await this.app.overlays.create(gameId, parsed.data);
+        count.overlays++;
+      } catch {
+        skipped.push(`overlay:${o.name}`);
       }
     }
 

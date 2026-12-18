@@ -101,6 +101,7 @@ jamais ce qu'il n'a pas le droit de voir.
 | `perk:intercept` | `{ activationId, body, at }` : message rapide adverse capté par une interception radio (D84), à l'équipe lanceuse seulement |
 | `rush:update` | état de la Ruée (D87), le même pour tous ; `counts` (effectifs dans le secteur actif) seulement pour les orgas |
 | `br:update` | état du Battle Royale (D99) ; `members` (participants, hors zone, éliminés) seulement pour les orgas |
+| `overlays:update` | images superposées (D100) que la room a le droit de voir |
 | `br:warning` | Battle Royale : au seul joueur concerné, hors zone ou non et heure de son élimination |
 | `command:update` / `command:changed` | économie de perks (D88) : nouveau solde d'une équipe (son équipe et les orgas) / règles changées, relire `GET /games/{gameId}/command` |
 | `flag:upserted` / `flag:removed` | drapeau (mode capture, D71) / `{ id }` ; le QR (`tagId`) n'est envoyé qu'aux orgas |
@@ -312,6 +313,19 @@ cercle ou quadrillage et leur rythme, tolérance hors zone, annonce, fin). Tag `
 
 En solo, la position, le statut et la présence d'un joueur ne partent plus à son équipe
 (seulement aux orgas) : un client tiers ne reçoit que la sienne.
+
+## Images superposées (D100)
+
+Tag `images` (droit `objects`). L'orga pose et règle ; chacun lit ce qu'il a le droit de voir :
+
+- `GET /games/{gameId}/overlays` : images visibles de l'appelant, sans l'image elle-même. Placement de la
+  partie visible : `center`, `widthM`, `rotation` (degrés, sens horaire depuis le nord), `crop` (fractions
+  `x`, `y`, `w`, `h` de l'image), `opacity`, `order`. Les coins se calculent avec `overlayCorners` de
+  `@bse/shared`. En direct : `overlays:update` (liste complète, filtrée pour la room) ;
+- `GET /games/{gameId}/overlays/{overlayId}/image` : l'image telle qu'envoyée (non recadrée), immuable ;
+- `POST /games/{gameId}/overlays` (orga) : `{ id, name, image (base64), imageWidth, imageHeight,
+  placement: { center, widthM, … }, visibility: "all" | "team" | "orga", teamId }`, 4 Mo au plus ;
+- `PATCH` et `DELETE /games/{gameId}/overlays/{overlayId}` (orga).
 
 ## Économie de perks (D88)
 

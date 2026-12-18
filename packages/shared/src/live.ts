@@ -2,6 +2,7 @@ import type { Flag, FlagCapture, FlagCaptureEnded, Scoreboard } from './flags.js
 import type { EscortState } from './escort.js';
 import type { RushState } from './rush.js';
 import type { BrState, BrWarning } from './br.js';
+import type { MapOverlay } from './overlay.js';
 import type { CommandEntry } from './command.js';
 import type { MortarShot } from './mortar.js';
 import { z } from 'zod';
@@ -178,6 +179,8 @@ export interface ServerEvents {
   'br:update': (p: BrState & { gameId: string }) => void;
   /** Battle Royale : avertissement au seul joueur hors zone. */
   'br:warning': (p: BrWarning) => void;
+  /** Images superposées (D100) : la liste complète que la room a le droit de voir. */
+  'overlays:update': (p: { gameId: string; overlays: MapOverlay[] }) => void;
   /** Économie de perks (D88) : nouveau solde d'une équipe (son équipe et l'orga). */
   'command:update': (p: { gameId: string; teamId: string; points: number; entry: CommandEntry | null }) => void;
   'command:changed': () => void;

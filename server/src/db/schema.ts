@@ -573,6 +573,30 @@ export const rushState = pgTable('rush_state', {
   victoryAt: timestamp('victory_at', { withTimezone: true }),
 });
 
+/**
+ * Images superposées à la carte (D100), importées par l'orga. L'image est gardée telle
+ * qu'envoyée (réduite par l'appareil) ; placement, recadrage et opacité sont dans `placement`.
+ */
+export const mapOverlays = pgTable(
+  'map_overlays',
+  {
+    id: uuid('id').primaryKey(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    mime: text('mime').notNull(),
+    image: bytea('image').notNull(),
+    imageWidth: integer('image_width').notNull(),
+    imageHeight: integer('image_height').notNull(),
+    placement: jsonb('placement').$type<Record<string, unknown>>().notNull(),
+    visibility: text('visibility').notNull().default('all'),
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('map_overlays_game_idx').on(t.gameId)],
+);
+
 /** Battle Royale (D99) : graine, temps de jeu, éliminés et vainqueur d'une partie. */
 export const brState = pgTable('br_state', {
   gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),

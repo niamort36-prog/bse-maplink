@@ -867,7 +867,8 @@
       "perks": "Perks",
       "flags": "Flags",
       "rush": "Game modes (Rush, Battle Royale)",
-      "heat": "Heat map"
+      "heat": "Heat map",
+      "overlays": "Image overlays"
     },
     "homeTitle": "Replays",
     "homeNone": "No game played yet."
@@ -1767,5 +1768,35 @@
     "showAlive": "Number of players still in play",
     "announce": "Announce each elimination (“Wolf is eliminated”)",
     "playersSeeHint": "Unticked, players don't know how many opponents are left or who falls. You always see everything."
+  },
+  "overlays": {
+    "title": "Images",
+    "intro": "Overlay a building plan, an aerial view or a sketch on the map: import the image, fit it with the handles, crop it and set its transparency.",
+    "import": "Import an image",
+    "importing": "Uploading image…",
+    "defaultName": "Image",
+    "none": "No image on the map.",
+    "show": "Show on the map",
+    "up": "Move above",
+    "down": "Move below",
+    "handlesHint": "On the map: drag the central dot to move, a white corner to resize, the round handle to rotate.",
+    "name": "Name",
+    "visibility": "Visible to",
+    "visAll": "Everyone",
+    "visTeam": "One team",
+    "visTeamNamed": "Team {{name}} (and organisers)",
+    "visOrga": "Organisers only",
+    "opacity": "Opacity",
+    "rotation": "Rotation",
+    "width": "Width on the ground",
+    "cropButton": "Crop…",
+    "crop": "Crop the image",
+    "cropHint": "Drag the yellow handles; the kept part stays in place on the map.",
+    "cropAll": "Keep everything",
+    "cropApply": "Apply",
+    "toView": "Centre on the view",
+    "north": "Straighten",
+    "delete": "Delete",
+    "confirmDelete": "Remove the image “{{name}}” from the map?"
   }
 }

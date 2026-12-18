@@ -46,6 +46,9 @@ import { useRushLayer } from '../map/rushLayer';
 import { useBr } from '../br/useBr';
 import { BrStatus } from '../br/BrPanels';
 import { useBrLayer } from '../map/brLayer';
+import { useOverlaysLayer } from '../map/overlaysLayer';
+import { useOverlays } from '../overlays/useOverlays';
+import { OverlaysPanel } from '../overlays/OverlaysPanel';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -76,7 +79,7 @@ export function LiveTab({ game }: { game: Game }) {
   const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
   const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
   const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
-  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'rush' | 'br' | 'journal'>('players');
+  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'rush' | 'br' | 'images' | 'journal'>('players');
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<ZoneShape | 'grid' | null>(null);
@@ -117,6 +120,8 @@ export function LiveTab({ game }: { game: Game }) {
   useRushLayer(map, game.modes.includes('rush') ? rush.state : null, zones.zones, rushColors);
   // Battle Royale (D99).
   const br = useBr({ socket: live.socket, gameId: game.id, as: 'orga' });
+  const overlays = useOverlays({ socket: live.socket, gameId: game.id, as: 'orga' });
+  useOverlaysLayer(map, game.id, overlays.overlays, 'orga');
   useBrLayer(map, game.modes.includes('br') ? br.state : null);
   useZonesLayer(map, zones.zones, zoneId, (id) => {
     if (drawing || !id) return;
@@ -241,9 +246,9 @@ export function LiveTab({ game }: { game: Game }) {
           </div>
         ))}
         <div className="chat-tabs" role="tablist">
-          {(['players', 'chat', 'orders', 'zones', 'flags', 'escort', 'rush', 'br', 'journal'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort')) && (x !== 'rush' || game.modes.includes('rush')) && (x !== 'br' || game.modes.includes('br'))).map((x) => (
+          {(['players', 'chat', 'orders', 'zones', 'images', 'flags', 'escort', 'rush', 'br', 'journal'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort')) && (x !== 'rush' || game.modes.includes('rush')) && (x !== 'br' || game.modes.includes('br'))).map((x) => (
             <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
-              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', rush: 'rush.title', br: 'br.title', journal: 'journal.title' }[x])}
+              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', rush: 'rush.title', br: 'br.title', images: 'overlays.title', journal: 'journal.title' }[x])}
               {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
             </button>
           ))}
@@ -300,6 +305,11 @@ export function LiveTab({ game }: { game: Game }) {
               readOnly={game.status === 'archived'}
               onReset={() => void guard(() => escort.reset())}
             />
+          </section>
+        )}
+        {sideTab === 'images' && (
+          <section className="panel stack">
+            <OverlaysPanel map={map} gameId={game.id} ov={overlays} teams={teams} readOnly={game.status === 'archived'} onError={(e) => setError(errorMessage(e, t, i18n.language))} />
           </section>
         )}
         {sideTab === 'br' && (

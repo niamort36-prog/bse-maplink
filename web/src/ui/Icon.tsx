@@ -81,6 +81,13 @@ const PATHS = {
     </>
   ),
   /** Déclencheurs de zone. */
+  image: (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="1.5" />
+      <path d="M3.5 16l5-5 4 4 3-3 5 5" />
+      <circle cx="15.5" cy="9" r="1.5" />
+    </>
+  ),
   bolt: <path d="M13 2.5L5 13.5h6l-1 8 8-11h-6l1-8z" />,
   fullscreen: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   /** Photo sur la carte (D64). */

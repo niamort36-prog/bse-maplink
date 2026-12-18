@@ -27,6 +27,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   escorte: 'games',
   ruee: 'games',
   'battle-royale': 'games',
+  images: 'objects',
   mortier: 'live',
   invitations: 'games',
   'temps réel': 'live',

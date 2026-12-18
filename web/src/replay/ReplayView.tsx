@@ -22,8 +22,7 @@ import {
   type ReplayEvent,
   type ReplayMarkerKind,
   type ReplayMeta,
-  type TrackPoint,
-} from '@bse/shared';
+  type TrackPoint, overlayVisibleTo } from '@bse/shared';
 import { TacticalMap } from '../map/TacticalMap';
 import { Terrain3dToggle } from '../map/Terrain3dToggle';
 import { useLiveLayer } from '../map/liveLayer';
@@ -34,6 +33,7 @@ import { useObjectsLayer } from '../map/objectsLayer';
 import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
 import { useHeatLayer } from '../map/heatLayer';
 import { useRushLayer } from '../map/rushLayer';
+import { useOverlaysLayer } from '../map/overlaysLayer';
 import { useBrLayer } from '../map/brLayer';
 import { ReportPanel } from './ReportPanel';
 import { AarPanel } from './AarPanel';
@@ -85,7 +85,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   const [hiddenTeams, setHiddenTeams] = useState<Set<string>>(new Set());
   const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
   const [unitDisplay, setUnitDisplay] = useState<UnitDisplay>('auto');
-  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, rush: true, perks: true, heat: false });
+  const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, rush: true, perks: true, overlays: true, heat: false });
   const [side, setSide] = useState<'journal' | 'chat' | 'filters' | 'report' | 'pdf'>('journal');
   // Bilan et carte de chaleur portent sur toute la partie : on charge tout (D85).
   useEffect(() => {
@@ -184,6 +184,12 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   // Battle Royale (D99) : la zone à l'instant affiché (graine et temps de jeu d'après le journal).
   const br = useMemo(() => (layers.rush ? brAt(meta.br ?? null, meta.events, t) : null), [meta.br, meta.events, t, layers.rush]);
   useBrLayer(map, br, t);
+  // Images superposées (D100) : dans leur dernier état, selon la vue choisie.
+  const overlays = useMemo(
+    () => (layers.overlays ? (meta.overlays ?? []).filter((o) => overlayVisibleTo(o, view === null ? { orga: true } : { orga: false, teamId: view })) : []),
+    [meta.overlays, view, layers.overlays],
+  );
+  useOverlaysLayer(map, meta.game.id, overlays, 'orga');
 
   // Traînées des joueurs affichés.
   const trails = useMemo<Trail[]>(() => {
@@ -398,7 +404,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
             <div className="panel stack">
               <fieldset className="field">
                 <legend>{tr('replay.layers')}</legend>
-                {(['markers', 'drawings', 'zones', 'flags', ...(meta.rush || meta.br ? (['rush'] as const) : []), 'perks', 'heat'] as const).map((k) => (
+                {(['markers', 'drawings', 'zones', 'flags', ...(meta.rush || meta.br ? (['rush'] as const) : []), 'perks', ...(meta.overlays?.length ? (['overlays'] as const) : []), 'heat'] as const).map((k) => (
                   <label key={k} className="check">
                     <input type="checkbox" checked={layers[k]} onChange={() => setLayers((l) => ({ ...l, [k]: !l[k] }))} /> {tr(`replay.layer.${k}`)}
                   </label>

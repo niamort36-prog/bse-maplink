@@ -9604,6 +9604,1411 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/games/{gameId}/overlays:
+    get:
+      summary: Images superposées visibles de l'appelant (sans l'image elle-même)
+      tags: &a6
+        - images
+      description: "Placement : centre, largeur au sol en mètres et rotation horaire
+        de la partie visible (recadrée) ; les coins se calculent avec
+        `overlayCorners` de `@bse/shared`. En direct : `overlays:update`."
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a7
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  overlays:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        center:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -85
+                                maximum: 85
+                          minItems: 2
+                          maxItems: 2
+                        widthM:
+                          type: number
+                          minimum: 1
+                          maximum: 50000
+                        rotation:
+                          type: number
+                          minimum: -360
+                          maximum: 360
+                        crop:
+                          type: object
+                          properties:
+                            x:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            y:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            w:
+                              type: number
+                              minimum: 0.01
+                              maximum: 1
+                            h:
+                              type: number
+                              minimum: 0.01
+                              maximum: 1
+                          required:
+                            - x
+                            - y
+                            - w
+                            - h
+                          additionalProperties: false
+                        opacity:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        name:
+                          type: string
+                        mime:
+                          type: string
+                        imageWidth:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        imageHeight:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        visibility:
+                          type: string
+                          enum:
+                            - all
+                            - team
+                            - orga
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        order:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        updatedAt:
+                          type: string
+                      required:
+                        - center
+                        - widthM
+                        - rotation
+                        - crop
+                        - opacity
+                        - id
+                        - name
+                        - mime
+                        - imageWidth
+                        - imageHeight
+                        - visibility
+                        - teamId
+                        - order
+                        - updatedAt
+                      additionalProperties: false
+                required:
+                  - overlays
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    post:
+      summary: "Importer une image à superposer (orga) : JPEG, PNG ou WebP en base64,
+        4 Mo et 4096 px au plus"
+      tags: *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                image:
+                  type: string
+                  minLength: 16
+                imageWidth:
+                  type: integer
+                  minimum: 1
+                  maximum: 4096
+                imageHeight:
+                  type: integer
+                  minimum: 1
+                  maximum: 4096
+                placement:
+                  type: object
+                  properties:
+                    center:
+                      type: array
+                      items:
+                        anyOf:
+                          - type: number
+                            minimum: -180
+                            maximum: 180
+                          - type: number
+                            minimum: -85
+                            maximum: 85
+                      minItems: 2
+                      maxItems: 2
+                    widthM:
+                      type: number
+                      minimum: 1
+                      maximum: 50000
+                    rotation:
+                      type: number
+                      minimum: -360
+                      maximum: 360
+                    crop:
+                      type: object
+                      properties:
+                        x:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                        y:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                        w:
+                          type: number
+                          minimum: 0.01
+                          maximum: 1
+                        h:
+                          type: number
+                          minimum: 0.01
+                          maximum: 1
+                      required:
+                        - x
+                        - y
+                        - w
+                        - h
+                    opacity:
+                      type: number
+                      minimum: 0
+                      maximum: 1
+                  required:
+                    - center
+                    - widthM
+                visibility:
+                  default: all
+                  type: string
+                  enum:
+                    - all
+                    - team
+                    - orga
+                teamId:
+                  default: null
+                  nullable: true
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              required:
+                - id
+                - name
+                - image
+                - imageWidth
+                - imageHeight
+                - placement
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a7
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  center:
+                    type: array
+                    items:
+                      anyOf:
+                        - type: number
+                          minimum: -180
+                          maximum: 180
+                        - type: number
+                          minimum: -85
+                          maximum: 85
+                    minItems: 2
+                    maxItems: 2
+                  widthM:
+                    type: number
+                    minimum: 1
+                    maximum: 50000
+                  rotation:
+                    type: number
+                    minimum: -360
+                    maximum: 360
+                  crop:
+                    type: object
+                    properties:
+                      x:
+                        type: number
+                        minimum: 0
+                        maximum: 1
+                      y:
+                        type: number
+                        minimum: 0
+                        maximum: 1
+                      w:
+                        type: number
+                        minimum: 0.01
+                        maximum: 1
+                      h:
+                        type: number
+                        minimum: 0.01
+                        maximum: 1
+                    required:
+                      - x
+                      - y
+                      - w
+                      - h
+                    additionalProperties: false
+                  opacity:
+                    type: number
+                    minimum: 0
+                    maximum: 1
+                  id:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  name:
+                    type: string
+                  mime:
+                    type: string
+                  imageWidth:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  imageHeight:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  visibility:
+                    type: string
+                    enum:
+                      - all
+                      - team
+                      - orga
+                  teamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  order:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  updatedAt:
+                    type: string
+                required:
+                  - center
+                  - widthM
+                  - rotation
+                  - crop
+                  - opacity
+                  - id
+                  - name
+                  - mime
+                  - imageWidth
+                  - imageHeight
+                  - visibility
+                  - teamId
+                  - order
+                  - updatedAt
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/overlays/{overlayId}/image:
+    get:
+      summary: Image d'une image superposée (telle qu'envoyée, non recadrée)
+      tags: *a6
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: overlayId
+          required: true
+      security: *a7
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/overlays/{overlayId}:
+    patch:
+      summary: "Régler une image superposée (orga) : nom, placement, recadrage,
+        opacité, visibilité, ordre"
+      tags: *a6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                center:
+                  type: array
+                  items:
+                    anyOf:
+                      - type: number
+                        minimum: -180
+                        maximum: 180
+                      - type: number
+                        minimum: -85
+                        maximum: 85
+                  minItems: 2
+                  maxItems: 2
+                widthM:
+                  type: number
+                  minimum: 1
+                  maximum: 50000
+                rotation:
+                  type: number
+                  minimum: -360
+                  maximum: 360
+                crop:
+                  type: object
+                  properties:
+                    x:
+                      type: number
+                      minimum: 0
+                      maximum: 1
+                    y:
+                      type: number
+                      minimum: 0
+                      maximum: 1
+                    w:
+                      type: number
+                      minimum: 0.01
+                      maximum: 1
+                    h:
+                      type: number
+                      minimum: 0.01
+                      maximum: 1
+                  required:
+                    - x
+                    - y
+                    - w
+                    - h
+                opacity:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                visibility:
+                  type: string
+                  enum:
+                    - all
+                    - team
+                    - orga
+                teamId:
+                  nullable: true
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                order:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: overlayId
+          required: true
+      security: *a7
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  center:
+                    type: array
+                    items:
+                      anyOf:
+                        - type: number
+                          minimum: -180
+                          maximum: 180
+                        - type: number
+                          minimum: -85
+                          maximum: 85
+                    minItems: 2
+                    maxItems: 2
+                  widthM:
+                    type: number
+                    minimum: 1
+                    maximum: 50000
+                  rotation:
+                    type: number
+                    minimum: -360
+                    maximum: 360
+                  crop:
+                    type: object
+                    properties:
+                      x:
+                        type: number
+                        minimum: 0
+                        maximum: 1
+                      y:
+                        type: number
+                        minimum: 0
+                        maximum: 1
+                      w:
+                        type: number
+                        minimum: 0.01
+                        maximum: 1
+                      h:
+                        type: number
+                        minimum: 0.01
+                        maximum: 1
+                    required:
+                      - x
+                      - y
+                      - w
+                      - h
+                    additionalProperties: false
+                  opacity:
+                    type: number
+                    minimum: 0
+                    maximum: 1
+                  id:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  name:
+                    type: string
+                  mime:
+                    type: string
+                  imageWidth:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  imageHeight:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  visibility:
+                    type: string
+                    enum:
+                      - all
+                      - team
+                      - orga
+                  teamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  order:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  updatedAt:
+                    type: string
+                required:
+                  - center
+                  - widthM
+                  - rotation
+                  - crop
+                  - opacity
+                  - id
+                  - name
+                  - mime
+                  - imageWidth
+                  - imageHeight
+                  - visibility
+                  - teamId
+                  - order
+                  - updatedAt
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    delete:
+      summary: Retirer une image superposée (orga)
+      tags: *a6
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: overlayId
+          required: true
+      security: *a7
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/messages:
     get:
       summary: Derniers messages visibles par l'appelant (tous canaux)
@@ -9617,7 +11022,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a6
+      security: &a8
         - bearer: []
       responses:
         "200":
@@ -9833,7 +11238,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a6
+      security: *a8
       responses:
         "200":
           description: Default Response
@@ -10178,7 +11583,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a6
+      security: *a8
       responses:
         "204":
           description: Default Response
@@ -10430,7 +11835,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a6
+      security: *a8
       responses:
         "200":
           description: Default Response
@@ -10636,7 +12041,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a6
+      security: *a8
       responses:
         "200":
           description: Default Response
@@ -10972,7 +12377,7 @@ paths:
           in: path
           name: orderId
           required: true
-      security: *a6
+      security: *a8
       responses:
         "204":
           description: Default Response
@@ -11224,7 +12629,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a7
+      security: &a9
         - bearer: []
       responses:
         "200":
@@ -11400,7 +12805,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a7
+      security: *a9
       responses:
         "201":
           description: Default Response
@@ -11748,7 +13153,7 @@ paths:
           in: path
           name: unitId
           required: true
-      security: *a7
+      security: *a9
       responses:
         "200":
           description: Default Response
@@ -12046,7 +13451,7 @@ paths:
           in: path
           name: unitId
           required: true
-      security: *a7
+      security: *a9
       responses:
         "204":
           description: Default Response
@@ -12319,7 +13724,7 @@ paths:
           in: path
           name: membershipId
           required: true
-      security: *a7
+      security: *a9
       responses:
         "204":
           description: Default Response
@@ -12573,7 +13978,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a8
+      security: &a10
         - bearer: []
       responses:
         "200":
@@ -13280,7 +14685,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a8
+      security: *a10
       responses:
         "201":
           description: Default Response
@@ -13882,7 +15287,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a8
+      security: *a10
       responses:
         "200":
           description: Default Response
@@ -14421,7 +15826,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a8
+      security: *a10
       responses:
         "200":
           description: Default Response
@@ -15007,7 +16412,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a8
+      security: *a10
       responses:
         "204":
           description: Default Response
@@ -15276,7 +16681,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a8
+      security: *a10
       responses:
         "200":
           description: Default Response
@@ -15379,7 +16784,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a9
+      security: &a11
         - bearer: []
       responses:
         "200":
@@ -15652,7 +17057,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "201":
           description: Default Response
@@ -16091,7 +17496,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -16452,7 +17857,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "204":
           description: Default Response
@@ -16732,7 +18137,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -17153,7 +18558,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -17500,7 +18905,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -17803,7 +19208,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -18108,7 +19513,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -18217,7 +19622,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "201":
           description: Default Response
@@ -18503,7 +19908,7 @@ paths:
           in: path
           name: tagId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "204":
           description: Default Response
@@ -18762,7 +20167,7 @@ paths:
           in: path
           name: tagId
           required: true
-      security: *a9
+      security: *a11
       responses:
         "204":
           description: Default Response
@@ -19017,7 +20422,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a10
+      security: &a12
         - bearer: []
       responses:
         "200":
@@ -19216,7 +20621,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a10
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -19531,7 +20936,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a11
+      security: &a13
         - bearer: []
       responses:
         "200":
@@ -19735,7 +21140,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -20076,7 +21481,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a11
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -20396,7 +21801,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a12
+      security: &a14
         - bearer: []
       responses:
         "200":
@@ -20783,7 +22188,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -21283,7 +22688,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -21771,7 +23176,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -22260,7 +23665,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a13
+      security: &a15
         - bearer: []
       responses:
         "200":
@@ -22438,7 +23843,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a13
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -22767,7 +24172,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a14
+      security: &a16
         - bearer: []
       responses:
         "200":
@@ -22964,7 +24369,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -23219,7 +24624,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a15
+      security: &a17
         - bearer: []
       responses:
         "200":
@@ -23502,7 +24907,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "204":
           description: Default Response
@@ -23772,7 +25177,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "204":
           description: Default Response
@@ -24063,7 +25468,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "201":
           description: Default Response
@@ -24394,7 +25799,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a15
+      security: *a17
       responses:
         "204":
           description: Default Response
@@ -24646,7 +26051,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a16
+      security: &a18
         - bearer: []
       responses:
         "200":
@@ -24817,7 +26222,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -25147,7 +26552,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -25494,7 +26899,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -25759,7 +27164,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "204":
           description: Default Response
@@ -26018,7 +27423,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a16
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -26729,7 +28134,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a17
+      security: &a19
         - bearer: []
       responses:
         "200":
@@ -27061,7 +28466,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a19
       responses:
         "201":
           description: Default Response
@@ -27371,7 +28776,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -27765,7 +29170,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a18
+      security: &a20
         - bearer: []
       responses:
         "200":
@@ -28021,7 +29426,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "201":
           description: Default Response
@@ -28452,7 +29857,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -28835,7 +30240,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "204":
           description: Default Response
@@ -29128,7 +30533,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -29512,7 +30917,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -29921,7 +31326,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a18
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -30290,7 +31695,7 @@ paths:
       summary: Mes terrains enregistrés
       tags:
         - terrains
-      security: &a19
+      security: &a21
         - bearer: []
       responses:
         "200":
@@ -30625,6 +32030,95 @@ paths:
                           - prerequisites
                           - tagId
                           - value
+                    overlays:
+                      default: []
+                      maxItems: 20
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          image:
+                            type: string
+                          imageWidth:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          imageHeight:
+                            type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          placement:
+                            type: object
+                            properties:
+                              center:
+                                type: array
+                                items:
+                                  anyOf:
+                                    - type: number
+                                      minimum: -180
+                                      maximum: 180
+                                    - type: number
+                                      minimum: -85
+                                      maximum: 85
+                                minItems: 2
+                                maxItems: 2
+                              widthM:
+                                type: number
+                                minimum: 1
+                                maximum: 50000
+                              rotation:
+                                type: number
+                                minimum: -360
+                                maximum: 360
+                              crop:
+                                type: object
+                                properties:
+                                  x:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 1
+                                  y:
+                                    type: number
+                                    minimum: 0
+                                    maximum: 1
+                                  w:
+                                    type: number
+                                    minimum: 0.01
+                                    maximum: 1
+                                  h:
+                                    type: number
+                                    minimum: 0.01
+                                    maximum: 1
+                                required:
+                                  - x
+                                  - y
+                                  - w
+                                  - h
+                              opacity:
+                                type: number
+                                minimum: 0
+                                maximum: 1
+                            required:
+                              - center
+                              - widthM
+                              - rotation
+                              - crop
+                              - opacity
+                          visibility:
+                            type: string
+                          teamId:
+                            nullable: true
+                            type: string
+                        required:
+                          - name
+                          - image
+                          - imageWidth
+                          - imageHeight
+                          - placement
+                          - visibility
+                          - teamId
                   required:
                     - version
                     - bounds
@@ -30640,7 +32134,7 @@ paths:
               required:
                 - name
                 - data
-      security: *a19
+      security: *a21
       responses:
         "201":
           description: Default Response
@@ -30942,7 +32436,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a19
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -31260,6 +32754,98 @@ paths:
                             - tagId
                             - value
                           additionalProperties: false
+                      overlays:
+                        default: []
+                        maxItems: 20
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            image:
+                              type: string
+                            imageWidth:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            imageHeight:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            placement:
+                              type: object
+                              properties:
+                                center:
+                                  type: array
+                                  items:
+                                    anyOf:
+                                      - type: number
+                                        minimum: -180
+                                        maximum: 180
+                                      - type: number
+                                        minimum: -85
+                                        maximum: 85
+                                  minItems: 2
+                                  maxItems: 2
+                                widthM:
+                                  type: number
+                                  minimum: 1
+                                  maximum: 50000
+                                rotation:
+                                  type: number
+                                  minimum: -360
+                                  maximum: 360
+                                crop:
+                                  type: object
+                                  properties:
+                                    x:
+                                      type: number
+                                      minimum: 0
+                                      maximum: 1
+                                    y:
+                                      type: number
+                                      minimum: 0
+                                      maximum: 1
+                                    w:
+                                      type: number
+                                      minimum: 0.01
+                                      maximum: 1
+                                    h:
+                                      type: number
+                                      minimum: 0.01
+                                      maximum: 1
+                                  required:
+                                    - x
+                                    - y
+                                    - w
+                                    - h
+                                  additionalProperties: false
+                                opacity:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                              required:
+                                - center
+                                - widthM
+                                - rotation
+                                - crop
+                                - opacity
+                              additionalProperties: false
+                            visibility:
+                              type: string
+                            teamId:
+                              nullable: true
+                              type: string
+                          required:
+                            - name
+                            - image
+                            - imageWidth
+                            - imageHeight
+                            - placement
+                            - visibility
+                            - teamId
+                          additionalProperties: false
                     required:
                       - version
                       - bounds
@@ -31272,6 +32858,7 @@ paths:
                       - objects
                       - zones
                       - flags
+                      - overlays
                     additionalProperties: false
                 required:
                   - id
@@ -31523,7 +33110,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a19
+      security: *a21
       responses:
         "204":
           description: Default Response
@@ -31795,7 +33382,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a19
+      security: *a21
       responses:
         "201":
           description: Default Response
@@ -32110,7 +33697,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a19
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -32139,6 +33726,11 @@ paths:
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
+                  overlays:
+                    default: 0
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
                   skipped:
                     type: array
                     items:
@@ -32149,6 +33741,7 @@ paths:
                   - objects
                   - zones
                   - flags
+                  - overlays
                   - skipped
                 additionalProperties: false
         "400":
@@ -32384,7 +33977,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a20
+      security: &a22
         - bearer: []
       responses:
         "200":
@@ -32561,7 +34154,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a20
+      security: *a22
       responses:
         "201":
           description: Default Response
@@ -32759,7 +34352,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a20
+      security: *a22
       responses:
         "204":
           description: Default Response
@@ -32897,7 +34490,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a21
+      security: &a23
         - bearer: []
       responses:
         "200":
@@ -33265,7 +34858,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a23
       responses:
         "201":
           description: Default Response
@@ -33642,7 +35235,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a21
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -33966,7 +35559,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a21
+      security: *a23
       responses:
         "204":
           description: Default Response
@@ -34225,7 +35818,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a21
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -34524,7 +36117,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a22
+      security: &a24
         - bearer: []
       responses:
         "200":
@@ -34757,7 +36350,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a22
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -34977,7 +36570,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a22
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -35186,7 +36779,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a22
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -35378,7 +36971,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a23
+      security: &a25
         - bearer: []
       responses:
         "200":
@@ -35679,7 +37272,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a23
+      security: *a25
       responses:
         "200":
           description: Default Response
@@ -35952,7 +37545,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a24
+      security: &a26
         - bearer: []
       responses:
         "200":
@@ -37244,6 +38837,110 @@ paths:
                       - defaultCenter
                       - grid
                     additionalProperties: false
+                  overlays:
+                    default: []
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        center:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -85
+                                maximum: 85
+                          minItems: 2
+                          maxItems: 2
+                        widthM:
+                          type: number
+                          minimum: 1
+                          maximum: 50000
+                        rotation:
+                          type: number
+                          minimum: -360
+                          maximum: 360
+                        crop:
+                          type: object
+                          properties:
+                            x:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            y:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            w:
+                              type: number
+                              minimum: 0.01
+                              maximum: 1
+                            h:
+                              type: number
+                              minimum: 0.01
+                              maximum: 1
+                          required:
+                            - x
+                            - y
+                            - w
+                            - h
+                          additionalProperties: false
+                        opacity:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        name:
+                          type: string
+                        mime:
+                          type: string
+                        imageWidth:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        imageHeight:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        visibility:
+                          type: string
+                          enum:
+                            - all
+                            - team
+                            - orga
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        order:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        updatedAt:
+                          type: string
+                      required:
+                        - center
+                        - widthM
+                        - rotation
+                        - crop
+                        - opacity
+                        - id
+                        - name
+                        - mime
+                        - imageWidth
+                        - imageHeight
+                        - visibility
+                        - teamId
+                        - order
+                        - updatedAt
+                      additionalProperties: false
                   flagFront:
                     default: false
                     type: boolean
@@ -37345,6 +39042,7 @@ paths:
                   - flags
                   - rush
                   - br
+                  - overlays
                   - flagFront
                   - messages
                 additionalProperties: false
@@ -37548,7 +39246,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a24
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -37762,7 +39460,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a24
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -39066,6 +40764,110 @@ paths:
                           - defaultCenter
                           - grid
                         additionalProperties: false
+                      overlays:
+                        default: []
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            center:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                    minimum: -180
+                                    maximum: 180
+                                  - type: number
+                                    minimum: -85
+                                    maximum: 85
+                              minItems: 2
+                              maxItems: 2
+                            widthM:
+                              type: number
+                              minimum: 1
+                              maximum: 50000
+                            rotation:
+                              type: number
+                              minimum: -360
+                              maximum: 360
+                            crop:
+                              type: object
+                              properties:
+                                x:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                                y:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                                w:
+                                  type: number
+                                  minimum: 0.01
+                                  maximum: 1
+                                h:
+                                  type: number
+                                  minimum: 0.01
+                                  maximum: 1
+                              required:
+                                - x
+                                - y
+                                - w
+                                - h
+                              additionalProperties: false
+                            opacity:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            name:
+                              type: string
+                            mime:
+                              type: string
+                            imageWidth:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            imageHeight:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            visibility:
+                              type: string
+                              enum:
+                                - all
+                                - team
+                                - orga
+                            teamId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            order:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            updatedAt:
+                              type: string
+                          required:
+                            - center
+                            - widthM
+                            - rotation
+                            - crop
+                            - opacity
+                            - id
+                            - name
+                            - mime
+                            - imageWidth
+                            - imageHeight
+                            - visibility
+                            - teamId
+                            - order
+                            - updatedAt
+                          additionalProperties: false
                       flagFront:
                         default: false
                         type: boolean
@@ -39167,6 +40969,7 @@ paths:
                       - flags
                       - rush
                       - br
+                      - overlays
                       - flagFront
                       - messages
                     additionalProperties: false

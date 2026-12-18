@@ -12,7 +12,7 @@ const security = [{ bearer: [] }];
 const gameParams = z.object({ gameId: z.uuid() });
 const objectParams = gameParams.extend({ objectId: z.uuid() });
 const photoParams = gameParams.extend({ photoId: z.uuid() });
-const asIs = (payload: unknown) => payload as string;
+export const asIs = (payload: unknown) => payload as string;
 
 /** Type réel d'une image d'après ses premiers octets ; null si ce n'en est pas une acceptée. */
 export function imageMime(b: Buffer): string | null {

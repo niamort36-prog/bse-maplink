@@ -854,6 +854,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Messages »</td><td>Tous les canaux en <span class="ui">« Écoute »</span>, le canal orga, les annonces à <span class="ui">« Toutes les équipes »</span>, et <span class="ui">« Staff »</span> : entre orgas et Marshalls, jamais lu des joueurs.</td></tr>
     <tr><td>« Ordres »</td><td>Tous les ordres et leurs accusés ; l'orga peut aussi en donner.</td></tr>
     <tr><td>« Zones »</td><td>Tracer et régler les zones (chapitre 27).</td></tr>
+    <tr><td>« Images »</td><td>Superposer un plan, une vue aérienne ou un croquis sur la carte (chapitre 27).</td></tr>
     <tr><td>« Drapeaux »</td><td>Qui tient quoi, captures en cours, score (chapitre 29).</td></tr>
     <tr><td>« Journal »</td><td>Le fil des événements : arrivées, statuts, zones, perks, drapeaux, escorte, mortier. Filtres <span class="ui">« Tout »</span>, <span class="ui">« Zones »</span>, <span class="ui">« Joueurs »</span>.</td></tr>
   </table>
@@ -898,6 +899,22 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <p>Outil <b>Quadrillage</b>, tracé comme un rectangle : <span class="ui">« Taille d'un carré (m) »</span>. La carte affiche des lettres de gauche à droite et des chiffres de haut en bas : « on se retrouve en C4 ». Un quadrillage n'a pas de déclencheur.</p>
   <h2>Importer des zones</h2>
   <p>Onglet Intégrations → <span class="ui">« Importer des zones »</span> : un fichier GeoJSON ; chaque polygone devient une zone, chaque ligne une ligne (nom et couleur lus dans <code>name</code> et <code>stroke</code>).</p>
+  <h2>Images superposées</h2>
+  <p>Un plan de bâtiment, une vue aérienne plus récente ou un croquis, posé sur la carte de tous (ou d'une équipe), sous les joueurs, marqueurs et zones.</p>
+  <ol class="steps">
+    <li>Direct → <span class="ui">« Images »</span> → <span class="ui">« Importer une image »</span> (JPEG, PNG ou WebP ; un PNG garde sa transparence). Elle se pose au centre de la vue, sur la moitié de sa largeur.</li>
+    <li>Sur la carte : glissez le <b>rond jaune central</b> pour la déplacer, un <b>coin blanc</b> pour l'agrandir ou la réduire (proportions gardées), la <b>poignée ronde</b> au-dessus pour la tourner.</li>
+    <li><span class="ui">« Recadrer… »</span> : tirez les poignées jaunes autour de la partie à garder, puis <span class="ui">« Appliquer »</span>. La partie gardée reste à sa place sur la carte ; <span class="ui">« Tout garder »</span> revient à l'image entière.</li>
+  </ol>
+  <table class="w3">
+    <thead><tr><th>Réglage</th><th>Effet</th></tr></thead>
+    <tr><td>« Opacité »</td><td>De transparente (0 %) à opaque (100 %), pour voir le fond à travers.</td></tr>
+    <tr><td>« Rotation », « Largeur au sol »</td><td>Les mêmes réglages au chiffre près (degrés depuis le nord, mètres). <span class="ui">« Remettre droit »</span> remet la rotation à 0.</td></tr>
+    <tr><td>« Visible par »</td><td><span class="ui">« Tout le monde »</span>, une équipe (et les orgas), ou <span class="ui">« Orgas seulement »</span>. Les autres ne reçoivent ni l'image ni ses réglages.</td></tr>
+    <tr><td>▲ ▼</td><td>Ordre des images qui se chevauchent : la première de la liste est au-dessus.</td></tr>
+    <tr><td>« Centrer sur la vue », œil</td><td>Ramener l'image au centre de la carte, ou cadrer la carte sur elle.</td></tr>
+  </table>
+  <p>Les téléphones gardent les images pour le hors-ligne. Un terrain enregistré les emporte, et le replay les montre (filtre <span class="ui">« Images superposées »</span>). 20 images au plus par partie.</p>
 </section>
 
 <section class="chap" id="c28">

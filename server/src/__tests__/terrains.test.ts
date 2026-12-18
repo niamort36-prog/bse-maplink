@@ -47,7 +47,7 @@ describe('terrains enregistrés (D96)', () => {
     const d = `/api/v1/games/${dst}`;
     const blue2 = (await app.inject({ method: 'POST', url: `${d}/teams`, headers: orga, payload: { name: 'bleus', color: '#111111' } })).json().id;
     const applied = await app.inject({ method: 'POST', url: `${d}/terrain`, headers: orga, payload: { terrainId } });
-    expect(applied.json()).toEqual({ teams: 1, units: 2, objects: 1, zones: 2, flags: 2, skipped: [] });
+    expect(applied.json()).toEqual({ teams: 1, units: 2, objects: 1, zones: 2, overlays: 0, flags: 2, skipped: [] });
 
     const game = (await app.inject({ method: 'GET', url: d, headers: orga })).json();
     const zones = (await app.inject({ method: 'GET', url: `${d}/zones`, headers: orga })).json() as Array<{ id: string; name: string; visibility: { teamIds?: string[] } }>;

@@ -867,7 +867,8 @@
       "perks": "Perks",
       "flags": "Drapeaux",
       "rush": "Modes de jeu (Ruée, Battle Royale)",
-      "heat": "Carte de chaleur"
+      "heat": "Carte de chaleur",
+      "overlays": "Images superposées"
     },
     "homeTitle": "Replays",
     "homeNone": "Aucune partie jouée pour l'instant."
@@ -1767,5 +1768,35 @@
     "showAlive": "Nombre de joueurs encore en jeu",
     "announce": "Annoncer chaque élimination (« Wolf est éliminé »)",
     "playersSeeHint": "Décochés, les joueurs ne savent pas combien d'adversaires restent ni qui tombe. Vous voyez tout de toute façon."
+  },
+  "overlays": {
+    "title": "Images",
+    "intro": "Superposez un plan de bâtiment, une vue aérienne ou un croquis sur la carte : importez l'image, calez-la avec les poignées, recadrez-la et réglez sa transparence.",
+    "import": "Importer une image",
+    "importing": "Envoi de l'image…",
+    "defaultName": "Image",
+    "none": "Aucune image sur la carte.",
+    "show": "Voir sur la carte",
+    "up": "Passer au-dessus",
+    "down": "Passer en dessous",
+    "handlesHint": "Sur la carte : glissez le rond central pour déplacer, un coin blanc pour agrandir ou réduire, la poignée ronde pour tourner.",
+    "name": "Nom",
+    "visibility": "Visible par",
+    "visAll": "Tout le monde",
+    "visTeam": "Une équipe",
+    "visTeamNamed": "Équipe {{name}} (et orgas)",
+    "visOrga": "Orgas seulement",
+    "opacity": "Opacité",
+    "rotation": "Rotation",
+    "width": "Largeur au sol",
+    "cropButton": "Recadrer…",
+    "crop": "Recadrer l'image",
+    "cropHint": "Tirez les poignées jaunes ; la partie gardée reste à sa place sur la carte.",
+    "cropAll": "Tout garder",
+    "cropApply": "Appliquer",
+    "toView": "Centrer sur la vue",
+    "north": "Remettre droit",
+    "delete": "Supprimer",
+    "confirmDelete": "Retirer l'image « {{name}} » de la carte ?"
   }
 }

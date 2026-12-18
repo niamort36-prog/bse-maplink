@@ -5,6 +5,7 @@ import { mapObjectSchema, type MapObject } from './map-objects.js';
 import { replayFlagVersionSchema } from './flags.js';
 import { rushRulesSchema } from './rush.js';
 import { brRulesSchema, brGridSchema } from './br.js';
+import { overlaySchema } from './overlay.js';
 import { perkActivationSchema, perkAudienceTeams, type PerkActivation, type PerkId } from './perks.js';
 import { INDIVIDUAL_ROLES, polygonSchema } from './schemas.js';
 import { BASEMAP_IDS } from './game.js';
@@ -78,6 +79,8 @@ export const replayMetaSchema = z.object({
     .object({ rules: brRulesSchema, defaultCenter: z.tuple([z.number(), z.number()]).nullable(), grid: brGridSchema.nullable() })
     .nullable()
     .default(null),
+  /** Images superposées (D100), dans leur dernier état. Absent des exports plus anciens. */
+  overlays: z.array(overlaySchema).default([]),
   /** Ligne de front des drapeaux affichée pendant la partie (D91). */
   flagFront: z.boolean().default(false),
   messages: z.array(messageSchema),

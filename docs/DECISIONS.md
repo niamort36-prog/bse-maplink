@@ -1629,3 +1629,20 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - **Ce que voient les joueurs**, au choix de l'orga : le nombre de joueurs / d'équipes encore en jeu
   (`showAlive` ; caché, les effectifs partent à `null` aux joueurs, route et direct) et l'annonce de chaque
   élimination à tous, avec le nom de l'éliminé (`announceEliminations`). L'orga voit toujours tout.
+
+## D100 — Images superposées à la carte
+
+- L'orga importe une image (plan, vue aérienne, croquis) : JPEG, PNG ou WebP, réduite par l'appareil à
+  4096 px et 4 Mo au plus (un PNG reste PNG pour sa transparence) ; 20 par partie. Table `map_overlays`.
+- **L'image n'est jamais retouchée par le serveur** : le placement (centre, largeur au sol, rotation horaire
+  de la partie visible), le recadrage (fractions de l'image) et l'opacité sont des réglages. Chaque appareil
+  calcule les coins (`overlayCorners`, shared/overlay.ts, pur et testé) et dessine le recadrage sur un canvas ;
+  recadrer garde la partie gardée en place (`recrop` : même échelle, nouveau centre).
+- Sur la carte : source « image » MapLibre au-dessus du fond et sous toutes les couches métier.
+- Édition dans Direct → « Images » : poignées (marqueurs déplaçables) pour déplacer, redimensionner
+  (proportions gardées) et tourner ; réglage affiché pendant le geste, envoyé au lâcher.
+- **Visibilité** comme les marqueurs de l'orga (D54) : tous, une équipe, orgas. Chaque room reçoit sa
+  liste (`overlays:update`) ; l'image passe par une route qui contrôle la même visibilité. Hors ligne :
+  liste sous `bse.overlays.*`, images dans le cache `bse-overlays`, effacés par `leave()`.
+- Gardées par les terrains (image en base64 dans le terrain) et montrées par le replay dans leur
+  dernier état (D52).
