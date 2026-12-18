@@ -40,6 +40,8 @@ import { useEscortLayer } from '../map/escortLayer';
 import { useRush } from '../rush/useRush';
 import { RushStatus } from '../rush/RushPanels';
 import { arrowNames } from '../flags/model';
+import { UnitFilterPanel } from '../live/UnitFilterPanel';
+import { NO_FILTER, type UnitFilter } from '../live/features';
 import { useRushLayer } from '../map/rushLayer';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
@@ -60,7 +62,8 @@ export function LiveTab({ game }: { game: Game }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const live = useLiveGame({ token, watchGameId: game.id });
-  const viewer = useMemo(() => ({ teamId: null, omniscient: true }), []);
+  const [unitFilter, setUnitFilter] = useState<UnitFilter>(NO_FILTER);
+  const viewer = useMemo(() => ({ teamId: null, omniscient: true, filter: unitFilter }), [unitFilter]);
 
   useLiveLayer(map, live.snapshot, viewer, live.clockSkew, (sym) => {
     if (sym.kind === 'member') setSelected(sym.id);
@@ -329,6 +332,12 @@ export function LiveTab({ game }: { game: Game }) {
           />
         )}
         {sideTab === 'journal' && <JournalPanel gameId={game.id} socket={live.socket} members={members} teams={teams} />}
+        {sideTab === 'players' && (
+          <details className="fold panel">
+            <summary>{t('unitFilter.title')}{unitFilter.display !== 'auto' || unitFilter.hiddenUnits.size + unitFilter.hiddenTeams.size > 0 ? ` · ${t('unitFilter.active')}` : ''}</summary>
+            <UnitFilterPanel teams={live.snapshot?.teams ?? []} units={live.snapshot?.units ?? []} filter={unitFilter} onChange={setUnitFilter} />
+          </details>
+        )}
         {sideTab === 'players' && perks.activations.length > 0 && (
           <section className="panel">
             <h3 style={{ margin: '0 0 0.5rem' }}>{t('perks.running')}</h3>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LiveMember, LiveSnapshot } from '@bse/shared';
-import { buildMapSymbols } from './features';
+import { buildMapSymbols, hiddenSubtree, type UnitFilter } from './features';
 
 const NOW = Date.parse('2026-01-01T00:01:00Z');
 const T_BLUE = '00000000-0000-4000-8000-0000000000b1';
@@ -90,5 +90,38 @@ describe('ORBAT sur la carte (§4.9)', () => {
     const symbols = buildMapSymbols(snap, 17, { teamId: T_BLUE, omniscient: false }, NOW);
     expect(symbols.find((s) => s.id === 'sl')!.spec).toMatchObject({ topLeft: 'ALPHA', bottomLeft: '446.006' });
     expect(symbols.find((s) => s.id === 'a')!.spec).toMatchObject({ topLeft: null, accent: '#FF0000' });
+  });
+
+  describe('filtre d\'affichage des unités', () => {
+    // Section S1 > groupes G1 (chef b1) et G2 ; b0 sans unité.
+    const units = [
+      { id: 's1', teamId: T_BLUE, parentId: null, kind: 'section', name: 'SECTION 1', radioFrequency: null, leaderMembershipId: 'b3', symbol: 'infantry', color: null },
+      { id: 'g1', teamId: T_BLUE, parentId: 's1', kind: 'squad', name: 'ALPHA', radioFrequency: null, leaderMembershipId: 'b1', symbol: 'infantry', color: null },
+      { id: 'g2', teamId: T_BLUE, parentId: 's1', kind: 'squad', name: 'BRAVO', radioFrequency: null, leaderMembershipId: null, symbol: 'infantry', color: null },
+    ];
+    const snap: LiveSnapshot = {
+      ...snapshot([member('b0', T_BLUE), member('b1', T_BLUE, { unitId: 'g1' }), member('b2', T_BLUE, { unitId: 'g2' }), member('b3', T_BLUE, { unitId: 's1' }), member('r1', T_RED)]),
+      units,
+    };
+    const f = (x: Partial<UnitFilter>): UnitFilter => ({ display: 'auto', hiddenUnits: new Set(), hiddenTeams: new Set(), ...x });
+    const ids = (filter: UnitFilter, zoom = 17) => buildMapSymbols(snap, zoom, { teamId: null, omniscient: true, filter }, NOW).map((s) => s.id).sort();
+
+    it('une unité masquée emporte ses sous-unités', () => {
+      expect([...hiddenSubtree(units, new Set(['s1']))].sort()).toEqual(['g1', 'g2', 's1']);
+      expect(ids(f({ hiddenUnits: new Set(['g1']) }))).toEqual(['b0', 'b2', 'b3', 'r1']);
+      expect(ids(f({ hiddenUnits: new Set(['s1']) }))).toEqual(['b0', 'r1']);
+    });
+
+    it('une équipe masquée disparaît', () => {
+      expect(ids(f({ hiddenTeams: new Set([T_RED]) }))).toEqual(['b0', 'b1', 'b2', 'b3']);
+    });
+
+    it('« groupes seulement » : un symbole par unité même de près, sans joueurs isolés', () => {
+      expect(ids(f({ display: 'units' }))).toEqual(['unit:g1', 'unit:g2', 'unit:s1']);
+    });
+
+    it('« sections seulement » : les groupes remontent à leur section', () => {
+      expect(ids(f({ display: 'sections' }))).toEqual(['unit:s1']);
+    });
   });
 });

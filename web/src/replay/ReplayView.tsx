@@ -36,8 +36,9 @@ import { useRushLayer } from '../map/rushLayer';
 import { ReportPanel } from './ReportPanel';
 import { useSettings } from '../state/settings';
 import { describeEntry } from '../zones/JournalPanel';
-import type { Viewer } from '../live/features';
+import type { UnitDisplay, Viewer } from '../live/features';
 import { arrowNames } from '../flags/model';
+import { UnitFilterPanel } from '../live/UnitFilterPanel';
 import { MARKER_COLORS, Timeline, type TimelineMarker } from './Timeline';
 
 /** Cadence d'affichage pendant la lecture (≈ 10 images/s : assez fluide, léger pour la carte). */
@@ -79,6 +80,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   const [hiddenKinds, setHiddenKinds] = useState<Set<ReplayMarkerKind>>(new Set(['status']));
   const [hiddenTeams, setHiddenTeams] = useState<Set<string>>(new Set());
   const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
+  const [unitDisplay, setUnitDisplay] = useState<UnitDisplay>('auto');
   const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, rush: true, perks: true, heat: false });
   const [side, setSide] = useState<'journal' | 'chat' | 'filters' | 'report'>('journal');
   // Bilan et carte de chaleur portent sur toute la partie : on charge tout (D85).
@@ -120,8 +122,11 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   const effectiveBlufor = view ?? blufor;
   const colors = useMemo(() => replayTeamColors(meta.teams, effectiveBlufor, realColors && view === null), [meta.teams, effectiveBlufor, realColors, view]);
   const viewer = useMemo<Viewer>(
-    () => (realColors && view === null ? { teamId: null, omniscient: true } : { teamId: effectiveBlufor, omniscient: false, fills: colors }),
-    [realColors, view, effectiveBlufor, colors],
+    () => {
+      const filter = { display: unitDisplay, hiddenUnits, hiddenTeams };
+      return realColors && view === null ? { teamId: null, omniscient: true, filter } : { teamId: effectiveBlufor, omniscient: false, fills: colors, filter };
+    },
+    [realColors, view, effectiveBlufor, colors, unitDisplay, hiddenUnits, hiddenTeams],
   );
 
   const activePerks = useMemo(() => perksAt(meta.perks, t), [meta.perks, t]);
@@ -364,23 +369,19 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
                   </label>
                 ))}
               </fieldset>
-              {meta.teams.map((team) => (
-                <fieldset key={team.id} className="field">
-                  <legend>
-                    <label className="check">
-                      <input type="checkbox" checked={!hiddenTeams.has(team.id)} onChange={() => setHiddenTeams((s) => toggle(s, team.id))} />
-                      <span className="swatch" style={{ background: colors.get(team.id) }} /> {team.name}
-                    </label>
-                  </legend>
-                  {meta.units
-                    .filter((u) => u.teamId === team.id)
-                    .map((u) => (
-                      <label key={u.id} className="check small" style={{ marginRight: '0.75rem' }}>
-                        <input type="checkbox" disabled={hiddenTeams.has(team.id)} checked={!hiddenUnits.has(u.id)} onChange={() => setHiddenUnits((s) => toggle(s, u.id))} /> {u.name}
-                      </label>
-                    ))}
-                </fieldset>
-              ))}
+              <fieldset className="field">
+                <legend>{tr('unitFilter.title')}</legend>
+                <UnitFilterPanel
+                  teams={meta.teams.map((tm) => ({ ...tm, color: colors.get(tm.id) ?? tm.color }))}
+                  units={meta.units}
+                  filter={{ display: unitDisplay, hiddenUnits, hiddenTeams }}
+                  onChange={(f) => {
+                    setUnitDisplay(f.display);
+                    setHiddenUnits(new Set(f.hiddenUnits));
+                    setHiddenTeams(new Set(f.hiddenTeams));
+                  }}
+                />
+              </fieldset>
             </div>
           )}
         </div>

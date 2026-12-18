@@ -1454,5 +1454,22 @@
     "task-bypass": "Contourner",
     "task-support-by-fire": "Appui par le feu",
     "task-attack-by-fire": "Attaque par le feu"
+  },
+  "unitFilter": {
+    "title": "Unités affichées",
+    "display": "Niveau d'affichage",
+    "displays": {
+      "auto": "Tout",
+      "units": "Groupes seulement",
+      "sections": "Sections seulement"
+    },
+    "hints": {
+      "auto": "Chacun son symbole de près, un symbole par escouade en dézoomant.",
+      "units": "Un symbole par unité (groupe, équipe de feu), quel que soit le zoom ; les joueurs ne sont plus dessinés un par un.",
+      "sections": "Un symbole par section : les groupes et équipes de feu y remontent."
+    },
+    "units": "Unités",
+    "reset": "Tout réafficher",
+    "active": "filtré"
   }
 }

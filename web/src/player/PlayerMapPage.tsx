@@ -75,6 +75,8 @@ import { useRush } from '../rush/useRush';
 import { RushChip } from '../rush/RushPanels';
 import { useRushLayer } from '../map/rushLayer';
 
+import { UnitFilterPanel } from '../live/UnitFilterPanel';
+import { NO_FILTER, type UnitFilter } from '../live/features';
 import { pointsOf, useCommand } from '../command/useCommand';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
@@ -102,7 +104,7 @@ export function PlayerMapPage() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -147,9 +149,11 @@ export function PlayerMapPage() {
   useEffect(() => {
     if (me && profile && (me.unitId !== (profile.unit?.id ?? null) || me.level !== profile.level)) refreshProfile();
   }, [me?.unitId, me?.level, profile?.unit?.id, profile?.level, refreshProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Filtre d'affichage des unités (local à l'appareil, affichage seulement).
+  const [unitFilter, setUnitFilter] = useState<UnitFilter>(NO_FILTER);
   const viewer = useMemo(
-    () => ({ teamId: profile?.team?.id ?? null, omniscient: false, selfId: profile?.membershipId ?? null }),
-    [profile?.team?.id, profile?.membershipId],
+    () => ({ teamId: profile?.team?.id ?? null, omniscient: false, selfId: profile?.membershipId ?? null, filter: unitFilter }),
+    [profile?.team?.id, profile?.membershipId, unitFilter],
   );
   const zoneAlerts = useZoneAlerts();
   const [notice, setNotice] = useState<string | null>(null);
@@ -757,6 +761,15 @@ export function PlayerMapPage() {
       )}
 
       {panel === 'settings' && <MapSettingsPanel position={myPosition} onClose={() => setPanel(null)} />}
+      {panel === 'units' && (
+        <div className="player-panel" role="dialog" aria-label={t('unitFilter.title')}>
+          <div className="topbar" style={{ marginBottom: '0.5rem' }}>
+            <h2 style={{ margin: 0, color: 'var(--gold)' }}>{t('unitFilter.title')}</h2>
+            <button className="btn btn-icon" aria-label={t('common.close')} onClick={() => setPanel(null)}>✕</button>
+          </div>
+          <UnitFilterPanel teams={live.snapshot?.teams ?? []} units={live.snapshot?.units ?? []} filter={unitFilter} onChange={setUnitFilter} showTeams={false} />
+        </div>
+      )}
 
       {panel === 'offline' && (
         <OfflineMapPanel
@@ -788,6 +801,19 @@ export function PlayerMapPage() {
             </button>
           ))}
           <hr className="layer-sep" />
+          {profile && (
+            <button
+              role="menuitem"
+              className="btn"
+              aria-pressed={unitFilter !== NO_FILTER && (unitFilter.display !== 'auto' || unitFilter.hiddenUnits.size > 0)}
+              onClick={() => {
+                setLayersOpen(false);
+                setPanel('units');
+              }}
+            >
+              ⛉ {t('unitFilter.title')}
+            </button>
+          )}
           <button role="menuitemcheckbox" aria-checked={settings.compass} aria-pressed={settings.compass} className="btn" onClick={() => settings.set({ compass: !settings.compass })}>
             ✣ {t('tools.compass')}
           </button>

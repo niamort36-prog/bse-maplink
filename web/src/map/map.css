@@ -425,3 +425,6 @@
   .map-pane .player-panel.chat-panel .chat-list { flex: 1 1 auto; max-height: none; }
   .map-pane .player-panel.measure-panel .profile-chart svg { max-height: 200px; }
 }
+
+/* Filtre d'affichage des unités : une unité par ligne, en retrait selon l'arbre. */
+.unit-filter-team .check { display: flex; }

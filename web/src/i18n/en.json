@@ -1454,5 +1454,22 @@
     "task-bypass": "Bypass",
     "task-support-by-fire": "Support by fire",
     "task-attack-by-fire": "Attack by fire"
+  },
+  "unitFilter": {
+    "title": "Units shown",
+    "display": "Display level",
+    "displays": {
+      "auto": "Everything",
+      "units": "Squads only",
+      "sections": "Sections only"
+    },
+    "hints": {
+      "auto": "One symbol per player up close, one per squad when zoomed out.",
+      "units": "One symbol per unit (squad, fire team) at any zoom; players are no longer drawn one by one.",
+      "sections": "One symbol per section: squads and fire teams roll up into it."
+    },
+    "units": "Units",
+    "reset": "Show everything",
+    "active": "filtered"
   }
 }
