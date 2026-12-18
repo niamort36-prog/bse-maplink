@@ -1558,3 +1558,20 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Marqueurs et photos sont arbitrés : le serveur refuse la création à un joueur (403). Les outils
   locaux (D38) disparaissent seulement de l'interface. Changement diffusé en direct (`game:features`)
   et repris dans la photo live. Jamais appliqué au Marshall ni à l'orga.
+
+## D96 — Terrains enregistrés
+
+- Un terrain est rangé au **compte** de l'orga (table `terrains`, comme les QR de drapeaux), pas à
+  une partie : il survit à l'effacement des parties et ne part jamais aux joueurs.
+- Contenu (`terrainDataSchema`, version 1) : emprise, fond par défaut, réglages (repli, messages
+  rapides, modes, règles drapeaux / escorte / Ruée / économie, outils des joueurs), équipes, grades,
+  unités, dotations de perks, marqueurs et dessins **de l'orga** (sans photos), zones, drapeaux.
+  Exclus : joueurs, messages, missions, liaison BravoSierraMortar (une session de jeu), historique.
+- Les identifiants d'origine restent dans le terrain ; au chargement, chaque nouvel identifiant
+  remplace l'ancien partout (`remapIds`, pur, clés d'objet comprises). L'escorté (un joueur) est vidé.
+- Chargement seulement dans une partie en brouillon. Équipes reprises par nom (sans casse), unités
+  par (équipe, nom) ; le reste est ajouté. Zones, drapeaux, objets et perks passent par leurs
+  services (contrôles, historique pour le replay, diffusion) ; une donnée refusée est sautée et
+  comptée (`skipped`) sans annuler le reste. Un QR de drapeau n'est repris que s'il est au compte
+  qui charge et libre dans la partie.
+- Export / import en fichier JSON (`.bse-terrain.json`) pour passer un terrain à un autre orga.

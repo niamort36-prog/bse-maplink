@@ -1616,5 +1616,27 @@
       "grid": "Quadrillage MGRS du menu des couches.",
       "coords": "Coordonnées sous l'indicatif ; la précision reste affichée."
     }
+  },
+  "terrains": {
+    "title": "Terrains enregistrés",
+    "hint": "Gardez cette partie comme modèle : emprise, fond, réglages et modes de jeu, équipes, grades, ORBAT, perks, vos marqueurs et dessins, zones et drapeaux. Ni joueurs, ni messages, ni photos. Rechargez-le dans une nouvelle partie en brouillon.",
+    "name": "Nom du terrain",
+    "saveAs": "Enregistrer",
+    "newTerrain": "comme nouveau terrain",
+    "replace": "à la place de « {{name}} »",
+    "save": "Enregistrer comme terrain",
+    "saved": "Terrain « {{name}} » enregistré.",
+    "import": "Importer un fichier…",
+    "empty": "Aucun terrain enregistré.",
+    "draftOnly": "Un terrain se charge seulement dans une partie en brouillon.",
+    "counts": "{{zones}} zones, {{flags}} drapeaux, {{objects}} marqueurs, {{units}} unités",
+    "updated": "enregistré le {{date}}",
+    "load": "Charger ici",
+    "export": "Exporter",
+    "delete": "Supprimer",
+    "confirmLoad": "Charger « {{name}} » dans cette partie ? Les équipes et unités de même nom sont reprises, le reste est ajouté ; emprise et réglages sont remplacés.",
+    "loaded": "« {{name}} » chargé : {{teams}} équipes et {{units}} unités créées, {{zones}} zones, {{flags}} drapeaux, {{objects}} marqueurs.",
+    "skipped": "{{count}} élément(s) laissé(s) de côté (escorté à redésigner, donnée invalide…).",
+    "confirmDelete": "Supprimer le terrain « {{name}} » ? Les parties déjà préparées ne changent pas."
   }
 }

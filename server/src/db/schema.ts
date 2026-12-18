@@ -748,3 +748,20 @@ export const missionRecipients = pgTable(
   },
   (t) => [primaryKey({ columns: [t.missionId, t.membershipId] })],
 );
+
+/**
+ * Terrains enregistrés (D96) : modèle de partie au compte de l'orga, comme les QR de drapeaux.
+ * `data` suit `terrainDataSchema` (shared/terrain.ts).
+ */
+export const terrains = pgTable(
+  'terrains',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('terrains_account_idx').on(t.accountId)],
+);

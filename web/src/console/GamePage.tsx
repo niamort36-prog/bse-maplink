@@ -26,6 +26,7 @@ import { FlagsTab } from '../flags/FlagsTab';
 import { MissionsTab } from '../missions/MissionsTab';
 import { OrbatEditor, type OrbatActions } from '../orbat/OrbatEditor';
 import { FeaturesSection } from './FeaturesSection';
+import { TerrainsSection } from './TerrainsSection';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -96,7 +97,20 @@ export function GamePage() {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
 
-      {tab === 'general' && <GeneralTab game={g} readOnly={readOnly} run={run} onSaved={(next) => game.setData(next)} />}
+      {tab === 'general' && (
+        <GeneralTab
+          game={g}
+          readOnly={readOnly}
+          run={run}
+          onSaved={(next) => game.setData(next)}
+          onReload={() => {
+            game.reload();
+            teams.reload();
+            units.reload();
+            ranks.reload();
+          }}
+        />
+      )}
       {tab === 'live' && <LiveTab game={g} />}
       {tab === 'teams' && <TeamsTab gameId={gameId} teams={teams.data ?? []} readOnly={readOnly} run={run} reload={teams.reload} />}
       {tab === 'ranks' && <RanksTab gameId={gameId} ranks={ranks.data ?? []} readOnly={readOnly} run={run} reload={ranks.reload} />}
@@ -117,7 +131,7 @@ export function GamePage() {
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
 
-function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: boolean; run: Run; onSaved: (g: Game) => void }) {
+function GeneralTab({ game, readOnly, run, onSaved, onReload }: { game: Game; readOnly: boolean; run: Run; onSaved: (g: Game) => void; onReload: () => void }) {
   const { t } = useTranslation();
   const [map, setMap] = useState<MlMap | null>(null);
   const [saved, setSaved] = useState(false);
@@ -237,6 +251,7 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
         </div>
       </section>
       <FeaturesSection game={game} readOnly={readOnly} patch={patch} />
+      <TerrainsSection game={game} readOnly={readOnly} run={run} onApplied={onReload} />
     </div>
   );
 }

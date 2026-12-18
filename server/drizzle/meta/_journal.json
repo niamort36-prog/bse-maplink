@@ -155,6 +155,13 @@
       "when": 1797558230346,
       "tag": "0021_lonely_famine",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797559398218,
+      "tag": "0022_futuristic_pet_avengers",
+      "breakpoints": true
     }
   ]
 }

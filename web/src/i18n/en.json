@@ -1616,5 +1616,27 @@
       "grid": "MGRS grid in the layers menu.",
       "coords": "Coordinates under the callsign; accuracy stays shown."
     }
+  },
+  "terrains": {
+    "title": "Saved terrains",
+    "hint": "Keep this game as a template: bounds, basemap, settings and game modes, teams, ranks, ORBAT, perks, your markers and drawings, zones and flags. No players, messages or photos. Load it into a new draft game.",
+    "name": "Terrain name",
+    "saveAs": "Save",
+    "newTerrain": "as a new terrain",
+    "replace": "instead of “{{name}}”",
+    "save": "Save as terrain",
+    "saved": "Terrain “{{name}}” saved.",
+    "import": "Import a file…",
+    "empty": "No saved terrain.",
+    "draftOnly": "A terrain can only be loaded into a draft game.",
+    "counts": "{{zones}} zones, {{flags}} flags, {{objects}} markers, {{units}} units",
+    "updated": "saved on {{date}}",
+    "load": "Load here",
+    "export": "Export",
+    "delete": "Delete",
+    "confirmLoad": "Load “{{name}}” into this game? Teams and units with the same name are reused, the rest is added; bounds and settings are replaced.",
+    "loaded": "“{{name}}” loaded: {{teams}} teams and {{units}} units created, {{zones}} zones, {{flags}} flags, {{objects}} markers.",
+    "skipped": "{{count}} item(s) left out (escorted player to pick again, invalid data…).",
+    "confirmDelete": "Delete terrain “{{name}}”? Games already prepared do not change."
   }
 }

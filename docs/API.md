@@ -333,3 +333,11 @@ et juge (`POST …/{missionId}/resolve` `{ result: 'success' | 'failure', scoreD
 Un destinataire accuse réception (`POST …/{missionId}/ack`). `GET /games/{gameId}/missions` : toutes pour l'orga,
 celles reçues pour un joueur (jamais un brouillon). Photos : envoyées d'abord par `POST /games/{gameId}/photos`,
 puis leurs identifiants dans `photoIds` (2 au plus).
+
+## Terrains enregistrés (D96)
+
+Tag `terrains` (droit `games`), comptes orga seulement. `POST /games/{gameId}/terrains` `{ name, terrainId? }`
+enregistre la partie (nouveau terrain, ou par-dessus `terrainId`) ; `GET /terrains` liste, `GET /terrains/{id}` donne
+le contenu (export), `POST /terrains` `{ name, data }` importe, `DELETE /terrains/{id}` supprime.
+`POST /games/{gameId}/terrain` `{ terrainId }` charge un terrain dans une partie en brouillon (409 sinon) et renvoie
+ce qui a été créé et la liste de ce qui a été laissé de côté (`skipped`).
