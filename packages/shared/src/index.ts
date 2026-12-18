@@ -29,3 +29,4 @@ export * from './rush.js';
 export * from './command.js';
 export * from './referee.js';
 export * from './missions.js';
+export * from './features.js';

@@ -89,6 +89,7 @@ export function useLiveGame({ token, watchGameId, cacheId }: Options) {
     socket.on('member:updated', (m) => on({ type: 'upsert', member: m }));
     socket.on('member:removed', (p) => on({ type: 'removed', ...p }));
     socket.on('game:status', (p) => on({ type: 'gameStatus', status: p.status }));
+    socket.on('game:features', (p) => on({ type: 'features', disabled: p.disabledFeatures }));
     socket.on('units:changed', (p) => on({ type: 'units', ...p }));
     socket.on('orga:alert', (a) => setAlerts((list) => [{ ...a, id: Date.now() + Math.random(), at: Date.now() }, ...list].slice(0, 20)));
     // Réseau revenu, ou écran rallumé : on n'attend pas le prochain essai (jusqu'à 10 s).

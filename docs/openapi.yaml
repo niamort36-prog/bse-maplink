@@ -908,6 +908,19 @@ paths:
                         - teams
                         - hitSetsStatus
                       additionalProperties: false
+                    disabledFeatures:
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                          - markers
+                          - photos
+                          - measure
+                          - route
+                          - lineOfSight
+                          - bloodhound
+                          - grid
+                          - coords
                     createdAt:
                       type: string
                   required:
@@ -931,6 +944,7 @@ paths:
                     - rushRules
                     - commandRules
                     - mortarLink
+                    - disabledFeatures
                     - createdAt
                   additionalProperties: false
     post:
@@ -1462,6 +1476,19 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  disabledFeatures:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - markers
+                        - photos
+                        - measure
+                        - route
+                        - lineOfSight
+                        - bloodhound
+                        - grid
+                        - coords
                   createdAt:
                     type: string
                 required:
@@ -1485,6 +1512,7 @@ paths:
                   - rushRules
                   - commandRules
                   - mortarLink
+                  - disabledFeatures
                   - createdAt
                 additionalProperties: false
   /api/v1/games/{gameId}:
@@ -2008,6 +2036,19 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  disabledFeatures:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - markers
+                        - photos
+                        - measure
+                        - route
+                        - lineOfSight
+                        - bloodhound
+                        - grid
+                        - coords
                   createdAt:
                     type: string
                 required:
@@ -2031,6 +2072,7 @@ paths:
                   - rushRules
                   - commandRules
                   - mortarLink
+                  - disabledFeatures
                   - createdAt
                 additionalProperties: false
         "404":
@@ -2517,6 +2559,20 @@ paths:
                     hitSetsStatus:
                       default: false
                       type: boolean
+                disabledFeatures:
+                  maxItems: 20
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - markers
+                      - photos
+                      - measure
+                      - route
+                      - lineOfSight
+                      - bloodhound
+                      - grid
+                      - coords
       parameters:
         - schema:
             type: string
@@ -3033,6 +3089,19 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  disabledFeatures:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - markers
+                        - photos
+                        - measure
+                        - route
+                        - lineOfSight
+                        - bloodhound
+                        - grid
+                        - coords
                   createdAt:
                     type: string
                 required:
@@ -3056,6 +3125,7 @@ paths:
                   - rushRules
                   - commandRules
                   - mortarLink
+                  - disabledFeatures
                   - createdAt
                 additionalProperties: false
     delete:
@@ -3677,6 +3747,19 @@ paths:
                       - teams
                       - hitSetsStatus
                     additionalProperties: false
+                  disabledFeatures:
+                    type: array
+                    items:
+                      type: string
+                      enum:
+                        - markers
+                        - photos
+                        - measure
+                        - route
+                        - lineOfSight
+                        - bloodhound
+                        - grid
+                        - coords
                   createdAt:
                     type: string
                 required:
@@ -3700,6 +3783,7 @@ paths:
                   - rushRules
                   - commandRules
                   - mortarLink
+                  - disabledFeatures
                   - createdAt
                 additionalProperties: false
         "409":
@@ -5872,6 +5956,10 @@ paths:
               schema:
                 type: object
                 properties:
+                  disabledFeatures:
+                    type: array
+                    items:
+                      type: string
                   gameId:
                     type: string
                     format: uuid

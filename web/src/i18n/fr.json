@@ -1580,5 +1580,41 @@
     "ackFailed": "Accusé non envoyé : réessayez avec du réseau.",
     "showOnMap": "Voir sur la carte",
     "openPhoto": "Agrandir la photo"
+  },
+  "features": {
+    "title": "Outils des joueurs",
+    "hint": "Ce que les joueurs ont sur le téléphone. Appliqué tout de suite, même en cours de partie. Le Marshall garde tout.",
+    "profile": "Profil",
+    "profiles": {
+      "complete": "Complet",
+      "realistic": "Réaliste",
+      "minimal": "Minimal"
+    },
+    "custom": "Personnalisé",
+    "profileHints": {
+      "complete": "Tous les outils.",
+      "realistic": "Sans ligne de vue, sans suivi d'un allié ni cheminement : on lit la carte soi-même.",
+      "minimal": "Carte, positions, marqueurs et messages seulement."
+    },
+    "ids": {
+      "markers": "Marqueurs et dessins",
+      "photos": "Photos sur la carte",
+      "measure": "Mesure",
+      "route": "Cheminement",
+      "lineOfSight": "Ligne de vue",
+      "bloodhound": "Suivi (bloodhound)",
+      "grid": "Grille MGRS",
+      "coords": "Coordonnées de ma position"
+    },
+    "hints": {
+      "markers": "Poser des marqueurs, lignes, zones et l'ennemi d'un geste. Refusé aussi par le serveur.",
+      "photos": "Prendre une photo depuis la roue. Refusé aussi par le serveur.",
+      "measure": "Distances et azimuts depuis la roue.",
+      "route": "Points de passage avec vibration.",
+      "lineOfSight": "Ce qui se voit d'un point selon le relief.",
+      "bloodhound": "Distance et direction vers un allié ou un objet.",
+      "grid": "Quadrillage MGRS du menu des couches.",
+      "coords": "Coordonnées sous l'indicatif ; la précision reste affichée."
+    }
   }
 }

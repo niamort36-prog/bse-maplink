@@ -107,6 +107,7 @@ jamais ce qu'il n'a pas le droit de voir.
 | `flag:capture` | capture avec délai lancée, en pause ou reprise (`progressMs` à l'heure `at`, `paused`) ; `by` seulement pour l'équipe et les orgas |
 | `flag:captureEnded` | `{ flagId, teamId, result: 'captured' \| 'cancelled', reason }` |
 | `orga:alert` | alerte pour les orgas (anomalie GPS…) |
+| `game:features` | outils retirés aux joueurs changés (D95) : `{ disabledFeatures }` |
 | `mission:upserted` / `mission:removed` | mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée / `{ id }` |
 | `referee:note` | bon point ou avertissement d'un Marshall (D93), au joueur noté ou à toute l'unité |
 

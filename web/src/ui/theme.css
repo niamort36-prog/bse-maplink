@@ -336,3 +336,8 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 @media (min-width: 1000px) { .escort-grid { grid-template-columns: 3fr 2fr; } }
 .escort-steps { padding-left: 0; list-style: none; }
 .escort-steps li { padding: 0.35rem 0; }
+
+/* Outils des joueurs (profils d'options, D95) */
+.feature-list { list-style: none; margin: 0; padding: 0; }
+.feature-row { display: grid; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.feature-row .hint { margin-left: 1.6rem; }

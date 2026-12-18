@@ -89,6 +89,8 @@ export type LiveTeam = z.infer<typeof liveTeamSchema>;
 
 /** Photo de ce que l'appelant a le droit de voir, à l'instant serveur. */
 export const liveSnapshotSchema = z.object({
+  /** Outils retirés aux joueurs par l'orga (D95). */
+  disabledFeatures: z.array(z.string()).optional(),
   gameId: z.uuid(),
   gameStatus: z.string(),
   serverTime: z.string(),
@@ -116,6 +118,8 @@ export interface ServerEvents {
   'member:updated': (m: LiveMember) => void;
   'member:removed': (p: { membershipId: string }) => void;
   'game:status': (p: { gameId: string; status: string }) => void;
+  /** Outils retirés aux joueurs changés par l'orga (D95). */
+  'game:features': (p: { disabledFeatures: string[] }) => void;
   /** Marqueur ou dessin posé ou modifié, envoyé seulement à qui peut le voir. */
   'object:upserted': (o: MapObject) => void;
   /** Objet supprimé, ou qui n'est plus visible pour ce destinataire. */

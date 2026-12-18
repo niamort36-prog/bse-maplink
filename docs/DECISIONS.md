@@ -1546,3 +1546,15 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   (`ScoreService.adjust`, D76) et/ou de commandement (`CommandService.adjust`, D88) à
   l'équipe, positifs ou négatifs. Journal `mission_assigned` / `mission_resolved`
   (webhooks `mission.assigned` / `mission.resolved`). Une mission jugée ne se rouvre pas.
+
+## D95 — Profils d'options (outils des joueurs)
+
+- Liste fermée d'outils retirables (`PLAYER_FEATURES`, shared/features.ts) : marqueurs et dessins,
+  photos, mesure, cheminement, ligne de vue, suivi, grille MGRS, coordonnées de sa position.
+  Rangée dans `games.settings.disabledFeatures` (on stocke ce qui est **retiré** : une nouvelle
+  option est donc active par défaut dans les anciennes parties).
+- Trois profils prêts (`FEATURE_PROFILES`) : Complet, Réaliste, Minimal ; tout autre choix est
+  « Personnalisé ». Pas de profil enregistré par l'orga pour l'instant (viendra avec les terrains).
+- Marqueurs et photos sont arbitrés : le serveur refuse la création à un joueur (403). Les outils
+  locaux (D38) disparaissent seulement de l'interface. Changement diffusé en direct (`game:features`)
+  et repris dans la photo live. Jamais appliqué au Marshall ni à l'orga.

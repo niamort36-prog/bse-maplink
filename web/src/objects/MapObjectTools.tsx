@@ -58,6 +58,8 @@ interface Props {
   onTrack?: (o: ShownObject) => void;
   /** Ligne de vue (D86) depuis un point touché ou un objet. */
   onSight?: (at: LonLat, name: string) => void;
+  /** Entrées de la roue retirées par l'orga (profils d'options, D95) : 'markers', 'photos', 'measure'. */
+  hidden?: readonly string[];
   /** Perks de l'équipe (§5), lancés depuis la roue sur le point touché. */
   perks?: Array<{ id: string; label: string; icon: ReactNode; disabled: boolean; onLaunch: (at: LonLat) => void }>;
   /** Un autre outil occupe les touches sur la carte (mesure en cours). */
@@ -308,6 +310,12 @@ export function MapObjectTools(props: Props) {
   const defaults: FormValue = { style: {}, label: '', comment: '', shareScope: props.defaultScope ?? 'team', recipientMembershipId: null };
 
   let wheel: WheelItem[] = [];
+  // Profils d'options (D95) : sans marqueurs, ni marqueurs, ni tracés, ni zones, ni ennemi d'un geste.
+  const hiddenIds = new Set<string>([
+    ...(props.hidden?.includes('markers') ? ['markers', 'lines', 'zones', 'enemy'] : []),
+    ...(props.hidden?.includes('photos') ? ['photo'] : []),
+    ...(props.hidden?.includes('measure') ? ['measure'] : []),
+  ]);
   if (mode.kind === 'wheel' && !mode.sub) {
     wheel = [
       { id: 'markers', label: t('objects.markers'), icon: '⌖', onSelect: () => setMode({ kind: 'icons', at: mode.at }) },
@@ -496,9 +504,10 @@ export function MapObjectTools(props: Props) {
     ];
   }
 
+  const shownWheel = mode.kind === 'wheel' && !mode.sub ? wheel.filter((w) => !hiddenIds.has(w.id)) : wheel;
   return (
     <>
-      {wheel.length > 0 && (mode.kind === 'wheel' || mode.kind === 'selected') && <RadialMenu x={mode.x} y={mode.y} items={wheel} onClose={close} />}
+      {wheel.length > 0 && (mode.kind === 'wheel' || mode.kind === 'selected') && <RadialMenu x={mode.x} y={mode.y} items={shownWheel} onClose={close} />}
 
       {mode.kind === 'icons' && (
         <IconPicker

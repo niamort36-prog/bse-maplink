@@ -13,6 +13,8 @@ export type LiveEvent =
   | { type: 'upsert'; member: LiveMember }
   | { type: 'removed'; membershipId: string }
   | { type: 'gameStatus'; status: string }
+  /** Outils retirés aux joueurs (D95). */
+  | { type: 'features'; disabled: string[] }
   /** ORBAT d'une équipe remplacé en entier. */
   | { type: 'units'; teamId: string; units: LiveUnit[] }
   /** Session terminée : plus rien ne doit rester affiché. */
@@ -51,6 +53,8 @@ export function applyLiveEvent(state: LiveSnapshot | null, e: LiveEvent): LiveSn
       return { ...state, members: state.members.filter((m) => m.membershipId !== e.membershipId) };
     case 'gameStatus':
       return { ...state, gameStatus: e.status };
+    case 'features':
+      return { ...state, disabledFeatures: e.disabled };
     case 'units': {
       // Garder l'ordre de création : les unités des autres équipes d'abord, puis celles-ci.
       const others = state.units.filter((u) => u.teamId !== e.teamId);

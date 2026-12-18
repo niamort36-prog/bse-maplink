@@ -25,6 +25,7 @@ import { IntegrationsTab } from './IntegrationsTab';
 import { FlagsTab } from '../flags/FlagsTab';
 import { MissionsTab } from '../missions/MissionsTab';
 import { OrbatEditor, type OrbatActions } from '../orbat/OrbatEditor';
+import { FeaturesSection } from './FeaturesSection';
 
 const ORGA_ACTOR = { kind: 'orga' as const };
 
@@ -235,6 +236,7 @@ function GeneralTab({ game, readOnly, run, onSaved }: { game: Game; readOnly: bo
           {game.bounds && <button className="btn" disabled={readOnly} onClick={() => void patch({ bounds: null })}>{t('console.clearBounds')}</button>}
         </div>
       </section>
+      <FeaturesSection game={game} readOnly={readOnly} patch={patch} />
     </div>
   );
 }

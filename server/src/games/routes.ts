@@ -79,7 +79,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       // Partie archivée : figée, sauf sa durée de conservation (§9), qu'on peut encore allonger ou réduire.
       const onlyRetention = Object.keys(req.body).every((k) => k === 'retentionDays');
       if (!onlyRetention) assertMutable(game);
-      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, rushRules, commandRules, mortarLink, ...rest } = req.body;
+      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, rushRules, commandRules, mortarLink, disabledFeatures, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
       const settings = {
         ...(aggregationZoom !== undefined ? { aggregationZoom } : {}),
@@ -88,6 +88,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         ...(flagRules !== undefined ? { flagRules } : {}),
         ...(escortRules !== undefined ? { escortRules: await app.escort.checkRules(game.id, escortRules) } : {}),
         ...(commandRules !== undefined ? { commandRules } : {}),
+        ...(disabledFeatures !== undefined ? { disabledFeatures: [...new Set(disabledFeatures)] } : {}),
         ...(rushRules !== undefined ? { rushRules: await app.rush.checkRules(game.id, rushRules) } : {}),
         ...(mortarLink !== undefined ? { mortarLink: await app.mortars.checkLink(game.id, mortarLink) } : {}),
       };
@@ -101,6 +102,8 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       if (modes !== undefined || flagRules !== undefined) app.io?.to(rooms.game(game.id)).emit('flags:changed');
       // Escorte (D77) : règles ou mode changés, chacun relit son état.
       if (modes !== undefined || escortRules !== undefined) app.io?.to(rooms.game(game.id)).emit('escort:changed');
+      // Profils d'options (D95) : les téléphones masquent ou rendent leurs outils sans recharger.
+      if (disabledFeatures !== undefined) app.io?.to(rooms.game(game.id)).emit('game:features', { disabledFeatures: [...new Set(disabledFeatures)] });
       // Économie de perks (D88) : prix et soldes relus.
       if (commandRules !== undefined) await app.command.changed(game.id);
       // Ruée (D87) : idem.

@@ -136,7 +136,6 @@ export function PlayerMapPage() {
   /** Ligne de vue (D86) : depuis un point, un objet ou un allié. */
   const [sight, setSight] = useState<{ at: LonLat; name: string } | null>(null);
   useWakeLock(settings.keepAwake);
-  useGridLayer(map, settings.mgrsGrid);
 
   const fix = geo.kind === 'fix' ? geo.fix : null;
   const live = useLiveGame({ token: profile ? token : null, cacheId: profile?.membershipId ?? null });
@@ -161,6 +160,16 @@ export function PlayerMapPage() {
   const [unitFilter, setUnitFilter] = useState<UnitFilter>(NO_FILTER);
   // Marshall (arbitre, D93) : vue omnisciente, comme l'orga, mais sans la console.
   const marshal = Boolean(profile?.marshal);
+  // Profils d'options (D95) : outils retirés par l'orga (jamais au Marshall).
+  const disabledList = live.snapshot?.disabledFeatures;
+  const off = useMemo(() => new Set(marshal ? [] : (disabledList ?? [])), [marshal, disabledList]);
+  useGridLayer(map, settings.mgrsGrid && !off.has('grid'));
+  useEffect(() => {
+    if (off.has('bloodhound')) setTrack(null);
+    if (off.has('lineOfSight')) setSight(null);
+    if (off.has('measure')) setMeasureFrom(null);
+    if (off.has('route')) setRoute(null);
+  }, [off]);
   const viewer = useMemo(
     () => ({ teamId: profile?.team?.id ?? null, omniscient: marshal, selfId: profile?.membershipId ?? null, filter: unitFilter }),
     [profile?.team?.id, profile?.membershipId, unitFilter, marshal],
@@ -227,7 +236,7 @@ export function PlayerMapPage() {
   useMissionMarkers(map, openMissions);
   useLiveLayer(map, mapSnapshot, viewer, live.clockSkew, (sym) => {
     // Toucher un allié → suivi en direct (pas soi-même, pas pendant une mesure).
-    if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom) return;
+    if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom || off.has('bloodhound')) return;
     const m = live.snapshot?.members.find((x) => x.membershipId === sym.id);
     setTrack({ kind: 'member', id: sym.id, name: m?.callsign || m?.nickname || '?' });
   });
@@ -484,12 +493,13 @@ export function PlayerMapPage() {
             if (id) selectFlag(id);
             return id !== null;
           }}
+          hidden={[...off]}
           onMeasure={(at) => {
             setPanel(null);
             setMenuOpen(false);
             setMeasureFrom(at);
           }}
-          onRoute={(at) => {
+          onRoute={off.has('route') ? undefined : (at) => {
             setPanel(null);
             setMenuOpen(false);
             setMeasureFrom(null);
@@ -512,8 +522,8 @@ export function PlayerMapPage() {
                 ),
             };
           })}
-          onTrack={(o) => setTrack({ kind: 'object', id: o.id, name: o.label || t(`objects.kind.${o.kind}`) })}
-          onSight={(at, name) => {
+          onTrack={off.has('bloodhound') ? undefined : (o) => setTrack({ kind: 'object', id: o.id, name: o.label || t(`objects.kind.${o.kind}`) })}
+          onSight={off.has('lineOfSight') ? undefined : (at, name) => {
             setPanel(null);
             setSight({ at, name });
           }}
@@ -542,7 +552,7 @@ export function PlayerMapPage() {
           target={trackTarget}
           me={myPosition}
           onClose={() => setTrack(null)}
-          onSight={() => {
+          onSight={off.has('lineOfSight') ? undefined : () => {
             if (!trackTarget) return;
             setPanel(null);
             setSight({ at: trackTarget, name: track.name });
@@ -616,10 +626,10 @@ export function PlayerMapPage() {
         <div className="data" style={{ marginTop: 6 }}>
           {fix ? (
             <>
-              <button className="link-button data coords-button" onClick={cycleCoords} aria-label={t('tools.coords')} title={t(`tools.formats.${settings.coordFormat}`)}>
+              {!off.has('coords') && <><button className="link-button data coords-button" onClick={cycleCoords} aria-label={t('tools.coords')} title={t(`tools.formats.${settings.coordFormat}`)}>
                 {formatCoords(fix.lon, fix.lat, settings.coordFormat)}
               </button>
-              <br />
+              <br /></>}
               <span className="dim">{t('map.accuracy', { d: formatDistance(fix.accuracy, settings.distanceUnit) })}</span>
             </>
           ) : (
@@ -878,9 +888,9 @@ export function PlayerMapPage() {
           <button role="menuitemcheckbox" aria-checked={settings.compass} aria-pressed={settings.compass} className="btn" onClick={() => settings.set({ compass: !settings.compass })}>
             ✣ {t('tools.compass')}
           </button>
-          <button role="menuitemcheckbox" aria-checked={settings.mgrsGrid} aria-pressed={settings.mgrsGrid} className="btn" onClick={() => settings.set({ mgrsGrid: !settings.mgrsGrid })}>
+          {!off.has('grid') && <button role="menuitemcheckbox" aria-checked={settings.mgrsGrid} aria-pressed={settings.mgrsGrid} className="btn" onClick={() => settings.set({ mgrsGrid: !settings.mgrsGrid })}>
             # {t('tools.grid')}
-          </button>
+          </button>}
           <button
             role="menuitemcheckbox"
             aria-checked={settings.terrain3d}

@@ -1,6 +1,7 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
+  disabledFeaturesOf,
   canEditObject,
   canSeeObject,
   objectStyleWithDefaults,
@@ -13,7 +14,7 @@ import {
   type UnitNode,
 } from '@bse/shared';
 import type { Db } from '../db/client.js';
-import { mapObjectHistory, mapObjects, memberships, players, teams, units } from '../db/schema.js';
+import { games, mapObjectHistory, mapObjects, memberships, players, teams, units } from '../db/schema.js';
 import { conflict, forbidden, HttpError, notFound } from '../errors.js';
 import { rooms } from '../live/rooms.js';
 
@@ -182,6 +183,10 @@ export class ObjectService {
       teamId = await this.orgaTarget(gameId, scope, input.teamId ?? null);
       unitId = null;
     } else {
+      // Profils d'options (D95) : l'orga peut retirer les marqueurs ou les photos aux joueurs.
+      const [g] = await this.db.select({ settings: games.settings }).from(games).where(eq(games.id, gameId));
+      const off = disabledFeaturesOf(g?.settings);
+      if (off.includes(input.kind === 'photo' ? 'photos' : 'markers')) throw forbidden(input.kind === 'photo' ? 'L\'orga a retiré les photos dans cette partie.' : 'L\'orga a retiré les marqueurs et dessins dans cette partie.');
       if (scope === 'all') throw new HttpError(400, 'VALIDATION', 'Le partage à toutes les équipes est réservé à l\'orga.');
       await this.checkRecipient(gameId, actor.teamId, input.recipientMembershipId ?? null);
       if (scope === 'unit' && !actor.unitId) throw new HttpError(400, 'VALIDATION', 'Vous n\'êtes dans aucune escouade.');

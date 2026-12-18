@@ -47,6 +47,8 @@ export const gameSchema = z.object({
   commandRules: commandRulesSchema,
   /** Connecteur BravoSierraMortar (D79). */
   mortarLink: mortarLinkSchema,
+  /** Outils retirés aux joueurs (profils d'options, D95). */
+  disabledFeatures: z.array(playerFeatureSchema),
   createdAt: z.string(),
 });
 export type Game = z.infer<typeof gameSchema>;
@@ -74,6 +76,7 @@ export const updateGameSchema = z
     rushRules: rushRulesSchema,
     commandRules: commandRulesSchema,
     mortarLink: mortarLinkSchema,
+    disabledFeatures: z.array(playerFeatureSchema).max(20),
   })
   .partial();
 export type UpdateGameInput = z.infer<typeof updateGameSchema>;
@@ -164,6 +167,7 @@ export type InvitePreview = z.infer<typeof invitePreviewSchema>;
 
 export { INDIVIDUAL_ROLES } from './roles.js';
 import { INDIVIDUAL_ROLES } from './roles.js';
+import { playerFeatureSchema } from './features.js';
 export const individualRoleSchema = z.enum(INDIVIDUAL_ROLES);
 
 /** Le pseudo n'est exigé que d'un joueur : un co-orga rejoint avec son compte. */

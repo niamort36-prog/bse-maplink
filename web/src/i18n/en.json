@@ -1580,5 +1580,41 @@
     "ackFailed": "Acknowledgement not sent: try again with network.",
     "showOnMap": "Show on the map",
     "openPhoto": "Enlarge the photo"
+  },
+  "features": {
+    "title": "Player tools",
+    "hint": "What players get on their phone. Applied at once, even during the game. The Marshal keeps everything.",
+    "profile": "Profile",
+    "profiles": {
+      "complete": "Complete",
+      "realistic": "Realistic",
+      "minimal": "Minimal"
+    },
+    "custom": "Custom",
+    "profileHints": {
+      "complete": "Every tool.",
+      "realistic": "No line of sight, ally tracking or route: players read the map themselves.",
+      "minimal": "Map, positions, markers and messages only."
+    },
+    "ids": {
+      "markers": "Markers and drawings",
+      "photos": "Photos on the map",
+      "measure": "Measure",
+      "route": "Route",
+      "lineOfSight": "Line of sight",
+      "bloodhound": "Tracking (bloodhound)",
+      "grid": "MGRS grid",
+      "coords": "My position's coordinates"
+    },
+    "hints": {
+      "markers": "Place markers, lines, zones and the one-tap enemy. Also refused by the server.",
+      "photos": "Take a photo from the wheel. Also refused by the server.",
+      "measure": "Distances and bearings from the wheel.",
+      "route": "Waypoints with vibration.",
+      "lineOfSight": "What can be seen from a point given the terrain.",
+      "bloodhound": "Distance and direction to an ally or object.",
+      "grid": "MGRS grid in the layers menu.",
+      "coords": "Coordinates under the callsign; accuracy stays shown."
+    }
   }
 }
