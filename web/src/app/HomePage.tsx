@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerSession } from '../state/playerSession';
 import { Icon } from '../ui/Icon';
+import { SocialLinks } from '../ui/SocialLinks';
 import bseLogo from './assets/bse-logo.png';
 
 /** Site de Bravo Sierra Events, ouvert en touchant le logo. */
@@ -42,6 +43,7 @@ export function HomePage() {
           </Link>
         ))}
       </div>
+      <SocialLinks />
     </main>
   );
 }

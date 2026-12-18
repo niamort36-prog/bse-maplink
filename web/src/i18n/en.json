@@ -1670,5 +1670,12 @@
     "unitsHint": "Each unit counts its players and those of its sub-units (end-of-game ORBAT).",
     "print": "Print the report to PDF",
     "printHint": "In the print window, choose “Save as PDF”. Colours print if “Background graphics” is ticked."
+  },
+  "social": {
+    "title": "Bravo Sierra Events on social media",
+    "discord": "Bravo Sierra Events on Discord",
+    "instagram": "Bravo Sierra Events on Instagram",
+    "youtube": "Bravo Sierra Events on YouTube",
+    "facebook": "Bravo Sierra Events on Facebook"
   }
 }

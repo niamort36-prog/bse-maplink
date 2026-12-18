@@ -273,6 +273,8 @@ assets/references     captures d'inspiration
 - **Terrains** (D96) : une nouvelle donnée de préparation (réglage, table de partie) doit être ajoutée à
   `terrainDataSchema`, à `TerrainService.snapshot` et à `apply` (ou à `SETTING_KEYS` pour un réglage), sinon elle ne
   se garde pas d'une partie à l'autre. Tout identifiant cité est réécrit par `remapIds`.
+- **Icônes en couleur** (D61, D98) : seules les marques des réseaux sociaux (`ui/SocialLinks.tsx`) gardent leurs
+  couleurs ; tout le reste de l'interface reste au trait (`ui/Icon.tsx`).
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.

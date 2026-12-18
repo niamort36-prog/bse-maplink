@@ -1670,5 +1670,12 @@
     "unitsHint": "Chaque unité compte ses joueurs et ceux de ses sous-unités (ORBAT de fin de partie).",
     "print": "Imprimer le bilan en PDF",
     "printHint": "Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ». Les couleurs s'impriment si « Graphiques d'arrière-plan » est coché."
+  },
+  "social": {
+    "title": "Bravo Sierra Events sur les réseaux",
+    "discord": "Bravo Sierra Events sur Discord",
+    "instagram": "Bravo Sierra Events sur Instagram",
+    "youtube": "Bravo Sierra Events sur YouTube",
+    "facebook": "Bravo Sierra Events sur Facebook"
   }
 }

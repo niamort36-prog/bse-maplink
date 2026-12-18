@@ -354,7 +354,7 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
   .aar-sheet h2 { font-size: 15pt; border-bottom: 2px solid #A48323; padding-bottom: 2mm; margin: 0 0 4mm; }
   .aar-cover { height: 250mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3mm; }
   .aar-cover h1 { font-size: 26pt; margin: 4mm 0; }
-  .aar-logo { width: 40mm; height: 40mm; }
+  .aar-logo { height: 45mm; width: auto; }
   .aar-brand { font-size: 20pt; font-weight: 700; letter-spacing: 0.12em; color: #A48323; margin: 0; }
   .aar-kicker { text-transform: uppercase; letter-spacing: 0.2em; color: #555; margin: 0; }
   .aar-teams { list-style: none; padding: 0; margin-top: 8mm; font-size: 12pt; }
@@ -373,3 +373,10 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
   .aar-note { color: #555; font-size: 9pt; }
   .aar-foot { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; color: #888; font-size: 8pt; margin: 0; }
 }
+
+/* Réseaux de Bravo Sierra Events (D98) : accueil */
+.social-links { display: flex; justify-content: center; gap: 12px; margin: 2rem 0 1rem; }
+.social-link { display: block; line-height: 0; padding: 4px; border-radius: 10px; opacity: 0.85; transition: opacity 0.15s, transform 0.1s; }
+.social-link:hover, .social-link:focus-visible { opacity: 1; }
+.social-link:active { transform: scale(0.92); }
+.social-ico { width: 36px; height: 36px; display: block; }

@@ -7,6 +7,7 @@ import { formatDistance } from '../objects/geometry';
 import { useSettings } from '../state/settings';
 import { describeEntry } from '../zones/JournalPanel';
 import { captureMap } from '../map/capture';
+import bseLogo from '../app/assets/bse-logo.png';
 
 /** Sections du bilan, dans l'ordre du document ; la couverture est toujours là. */
 export const AAR_SECTIONS = ['summary', 'timeline', 'snapshots', 'heatmap', 'perks', 'players', 'units', 'journal', 'chat'] as const;
@@ -108,13 +109,12 @@ export function AarPanel({
   const unitName = (id: string) => meta.units.find((u) => u.id === id)?.name ?? '';
   const swatch = (teamId: string | null) => <span className="aar-swatch" style={{ background: (teamId && colors.get(teamId)) || '#888' }} />;
   const date = new Date(meta.from).toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const logo = `${import.meta.env.BASE_URL}app-icon.svg`;
   const footer = <p className="aar-foot">BSE MapLink — {meta.game.name}</p>;
 
   const sheet = (
     <div className="aar-sheet">
       <section className="aar-cover">
-        <img src={logo} alt="" className="aar-logo" />
+        <img src={bseLogo} alt="Bravo Sierra Events" className="aar-logo" />
         <p className="aar-brand">BSE MapLink</p>
         <p className="aar-kicker">{tr('aar.docTitle')}</p>
         <h1>{meta.game.name}</h1>

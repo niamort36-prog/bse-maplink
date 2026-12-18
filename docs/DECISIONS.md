@@ -1588,3 +1588,11 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Statistiques par unité (`unitReports`, shared/report.ts) : chaque unité additionne ses joueurs et
   ceux de ses sous-unités, ORBAT de fin de partie (D52).
 - Logo : l'icône de l'app (`app-icon.svg`) en attendant le logo définitif.
+
+## D98 — Réseaux de Bravo Sierra Events
+
+- Repris tels quels de l'app BSE Medical (même organisateur) : Discord, Instagram, YouTube, Facebook,
+  sous les tuiles de l'accueil (`ui/SocialLinks.tsx`). Liens dans `SOCIAL_LINKS`.
+- Marques déposées : elles gardent leurs couleurs officielles. C'est la seule exception à D61
+  (pas d'icône en couleur) ; elles sont dessinées en SVG dans le code (hors ligne, nettes).
+- Le bilan PDF (D97) porte désormais le logo Bravo Sierra Events en couverture.
