@@ -1,9 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { medicLinkOf, type MedicAccess, type MedicDraw, type MedicDrawEvent, type MedicGame, type MedicLink } from '@bse/shared';
+import { MEDIC_TREATING_MAX_MS, medicLinkOf, type MedicAccess, type MedicDraw, type MedicDrawEvent, type MedicGame, type MedicLink } from '@bse/shared';
 import { eventLog, games, memberships, players, positions, teams } from '../db/schema.js';
 import { HttpError } from '../errors.js';
 import { logEvent } from '../live/journal.js';
+import { memberAudience, soloGames } from '../live/rooms.js';
 
 const FETCH_TIMEOUT_MS = 5_000;
 
@@ -24,6 +25,8 @@ export class MedicService {
   private refresh: string | null = null;
   /** Tirages en cours d'écriture : deux envois simultanés du même tirage n'en notent qu'un. */
   private inflight = new Set<string>();
+  /** Soins en cours, en mémoire : partie → joueur → équipe et minuterie d'effacement. */
+  private treating = new Map<string, Map<string, { teamId: string | null; timer: NodeJS.Timeout }>>();
 
   constructor(private readonly app: FastifyInstance) {
     this.fetchMedic = (path) => this.defaultFetch(path);
@@ -111,12 +114,53 @@ export class MedicService {
     return medicLinkOf((g.settings as { medicLink?: unknown } | null)?.medicLink);
   }
 
-  /** Bouton médical : seulement pour un joueur dont l'équipe est rattachée. */
-  async access(gameId: string, viewer: Viewer): Promise<MedicAccess> {
+  /** Bouton médical : seulement pour un joueur dont l'équipe est rattachée. Soins en cours : ceux que l'appelant voit. */
+  async access(gameId: string, viewer: Viewer & { membershipId?: string }): Promise<MedicAccess> {
     const l = await this.link(gameId);
     const on = l.enabled && !!l.code;
     const medicTeamId = on && viewer.kind === 'member' && viewer.teamId ? (l.teams[viewer.teamId] ?? null) : null;
-    return { enabled: on && (viewer.kind === 'orga' || medicTeamId !== null), appUrl: this.app.config.MEDIC_APP_URL, code: on ? l.code : '', medicTeamId };
+    const treating = on && l.showWhileTreating ? [...(this.treating.get(gameId) ?? new Map()).entries()] : [];
+    // Mêmes règles que les positions : l'orga voit tout, un joueur son équipe (lui seul en Battle Royale solo).
+    const visible = treating.filter(([id, t]) =>
+      viewer.kind === 'orga' ? true : id === viewer.membershipId || (!soloGames.has(gameId) && t.teamId !== null && t.teamId === viewer.teamId),
+    );
+    return {
+      enabled: on && (viewer.kind === 'orga' || medicTeamId !== null),
+      appUrl: this.app.config.MEDIC_APP_URL,
+      code: on ? l.code : '',
+      medicTeamId,
+      showWhileTreating: on && l.showWhileTreating,
+      treating: visible.map(([id]) => id),
+    };
+  }
+
+  /**
+   * Le joueur part soigner dans BSE Médical (active) ou en revient. Seulement si l'orga a
+   * choisi de le montrer ; diffusé à ceux qui voient sa position ; effacé seul au bout de
+   * dix minutes si le joueur ne revient pas.
+   */
+  async setTreating(gameId: string, membershipId: string, teamId: string | null, active: boolean): Promise<void> {
+    const l = await this.link(gameId);
+    const map = this.treating.get(gameId) ?? new Map();
+    const had = map.get(membershipId);
+    if (had) clearTimeout(had.timer);
+    if (active && l.enabled && l.showWhileTreating && teamId && l.teams[teamId]) {
+      const timer = setTimeout(() => void this.setTreating(gameId, membershipId, teamId, false), MEDIC_TREATING_MAX_MS);
+      timer.unref();
+      map.set(membershipId, { teamId, timer });
+      this.treating.set(gameId, map);
+      this.app.io?.to(memberAudience(gameId, teamId, membershipId)).emit('medic:treating', { membershipId, active: true });
+      return;
+    }
+    if (!had) return;
+    map.delete(membershipId);
+    this.app.io?.to(memberAudience(gameId, teamId, membershipId)).emit('medic:treating', { membershipId, active: false });
+  }
+
+  /** Liaison changée : soins en cours oubliés (les téléphones relisent l'accès). */
+  linkChanged(gameId: string): void {
+    for (const t of this.treating.get(gameId)?.values() ?? []) clearTimeout(t.timer);
+    this.treating.delete(gameId);
   }
 
   /**
@@ -163,6 +207,8 @@ export class MedicService {
       positionAt: p ? p.at.toISOString() : null,
     };
     await logEvent(this.app, { gameId, type: 'medic_draw', payload, visibleToTeamIds: [m.teamId], isKeyEvent: false });
+    // Soin terminé : la croix sur le joueur s'en va.
+    await this.setTreating(gameId, membershipId, m.teamId, false);
     return { recorded: true };
   }
 }

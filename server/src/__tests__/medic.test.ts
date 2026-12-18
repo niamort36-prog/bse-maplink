@@ -38,7 +38,7 @@ describe('connecteur BSE Médical (D103)', () => {
     const bad = await app.inject({ method: 'PATCH', url: g, headers: orga, payload: { medicLink: { enabled: true, code: 'TM32-CHENE', teams: { [crypto.randomUUID()]: 'blue' } } } });
     expect(bad.statusCode).toBe(400);
     const ok = await app.inject({ method: 'PATCH', url: g, headers: orga, payload: { medicLink: { enabled: true, code: 'TM32-CHENE', teams: { [ids.blueId]: 'blue' } } } });
-    expect(ok.json().medicLink).toEqual({ enabled: true, code: 'TM32-CHENE', teams: { [ids.blueId]: 'blue' } });
+    expect(ok.json().medicLink).toEqual({ enabled: true, code: 'TM32-CHENE', teams: { [ids.blueId]: 'blue' }, showWhileTreating: false });
 
     expect((await app.inject({ method: 'GET', url: `${g}/medic`, headers: blue })).json()).toMatchObject({ enabled: true, code: 'TM32-CHENE', medicTeamId: 'blue' });
     expect((await app.inject({ method: 'GET', url: `${g}/medic`, headers: red })).json()).toMatchObject({ enabled: false, medicTeamId: null });
@@ -55,9 +55,24 @@ describe('connecteur BSE Médical (D103)', () => {
     expect((await app.inject({ method: 'POST', url: `${g}/medic/draws`, headers: red, payload: { ...draw, id: crypto.randomUUID() } })).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: `${g}/medic/draws`, headers: orga, payload: draw })).statusCode).toBe(403);
 
+    // Croix pendant le soin : seulement si l'orga l'a choisi, vue de l'équipe et des orgas, retirée au retour.
+    const mate = (await join(app, await invite(ids.blueId), 'Falcon')).headers!;
+    const treating = async (h: Headers) => (await app.inject({ method: 'GET', url: `${g}/medic`, headers: h })).json().treating as string[];
+    const vid = (await app.inject({ method: 'GET', url: '/api/v1/me', headers: blue })).json().membershipId as string;
+    await app.inject({ method: 'POST', url: `${g}/medic/treating`, headers: blue, payload: { active: true } });
+    expect(await treating(orga)).toEqual([]);
+    await app.inject({ method: 'PATCH', url: g, headers: orga, payload: { medicLink: { enabled: true, code: 'TM32-CHENE', teams: { [ids.blueId]: 'blue' }, showWhileTreating: true } } });
+    expect((await app.inject({ method: 'POST', url: `${g}/medic/treating`, headers: blue, payload: { active: true } })).statusCode).toBe(204);
+    await app.inject({ method: 'POST', url: `${g}/medic/treating`, headers: red, payload: { active: true } });
+    expect(await treating(orga)).toEqual([vid]);
+    expect(await treating(mate)).toEqual([vid]);
+    expect(await treating(red)).toEqual([]);
+    await app.inject({ method: 'POST', url: `${g}/medic/draws`, headers: blue, payload: { ...draw, id: crypto.randomUUID() } });
+    expect(await treating(orga)).toEqual([]);
+
     const journal = (await app.inject({ method: 'GET', url: `${g}/journal`, headers: orga })).json() as Array<{ type: string; payload: Record<string, unknown> }>;
     const draws = journal.filter((e) => e.type === 'medic_draw');
-    expect(draws).toHaveLength(2);
+    expect(draws).toHaveLength(3);
     expect(draws[0]!.payload).toMatchObject({ name: 'Viper', teamId: ids.blueId, card: 'Plaie au bras', severity: 'Légère', source: 'bille', position: [1.233, 43.634] });
   });
 });

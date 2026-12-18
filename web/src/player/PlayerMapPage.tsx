@@ -70,6 +70,7 @@ import { useEscort } from '../escort/useEscort';
 import { useMortars } from '../mortar/useMortars';
 import { useMedic } from '../medic/useMedic';
 import { useMortarLayer } from '../map/mortarLayer';
+import { treatingMarks, useMedicLayer } from '../map/medicLayer';
 import { EscortChip } from '../escort/EscortChip';
 import { escortVictoryText } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
@@ -297,6 +298,8 @@ export function PlayerMapPage() {
     onSent: (card, queued) => setNotice(queued ? t('medic.pending') : t('medic.sent', { card: card || '—' })),
   });
   useMortarLayer(map, mortars.state, profile?.team?.id ?? null);
+  // Croix sur les joueurs en train de soigner, si l'orga l'a choisi (D103).
+  useMedicLayer(map, useMemo(() => treatingMarks(live.snapshot?.members ?? [], live.snapshot?.teams ?? [], medic.treating), [live.snapshot, medic.treating]));
   // Escorte (D77) : état filtré par le serveur (l'équipe qui escorte voit l'avancement), chemin imposé.
   const escort = useEscort({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   useEscortLayer(map, profile && escort.state?.enabled ? escort.state : null, zones.zones);
@@ -701,7 +704,7 @@ export function PlayerMapPage() {
           </button>
         )}
         {profile && medic.enabled && (
-          <button className="btn btn-icon medic-btn" aria-label={t('medic.button')} title={t('medic.button')} onClick={medic.open}>
+          <button className="btn btn-icon medic-btn" aria-label={t('medic.button')} title={t('medic.button')} onClick={() => void medic.open()}>
             <Icon name="medic" />
           </button>
         )}

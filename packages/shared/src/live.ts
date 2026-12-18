@@ -192,6 +192,7 @@ export interface ServerEvents {
   /** Liaison modifiée : chacun relit l'état. */
   'mortar:changed': () => void;
   'medic:changed': () => void;
+  'medic:treating': (e: { membershipId: string; active: boolean }) => void;
   /** Bon point ou avertissement d'un Marshall (D93), au joueur ou à l'unité notée. */
   'referee:note': (note: RefereeNote) => void;
   /** Mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée. */

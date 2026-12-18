@@ -270,6 +270,8 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
   (`{ enabled, code, teams: { <équipe>: <équipe BSE Médical> } }`) ;
   `GET /games/{gameId}/medic-link/game?code=` (orga) lit la partie BSE Médical et ses équipes ;
   `GET /games/{gameId}/medic` : bouton médical de l'appelant (adresse, code, équipe) ;
+  `POST /games/{gameId}/medic/treating` (joueur) `{ active }` : soin en cours, montré en direct
+  (`medic:treating`, `treating` de `GET /medic`) seulement si `medicLink.showWhileTreating` ;
   `POST /games/{gameId}/medic/draws` (joueur) `{ id, card, severity, source }` : journalisé
   `medic_draw` avec l'heure du serveur et la dernière position connue, une fois par `id` ;
 - `GET /games/{gameId}/escort-state` : mode escorte (D77), état filtré selon

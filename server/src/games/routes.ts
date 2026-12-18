@@ -118,7 +118,10 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         app.io?.to(rooms.game(game.id)).emit('mortar:changed');
       }
       // BSE Médical (D103) : les téléphones relisent leur bouton médical.
-      if (medicLink !== undefined) app.io?.to(rooms.game(game.id)).emit('medic:changed');
+      if (medicLink !== undefined) {
+        app.medic.linkChanged(game.id);
+        app.io?.to(rooms.game(game.id)).emit('medic:changed');
+      }
       return loadGame(app.db, game.id);
     },
   );

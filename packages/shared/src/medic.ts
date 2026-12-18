@@ -19,6 +19,12 @@ export const medicLinkSchema = z.object({
   code: z.union([medicCodeSchema, z.literal('')]).default(''),
   /** Équipe de la partie → équipe BSE Médical. Une équipe absente n'a pas de bouton médical. */
   teams: z.record(z.uuid(), medicTeamIdSchema).default({}),
+  /**
+   * Croix sur le symbole du joueur, en direct, pendant qu'il est dans BSE Médical (soin en
+   * cours), vue de ceux qui voient déjà le joueur ; retirée à son retour. Sinon, la croix
+   * n'existe que sur le replay, à l'endroit du soin.
+   */
+  showWhileTreating: z.boolean().default(false),
 });
 export type MedicLink = z.infer<typeof medicLinkSchema>;
 export const DEFAULT_MEDIC_LINK: MedicLink = medicLinkSchema.parse({});
@@ -43,6 +49,9 @@ export const medicAccessSchema = z.object({
   appUrl: z.string(),
   code: z.string(),
   medicTeamId: z.string().nullable(),
+  showWhileTreating: z.boolean(),
+  /** Joueurs en train de soigner, parmi ceux que l'appelant voit (vide si l'option est coupée). */
+  treating: z.array(z.uuid()),
 });
 export type MedicAccess = z.infer<typeof medicAccessSchema>;
 
@@ -69,6 +78,9 @@ export type MedicDrawEvent = {
   position: [number, number] | null;
   positionAt: string | null;
 };
+
+/** Un soin oublié (téléphone éteint dans BSE Médical) s'efface au bout de… */
+export const MEDIC_TREATING_MAX_MS = 10 * 60_000;
 
 /** Paramètre d'adresse par lequel BSE Médical rend le tirage à MapLink. */
 export const MEDIC_RETURN_PARAM = 'bseMedic';

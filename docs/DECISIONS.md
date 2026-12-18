@@ -1689,3 +1689,8 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   l'équipe, webhook `medic.draw`). Un même identifiant n'est noté qu'une fois, même envoyé deux fois en même temps.
 - Replay : croix à la couleur de l'équipe (couleurs de la vue), décalée du symbole du joueur, qui pâlit sur sa durée
   (« Visibles » 1 / 5 / 15 / 60 min ou jusqu'à la fin), couche « Cartes médicales » et repère « Médical » de la frise.
+- Décision du propriétaire : la croix médicale n'apparaît que sur le replay, au lieu du soin. Seule exception, au choix
+  de l'orga (« Croix sur le joueur pendant un soin », `showWhileTreating`, coupée par défaut) : en direct, une croix
+  sur le symbole du joueur de son départ vers BSE Médical à son retour (ou à sa carte notée, dix minutes au plus),
+  diffusée comme sa position (`memberAudience` : équipe et orgas, lui seul en Battle Royale solo). Soins en cours
+  gardés en mémoire du serveur seulement.

@@ -35,6 +35,8 @@ import { ScorePanel } from '../flags/ScoreBoard';
 import { useEscort } from '../escort/useEscort';
 import { useMortars } from '../mortar/useMortars';
 import { useMortarLayer } from '../map/mortarLayer';
+import { treatingMarks, useMedicLayer } from '../map/medicLayer';
+import { useMedic } from '../medic/useMedic';
 import { EscortStatus } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
 import { useRush } from '../rush/useRush';
@@ -108,6 +110,9 @@ export function LiveTab({ game }: { game: Game }) {
   // BravoSierraMortar (D79) : tous les mortiers et tirs, vus par l'orga.
   const mortars = useMortars({ socket: live.socket, gameId: game.id, as: 'orga' });
   useMortarLayer(map, mortars.state, null);
+  // BSE Médical (D103) : croix sur les joueurs en train de soigner, si l'option est choisie.
+  const medic = useMedic({ socket: live.socket, gameId: game.id, as: 'orga' });
+  useMedicLayer(map, useMemo(() => treatingMarks(live.snapshot?.members ?? [], live.snapshot?.teams ?? [], medic.treating), [live.snapshot, medic.treating]));
   // Escorte (D77) : avancement en direct et chemin imposé sur la carte.
   const escort = useEscort({ socket: live.socket, gameId: game.id, as: 'orga' });
   useEscortLayer(map, game.modes.includes('escort') ? escort.state : null, zones.zones);

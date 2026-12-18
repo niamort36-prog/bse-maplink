@@ -87,3 +87,19 @@ export function useMedicLayer(map: maplibregl.Map | null, marks: readonly MedicM
     redrawRef.current();
   }, [map, marks]);
 }
+
+/**
+ * En direct (option de l'orga, D103) : une croix sur le symbole de chaque joueur en train de
+ * soigner dans BSE Médical, à la couleur de son équipe. Rien d'autre n'apparaît en direct. Pur.
+ */
+export function treatingMarks(
+  members: ReadonlyArray<{ membershipId: string; teamId: string | null; position: { lon: number; lat: number } | null }>,
+  teams: ReadonlyArray<{ id: string; color: string }>,
+  treating: readonly string[],
+): MedicMark[] {
+  if (!treating.length) return [];
+  const color = new Map(teams.map((t) => [t.id, t.color]));
+  return members
+    .filter((m) => m.position && treating.includes(m.membershipId))
+    .map((m) => ({ id: m.membershipId, lon: m.position!.lon, lat: m.position!.lat, color: (m.teamId && color.get(m.teamId)) || '#C9A23A', fade: 1 }));
+}

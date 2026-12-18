@@ -93,6 +93,10 @@ export function MedicLinkPanel({ game, teams, readOnly, run, onSaved }: { game: 
             ))}
           </>
         )}
+        <label className="check">
+          <input type="checkbox" checked={link.showWhileTreating} disabled={readOnly} onChange={(e) => setLink({ ...link, showWhileTreating: e.target.checked })} /> {t('medic.showWhileTreating')}
+        </label>
+        <span className="hint">{t('medic.showWhileTreatingHint')}</span>
         <div className="field-row">
           {game.medicLink.enabled ? (
             <>

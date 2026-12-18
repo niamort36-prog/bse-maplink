@@ -18,7 +18,7 @@ describe('connecteur BSE Médical (D103)', () => {
   });
 
   it('liaison illisible → liaison coupée', () => {
-    expect(medicLinkOf({ enabled: true, code: 'a/b' })).toEqual({ enabled: false, code: '', teams: {} });
+    expect(medicLinkOf({ enabled: true, code: 'a/b' })).toEqual({ enabled: false, code: '', teams: {}, showWhileTreating: false });
     expect(medicLinkOf({ enabled: true, code: 'TM32-A', teams: { '00000000-0000-4000-8000-000000000001': 'red' } }).teams).toEqual({ '00000000-0000-4000-8000-000000000001': 'red' });
   });
 });

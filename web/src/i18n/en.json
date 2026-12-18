@@ -1852,6 +1852,8 @@
     "button": "BSE Medical",
     "opening": "Opening BSE Medical…",
     "sent": "Card logged: {{card}}",
-    "pending": "Card kept on the device, sent when the network is back."
+    "pending": "Card kept on the device, sent when the network is back.",
+    "showWhileTreating": "Cross on the player during care",
+    "showWhileTreatingHint": "Live, the player's symbol carries a cross while they are in BSE Medical, seen by those who already see them; it goes away when they return. Otherwise the cross only appears on the replay, where the care took place."
   }
 }

@@ -1852,6 +1852,8 @@
     "button": "BSE Médical",
     "opening": "Ouverture de BSE Médical…",
     "sent": "Carte notée : {{card}}",
-    "pending": "Carte notée sur l'appareil, envoyée au retour du réseau."
+    "pending": "Carte notée sur l'appareil, envoyée au retour du réseau.",
+    "showWhileTreating": "Croix sur le joueur pendant un soin",
+    "showWhileTreatingHint": "En direct, le symbole du joueur porte une croix tant qu'il est dans BSE Médical, vue de ceux qui le voient déjà ; elle disparaît à son retour. Sinon, la croix n'apparaît que sur le replay, à l'endroit du soin."
   }
 }

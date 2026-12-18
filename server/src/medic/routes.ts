@@ -47,7 +47,30 @@ export const medicRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const { actor } = await actorFor(app.db, req.principal!, req.params.gameId, { read: true });
-      return app.medic.access(req.params.gameId, actor.kind === 'orga' ? actor : { kind: 'member', teamId: actor.teamId });
+      return app.medic.access(req.params.gameId, actor.kind === 'orga' ? actor : { kind: 'member', teamId: actor.teamId, membershipId: actor.membershipId });
+    },
+  );
+
+  app.post(
+    '/games/:gameId/medic/treating',
+    {
+      preHandler: requireSession,
+      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['medical'],
+        summary: 'Soin en cours dans BSE Médical (joueur)',
+        description: "Si l'orga l'a choisi (`medicLink.showWhileTreating`), une croix s'affiche sur le symbole du joueur, pour ceux qui le voient déjà, de son départ vers BSE Médical (`active: true`) à son retour (`active: false`), dix minutes au plus.",
+        security,
+        params: gameParams,
+        body: z.object({ active: z.boolean() }),
+        response: { 204: z.null(), ...errors },
+      },
+    },
+    async (req, reply) => {
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      if (actor.kind !== 'member') throw new HttpError(403, 'FORBIDDEN', 'Réservé aux joueurs.');
+      await app.medic.setTreating(req.params.gameId, actor.membershipId, actor.teamId, req.body.active);
+      return reply.code(204).send(null);
     },
   );
 
