@@ -91,7 +91,8 @@
     "radio": "Radio frequency",
     "noMembers": "No players yet.",
     "joinedAt": "Joined",
-    "apiKeys": "API keys"
+    "apiKeys": "API keys",
+    "home": "Home"
   },
   "join": {
     "title": "Join a game",
