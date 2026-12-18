@@ -53,6 +53,8 @@ import { DroneService } from './drones/service.js';
 import { droneRoutes } from './drones/routes.js';
 import { meshRoutes } from './mesh/routes.js';
 import { refereeRoutes } from './referee/routes.js';
+import { missionRoutes } from './missions/routes.js';
+import { MissionService } from './missions/service.js';
 import { startDroneMqtt } from './drones/mqtt.js';
 import { adminRoutes } from './admin/routes.js';
 import { EventBus } from './integrations/bus.js';
@@ -84,6 +86,7 @@ declare module 'fastify' {
     replay: ReplayService;
     perks: PerkService;
     drones: DroneService;
+    missions: MissionService;
   }
 }
 
@@ -192,6 +195,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
       await v1.register(droneRoutes);
       await v1.register(meshRoutes);
       await v1.register(refereeRoutes);
+      await v1.register(missionRoutes);
       await v1.register(adminRoutes);
       await v1.register(webhookRoutes);
       await v1.register(exportRoutes);
@@ -205,6 +209,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   app.decorate('live', live);
   app.decorate('objects', new ObjectService(app));
   app.decorate('chat', new ChatService(app));
+  app.decorate('missions', new MissionService(app));
   app.decorate('orbat', new OrbatService(app));
   app.decorate('zones', new ZoneService(app));
   const flagsSvc = new FlagService(app);

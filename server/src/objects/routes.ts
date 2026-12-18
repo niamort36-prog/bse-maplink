@@ -172,7 +172,8 @@ export const objectRoutes: FastifyPluginAsyncZod = async (app) => {
         .from(photos)
         .where(and(eq(photos.id, photoId), eq(photos.gameId, gameId)));
       const mine = row && actor.kind === 'member' && row.uploader === actor.membershipId;
-      if (!row || (!mine && !(await app.objects.canSeePhoto(gameId, photoId, actor)))) throw notFound('Photo introuvable.');
+      const visible = mine || (row && ((await app.objects.canSeePhoto(gameId, photoId, actor)) || (await app.missions.canSeePhoto(gameId, photoId, actor))));
+      if (!row || !visible) throw notFound('Photo introuvable.');
       const ext = row.mime.split('/')[1] === 'jpeg' ? 'jpg' : row.mime.split('/')[1];
       return reply
         .header('cache-control', 'private, max-age=86400, immutable')

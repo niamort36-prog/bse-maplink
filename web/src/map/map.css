@@ -449,3 +449,30 @@
 .zone-alert.referee-alert-good .zone-alert-body > span:first-child { color: #6FCF7F; }
 .zone-alert.referee-alert-warning { border-left-color: #FF8A5C; }
 .zone-alert.referee-alert-warning .zone-alert-body > span:first-child { color: #FF8A5C; }
+
+/* Missions (D94) : épinglées en haut du chat, point sur la carte */
+.mission-pins { display: grid; gap: 6px; margin-bottom: 6px; max-height: 45%; overflow: auto; }
+.mission-card { border: 1px solid var(--gold); border-left-width: 4px; border-radius: var(--radius); background: rgba(255, 210, 77, 0.06); padding: 4px 8px 6px; }
+.mission-card.mission-new { box-shadow: 0 0 0 2px rgba(255, 210, 77, 0.35); }
+.mission-head { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 4px 0; cursor: pointer; min-height: 40px; }
+.mission-head > svg { color: var(--gold); flex: none; }
+.mission-title { flex: 1; display: grid; }
+.mission-kicker { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); }
+.mission-body { display: grid; gap: 6px; padding: 2px 0 4px; }
+.mission-desc { margin: 0; white-space: pre-wrap; }
+.mission-objectives { margin: 0; padding-left: 1.3rem; }
+.mission-acks { margin: 0; font-size: 0.8rem; }
+.mission-ack { width: 100%; margin-top: 4px; }
+.mission-photos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mission-photo { width: 72px; height: 72px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-panel); overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: zoom-in; }
+.mission-photo img { width: 100%; height: 100%; object-fit: cover; }
+.mission-photo-edit { display: grid; justify-items: center; gap: 2px; }
+.mission-assign { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; display: grid; gap: 8px; }
+.mission-group { margin: 8px 0 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim, #9aa); }
+.mission-marker { display: grid; justify-items: center; background: none; border: 0; padding: 0; cursor: pointer; }
+.mission-marker::after { content: ''; width: 14px; height: 14px; background: #FFD24D; border: 2px solid #0A0F0F; transform: rotate(45deg); margin-top: -2px; }
+.mission-marker span { background: #0A0F0F; color: #FFD24D; border: 1px solid #FFD24D; border-radius: 4px; padding: 1px 6px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.mission-marker.mission-draft span { border-style: dashed; color: #E8E2CF; }
+.mission-marker.mission-success::after { background: #6FCF7F; }
+.mission-marker.mission-failure::after { background: #FF8A5C; }
+.mission-marker.selected span { background: #FFD24D; color: #0A0F0F; }

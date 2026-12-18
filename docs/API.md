@@ -107,6 +107,7 @@ jamais ce qu'il n'a pas le droit de voir.
 | `flag:capture` | capture avec délai lancée, en pause ou reprise (`progressMs` à l'heure `at`, `paused`) ; `by` seulement pour l'équipe et les orgas |
 | `flag:captureEnded` | `{ flagId, teamId, result: 'captured' \| 'cancelled', reason }` |
 | `orga:alert` | alerte pour les orgas (anomalie GPS…) |
+| `mission:upserted` / `mission:removed` | mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée / `{ id }` |
 | `referee:note` | bon point ou avertissement d'un Marshall (D93), au joueur noté ou à toute l'unité |
 
 ### Événements client → serveur
@@ -148,6 +149,7 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `flag.victory` | équipe gagnante (null = égalité), raison (`target`, `allFlags`, `time`, `ended`), scores |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |
 | `order.created` | `{ order }` |
+| `mission.assigned` / `mission.resolved` | entrée du journal : titre, équipe, destinataire ; verdict et points (D94) |
 
 ```json
 {
@@ -321,3 +323,12 @@ les joueurs). Tag `arbitrage` :
 - `POST /games/{gameId}/referee-notes` `{ kind: 'good' | 'warning', membershipId | unitId, note }`
   (orga ou Marshall) : noté au journal (`referee_note`) et signalé par `referee:note` ;
 - `GET /games/{gameId}/referee-notes` : les notes de la partie, les plus récentes d'abord.
+
+## Missions (D94)
+
+Tag `missions` (droit `games`). L'orga prépare (`POST /games/{gameId}/missions`, `PUT …/{missionId}`,
+`DELETE …/{missionId}`), attribue (`POST …/{missionId}/assign` `{ target: 'team' | 'command' | 'unit' | 'member', teamId, unitId?, membershipId? }`)
+et juge (`POST …/{missionId}/resolve` `{ result: 'success' | 'failure', scoreDelta, commandDelta }`).
+Un destinataire accuse réception (`POST …/{missionId}/ack`). `GET /games/{gameId}/missions` : toutes pour l'orga,
+celles reçues pour un joueur (jamais un brouillon). Photos : envoyées d'abord par `POST /games/{gameId}/photos`,
+puis leurs identifiants dans `photoIds` (2 au plus).

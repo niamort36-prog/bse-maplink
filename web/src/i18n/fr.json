@@ -45,7 +45,8 @@
       "live": "Direct",
       "perks": "Perks",
       "integrations": "Intégrations",
-      "modes": "Modes de jeu"
+      "modes": "Modes de jeu",
+      "missions": "Missions"
     },
     "description": "Description",
     "startsAt": "Début",
@@ -648,7 +649,10 @@
     "rush_given": "Ruée : « {{zone}} » donné à {{team}} par l'orga ({{n}}/{{total}})",
     "rush_returned": "Ruée : « {{zone}} » rendu à la défense par l'orga",
     "referee_good": "{{by}} : bon point à {{name}}{{note}}",
-    "referee_warning": "{{by}} : avertissement à {{name}}{{note}}"
+    "referee_warning": "{{by}} : avertissement à {{name}}{{note}}",
+    "mission_assigned": "Mission « {{title}} » attribuée à {{name}}",
+    "mission_resolved_success": "Mission « {{title}} » réussie ({{name}})",
+    "mission_resolved_failure": "Mission « {{title}} » échouée ({{name}})"
   },
   "perks": {
     "title": "Perks",
@@ -1512,5 +1516,69 @@
     "history": "Notes de la partie ({{count}})",
     "receivedGood": "Bon point du Marshall {{name}}",
     "receivedWarning": "Avertissement du Marshall {{name}}"
+  },
+  "missions": {
+    "title": "Missions",
+    "new": "Nouvelle mission",
+    "empty": "Aucune mission. Préparez-en une : les joueurs ne la voient qu'une fois attribuée.",
+    "editor": "Mission",
+    "status": {
+      "draft": "Brouillon",
+      "assigned": "En cours",
+      "success": "Réussie",
+      "failure": "Échouée"
+    },
+    "statusHint": {
+      "draft": "Brouillon : invisible des joueurs tant qu'elle n'est pas attribuée.",
+      "assigned": "Attribuée : épinglée en haut du chat des destinataires jusqu'à votre verdict.",
+      "success": "Réussie : décrochée du chat des joueurs.",
+      "failure": "Échouée : décrochée du chat des joueurs."
+    },
+    "fieldTitle": "Titre",
+    "fieldDescription": "Description",
+    "fieldObjectives": "Objectifs",
+    "objectivesHint": "Un objectif par ligne",
+    "fieldPhotos": "Photos ({{max}} au plus)",
+    "addPhoto": "Ajouter une photo",
+    "removePhoto": "Retirer",
+    "fieldPoint": "Point sur la carte",
+    "placePoint": "Placer le point",
+    "movePoint": "Déplacer le point",
+    "clearPoint": "Retirer le point",
+    "pointHint": "Montré aux seuls destinataires, une fois la mission attribuée.",
+    "placeHint": "Touchez la carte pour placer le point de la mission.",
+    "assign": "Attribuer",
+    "reassign": "Réattribuer",
+    "target": "Destinataire",
+    "targets": {
+      "team": "Équipe",
+      "command": "Commandement",
+      "unit": "Unité",
+      "member": "Joueur"
+    },
+    "team": "Équipe",
+    "unit": "Unité",
+    "member": "Joueur",
+    "send": "Envoyer la mission",
+    "resend": "Renvoyer à ce destinataire",
+    "assignedTo": "Attribuée à {{name}}.",
+    "verdict": "Verdict",
+    "verdictHint": "Points donnés (ou retirés, en négatif) à l'équipe : score du mode drapeaux et points de commandement. 0 = rien.",
+    "scoreDelta": "Points de score",
+    "commandDelta": "Points de commandement",
+    "success": "Victoire",
+    "failure": "Échec",
+    "confirmSuccess": "Déclarer « {{title}} » réussie ?",
+    "confirmFailure": "Déclarer « {{title}} » échouée ?",
+    "recipients": "Destinataires ({{count}})",
+    "ackedAt": "reçu à {{time}}",
+    "notAcked": "pas encore lu",
+    "acks": "{{count}}/{{total}} reçu",
+    "delete": "Supprimer la mission",
+    "confirmDelete": "Supprimer « {{title}} » ?",
+    "ack": "Bien reçu",
+    "ackFailed": "Accusé non envoyé : réessayez avec du réseau.",
+    "showOnMap": "Voir sur la carte",
+    "openPhoto": "Agrandir la photo"
   }
 }

@@ -32,6 +32,10 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.player_removed', { name: who });
     case 'player_left':
       return t('journal.player_left', { name: who });
+    case 'mission_assigned':
+      return t('journal.mission_assigned', { title: String(p.title ?? ''), name: String(p.targetName ?? '') });
+    case 'mission_resolved':
+      return t(p.result === 'success' ? 'journal.mission_resolved_success' : 'journal.mission_resolved_failure', { title: String(p.title ?? ''), name: String(p.targetName ?? '') });
     case 'referee_note':
       return t(p.kind === 'warning' ? 'journal.referee_warning' : 'journal.referee_good', {
         by: String(p.byName ?? ''),

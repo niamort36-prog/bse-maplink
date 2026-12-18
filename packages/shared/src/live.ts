@@ -5,6 +5,7 @@ import type { CommandEntry } from './command.js';
 import type { MortarShot } from './mortar.js';
 import { z } from 'zod';
 import type { RefereeNote } from './referee.js';
+import type { Mission } from './missions.js';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
 import type { Message, Order } from './chat.js';
@@ -180,6 +181,9 @@ export interface ServerEvents {
   'mortar:changed': () => void;
   /** Bon point ou avertissement d'un Marshall (D93), au joueur ou à l'unité notée. */
   'referee:note': (note: RefereeNote) => void;
+  /** Mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée. */
+  'mission:upserted': (mission: Mission) => void;
+  'mission:removed': (r: { id: string }) => void;
 }
 
 export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };

@@ -707,3 +707,44 @@ export const refereeNotes = pgTable(
   },
   (t) => [index('referee_notes_game_idx').on(t.gameId)],
 );
+
+/**
+ * Missions (D94) : préparées par l'orga, montrées aux seuls destinataires une fois
+ * attribuées. Destinataires figés à l'attribution (accusés de réception, comme un ordre).
+ */
+export const missions = pgTable(
+  'missions',
+  {
+    id: id(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    objectives: jsonb('objectives').$type<string[]>().notNull().default([]),
+    photoIds: jsonb('photo_ids').$type<string[]>().notNull().default([]),
+    lon: doublePrecision('lon'),
+    lat: doublePrecision('lat'),
+    status: text('status').notNull().default('draft'),
+    target: text('target'),
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'set null' }),
+    unitId: uuid('unit_id').references(() => units.id, { onDelete: 'set null' }),
+    membershipId: uuid('membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    targetName: text('target_name'),
+    assignedAt: timestamp('assigned_at', { withTimezone: true }),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    scoreDelta: integer('score_delta').notNull().default(0),
+    commandDelta: integer('command_delta').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('missions_game_idx').on(t.gameId)],
+);
+
+export const missionRecipients = pgTable(
+  'mission_recipients',
+  {
+    missionId: uuid('mission_id').notNull().references(() => missions.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id').notNull().references(() => memberships.id, { onDelete: 'cascade' }),
+    ackAt: timestamp('ack_at', { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.missionId, t.membershipId] })],
+);

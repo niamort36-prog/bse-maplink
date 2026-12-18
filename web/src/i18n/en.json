@@ -45,7 +45,8 @@
       "live": "Live",
       "perks": "Perks",
       "integrations": "Integrations",
-      "modes": "Game modes"
+      "modes": "Game modes",
+      "missions": "Missions"
     },
     "description": "Description",
     "startsAt": "Start",
@@ -648,7 +649,10 @@
     "rush_given": "Rush: “{{zone}}” given to {{team}} by the organizer ({{n}}/{{total}})",
     "rush_returned": "Rush: “{{zone}}” returned to the defense by the organizer",
     "referee_good": "{{by}}: good point to {{name}}{{note}}",
-    "referee_warning": "{{by}}: warning to {{name}}{{note}}"
+    "referee_warning": "{{by}}: warning to {{name}}{{note}}",
+    "mission_assigned": "Mission “{{title}}” assigned to {{name}}",
+    "mission_resolved_success": "Mission “{{title}}” succeeded ({{name}})",
+    "mission_resolved_failure": "Mission “{{title}}” failed ({{name}})"
   },
   "perks": {
     "title": "Perks",
@@ -1512,5 +1516,69 @@
     "history": "Game notes ({{count}})",
     "receivedGood": "Good point from marshal {{name}}",
     "receivedWarning": "Warning from marshal {{name}}"
+  },
+  "missions": {
+    "title": "Missions",
+    "new": "New mission",
+    "empty": "No missions. Prepare one: players only see it once assigned.",
+    "editor": "Mission",
+    "status": {
+      "draft": "Draft",
+      "assigned": "In progress",
+      "success": "Succeeded",
+      "failure": "Failed"
+    },
+    "statusHint": {
+      "draft": "Draft: hidden from players until assigned.",
+      "assigned": "Assigned: pinned at the top of the recipients' chat until your verdict.",
+      "success": "Succeeded: removed from the players' chat.",
+      "failure": "Failed: removed from the players' chat."
+    },
+    "fieldTitle": "Title",
+    "fieldDescription": "Description",
+    "fieldObjectives": "Objectives",
+    "objectivesHint": "One objective per line",
+    "fieldPhotos": "Photos (at most {{max}})",
+    "addPhoto": "Add a photo",
+    "removePhoto": "Remove",
+    "fieldPoint": "Point on the map",
+    "placePoint": "Place the point",
+    "movePoint": "Move the point",
+    "clearPoint": "Remove the point",
+    "pointHint": "Shown to the recipients only, once the mission is assigned.",
+    "placeHint": "Tap the map to place the mission point.",
+    "assign": "Assign",
+    "reassign": "Reassign",
+    "target": "Recipient",
+    "targets": {
+      "team": "Team",
+      "command": "Command",
+      "unit": "Unit",
+      "member": "Player"
+    },
+    "team": "Team",
+    "unit": "Unit",
+    "member": "Player",
+    "send": "Send the mission",
+    "resend": "Send to this recipient",
+    "assignedTo": "Assigned to {{name}}.",
+    "verdict": "Verdict",
+    "verdictHint": "Points given (or taken, if negative) to the team: flag-mode score and command points. 0 = nothing.",
+    "scoreDelta": "Score points",
+    "commandDelta": "Command points",
+    "success": "Victory",
+    "failure": "Failure",
+    "confirmSuccess": "Declare “{{title}}” succeeded?",
+    "confirmFailure": "Declare “{{title}}” failed?",
+    "recipients": "Recipients ({{count}})",
+    "ackedAt": "received at {{time}}",
+    "notAcked": "not read yet",
+    "acks": "{{count}}/{{total}} received",
+    "delete": "Delete the mission",
+    "confirmDelete": "Delete “{{title}}”?",
+    "ack": "Received",
+    "ackFailed": "Acknowledgement not sent: try again with network.",
+    "showOnMap": "Show on the map",
+    "openPhoto": "Enlarge the photo"
   }
 }

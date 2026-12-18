@@ -19,7 +19,7 @@ import { LiveBadge } from '../live/LiveBadge';
 import { useBattery } from '../platform/battery';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, REDFOR_SHADES } from '@bse/shared';
+import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, missionOpen, REDFOR_SHADES } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
 import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
@@ -80,6 +80,8 @@ import { UnitFilterPanel } from '../live/UnitFilterPanel';
 import { NO_FILTER, type UnitFilter } from '../live/features';
 import { loadRoute, RouteTool } from '../tools/RouteTool';
 import { RefereeAlerts, RefereePanel } from '../referee/RefereePanel';
+import { missionsToAck, useMissions } from '../missions/useMissions';
+import { useMissionMarkers } from '../missions/missionMarkers';
 import { pointsOf, useCommand } from '../command/useCommand';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
@@ -164,6 +166,10 @@ export function PlayerMapPage() {
     [profile?.team?.id, profile?.membershipId, unitFilter, marshal],
   );
   const setProfile = usePlayerSession((st) => st.setProfile);
+  // Missions reçues (D94) : épinglées dans le chat, point sur la carte.
+  const missions = useMissions({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  const openMissions = useMemo(() => missions.missions.filter(missionOpen), [missions.missions]);
+  const missionAcks = missionsToAck(missions.missions, profile?.membershipId ?? null).length;
   // Bons points et avertissements d'un Marshall, reçus par le joueur noté (ou son unité).
   const [refNotes, setRefNotes] = useState<Array<RefereeNote & { key: string }>>([]);
   useEffect(() => {
@@ -218,6 +224,7 @@ export function PlayerMapPage() {
       }));
     return { ...snap, members: [...snap.members, ...extra] };
   }, [live.snapshot, perks.revealed, jammed, profile?.membershipId]);
+  useMissionMarkers(map, openMissions);
   useLiveLayer(map, mapSnapshot, viewer, live.clockSkew, (sym) => {
     // Toucher un allié → suivi en direct (pas soi-même, pas pendant une mesure).
     if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom) return;
@@ -644,7 +651,7 @@ export function PlayerMapPage() {
         )}
         {profile && (
           <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
-            <Icon name="mail" />{chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
+            <Icon name="mail" />{chat.unread.total + missionAcks > 0 && <span className="count-badge">{chat.unread.total + missionAcks}</span>}
           </button>
         )}
         {profile && marshal && (
@@ -797,6 +804,8 @@ export function PlayerMapPage() {
           canWrite={canWrite}
           onLocate={locate}
           onClose={() => setPanel(null)}
+          missions={marshal ? [] : missions.missions}
+          onAckMission={(id) => void missions.ack(id).catch(() => setNotice(t('missions.ackFailed')))}
         />
       )}
       {panel === 'orders' && profile && (

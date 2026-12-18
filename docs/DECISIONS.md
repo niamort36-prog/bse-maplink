@@ -1529,3 +1529,20 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Bons points et avertissements (`referee_notes`, tag `arbitrage`) : à un joueur ou à une
   unité, avec un motif ; journal (`referee_note`, avertissement en événement clé), alerte
   `referee:note` au joueur ou à toute l'unité. Pas d'effet sur le score : l'orga décide.
+
+## D94 — Missions
+
+- Préparées par l'orga (onglet « Missions ») : titre, description, objectifs (10 au plus),
+  2 photos (même stockage que les photos de la carte, D64), point sur la carte. Brouillon
+  invisible des joueurs, même dans les trames (émis à la seule room orga).
+- Attribuées à une équipe, à son commandement (niveau ≤ capitaine), à une unité (avec ses
+  sous-unités, comme un ordre) ou à un joueur. Destinataires **figés** à l'attribution
+  (`mission_recipients`), avec accusé de réception ; une réattribution retire la mission
+  aux anciens (`mission:removed`). Les photos d'une mission ne sont servies qu'à qui la voit.
+- Chez le joueur : épinglée en haut du fil correspondant (équipe — aussi pour une mission
+  personnelle —, escouade ou commandement), comptée dans la pastille du chat tant qu'elle
+  n'est pas lue, point en losange doré sur la carte. Pas dans le canal orga.
+- Verdict de l'orga (réussie / échouée) : la mission se décroche ; points de score
+  (`ScoreService.adjust`, D76) et/ou de commandement (`CommandService.adjust`, D88) à
+  l'équipe, positifs ou négatifs. Journal `mission_assigned` / `mission_resolved`
+  (webhooks `mission.assigned` / `mission.resolved`). Une mission jugée ne se rouvre pas.

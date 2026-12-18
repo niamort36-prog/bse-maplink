@@ -35,6 +35,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   chat: 'messages',
   ordres: 'messages',
   arbitrage: 'games',
+  missions: 'games',
   webhooks: 'webhooks',
   exports: 'export',
 };
@@ -95,6 +96,8 @@ export const WEBHOOK_EVENTS = [
   'mortar.impact',
   'message.created',
   'order.created',
+  'mission.assigned',
+  'mission.resolved',
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 export const webhookEventSchema = z.enum(WEBHOOK_EVENTS);
@@ -140,6 +143,8 @@ export const JOURNAL_WEBHOOK_EVENT: Partial<Record<string, WebhookEvent>> = {
   perk_neutralized: 'perk.neutralized',
   flag_captured: 'flag.captured',
   score_adjusted: 'flag.score_adjusted',
+  mission_assigned: 'mission.assigned',
+  mission_resolved: 'mission.resolved',
   flag_victory: 'flag.victory',
   escort_step: 'escort.zone',
   escort_victory: 'escort.victory',

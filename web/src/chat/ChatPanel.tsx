@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { COMMAND_MAX_LEVEL } from '@bse/shared';
+import { COMMAND_MAX_LEVEL, missionOpen, missionThread, type Mission } from '@bse/shared';
+import { MissionCard } from '../missions/MissionCard';
 import { hhmm } from '../objects/render';
 import { notificationPermission, requestNotifications } from '../platform/notify';
 import { isUnread, threadOf, type ShownMessage, type ThreadKey } from './model';
@@ -26,10 +27,13 @@ interface Props {
   onClose?: () => void;
   /** Dans la console : panneau intégré, pas une feuille par-dessus la carte. */
   embedded?: boolean;
+  /** Missions reçues (D94), épinglées en haut de leur canal jusqu'au verdict de l'orga. */
+  missions?: Mission[];
+  onAckMission?: (id: string) => void;
 }
 
 /** Chat (§4.8) : canaux équipe, escouade, commandement, orga, messages privés. */
-export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded }: Props) {
+export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], onAckMission }: Props) {
   const { t } = useTranslation();
   const tabs: Tab[] =
     mode === 'orga'
@@ -63,6 +67,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [visible.length, tab, peer]);
 
+  const pinned = missions.filter((m) => missionOpen(m) && missionThread(m) === tab);
   const nameOf = (id: string | null) => teammates.find((p) => p.id === id)?.name ?? '?';
   const teamOf = (id: string | null) => teams.find((x) => x.id === id);
 
@@ -137,6 +142,13 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
         <>
           {tab === 'dm' && peer && (
             <button className="link-button" onClick={() => setPeer(null)}>← {nameOf(peer)}</button>
+          )}
+          {pinned.length > 0 && (
+            <div className="mission-pins">
+              {pinned.map((m) => (
+                <MissionCard key={m.id} mission={m} me={me.membershipId} onAck={onAckMission ? () => onAckMission(m.id) : undefined} onLocate={onLocate} />
+              ))}
+            </div>
           )}
           <div className="chat-list" ref={listRef} role="log" aria-live="polite">
             {visible.length === 0 && <p className="dim">{t('chat.empty')}</p>}
