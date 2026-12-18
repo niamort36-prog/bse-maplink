@@ -2,7 +2,7 @@
 // DevTools, pour avoir un en-tête et un pied de page sombres avec le numéro de page, des signets
 // et des liens internes. Le PDF va dans web/public/guide/.
 // Usage : npm run guide (depuis la racine). Edge ou Chrome doit être installé.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -91,6 +91,14 @@ try {
   console.log(`Manuel écrit : ${out} (${Math.round(Buffer.from(data, 'base64').length / 1024)} Ko)`);
   ws.close();
 } finally {
+  // Sous Windows, Edge se relance dans un autre processus : tuer celui qu'on a lancé laisse vivre le
+  // navigateur et ses enfants. On arrête tous ceux qui portent notre profil temporaire.
+  if (process.platform === 'win32') {
+    try {
+      const filter = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${profile}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      execFileSync('powershell', ['-NoProfile', '-Command', filter], { stdio: 'ignore' });
+    } catch {}
+  }
   proc.kill();
   await sleep(300);
   // Le navigateur peut garder un fichier du profil ouvert quelques instants (Windows) :

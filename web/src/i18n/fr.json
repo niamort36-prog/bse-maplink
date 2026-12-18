@@ -850,7 +850,8 @@
       "journal": "Journal",
       "chat": "Chat",
       "filters": "Filtres",
-      "report": "Bilan"
+      "report": "Bilan",
+      "pdf": "Bilan PDF"
     },
     "layers": "Afficher",
     "layer": {
@@ -1638,5 +1639,36 @@
     "loaded": "« {{name}} » chargé : {{teams}} équipes et {{units}} unités créées, {{zones}} zones, {{flags}} drapeaux, {{objects}} marqueurs.",
     "skipped": "{{count}} élément(s) laissé(s) de côté (escorté à redésigner, donnée invalide…).",
     "confirmDelete": "Supprimer le terrain « {{name}} » ? Les parties déjà préparées ne changent pas."
+  },
+  "aar": {
+    "hint": "Composez le bilan de la partie : cochez les sections, capturez la carte aux moments clés (placez la frise, cadrez, puis « Capturer »), ajoutez la carte de chaleur, puis imprimez en PDF.",
+    "docTitle": "Bilan de partie",
+    "sectionsLabel": "Sections du bilan",
+    "sections": {
+      "summary": "Synthèse (MVP, équipes)",
+      "timeline": "Objectifs de la partie",
+      "snapshots": "Instantanés de la carte",
+      "heatmap": "Carte de chaleur",
+      "perks": "Perks utilisés",
+      "players": "Statistiques par joueur",
+      "units": "Statistiques par unité",
+      "journal": "Journal complet",
+      "chat": "Historique des messages"
+    },
+    "capture": "Capturer la carte à {{time}}",
+    "captureHint": "La carte est prise telle qu'elle est affichée : fond, cadrage, couches et filtres compris.",
+    "caption": "Légende (facultative)",
+    "removeShot": "Retirer",
+    "heatCapture": "Capturer la carte de chaleur",
+    "heatAgain": "Refaire la carte de chaleur",
+    "heatHint": "Présence cumulée des joueurs sur toute la partie, selon les filtres d'équipe et d'unité choisis.",
+    "snapshotAt": "La carte à {{time}}",
+    "playerCount_one": "{{count}} joueur",
+    "playerCount_other": "{{count}} joueurs",
+    "jammed": "Brouillés",
+    "unit": "Unité",
+    "unitsHint": "Chaque unité compte ses joueurs et ceux de ses sous-unités (ORBAT de fin de partie).",
+    "print": "Imprimer le bilan en PDF",
+    "printHint": "Dans la fenêtre d'impression, choisissez « Enregistrer au format PDF ». Les couleurs s'impriment si « Graphiques d'arrière-plan » est coché."
   }
 }

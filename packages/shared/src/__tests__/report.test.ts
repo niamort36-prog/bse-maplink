@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameReport, heatPoints, trackDistance, type TrackPoint } from '../index.js';
+import { gameReport, unitReports, heatPoints, trackDistance, type TrackPoint } from '../index.js';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -53,5 +53,17 @@ describe('bilan de fin de partie (D85)', () => {
     const track: TrackPoint[] = [[0, 1, 1, null], [5_000, 1, 1, null], [15_000, 2, 2, null], [31_000, 3, 3, null]];
     expect(heatPoints([[A, track]], () => true)).toEqual([[1, 1], [2, 2], [3, 3]]);
     expect(heatPoints([[A, track]], (id) => id !== A)).toEqual([]);
+  });
+});
+
+describe('bilan par unité (D97)', () => {
+  it('additionne les joueurs de l\'unité et de ses sous-unités, dans l\'ordre de l\'arbre', () => {
+    const p = (membershipId: string, distanceM: number, captures = 0) => ({ membershipId, teamId: 't', distanceM, captures, objectives: 0, perks: 0, hits: 0, points: captures * 50 });
+    const rows = unitReports(
+      [p('a', 100, 1), p('b', 200), p('c', 50)],
+      [{ membershipId: 'a', unitId: 'S' }, { membershipId: 'b', unitId: 'G1' }, { membershipId: 'c', unitId: null }],
+      [{ id: 'G1', teamId: 't', parentId: 'S' }, { id: 'S', teamId: 't', parentId: null }],
+    );
+    expect(rows.map((r) => [r.unitId, r.depth, r.players, r.distanceM, r.captures])).toEqual([['S', 0, 2, 300, 1], ['G1', 1, 1, 200, 0]]);
   });
 });

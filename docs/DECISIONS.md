@@ -1575,3 +1575,16 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   comptée (`skipped`) sans annuler le reste. Un QR de drapeau n'est repris que s'il est au compte
   qui charge et libre dans la partie.
 - Export / import en fichier JSON (`.bse-terrain.json`) pour passer un terrain à un autre orga.
+
+## D97 — Bilan PDF de fin de partie (AAR)
+
+- Composé dans le replay (onglet « Bilan PDF »), entièrement sur l'appareil : rien de nouveau côté
+  serveur, les données sont celles du replay (journal, chat, positions, ORBAT final).
+- PDF par l'impression du navigateur (feuille `.aar-sheet`, A4, une section par page), comme la planche
+  d'invitations : pas de bibliothèque PDF embarquée, et les polices de l'app sont reprises.
+- Instantanés : la carte du replay capturée telle qu'affichée (fond, cadrage, couches, filtres),
+  lue pendant un rendu (`map/capture.ts`, sans `preserveDrawingBuffer`). Carte de chaleur : toute la
+  partie (la frise va à la fin le temps de la capture, puis revient).
+- Statistiques par unité (`unitReports`, shared/report.ts) : chaque unité additionne ses joueurs et
+  ceux de ses sous-unités, ORBAT de fin de partie (D52).
+- Logo : l'icône de l'app (`app-icon.svg`) en attendant le logo définitif.

@@ -163,3 +163,56 @@ export function heatPoints(tracks: Iterable<[string, readonly TrackPoint[]]>, ke
   }
   return out;
 }
+
+export interface UnitReport {
+  unitId: string;
+  teamId: string;
+  /** Profondeur dans l'ORBAT (0 = racine), pour l'indentation. */
+  depth: number;
+  /** Joueurs de l'unité et de ses sous-unités. */
+  players: number;
+  distanceM: number;
+  captures: number;
+  objectives: number;
+  perks: number;
+  hits: number;
+  points: number;
+}
+
+/**
+ * Bilan par unité (AAR, D97) : chaque unité additionne ses joueurs et ceux de ses
+ * sous-unités. Ordre de l'arbre (parent puis enfants). Pur.
+ */
+export function unitReports(
+  players: readonly PlayerReport[],
+  members: readonly Pick<ReplayMember, 'membershipId' | 'unitId'>[],
+  units: readonly { id: string; teamId: string; parentId: string | null }[],
+): UnitReport[] {
+  const unitOf = new Map(members.map((m) => [m.membershipId, m.unitId]));
+  const children = new Map<string | null, string[]>();
+  for (const u of units) {
+    const parent = u.parentId && units.some((x) => x.id === u.parentId) ? u.parentId : null;
+    children.set(parent, [...(children.get(parent) ?? []), u.id]);
+  }
+  const byId = new Map(units.map((u) => [u.id, u]));
+  const out: UnitReport[] = [];
+  const walk = (id: string, depth: number): Set<string> => {
+    const row: UnitReport = { unitId: id, teamId: byId.get(id)!.teamId, depth, players: 0, distanceM: 0, captures: 0, objectives: 0, perks: 0, hits: 0, points: 0 };
+    out.push(row);
+    const ids = new Set<string>([id]);
+    for (const c of children.get(id) ?? []) for (const x of walk(c, depth + 1)) ids.add(x);
+    for (const p of players) {
+      if (!ids.has(unitOf.get(p.membershipId) ?? '')) continue;
+      row.players++;
+      row.distanceM += p.distanceM;
+      row.captures += p.captures;
+      row.objectives += p.objectives;
+      row.perks += p.perks;
+      row.hits += p.hits;
+      row.points += p.points;
+    }
+    return ids;
+  };
+  for (const root of children.get(null) ?? []) walk(root, 0);
+  return out;
+}

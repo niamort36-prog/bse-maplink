@@ -34,6 +34,8 @@ import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
 import { useHeatLayer } from '../map/heatLayer';
 import { useRushLayer } from '../map/rushLayer';
 import { ReportPanel } from './ReportPanel';
+import { AarPanel } from './AarPanel';
+import { captureMap } from '../map/capture';
 import { useSettings } from '../state/settings';
 import { describeEntry } from '../zones/JournalPanel';
 import type { UnitDisplay, Viewer } from '../live/features';
@@ -82,10 +84,10 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   const [hiddenUnits, setHiddenUnits] = useState<Set<string>>(new Set());
   const [unitDisplay, setUnitDisplay] = useState<UnitDisplay>('auto');
   const [layers, setLayers] = useState({ markers: true, drawings: true, zones: true, flags: true, rush: true, perks: true, heat: false });
-  const [side, setSide] = useState<'journal' | 'chat' | 'filters' | 'report'>('journal');
+  const [side, setSide] = useState<'journal' | 'chat' | 'filters' | 'report' | 'pdf'>('journal');
   // Bilan et carte de chaleur portent sur toute la partie : on charge tout (D85).
   useEffect(() => {
-    if (side === 'report' || layers.heat) ensureAll();
+    if (side === 'report' || side === 'pdf' || layers.heat) ensureAll();
   }, [side, layers.heat, ensureAll]);
 
   // Lecture : le curseur avance de FRAME_MS × vitesse à chaque image.
@@ -240,6 +242,20 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   }, [layers.heat, heatT, meta.members, view, hiddenTeams, hiddenUnits, tracks, version]);
   useHeatLayer(map, heat);
 
+  // Bilan PDF (D97) : carte de chaleur de toute la partie, puis la vue revient où elle était.
+  const captureHeat = useCallback(async () => {
+    if (!map) return null;
+    const before = { t, heat: layers.heat };
+    setPlaying(false);
+    setLayers((l) => ({ ...l, heat: true }));
+    setT(to);
+    await new Promise((r) => window.setTimeout(r, 1200));
+    const img = await captureMap(map);
+    setT(before.t);
+    if (!before.heat) setLayers((l) => ({ ...l, heat: false }));
+    return img;
+  }, [map, t, layers.heat, to]);
+
   const toggle = <T,>(set: Set<T>, value: T) => {
     const next = new Set(set);
     if (next.has(value)) next.delete(value);
@@ -321,7 +337,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
         </div>
         <div className="live-side">
           <div className="tabs" role="tablist">
-            {(['journal', 'chat', 'filters', 'report'] as const).map((id) => (
+            {(['journal', 'chat', 'filters', 'report', 'pdf'] as const).map((id) => (
               <button key={id} role="tab" className="btn" aria-selected={side === id} onClick={() => setSide(id)}>
                 {tr(`replay.side.${id}`)}
               </button>
@@ -358,6 +374,20 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
           )}
           {side === 'report' && (
             <ReportPanel meta={meta} tracks={tracks} version={version} complete={complete} colors={colors} nameOf={nameOf} teamNameOf={teamNameOf} onSeek={seek} />
+          )}
+          {side === 'pdf' && (
+            <AarPanel
+              meta={meta}
+              tracks={tracks}
+              version={version}
+              complete={complete}
+              colors={colors}
+              nameOf={nameOf}
+              teamNameOf={teamNameOf}
+              map={map}
+              t={t}
+              captureHeat={captureHeat}
+            />
           )}
           {side === 'filters' && (
             <div className="panel stack">

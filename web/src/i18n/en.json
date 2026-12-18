@@ -850,7 +850,8 @@
       "journal": "Log",
       "chat": "Chat",
       "filters": "Filters",
-      "report": "Summary"
+      "report": "Summary",
+      "pdf": "PDF report"
     },
     "layers": "Show",
     "layer": {
@@ -1638,5 +1639,36 @@
     "loaded": "“{{name}}” loaded: {{teams}} teams and {{units}} units created, {{zones}} zones, {{flags}} flags, {{objects}} markers.",
     "skipped": "{{count}} item(s) left out (escorted player to pick again, invalid data…).",
     "confirmDelete": "Delete terrain “{{name}}”? Games already prepared do not change."
+  },
+  "aar": {
+    "hint": "Build the game report: tick the sections, capture the map at key moments (set the timeline, frame it, then “Capture”), add the heat map, then print to PDF.",
+    "docTitle": "After-action report",
+    "sectionsLabel": "Report sections",
+    "sections": {
+      "summary": "Summary (MVP, teams)",
+      "timeline": "Game objectives",
+      "snapshots": "Map snapshots",
+      "heatmap": "Heat map",
+      "perks": "Perks used",
+      "players": "Per-player statistics",
+      "units": "Per-unit statistics",
+      "journal": "Full log",
+      "chat": "Message history"
+    },
+    "capture": "Capture the map at {{time}}",
+    "captureHint": "The map is taken as displayed: basemap, framing, layers and filters included.",
+    "caption": "Caption (optional)",
+    "removeShot": "Remove",
+    "heatCapture": "Capture the heat map",
+    "heatAgain": "Redo the heat map",
+    "heatHint": "Cumulative player presence over the whole game, with the chosen team and unit filters.",
+    "snapshotAt": "The map at {{time}}",
+    "playerCount_one": "{{count}} player",
+    "playerCount_other": "{{count}} players",
+    "jammed": "Jammed",
+    "unit": "Unit",
+    "unitsHint": "Each unit counts its players and those of its sub-units (end-of-game ORBAT).",
+    "print": "Print the report to PDF",
+    "printHint": "In the print window, choose “Save as PDF”. Colours print if “Background graphics” is ticked."
   }
 }

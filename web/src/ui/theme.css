@@ -148,7 +148,7 @@ a { color: var(--gold); }
 
 .print-sheet { display: none; }
 @media print {
-  body > *:not(.print-sheet) { display: none !important; }
+  body > *:not(.print-sheet):not(.aar-sheet) { display: none !important; }
   .night-filter { display: none !important; }
   .print-sheet {
     display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 12mm; padding: 10mm;
@@ -341,3 +341,35 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 .feature-list { list-style: none; margin: 0; padding: 0; }
 .feature-row { display: grid; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .feature-row .hint { margin-left: 1.6rem; }
+
+/* Bilan PDF (AAR, D97) : feuille imprimée, une section par page */
+.aar-sheet { display: none; }
+.aar-thumb { display: grid; grid-template-columns: 120px 1fr; gap: 8px; align-items: start; }
+.aar-thumb img, .aar-thumb-img { width: 100%; max-width: 240px; border: 1px solid var(--line); border-radius: var(--radius); }
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  html:has(.aar-sheet), body:has(.aar-sheet) { background: #fff !important; color-scheme: light; }
+  .aar-sheet { display: block !important; background: #fff; color: #111; font-family: var(--font-body); font-size: 10.5pt; }
+  .aar-sheet h1, .aar-sheet h2 { font-family: var(--font-nav); color: #111; text-transform: uppercase; letter-spacing: 0.04em; }
+  .aar-sheet h2 { font-size: 15pt; border-bottom: 2px solid #A48323; padding-bottom: 2mm; margin: 0 0 4mm; }
+  .aar-cover { height: 250mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3mm; }
+  .aar-cover h1 { font-size: 26pt; margin: 4mm 0; }
+  .aar-logo { width: 40mm; height: 40mm; }
+  .aar-brand { font-size: 20pt; font-weight: 700; letter-spacing: 0.12em; color: #A48323; margin: 0; }
+  .aar-kicker { text-transform: uppercase; letter-spacing: 0.2em; color: #555; margin: 0; }
+  .aar-teams { list-style: none; padding: 0; margin-top: 8mm; font-size: 12pt; }
+  .aar-page { break-before: page; position: relative; min-height: 240mm; }
+  .aar-sheet table { width: 100%; border-collapse: collapse; margin-bottom: 4mm; }
+  .aar-sheet th, .aar-sheet td { border-bottom: 1px solid #ccc; padding: 1.5mm 2mm; text-align: left; }
+  .aar-sheet th { background: #f1ede2; font-size: 9pt; text-transform: uppercase; }
+  .aar-sheet tr { break-inside: avoid; }
+  .aar-swatch { display: inline-block; width: 3mm; height: 3mm; border-radius: 50%; margin-right: 1.5mm; vertical-align: middle; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .aar-sheet th, .aar-brand, .aar-sheet h2 { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .aar-list { list-style: none; padding: 0; margin: 0; }
+  .aar-list li { padding: 0.8mm 0; border-bottom: 1px dotted #ddd; break-inside: avoid; }
+  .aar-time { font-family: var(--font-data); color: #666; margin-right: 2mm; }
+  .aar-shot img { width: 100%; max-height: 200mm; object-fit: contain; border: 1px solid #999; }
+  .aar-mvp { font-size: 12pt; }
+  .aar-note { color: #555; font-size: 9pt; }
+  .aar-foot { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; color: #888; font-size: 8pt; margin: 0; }
+}
