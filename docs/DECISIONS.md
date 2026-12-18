@@ -1646,3 +1646,17 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   liste sous `bse.overlays.*`, images dans le cache `bse-overlays`, effacés par `leave()`.
 - Gardées par les terrains (image en base64 dans le terrain) et montrées par le replay dans leur
   dernier état (D52).
+
+## D101 — Import de KMZ / KML
+
+- Onglet Intégrations → « Importer un KMZ / KML » (sur le modèle de map.army). Le fichier est lu **sur
+  l'appareil** (`web/src/mapimport` : dézippage fflate, lecture pure du KML testée avec xmldom) ; la partie
+  reçoit ensuite des données par l'API ordinaire, comme le ferait un client tiers (§10).
+- Repère → marqueur « point de coordination » (icône du catalogue à liseré coloré ; aucune icône n'est
+  inventée) ; trait → dessin ou zone-ligne ; surface → dessin ou zone, au choix ; GroundOverlay (LatLonBox ou
+  gx:LatLonQuad) → image superposée (D100) en place. Styles partagés, StyleMap (style « normal ») et styles en
+  ligne ; couleurs KML aabbggrr ; dossiers à cocher ; descriptions HTML ramenées au texte.
+- Visibilité choisie à l'import : tous, une équipe, orgas (objets : `shareScope`, zones : `visibility`).
+- Nouvelle route `POST /games/{id}/objects/import` (orga, 2000 objets, id fournis donc sans doublon au renvoi) ;
+  `POST /zones/import` prend `visibility` / `teamIds`. Non repris : images distantes, liens réseau, modèles 3D,
+  trous des surfaces ; tracés allégés à 500 points.

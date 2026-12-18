@@ -899,6 +899,22 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <p>Outil <b>Quadrillage</b>, tracé comme un rectangle : <span class="ui">« Taille d'un carré (m) »</span>. La carte affiche des lettres de gauche à droite et des chiffres de haut en bas : « on se retrouve en C4 ». Un quadrillage n'a pas de déclencheur.</p>
   <h2>Importer des zones</h2>
   <p>Onglet Intégrations → <span class="ui">« Importer des zones »</span> : un fichier GeoJSON ; chaque polygone devient une zone, chaque ligne une ligne (nom et couleur lus dans <code>name</code> et <code>stroke</code>).</p>
+  <h2>Importer un KMZ / KML</h2>
+  <p>Une carte préparée dans Google Earth, map.army, ATAK… se charge d'un coup dans la partie : onglet Intégrations → <span class="ui">« Importer un KMZ / KML »</span>.</p>
+  <ol class="steps">
+    <li>Choisissez le fichier. L'aperçu donne le nom du document et ce qu'il contient (<span class="ui">« 2 repère(s), 1 trait(s), 1 surface(s), 1 image(s) »</span>).</li>
+    <li><span class="ui">« Dossiers à importer »</span> : décochez ceux à laisser de côté.</li>
+    <li>Choisissez ce que devient chaque sorte d'élément (tableau), et <span class="ui">« Visible par »</span> : tout le monde, une équipe, ou les orgas seulement.</li>
+    <li><span class="ui">« Importer … élément(s) »</span>. Le compte rendu dit ce qui a été créé et ce qui a été ignoré.</li>
+  </ol>
+  <table class="w3">
+    <thead><tr><th>Élément du fichier</th><th>Devient</th></tr></thead>
+    <tr><td>Repère (point)</td><td>Un marqueur « point de coordination » à la couleur du fichier, avec son nom et sa description (<span class="ui">« Repères → marqueurs »</span>).</td></tr>
+    <tr><td>Trait</td><td>Un dessin, ou une zone-ligne de l'orga (<span class="ui">« Traits en »</span>).</td></tr>
+    <tr><td>Surface</td><td>Un dessin rempli, ou une zone de l'orga, à laquelle ajouter ensuite des déclencheurs (<span class="ui">« Surfaces en »</span>).</td></tr>
+    <tr><td>Image calée (plan, vue aérienne, fond)</td><td>Une image superposée, déjà en place, réglable ensuite dans Direct → <span class="ui">« Images »</span>. Une image en ligne (adresse web) n'est pas reprise.</td></tr>
+  </table>
+  <p>Couleurs, épaisseurs et transparence du fichier sont gardées. Un tracé de plus de 500 points est allégé ; les trous d'une surface sont ignorés, comme les liens réseau et modèles 3D.</p>
   <h2>Images superposées</h2>
   <p>Un plan de bâtiment, une vue aérienne plus récente ou un croquis, posé sur la carte de tous (ou d'une équipe), sous les joueurs, marqueurs et zones.</p>
   <ol class="steps">

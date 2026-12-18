@@ -1798,5 +1798,28 @@
     "north": "Straighten",
     "delete": "Delete",
     "confirmDelete": "Remove the image “{{name}}” from the map?"
+  },
+  "mapImport": {
+    "title": "Import a KMZ / KML",
+    "hint": "File from Google Earth, map.army, ATAK…: placemarks, lines, areas and ground overlays (plans, aerial views) are added to the game map.",
+    "noKml": "This KMZ contains no KML file.",
+    "invalid": "Unreadable KMZ / KML file.",
+    "found": "{{points}} placemark(s), {{lines}} line(s), {{polygons}} area(s), {{images}} image(s)",
+    "folders": "Folders to import",
+    "root": "Outside any folder",
+    "points": "Placemarks → markers",
+    "polygonsAs": "Areas as",
+    "linesAs": "Lines as",
+    "asDrawings": "drawings",
+    "asZones": "organiser zones",
+    "images": "Ground overlays → image overlays",
+    "remote": "{{count}} online image(s) not imported",
+    "visibility": "Visible to",
+    "run": "Import {{count}} item(s)",
+    "sendingObjects": "Sending markers and drawings ({{done}}/{{total}})…",
+    "sendingZones": "Sending zones…",
+    "sendingImages": "Sending images ({{done}}/{{total}})…",
+    "done": "Imported: {{objects}} marker(s) and drawing(s), {{zones}} zone(s), {{images}} image(s); {{skipped}} item(s) skipped.",
+    "partial": "Import stopped after {{objects}} marker(s) and drawing(s), {{zones}} zone(s), {{images}} image(s)."
   }
 }

@@ -314,6 +314,15 @@ cercle ou quadrillage et leur rythme, tolérance hors zone, annonce, fin). Tag `
 En solo, la position, le statut et la présence d'un joueur ne partent plus à son équipe
 (seulement aux orgas) : un client tiers ne reçoit que la sienne.
 
+## Import de données cartographiques (D101)
+
+L'import KMZ / KML de la console lit le fichier sur l'appareil puis appelle :
+
+- `POST /games/{gameId}/objects/import` (orga) : `{ objects: [...] }`, chaque objet au format de
+  `POST /objects` ; réponse `{ created, skipped }` (2000 objets au plus, un renvoi ne crée pas de doublon) ;
+- `POST /games/{gameId}/zones/import?visibility=all|teams|orga&teamIds=…` (GeoJSON, voir plus haut) ;
+- `POST /games/{gameId}/overlays` pour chaque image calée.
+
 ## Images superposées (D100)
 
 Tag `images` (droit `objects`). L'orga pose et règle ; chacun lit ce qu'il a le droit de voir :

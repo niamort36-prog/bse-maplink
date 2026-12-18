@@ -1798,5 +1798,28 @@
     "north": "Remettre droit",
     "delete": "Supprimer",
     "confirmDelete": "Retirer l'image « {{name}} » de la carte ?"
+  },
+  "mapImport": {
+    "title": "Importer un KMZ / KML",
+    "hint": "Fichier de Google Earth, map.army, ATAK… : repères, traits, surfaces et images calées (plans, vues aériennes) sont ajoutés à la carte de la partie.",
+    "noKml": "Ce KMZ ne contient pas de fichier KML.",
+    "invalid": "Fichier KMZ / KML illisible.",
+    "found": "{{points}} repère(s), {{lines}} trait(s), {{polygons}} surface(s), {{images}} image(s)",
+    "folders": "Dossiers à importer",
+    "root": "Hors dossier",
+    "points": "Repères → marqueurs",
+    "polygonsAs": "Surfaces en",
+    "linesAs": "Traits en",
+    "asDrawings": "dessins",
+    "asZones": "zones de l'orga",
+    "images": "Images calées → images superposées",
+    "remote": "{{count}} image(s) en ligne non reprise(s)",
+    "visibility": "Visible par",
+    "run": "Importer {{count}} élément(s)",
+    "sendingObjects": "Envoi des marqueurs et dessins ({{done}}/{{total}})…",
+    "sendingZones": "Envoi des zones…",
+    "sendingImages": "Envoi des images ({{done}}/{{total}})…",
+    "done": "Importé : {{objects}} marqueur(s) et dessin(s), {{zones}} zone(s), {{images}} image(s) ; {{skipped}} élément(s) ignoré(s).",
+    "partial": "Import interrompu après {{objects}} marqueur(s) et dessin(s), {{zones}} zone(s), {{images}} image(s)."
   }
 }

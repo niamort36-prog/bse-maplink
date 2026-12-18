@@ -55,9 +55,11 @@ export const zoneRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ['zones'],
         summary: 'Importer des zones depuis un GeoJSON (orga)',
-        description: 'Polygones → zones, lignes → lignes ; nom et couleur lus dans `name` et `stroke`. Points et géométries multiples ignorés. 200 zones au plus.',
+        description:
+          'Polygones → zones, lignes → lignes ; nom et couleur lus dans `name` et `stroke`. Points et géométries multiples ignorés. 200 zones au plus. `visibility` et `teamIds` (séparés par des virgules) règlent qui voit les zones importées.',
         security,
         params: gameParams,
+        querystring: z.object({ visibility: z.enum(['all', 'teams', 'orga']).default('all'), teamIds: z.string().max(800).optional() }),
         body: z.object({ type: z.literal('FeatureCollection'), features: z.array(z.record(z.string(), z.unknown())).max(5_000) }),
         response: { 200: z.object({ created: z.number().int(), skipped: z.number().int() }), ...errors },
       },
@@ -68,7 +70,8 @@ export const zoneRoutes: FastifyPluginAsyncZod = async (app) => {
       let created = 0;
       let invalid = 0;
       for (const input of list) {
-        const parsed = zoneInputSchema.safeParse(input);
+        const teamIds = req.query.visibility === 'teams' ? (req.query.teamIds ?? '').split(',').filter(Boolean) : [];
+        const parsed = zoneInputSchema.safeParse({ ...input, visibility: { mode: req.query.visibility, teamIds } });
         if (!parsed.success) {
           invalid++;
           continue;

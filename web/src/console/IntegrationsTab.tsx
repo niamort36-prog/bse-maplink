@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { MapImportPanel } from '../mapimport/MapImportPanel';
 import { useTranslation } from 'react-i18next';
 import { WEBHOOK_EVENTS, type Game, type Team, type Webhook, type WebhookEvent } from '@bse/shared';
 import { api, apiBase, apiDownload } from '../api/client';
@@ -171,6 +172,8 @@ export function IntegrationsTab({ game, teams, readOnly, run, onSaved }: Props) 
             {imported && <p className="notice" role="status">{imported}</p>}
           </section>
         )}
+
+        {!readOnly && <MapImportPanel gameId={game.id} teams={teams} />}
 
         <section className="panel">
           <h2>{t('integrations.api')}</h2>

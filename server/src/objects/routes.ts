@@ -79,6 +79,47 @@ export const objectRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
+  app.post(
+    '/games/:gameId/objects/import',
+    {
+      preHandler: requireSession,
+      bodyLimit: 10 * 1024 * 1024,
+      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['carte'],
+        summary: 'Importer des marqueurs et des dessins d\'un coup (orga), par exemple lus dans un KMZ / KML',
+        description:
+          'Chaque objet suit le format de `POST /objects` (id fourni : un renvoi ne crée pas de doublon). Un objet refusé est compté dans `skipped` sans arrêter les autres. 2000 objets au plus.',
+        security,
+        params: gameParams,
+        body: z.object({ objects: z.array(z.unknown()).max(2000) }),
+        response: { 200: z.object({ created: z.number().int(), skipped: z.number().int() }), ...errors },
+      },
+    },
+    async (req) => {
+      const { gameId } = req.params;
+      const { actor, accountId } = await actorFor(req.principal!, gameId);
+      if (actor.kind !== 'orga') throw notFound('Partie introuvable.');
+      await assertWritable(gameId);
+      let created = 0;
+      let skipped = 0;
+      for (const raw of req.body.objects) {
+        const parsed = createMapObjectSchema.safeParse(raw);
+        if (!parsed.success || parsed.data.kind === 'photo') {
+          skipped++;
+          continue;
+        }
+        try {
+          await app.objects.create(gameId, actor, accountId, parsed.data);
+          created++;
+        } catch {
+          skipped++;
+        }
+      }
+      return { created, skipped };
+    },
+  );
+
   app.patch(
     '/games/:gameId/objects/:objectId',
     {
