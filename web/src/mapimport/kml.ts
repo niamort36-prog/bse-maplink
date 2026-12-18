@@ -24,6 +24,8 @@ export interface KmlPlacemark {
   folder: string;
   coordinates: LonLat[];
   style: KmlStyle;
+  /** ExtendedData (ex. `bse:icon`, `bse:affiliation` d'un KMZ exporté par l'app, D102). */
+  data: Record<string, string>;
 }
 
 export interface KmlGroundOverlay {
@@ -153,6 +155,11 @@ export function parseKml(doc: Document): KmlData {
     const description = stripHtml(text(child(pm, 'description')));
     const folder = folderOf(pm);
     const style = styleOf(pm);
+    const data: Record<string, string> = {};
+    for (const d of all(pm, 'Data')) {
+      const k = d.getAttribute('name');
+      if (k) data[k] = text(child(d, 'value'));
+    }
     const geoms = geometriesOf(pm);
     if (!geoms.length) {
       skipped++;
@@ -162,16 +169,16 @@ export function parseKml(doc: Document): KmlData {
       const kind = local(g);
       if (kind === 'Point') {
         const [p] = kmlCoordinates(text(child(g, 'coordinates')));
-        if (p) placemarks.push({ kind: 'point', name, description, folder, coordinates: [p], style });
+        if (p) placemarks.push({ kind: 'point', name, description, folder, coordinates: [p], style, data });
         else skipped++;
       } else if (kind === 'LineString') {
         const pts = kmlCoordinates(text(child(g, 'coordinates')));
-        if (pts.length >= 2) placemarks.push({ kind: 'line', name, description, folder, coordinates: pts, style });
+        if (pts.length >= 2) placemarks.push({ kind: 'line', name, description, folder, coordinates: pts, style, data });
         else skipped++;
       } else {
         const ring = kind === 'Polygon' ? all(g, 'outerBoundaryIs').flatMap((o) => all(o, 'LinearRing'))[0] : g;
         const pts = ring ? kmlCoordinates(text(child(ring, 'coordinates'))) : [];
-        if (pts.length >= 3) placemarks.push({ kind: 'polygon', name, description, folder, coordinates: closeRing(pts), style });
+        if (pts.length >= 3) placemarks.push({ kind: 'polygon', name, description, folder, coordinates: closeRing(pts), style, data });
         else skipped++;
       }
       seen(folder);
@@ -314,7 +321,11 @@ export function buildImport(data: KmlData, opt: ImportOptions, newId: () => stri
     const asZone = (p.kind === 'polygon' && opt.polygonsAs === 'zones') || (p.kind === 'line' && opt.linesAs === 'zones');
     if (p.kind === 'point') {
       if (!opt.points) continue;
-      objects.push({ ...base, kind: 'marker', geometry: { type: 'Point', coordinates: p.coordinates[0]! }, style: { iconKey: IMPORT_MARKER_ICON, affiliation: 'unknown', color, showTime: false } as CreateMapObject['style'] });
+      // Icône et affiliation d'un KMZ exporté par l'app ; sinon le point de coordination.
+      const icon = /^[a-z0-9-]{1,80}$/.test(p.data['bse:icon'] ?? '') ? p.data['bse:icon']! : IMPORT_MARKER_ICON;
+      const aff = p.data['bse:affiliation'];
+      const affiliation = aff === 'friend' || aff === 'hostile' || aff === 'neutral' ? aff : 'unknown';
+      objects.push({ ...base, kind: 'marker', geometry: { type: 'Point', coordinates: p.coordinates[0]! }, style: { iconKey: icon, affiliation, color, showTime: false } as CreateMapObject['style'] });
     } else if (asZone) {
       const coords = p.kind === 'polygon' ? [closeRing(thin(p.coordinates, MAX_POINTS - 1))] : thin(p.coordinates, MAX_POINTS);
       zones.push({ type: 'Feature', properties: { name: label(p.name) || (p.kind === 'polygon' ? 'Zone' : 'Ligne'), stroke: color }, geometry: { type: p.kind === 'polygon' ? 'Polygon' : 'LineString', coordinates: coords } });

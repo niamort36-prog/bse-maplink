@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { strFromU8, unzipSync } from 'fflate';
 import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
 import { apiKey, superadmin } from './helpers-admin.js';
 
@@ -45,6 +46,29 @@ describe('exports (§10)', () => {
     const cot = await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}/export/cot?perspective=${s.blueId}`, headers: orga });
     expect(cot.body).toContain('type="a-f-G-U-C"');
     expect(cot.body).toContain('callsign="Falcon"');
+  });
+
+  it('KMZ (D102) : la carte (zones, marqueurs, dessins) et les images superposées dans l\'archive', async () => {
+    const s = await scenario();
+    const g = `/api/v1/games/${s.gameId}`;
+    await app.inject({ method: 'POST', url: `${g}/objects`, headers: orga, payload: { id: crypto.randomUUID(), kind: 'marker', geometry: { type: 'Point', coordinates: [2.251, 47.281] }, style: { iconKey: 'sniper', affiliation: 'hostile' }, label: 'Tireur', shareScope: 'all' } });
+    const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    await app.inject({ method: 'POST', url: `${g}/overlays`, headers: orga, payload: { id: crypto.randomUUID(), name: 'Plan', image: PNG, imageWidth: 10, imageHeight: 10, placement: { center: [2.25, 47.28], widthM: 40 } } });
+    const res = await app.inject({ method: 'GET', url: `${g}/export/kmz`, headers: orga });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('application/vnd.google-earth.kmz');
+    expect(res.headers['content-disposition']).toContain('.kmz');
+    const files = unzipSync(new Uint8Array(res.rawPayload));
+    const kml = strFromU8(files['doc.kml']!);
+    expect(kml).toContain('<name>Village</name>');
+    expect(kml).toContain('<Data name="bse:icon"><value>sniper</value></Data>');
+    const href = /<href>([^<]+)<\/href>/.exec(kml)![1]!;
+    expect(Buffer.from(files[href]!).toString('base64')).toBe(PNG);
+    // Couches au choix ; réservé à l'orga.
+    const only = unzipSync(new Uint8Array((await app.inject({ method: 'GET', url: `${g}/export/kmz?layers=zones`, headers: orga })).rawPayload));
+    expect(Object.keys(only)).toEqual(['doc.kml']);
+    expect(strFromU8(only['doc.kml']!)).not.toContain('Tireur');
+    expect((await app.inject({ method: 'GET', url: `${g}/export/kmz`, headers: s.player })).statusCode).toBe(404);
   });
 
   it('réservé à l\'orga ; une clé API a besoin de « export:read »', async () => {

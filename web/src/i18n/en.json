@@ -800,10 +800,16 @@
       "escort.victory": "Victory (escort)",
       "rush.captured": "Rush: sector taken",
       "rush.victory": "Victory (Rush)",
-      "mortar.impact": "Mortar impact (BSM)"
+      "mortar.impact": "Mortar impact (BSM)",
+      "rush.returned": "Rush: sector returned",
+      "br.eliminated": "Battle Royale: player eliminated",
+      "br.victory": "Battle Royale: victory",
+      "mission.assigned": "Mission assigned",
+      "mission.resolved": "Mission resolved"
     },
     "exports": "Exports",
-    "exportsHint": "GeoJSON: zones, drawings, positions and tracks. GPX: player tracks. KML: zones and tracks (Google Earth).",
+    "kmz": "KMZ (map)",
+    "exportsHint": "GeoJSON: zones, drawings, positions and tracks. GPX: player tracks. KML: zones and tracks (Google Earth). KMZ: the game map (zones, markers, drawings, image overlays) for Google Earth, map.army, ATAK… or another game.",
     "cot": "Export as CoT (ATAK)",
     "cotPerspective": "Friendly team for CoT",
     "neutral": "None (all neutral)",

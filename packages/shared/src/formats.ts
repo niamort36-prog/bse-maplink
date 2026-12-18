@@ -1,6 +1,7 @@
 import type { LiveMember } from './live.js';
 import type { MapGeometry, MapObject } from './map-objects.js';
 import type { Zone, ZoneInput } from './zones.js';
+import { FULL_CROP, overlayCorners, recrop, type MapOverlay } from './overlay.js';
 
 /**
  * Formats d'échange (§10) : GeoJSON (format pivot), GPX et KML pour les
@@ -175,6 +176,57 @@ export function toKml(gameName: string, input: ExportInput): string {
     })
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n  <Document>\n    <name>${xml(gameName)}</name>\n${placemarks}\n  </Document>\n</kml>\n`;
+}
+
+/** Image superposée à emporter dans un KMZ : ses réglages et le chemin de son fichier dans l'archive. */
+export interface KmzOverlay {
+  overlay: MapOverlay;
+  href: string;
+}
+
+/**
+ * La carte d'une partie en KML pour un KMZ (D102) : dossiers Zones, Marqueurs, Dessins
+ * et Images (GroundOverlay calé par ses quatre coins, image entière : le recadrage est
+ * un réglage de l'app). Les marqueurs gardent leur icône et leur affiliation dans
+ * `ExtendedData` (`bse:icon`, `bse:affiliation`), relus par l'import (D101). Pur.
+ */
+export function toKmlMap(gameName: string, input: { zones?: readonly Zone[]; objects?: readonly MapObject[]; overlays?: readonly KmzOverlay[]; teams?: ReadonlyArray<{ id: string; name: string }> }): string {
+  const teamName = new Map((input.teams ?? []).map((t) => [t.id, t.name]));
+  const desc = (s: string) => (s ? `<description>${xml(s)}</description>` : '');
+  const style = (color: string, width: number, fill: boolean, fillOpacity: number) =>
+    `<Style><IconStyle><color>${kmlColor(color)}</color></IconStyle><LineStyle><color>${kmlColor(color)}</color><width>${width}</width></LineStyle><PolyStyle><color>${kmlColor(color, fillOpacity)}</color><fill>${fill ? 1 : 0}</fill></PolyStyle></Style>`;
+  const data = (pairs: Record<string, string | null | undefined>) => {
+    const list = Object.entries(pairs).filter(([, v]) => v);
+    return list.length ? `<ExtendedData>${list.map(([k, v]) => `<Data name="${k}"><value>${xml(v!)}</value></Data>`).join('')}</ExtendedData>` : '';
+  };
+  const folder = (name: string, items: string[]) => (items.length ? `    <Folder><name>${xml(name)}</name>\n${items.join('\n')}\n    </Folder>` : '');
+
+  const zones = (input.zones ?? []).map((z) => {
+    const g = exportGeometry(z.geometry, z.shape === 'circle' ? z.style.radius : null);
+    return `      <Placemark><name>${xml(z.name)}</name>${style(z.style.color, z.style.width ?? 2, true, z.style.fillOpacity ?? 0.15)}${data({ 'bse:layer': 'zone', 'bse:type': z.type })}${kmlGeometry(g)}</Placemark>`;
+  });
+  const objects = (input.objects ?? []).filter((o) => o.kind !== 'photo');
+  const placemark = (o: MapObject) => {
+    const g = exportGeometry(o.geometry, o.kind === 'circle' ? o.style.radius : null);
+    const team = o.teamId ? teamName.get(o.teamId) : null;
+    return `      <Placemark><name>${xml(o.label)}</name>${desc(o.comment)}${style(o.style.color, o.style.width, o.style.fill, o.style.fillOpacity)}${data({
+      'bse:layer': 'object',
+      'bse:kind': o.kind,
+      'bse:icon': o.kind === 'marker' ? o.style.iconKey : null,
+      'bse:affiliation': o.kind === 'marker' ? o.style.affiliation : null,
+      'bse:team': team,
+    })}${kmlGeometry(g)}</Placemark>`;
+  };
+  const markers = objects.filter((o) => o.kind === 'marker').map(placemark);
+  const drawings = objects.filter((o) => o.kind !== 'marker').map(placemark);
+  const images = (input.overlays ?? []).map(({ overlay: o, href }) => {
+    // Image entière : on défait le recadrage (même échelle, même rotation).
+    const full = { ...o, ...recrop(o, FULL_CROP) };
+    const [tl, tr, br, bl] = overlayCorners(full);
+    return `      <GroundOverlay><name>${xml(o.name)}</name><color>${kmlColor('#FFFFFF', o.opacity)}</color><Icon><href>${xml(href)}</href></Icon><gx:LatLonQuad><coordinates>${coords([bl, br, tr, tl])}</coordinates></gx:LatLonQuad></GroundOverlay>`;
+  });
+  const body = [folder('Images', images), folder('Zones', zones), folder('Dessins', drawings), folder('Marqueurs', markers)].filter(Boolean).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">\n  <Document>\n    <name>${xml(gameName)}</name>\n${body}\n  </Document>\n</kml>\n`;
 }
 
 /* ---------- CoT (Cursor on Target) ---------- */

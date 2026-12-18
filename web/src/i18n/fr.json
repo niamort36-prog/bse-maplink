@@ -800,10 +800,16 @@
       "escort.victory": "Victoire (escorte)",
       "rush.captured": "Ruée : secteur pris",
       "rush.victory": "Victoire (Ruée)",
-      "mortar.impact": "Impact de mortier (BSM)"
+      "mortar.impact": "Impact de mortier (BSM)",
+      "rush.returned": "Ruée : secteur rendu",
+      "br.eliminated": "Battle Royale : joueur éliminé",
+      "br.victory": "Battle Royale : victoire",
+      "mission.assigned": "Mission attribuée",
+      "mission.resolved": "Mission jugée"
     },
     "exports": "Exports",
-    "exportsHint": "GeoJSON : zones, dessins, positions et traces. GPX : traces des joueurs. KML : zones et traces (Google Earth).",
+    "kmz": "KMZ (carte)",
+    "exportsHint": "GeoJSON : zones, dessins, positions et traces. GPX : traces des joueurs. KML : zones et traces (Google Earth). KMZ : la carte de la partie (zones, marqueurs, dessins, images superposées) pour Google Earth, map.army, ATAK… ou une autre partie.",
     "cot": "Exporter en CoT (ATAK)",
     "cotPerspective": "Équipe amie pour le CoT",
     "neutral": "Aucune (tout neutre)",

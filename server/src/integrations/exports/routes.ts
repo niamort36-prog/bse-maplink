@@ -1,7 +1,8 @@
 import { and, asc, eq, gte, lte, type SQL } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, toCot, toGeoJson, toGpx, toKml, type Track } from '@bse/shared';
+import { zipSync, strToU8 } from 'fflate';
+import { apiErrorSchema, toCot, toGeoJson, toGpx, toKml, toKmlMap, type KmzOverlay, type Track } from '@bse/shared';
 import { requireSession } from '../../auth/guard.js';
 import { requireGameOrga } from '../../access/games.js';
 import { memberships, players, positionHistory, teams } from '../../db/schema.js';
@@ -110,6 +111,49 @@ export const exportRoutes: FastifyPluginAsyncZod = async (app) => {
       const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
       reply.header('content-type', 'application/gpx+xml; charset=utf-8').header('content-disposition', `attachment; filename="${fileName(game.name, 'gpx')}"`);
       return reply.serializer(asIs).send(toGpx(game.name, await tracks(game.id, req.query)));
+    },
+  );
+
+  app.get(
+    '/games/:gameId/export/kmz',
+    {
+      preHandler: requireSession,
+      schema: {
+        tags: ['exports'],
+        summary: 'Exporter la carte de la partie en KMZ (Google Earth, map.army, ATAK…)',
+        description:
+          'Archive KMZ : `doc.kml` (dossiers Images, Zones, Dessins, Marqueurs, avec couleurs et styles) et les images superposées dans `files/`, calées par leurs quatre coins. Couches au choix (`layers`) : zones, objects, overlays. Vue de l\'orga.',
+        security,
+        params: gameParams,
+        querystring: z.object({ layers: z.string().default('zones,objects,overlays') }),
+        response: { 200: z.any(), ...errors },
+      },
+    },
+    async (req, reply) => {
+      const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
+      const layers = new Set(req.query.layers.split(',').map((x) => x.trim()));
+      const orga = { kind: 'orga' as const };
+      const files: Record<string, Uint8Array> = {};
+      const overlays: KmzOverlay[] = [];
+      if (layers.has('overlays')) {
+        for (const o of await app.overlays.list(game.id, { orga: true })) {
+          const img = await app.overlays.image(game.id, o.id, { orga: true });
+          const ext = img.mime === 'image/png' ? 'png' : img.mime === 'image/webp' ? 'webp' : 'jpg';
+          const href = `files/image-${o.id.slice(0, 8)}.${ext}`;
+          files[href] = new Uint8Array(img.data);
+          overlays.push({ overlay: o, href });
+        }
+      }
+      const kml = toKmlMap(game.name, {
+        zones: layers.has('zones') ? await app.zones.list(game.id, orga) : [],
+        objects: layers.has('objects') ? await app.objects.list(game.id, orga) : [],
+        overlays,
+        teams: await teamsOf(game.id),
+      });
+      // Images déjà compressées : rangées sans recompression.
+      const zip = zipSync({ 'doc.kml': [strToU8(kml), { level: 6 }], ...Object.fromEntries(Object.entries(files).map(([k, v]) => [k, [v, { level: 0 }]])) });
+      reply.header('content-type', 'application/vnd.google-earth.kmz').header('content-disposition', `attachment; filename="${fileName(game.name, 'kmz')}"`);
+      return reply.serializer((p: unknown) => p as string).send(Buffer.from(zip));
     },
   );
 

@@ -9,6 +9,7 @@ const KML = `<?xml version="1.0" encoding="UTF-8"?>
   <Style id="rouge"><LineStyle><color>ff0000ff</color><width>4</width></LineStyle><PolyStyle><color>4d0000ff</color></PolyStyle></Style>
   <StyleMap id="sm"><Pair><key>normal</key><styleUrl>#rouge</styleUrl></Pair><Pair><key>highlight</key><styleUrl>#autre</styleUrl></Pair></StyleMap>
   <Folder><name>Objectifs</name>
+    <Placemark><name>Tireur</name><ExtendedData><Data name="bse:icon"><value>sniper</value></Data><Data name="bse:affiliation"><value>hostile</value></Data></ExtendedData><Point><coordinates>1.2331,43.6341</coordinates></Point></Placemark>
     <Placemark><name>OBJ Alpha</name><description><![CDATA[<b>Bunker</b><br/>2 entrées]]></description><styleUrl>#sm</styleUrl><Point><coordinates>1.2330,43.6340,120</coordinates></Point></Placemark>
     <Folder><name>Limites</name>
       <Placemark><name>Secteur</name><styleUrl>#rouge</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>1.23,43.63 1.24,43.63 1.24,43.64 1.23,43.64</coordinates></LinearRing></outerBoundaryIs><innerBoundaryIs><LinearRing><coordinates>1.231,43.631 1.232,43.631 1.232,43.632 1.231,43.631</coordinates></LinearRing></innerBoundaryIs></Polygon></Placemark>
@@ -33,7 +34,8 @@ describe('import KML / KMZ (D101)', () => {
     const d = parseKml(doc());
     expect(d.name).toBe('Opération fictive');
     expect(d.folders).toEqual(['Objectifs', 'Objectifs / Limites', '']);
-    const [alpha, secteur, axe, point] = d.placemarks;
+    const [tireur, alpha, secteur, axe, point] = d.placemarks;
+    expect(tireur!.data).toEqual({ 'bse:icon': 'sniper', 'bse:affiliation': 'hostile' });
     expect(alpha).toMatchObject({ kind: 'point', name: 'OBJ Alpha', description: 'Bunker\n2 entrées', folder: 'Objectifs', coordinates: [[1.233, 43.634]], style: { color: '#FF0000' } });
     expect(secteur).toMatchObject({ kind: 'polygon', folder: 'Objectifs / Limites', style: { color: '#FF0000', width: 4, fillColor: '#FF0000', fill: true } });
     expect(secteur!.coordinates).toHaveLength(5); // anneau refermé, trou ignoré
@@ -60,10 +62,11 @@ describe('import KML / KMZ (D101)', () => {
     let n = 0;
     const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
     const all = new Set(d.folders);
-    expect(countByKind(d, all)).toEqual({ points: 2, lines: 1, polygons: 1, images: 2 });
+    expect(countByKind(d, all)).toEqual({ points: 3, lines: 1, polygons: 1, images: 2 });
     const out = buildImport(d, { folders: all, polygonsAs: 'zones', linesAs: 'drawings', points: true, images: true, visibility: { mode: 'team', teamId: 'equipe' } }, id);
-    expect(out.objects.map((o) => o.kind)).toEqual(['marker', 'line', 'marker']);
-    expect(out.objects[0]).toMatchObject({ shareScope: 'team', teamId: 'equipe', label: 'OBJ Alpha', style: { iconKey: 'coordination-point', color: '#FF0000' } });
+    expect(out.objects.map((o) => o.kind)).toEqual(['marker', 'marker', 'line', 'marker']);
+    expect(out.objects[0]).toMatchObject({ label: 'Tireur', style: { iconKey: 'sniper', affiliation: 'hostile' } });
+    expect(out.objects[1]).toMatchObject({ shareScope: 'team', teamId: 'equipe', label: 'OBJ Alpha', style: { iconKey: 'coordination-point', color: '#FF0000' } });
     expect(out.zones.features).toHaveLength(1);
     expect(out.zones.features[0]!.properties).toEqual({ name: 'Secteur', stroke: '#FF0000' });
     // Un dossier décoché, surfaces en dessins, orgas seulement, sans images.

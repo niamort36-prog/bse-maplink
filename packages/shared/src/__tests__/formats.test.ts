@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { circleRing, distanceMeters, toCot, toGeoJson, toGpx, toKml, zonesFromGeoJson, zoneInputSchema, type LiveMember, type MapObject, type Zone } from '../index.js';
+import { circleRing, distanceMeters, toCot, toGeoJson, toGpx, toKml, toKmlMap, zonesFromGeoJson, type MapOverlay, zoneInputSchema, type LiveMember, type MapObject, type Zone } from '../index.js';
 
 const zone: Zone = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -96,5 +96,28 @@ describe('formats d\'échange (§10)', () => {
     ]);
     expect(skipped).toBe(2);
     for (const z of zones) expect(zoneInputSchema.safeParse(z).success).toBe(true);
+  });
+
+  it('KML de la carte (KMZ, D102) : dossiers, icône gardée, image calée entière, échappements', () => {
+    const line = { ...marker, id: 'l', kind: 'line', label: 'Axe', comment: '', geometry: { type: 'LineString', coordinates: [[2.25, 47.28], [2.26, 47.29]] }, style: { ...marker.style, color: '#00ff00', width: 4, fill: false, fillOpacity: 0.2 } } as unknown as MapObject;
+    const overlay = {
+      id: '00000000-0000-4000-8000-000000000009', name: 'Plan', mime: 'image/png', imageWidth: 200, imageHeight: 100,
+      center: [2.25, 47.28], widthM: 50, rotation: 0, crop: { x: 0.5, y: 0, w: 0.5, h: 1 }, opacity: 0.5,
+      visibility: 'all', teamId: null, order: 0, updatedAt: '',
+    } as MapOverlay;
+    const kml = toKmlMap('Partie <test>', { zones: [zone], objects: [{ ...marker, style: { ...marker.style, affiliation: 'hostile', width: 3, fill: false, fillOpacity: 0.2 } } as MapObject, line], overlays: [{ overlay, href: 'files/plan.png' }], teams });
+    expect(kml).toContain('<name>Partie &lt;test&gt;</name>');
+    expect(kml.indexOf('<name>Images</name>')).toBeLessThan(kml.indexOf('<name>Marqueurs</name>'));
+    expect(kml).toContain('<Data name="bse:icon"><value>enemy</value></Data>');
+    expect(kml).toContain('<Data name="bse:affiliation"><value>hostile</value></Data>');
+    expect(kml).toContain('<description>Toit &amp; clocher</description>');
+    expect(kml).toContain('<color>ff00ff00</color><width>4</width>');
+    expect(kml).toContain('<color>80ffffff</color><Icon><href>files/plan.png</href></Icon>');
+    // Recadrée sur sa moitié droite (50 m) : l'image entière fait 100 m, décalée de 25 m vers l'ouest.
+    const quad = /<coordinates>([^<]+)<\/coordinates><\/gx:LatLonQuad>/.exec(kml)![1]!.split(' ').map((c) => c.split(',').map(Number));
+    const west = quad[0]![0]!;
+    const east = quad[1]![0]!;
+    expect((east - west) * 111_320 * Math.cos((47.28 * Math.PI) / 180)).toBeCloseTo(100, 0);
+    expect((east + west) / 2).toBeLessThan(2.25);
   });
 });

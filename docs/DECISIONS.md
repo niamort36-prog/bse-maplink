@@ -1660,3 +1660,14 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Nouvelle route `POST /games/{id}/objects/import` (orga, 2000 objets, id fournis donc sans doublon au renvoi) ;
   `POST /zones/import` prend `visibility` / `teamIds`. Non repris : images distantes, liens réseau, modèles 3D,
   trous des surfaces ; tracés allégés à 500 points.
+
+## D102 — Export KMZ de la carte
+
+- Onglet Intégrations → Exports → « KMZ (carte) », route `GET /games/{id}/export/kmz` (orga, couches
+  `zones,objects,overlays`). Le KML est écrit par une fonction pure (`toKmlMap`, shared/formats.ts) ; le serveur
+  l'emballe avec fflate, les images rangées sans recompression.
+- Dossiers Images, Zones, Dessins, Marqueurs ; cercles en polygones ; photos non reprises. Les images superposées
+  partent **entières** (le recadrage est un réglage de l'app) et calées par leurs quatre coins (`gx:LatLonQuad`, ce
+  qui garde la rotation).
+- Icône et affiliation des marqueurs dans `ExtendedData` (`bse:icon`, `bse:affiliation`) : l'import (D101) les
+  relit, donc exporter puis importer reprend une carte d'une partie à l'autre sans passer par les terrains (D96).

@@ -209,6 +209,7 @@ function verify(secret, req, rawBody) {
 | `GET /games/{id}/export/geojson?layers=zones,objects,members,tracks` | GeoJSON | au choix ; chaque élément porte `bse:layer`, couleurs en simplestyle (`stroke`, `fill`) ; les cercles deviennent des polygones |
 | `GET /games/{id}/export/gpx` | GPX 1.1 | une trace par joueur |
 | `GET /games/{id}/export/kml` | KML | zones et traces (Google Earth, ATAK) |
+| `GET /games/{id}/export/kmz?layers=zones,objects,overlays` | KMZ | la carte : `doc.kml` (dossiers Images, Zones, Dessins, Marqueurs ; icône et affiliation des marqueurs dans `ExtendedData` `bse:icon` / `bse:affiliation`) et les images superposées dans `files/`, calées par `gx:LatLonQuad` (image entière) |
 | `GET /games/{id}/export/cot?perspective=<teamId>` | CoT (XML) | joueurs positionnés et marqueurs pour ATAK / WinTAK ; `perspective` = équipe amie (`a-f`), les autres hostiles (`a-h`) ; sans elle, tout est neutre (`a-n`) |
 
 Traces (`geojson` avec `tracks`, `gpx`, `kml`) filtrables par `teamId`,

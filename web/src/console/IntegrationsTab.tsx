@@ -145,6 +145,7 @@ export function IntegrationsTab({ game, teams, readOnly, run, onSaved }: Props) 
             <button className="btn" onClick={() => void download('geojson?layers=zones,objects,members,tracks', 'partie.geojson')}>GeoJSON</button>
             <button className="btn" onClick={() => void download('gpx', 'partie.gpx')}>GPX</button>
             <button className="btn" onClick={() => void download('kml', 'partie.kml')}>KML</button>
+            <button className="btn" onClick={() => void download('kmz', `${game.name}.kmz`)}>{t('integrations.kmz')}</button>
           </div>
           <div className="field" style={{ marginTop: '1rem' }}>
             <label htmlFor="cot-side">{t('integrations.cotPerspective')}</label>
