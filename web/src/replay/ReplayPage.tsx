@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { REPLAY_FILE_FORMAT, type ReplayFile } from '@bse/shared';
 import { apiDownload } from '../api/client';
 import { ConsoleLayout } from '../console/ConsoleLayout';
@@ -64,6 +64,13 @@ export function ReplayFilePage() {
       setError(t('replay.badFile'));
     }
   };
+
+  // Fichier choisi depuis l'accueil de la console : ouvert d'emblée.
+  const initial = (useLocation().state as { file?: File } | null)?.file;
+  useEffect(() => {
+    if (initial) void open(initial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
 
   return (
     <ConsoleLayout>

@@ -15,6 +15,8 @@ export function ConsoleHome() {
   const account = useSession((s) => s.account);
   const games = useAsync(() => api<Game[]>('/games'), [account?.id]);
   const [error, setError] = useState<string | null>(null);
+  // Une partie a un replay dès qu'elle a commencé.
+  const replayable = (games.data ?? []).filter((g) => g.status !== 'draft' && g.status !== 'open');
 
   const create = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -42,6 +44,32 @@ export function ConsoleHome() {
               </li>
             ))}
           </ul>
+        </section>
+        {/* Replays sans passer par la page de la partie : parties jouées, ou fichier exporté (§3.8). */}
+        <section className="panel">
+          <h2>{t('replay.homeTitle')}</h2>
+          {replayable.length === 0 && <p className="dim">{t('replay.homeNone')}</p>}
+          <ul className="rows">
+            {replayable.map((g) => (
+              <li key={g.id} className="row">
+                <span><strong>{g.name}</strong> <span className="dim">{t(`status.${g.status}`)}</span></span>
+                <Link className="btn" to={`/console/games/${g.id}/replay`}>{t('replay.open')}</Link>
+              </li>
+            ))}
+          </ul>
+          <label className="btn" style={{ marginTop: '0.75rem' }}>
+            {t('replay.openFile')}
+            <input
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) navigate('/console/replay', { state: { file: f } });
+              }}
+            />
+          </label>
+          <p className="dim">{t('replay.fileHint')}</p>
         </section>
         <form className="panel" onSubmit={create}>
           <h2>{t('console.newGame')}</h2>

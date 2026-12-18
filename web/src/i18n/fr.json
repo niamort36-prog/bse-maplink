@@ -863,7 +863,9 @@
       "flags": "Drapeaux",
       "rush": "Ruée (secteurs et front)",
       "heat": "Carte de chaleur"
-    }
+    },
+    "homeTitle": "Replays",
+    "homeNone": "Aucune partie jouée pour l'instant."
   },
   "quick": {
     "open": "Inviter des amis (sortie rapide)",

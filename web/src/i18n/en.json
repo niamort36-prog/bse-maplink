@@ -863,7 +863,9 @@
       "flags": "Flags",
       "rush": "Rush (sectors and front)",
       "heat": "Heat map"
-    }
+    },
+    "homeTitle": "Replays",
+    "homeNone": "No game played yet."
   },
   "quick": {
     "open": "Invite friends (quick outing)",
