@@ -304,7 +304,8 @@ cercle ou quadrillage et leur rythme, tolérance hors zone, annonce, fin). Tag `
 - `GET /games/{gameId}/br-state` : règles, `defaultCenter`, `grid`, `seed`, `playedMs`, `running`, camps
   (`sides`, `aliveSides`), `alivePlayers`, victoire. La zone n'est pas envoyée : elle se recalcule avec
   `brZoneAt` de `@bse/shared` (et `brPlayedNow` pour avancer le temps depuis `at`). Un joueur reçoit
-  `me` (éliminé, ou heure d'élimination s'il est hors zone) ; les orgas, `members`. En direct : `br:update`
+  `me` (éliminé, ou heure d'élimination s'il est hors zone) ; les orgas, `members`. Si
+  `brRules.showAlive` est faux, `sides`, `aliveSides` et `alivePlayers` valent `null` pour les joueurs. En direct : `br:update`
   et, pour le seul joueur hors zone, `br:warning` ;
 - `POST /games/{gameId}/br/eliminate` et `/br/revive` (orga), corps `{ "membershipId": "…" }` : arbitrage ;
 - `POST /games/{gameId}/br/reset` (orga) : éliminés remis en jeu, nouvelle graine au prochain pas de jeu.

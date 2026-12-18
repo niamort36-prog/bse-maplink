@@ -1626,3 +1626,6 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - **Victoire** dès qu'il reste au plus un camp sur au moins deux au départ ; fin de partie automatique
   (ou simple alerte). Journal : `br_started`, `br_eliminated`, `br_revived`, `br_victory`, `br_reset` ;
   webhooks `br.eliminated`, `br.victory`.
+- **Ce que voient les joueurs**, au choix de l'orga : le nombre de joueurs / d'équipes encore en jeu
+  (`showAlive` ; caché, les effectifs partent à `null` aux joueurs, route et direct) et l'annonce de chaque
+  élimination à tous, avec le nom de l'éliminé (`announceEliminations`). L'orga voit toujours tout.

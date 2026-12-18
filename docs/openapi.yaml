@@ -856,6 +856,12 @@ paths:
                           enum:
                             - end
                             - notify
+                        showAlive:
+                          default: true
+                          type: boolean
+                        announceEliminations:
+                          default: true
+                          type: boolean
                       required:
                         - solo
                         - shape
@@ -875,6 +881,8 @@ paths:
                         - warnSec
                         - graceSec
                         - onVictory
+                        - showAlive
+                        - announceEliminations
                       additionalProperties: false
                     commandRules:
                       type: object
@@ -1548,6 +1556,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -1567,6 +1581,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   commandRules:
                     type: object
@@ -2232,6 +2248,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -2251,6 +2273,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   commandRules:
                     type: object
@@ -2910,6 +2934,12 @@ paths:
                       enum:
                         - end
                         - notify
+                    showAlive:
+                      default: true
+                      type: boolean
+                    announceEliminations:
+                      default: true
+                      type: boolean
                 commandRules:
                   type: object
                   properties:
@@ -3512,6 +3542,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -3531,6 +3567,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   commandRules:
                     type: object
@@ -4294,6 +4332,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -4313,6 +4357,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   commandRules:
                     type: object
@@ -20464,6 +20510,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -20483,6 +20535,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   defaultCenter:
                     nullable: true
@@ -20534,14 +20588,17 @@ paths:
                   running:
                     type: boolean
                   sides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   aliveSides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   alivePlayers:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
@@ -20839,6 +20896,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -20858,6 +20921,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   defaultCenter:
                     nullable: true
@@ -20909,14 +20974,17 @@ paths:
                   running:
                     type: boolean
                   sides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   aliveSides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   alivePlayers:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
@@ -21328,6 +21396,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -21347,6 +21421,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   defaultCenter:
                     nullable: true
@@ -21398,14 +21474,17 @@ paths:
                   running:
                     type: boolean
                   sides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   aliveSides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   alivePlayers:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
@@ -21805,6 +21884,12 @@ paths:
                         enum:
                           - end
                           - notify
+                      showAlive:
+                        default: true
+                        type: boolean
+                      announceEliminations:
+                        default: true
+                        type: boolean
                     required:
                       - solo
                       - shape
@@ -21824,6 +21909,8 @@ paths:
                       - warnSec
                       - graceSec
                       - onVictory
+                      - showAlive
+                      - announceEliminations
                     additionalProperties: false
                   defaultCenter:
                     nullable: true
@@ -21875,14 +21962,17 @@ paths:
                   running:
                     type: boolean
                   sides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   aliveSides:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
                   alivePlayers:
+                    nullable: true
                     type: integer
                     minimum: -9007199254740991
                     maximum: 9007199254740991
@@ -37087,6 +37177,12 @@ paths:
                             enum:
                               - end
                               - notify
+                          showAlive:
+                            default: true
+                            type: boolean
+                          announceEliminations:
+                            default: true
+                            type: boolean
                         required:
                           - solo
                           - shape
@@ -37106,6 +37202,8 @@ paths:
                           - warnSec
                           - graceSec
                           - onVictory
+                          - showAlive
+                          - announceEliminations
                         additionalProperties: false
                       defaultCenter:
                         nullable: true
@@ -38901,6 +38999,12 @@ paths:
                                 enum:
                                   - end
                                   - notify
+                              showAlive:
+                                default: true
+                                type: boolean
+                              announceEliminations:
+                                default: true
+                                type: boolean
                             required:
                               - solo
                               - shape
@@ -38920,6 +39024,8 @@ paths:
                               - warnSec
                               - graceSec
                               - onVictory
+                              - showAlive
+                              - announceEliminations
                             additionalProperties: false
                           defaultCenter:
                             nullable: true

@@ -23,6 +23,12 @@ import { rooms, soloGames } from '../live/rooms.js';
 import { applyGameStatus } from '../games/status.js';
 
 const TICK_MS = 1_000;
+
+/** Ce que reçoit un joueur : sans la liste des participants, ni les effectifs si l'orga les cache. */
+function forPlayers(s: BrState): BrState {
+  const hide = !s.rules.showAlive;
+  return { ...s, members: null, ...(hide ? { sides: null, aliveSides: null, alivePlayers: null } : {}) };
+}
 /** Un redémarrage ou une boucle en retard ne compte jamais plus que ça d'un coup. */
 const MAX_STEP_MS = 5_000;
 /** Même sans changement, l'état repart de temps en temps (recalage du temps de jeu des appareils). */
@@ -163,7 +169,7 @@ export class BrService {
     const me = viewer.membershipId
       ? { eliminated: out.has(viewer.membershipId), eliminateAt: left(viewer.membershipId) === null ? null : new Date(Date.now() + left(viewer.membershipId)! * 1000).toISOString() }
       : null;
-    return {
+    const s: BrState = {
       enabled: g?.on ?? false,
       rules,
       defaultCenter: g?.defaultCenter ?? null,
@@ -186,6 +192,7 @@ export class BrService {
         : null,
       at: new Date().toISOString(),
     };
+    return viewer.orga ? s : forPlayers(s);
   }
 
   /** Orgas : l'état complet ; joueurs : sans la liste des participants. */
@@ -198,7 +205,7 @@ export class BrService {
     if (!force && prev && prev.key === key && now - prev.at < REFRESH_MS) return;
     this.sent.set(gameId, { key, at: now });
     this.app.io.to(rooms.orga(gameId)).emit('br:update', { gameId, ...orga });
-    this.app.io.to(rooms.game(gameId)).except(rooms.orga(gameId)).emit('br:update', { gameId, ...orga, members: null });
+    this.app.io.to(rooms.game(gameId)).except(rooms.orga(gameId)).emit('br:update', { gameId, ...forPlayers(orga) });
   }
 
   /**
@@ -326,12 +333,23 @@ export class BrService {
     const eliminatedNow = new Set([...eliminated.keys(), ...fresh.map((f) => f.p.membershipId)]);
     if (fresh.length) {
       const alive = people.filter((p) => !eliminatedNow.has(p.membershipId)).length;
-      this.alertAll(gameId, `Battle Royale : ${fresh.length > 1 ? `${fresh.length} joueurs éliminés` : 'un joueur éliminé'}, ${alive} encore en jeu`, now);
+      this.announce(gameId, rules, fresh.map((f) => f.p.name), alive, now);
     }
 
     const sides = brSides(people.map((p) => ({ ...p, eliminated: eliminatedNow.has(p.membershipId) })), rules.solo);
     if (sides.sides >= 2 && sides.alive.length <= 1) await this.decide(gameId, rules, sides.alive[0] ?? null, people, sides.alive.length ? 'last' : 'none', now);
     else await this.emit(gameId, fresh.length > 0);
+  }
+
+  /**
+   * Annonce d'élimination à tous les joueurs (si l'orga l'a choisie), avec le nombre
+   * encore en jeu s'il est affiché ; les orgas sont prévenus de toute façon (alerte nominative).
+   */
+  private announce(gameId: string, rules: BrRules, names: string[], alive: number, now: number): void {
+    if (!rules.announceEliminations || !names.length) return;
+    const who = names.length > 1 ? `${names.join(', ')} sont éliminés` : `${names[0]} est éliminé`;
+    const message = `Battle Royale : ${who}${rules.showAlive ? `, ${alive} encore en jeu` : ''}`;
+    this.app.io?.to(rooms.game(gameId)).except(rooms.orga(gameId)).emit('zone:alert', { zoneId: `br-${gameId}`, zoneName: 'Battle Royale', event: 'enter', message, at: new Date(now).toISOString() });
   }
 
   private async setStatus(gameId: string, p: { membershipId: string; teamId: string | null }, status: PlayerStatus, now: number): Promise<void> {
@@ -420,7 +438,11 @@ export class BrService {
       if (r.victoryReason) throw new HttpError(409, 'CONFLICT', 'Battle Royale terminé : remettez-le à zéro d\'abord.');
       const p = (await this.participants(gameId, Date.now())).find((x) => x.membershipId === membershipId);
       if (!p) throw new HttpError(404, 'NOT_FOUND', 'Joueur inconnu dans cette partie.');
-      if (!r.eliminated.some((e) => e.membershipId === membershipId)) await this.eliminate(gameId, p, 'orga', Date.now());
+      if (!r.eliminated.some((e) => e.membershipId === membershipId)) {
+        await this.eliminate(gameId, p, 'orga', Date.now());
+        const g = await this.game(gameId);
+        if (g) this.announce(gameId, g.rules, [p.name], (await this.state(gameId, { orga: true })).alivePlayers ?? 0, Date.now());
+      }
       await this.emit(gameId, true);
       return this.state(gameId, { orga: true });
     });

@@ -133,6 +133,14 @@ export function BrEditor({
       {row(t('br.grace'), <Num value={rules.graceSec} min={0} max={900} disabled={disabled} label={t('br.grace')} onSet={(v) => set({ graceSec: v })} />, 's')}
       <p className="hint" style={{ margin: 0 }}>{t('br.graceHint')}</p>
       {row(t('br.warn'), <Num value={rules.warnSec} min={0} max={900} disabled={disabled} label={t('br.warn')} onSet={(v) => set({ warnSec: v })} />, 's')}
+      <h4 style={{ margin: 0 }}>{t('br.playersSee')}</h4>
+      <label className="field-row">
+        <input type="checkbox" checked={rules.showAlive} disabled={disabled} onChange={(e) => set({ showAlive: e.target.checked })} /> {t('br.showAlive')}
+      </label>
+      <label className="field-row">
+        <input type="checkbox" checked={rules.announceEliminations} disabled={disabled} onChange={(e) => set({ announceEliminations: e.target.checked })} /> {t('br.announce')}
+      </label>
+      <p className="hint" style={{ margin: 0 }}>{t('br.playersSeeHint')}</p>
       <label className="field-row">
         {t('br.onVictory')}{' '}
         <select value={rules.onVictory} disabled={disabled} onChange={(e) => set({ onVictory: e.target.value as BrRules['onVictory'] })}>
@@ -258,7 +266,7 @@ export function BrChip({ state, me }: { state: BrState; me: { membershipId: stri
         <span className="data">{brVictoryText(t, state, me)}</span>
       ) : (
         <>
-          <span className="data">{t(state.rules.solo ? 'br.aliveSoloShort' : 'br.aliveTeamsShort', { n: state.aliveSides })}</span>
+          {state.aliveSides !== null && <span className="data">{t(state.rules.solo ? 'br.aliveSoloShort' : 'br.aliveTeamsShort', { n: state.aliveSides })}</span>}
           <span className="dim chip-detail">{nextText(t, state, now)}</span>
         </>
       )}

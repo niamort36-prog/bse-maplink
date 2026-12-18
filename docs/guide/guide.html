@@ -666,6 +666,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w3">
     <tr><td>« Battle Royale 2 équipe(s) en jeu »</td><td>La pastille du haut : camps encore en jeu et prochain changement (<span class="ui">« Prochain resserrement dans 1:20 »</span>, <span class="ui">« G1, G2 se verrouillent dans 0:40 »</span>, <span class="ui">« Zone finale »</span>).</td></tr>
     <tr><td>Bandeau rouge « Hors zone »</td><td><span class="ui">« Retournez dans la zone : élimination dans 12 s »</span>. Le téléphone bipe et vibre chaque seconde (deux bips aigus à la fin). Revenez dans la zone : le compte repart de zéro.</td></tr>
+    <tr><td>« Battle Royale : Wolf est éliminé »</td><td>Annonce d'une élimination, si l'orga l'a choisie (avec le nombre encore en jeu s'il est affiché).</td></tr>
     <tr><td>« Battle Royale : vous êtes éliminé (…) »</td><td>Resté trop longtemps dehors, mis « hors jeu », ou éliminé par l'orga. Votre statut passe à « Hors jeu » et y reste ; seul l'orga peut vous remettre en jeu.</td></tr>
   </table>
   <p>Se mettre soi-même <span class="ui">« Hors jeu »</span> compte comme une élimination. Le son ne part qu'après un premier toucher sur l'écran (règle des navigateurs).</p>
@@ -1038,6 +1039,8 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Un verrouillage toutes les », « Carrés par verrouillage », « Ordre », « Carrés jamais verrouillés »</td><td>Rythme du quadrillage ; <span class="ui">« Des bords vers le dernier carré »</span> resserre vers un carré tiré au hasard, <span class="ui">« Au hasard »</span> verrouille n'importe où.</td></tr>
     <tr><td>« Tolérance hors zone »</td><td>Secondes dehors avant l'élimination ; le compte repart de zéro au retour. Le téléphone du joueur bipe et vibre pendant ce temps.</td></tr>
     <tr><td>« Annonce avant chaque changement »</td><td>Alerte à tous avant un resserrement ou un verrouillage.</td></tr>
+    <tr><td>« Nombre de joueurs encore en jeu »</td><td>Sous <span class="ui">« Ce que voient les joueurs »</span> : décoché, la pastille des joueurs n'affiche plus combien de joueurs ou d'équipes restent.</td></tr>
+    <tr><td>« Annoncer chaque élimination »</td><td>Chaque élimination est annoncée à tous les joueurs avec le nom (<span class="ui">« Battle Royale : Wolf est éliminé, 3 encore en jeu »</span>, sans le nombre s'il est caché). Décoché : seul l'éliminé est prévenu. Vous voyez tout de toute façon.</td></tr>
     <tr><td>« À la victoire »</td><td><span class="ui">« Terminer la partie »</span> ou <span class="ui">« Prévenir seulement »</span>.</td></tr>
   </table>
   <p>La zone est tirée au démarrage de la partie (avant, la carte montre la zone de départ). En direct (onglet <span class="ui">« Battle Royale »</span> de la vue Direct, ou sous les réglages), la liste des joueurs montre qui est hors zone et pour combien de secondes, et qui est éliminé. <span class="ui">« Éliminer »</span> et <span class="ui">« Remettre en jeu »</span> servent à l'arbitrage ; <span class="ui">« Remettre à zéro »</span> remet tout le monde en jeu et tire une nouvelle zone. Une pause arrête la zone et remet les comptes hors zone à zéro. Le replay montre la zone à chaque instant.</p>

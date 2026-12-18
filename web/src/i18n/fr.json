@@ -1762,6 +1762,10 @@
     },
     "outsideTitleShort": "Hors zone",
     "outsideBody": "Retournez dans la zone : élimination au bout de {{s}} s.",
-    "outsideCountdown": "Retournez dans la zone : élimination dans {{s}} s"
+    "outsideCountdown": "Retournez dans la zone : élimination dans {{s}} s",
+    "playersSee": "Ce que voient les joueurs",
+    "showAlive": "Nombre de joueurs encore en jeu",
+    "announce": "Annoncer chaque élimination (« Wolf est éliminé »)",
+    "playersSeeHint": "Décochés, les joueurs ne savent pas combien d'adversaires restent ni qui tombe. Vous voyez tout de toute façon."
   }
 }

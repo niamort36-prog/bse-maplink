@@ -1762,6 +1762,10 @@
     },
     "outsideTitleShort": "Outside the area",
     "outsideBody": "Go back into the area: elimination after {{s}} s.",
-    "outsideCountdown": "Go back into the area: elimination in {{s}} s"
+    "outsideCountdown": "Go back into the area: elimination in {{s}} s",
+    "playersSee": "What players see",
+    "showAlive": "Number of players still in play",
+    "announce": "Announce each elimination (“Wolf is eliminated”)",
+    "playersSeeHint": "Unticked, players don't know how many opponents are left or who falls. You always see everything."
   }
 }

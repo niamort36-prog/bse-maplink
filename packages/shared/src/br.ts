@@ -51,6 +51,10 @@ export const brRulesSchema = z.object({
   /** Tolérance hors zone avant l'élimination (secondes). */
   graceSec: z.number().int().min(0).max(900).default(30),
   onVictory: z.enum(['end', 'notify']).default('end'),
+  /** Les joueurs voient combien de joueurs (ou d'équipes) restent en jeu. */
+  showAlive: z.boolean().default(true),
+  /** Chaque élimination est annoncée à tous les joueurs, avec le nom de l'éliminé. */
+  announceEliminations: z.boolean().default(true),
 });
 export type BrRules = z.infer<typeof brRulesSchema>;
 export const DEFAULT_BR_RULES: BrRules = brRulesSchema.parse({});
@@ -87,9 +91,10 @@ export const brStateSchema = z.object({
   /** La partie tourne : le temps de jeu avance depuis `at`. */
   running: z.boolean(),
   /** Camps (joueurs en solo, équipes sinon) au départ et encore en jeu. */
-  sides: z.number().int(),
-  aliveSides: z.number().int(),
-  alivePlayers: z.number().int(),
+  /** Effectifs : null pour un joueur quand l'orga les cache (`showAlive`). */
+  sides: z.number().int().nullable(),
+  aliveSides: z.number().int().nullable(),
+  alivePlayers: z.number().int().nullable(),
   /** Orgas seulement : chaque participant, éliminé ou hors zone. */
   members: z
     .array(

@@ -158,6 +158,30 @@ describe('Battle Royale (D99)', () => {
     expect(reset).toMatchObject({ seed: null, victory: null, alivePlayers: 3 });
   });
 
+  it('l\'orga choisit ce que voient les joueurs : effectifs cachés, éliminations annoncées ou non', async () => {
+    const s = await scenario();
+    await s.rules({ modes: ['br'], brRules: { center: CENTER, startRadiusM: 500, onVictory: 'notify', showAlive: false, announceEliminations: true } });
+    await app.inject({ method: 'POST', url: `${G(s)}/status`, headers: orga, payload: { status: 'running' } });
+    const cb = await client(s.b1);
+    await s.tick(0);
+    // Effectifs cachés aux joueurs, pas à l'orga (ni dans la route, ni en direct).
+    expect(await s.state(s.b1)).toMatchObject({ sides: null, aliveSides: null, alivePlayers: null });
+    expect((await s.state(orga)).alivePlayers).toBe(3);
+    await app.inject({ method: 'POST', url: `${G(s)}/br/eliminate`, headers: orga, payload: { membershipId: s.r1Id } });
+    await settle();
+    expect(cb.of('br:update').at(-1)).toMatchObject({ aliveSides: null, alivePlayers: null });
+    // Annonce nominative, sans le nombre restant puisqu'il est caché.
+    expect(cb.of('zone:alert').map((x: { message: string }) => x.message)).toContain('Battle Royale : Rouge-1 est éliminé');
+    // Annonces coupées : plus rien aux joueurs.
+    await s.rules({ brRules: { center: CENTER, startRadiusM: 500, onVictory: 'notify', showAlive: true, announceEliminations: false } });
+    const before = cb.of('zone:alert').length;
+    await emit((await client(s.b2)).socket, 'status', { status: 'out' });
+    await s.tick(1000);
+    await settle();
+    expect(cb.of('zone:alert').slice(before).filter((x: { message: string }) => x.message.includes('éliminé'))).toEqual([]);
+    expect((await s.state(s.b1)).alivePlayers).toBe(1);
+  });
+
   it('quadrillage : seule une zone « quadrillage » de la partie est admise ; elle part avec l\'état', async () => {
     const s = await scenario();
     const rect = { type: 'Polygon', coordinates: [[[2.35, 48.85], [2.354, 48.85], [2.354, 48.847], [2.35, 48.847], [2.35, 48.85]]] };
