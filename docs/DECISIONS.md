@@ -1694,3 +1694,11 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   sur le symbole du joueur de son départ vers BSE Médical à son retour (ou à sa carte notée, dix minutes au plus),
   diffusée comme sa position (`memberAudience` : équipe et orgas, lui seul en Battle Royale solo). Soins en cours
   gardés en mémoire du serveur seulement.
+
+## D104 — Console : chacun ses parties
+
+- Décision du propriétaire : dans la console, chaque orga ne voit que ses parties et leurs replays (déjà le cas :
+  `game_orgas`). Le super-admin, qui voyait toutes les parties du serveur, ne voit plus que les siennes par défaut ;
+  la case « Voir aussi les parties des autres orgas (super-admin) » (gardée sur l'appareil, `bse.console.showOthers`)
+  les remontre. `GET /games?scope=mine|all` (défaut `all` : inchangé pour les clients de l'API) ; ses droits
+  d'accès à une partie ouverte par son adresse ne changent pas.

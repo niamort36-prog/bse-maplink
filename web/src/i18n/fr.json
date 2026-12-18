@@ -92,7 +92,8 @@
     "noMembers": "Aucun joueur inscrit.",
     "joinedAt": "Arrivé à",
     "apiKeys": "Clés API",
-    "home": "Accueil"
+    "home": "Accueil",
+    "showOthers": "Voir aussi les parties des autres orgas (super-admin)"
   },
   "join": {
     "title": "Rejoindre une partie",

@@ -92,7 +92,8 @@
     "noMembers": "No players yet.",
     "joinedAt": "Joined",
     "apiKeys": "API keys",
-    "home": "Home"
+    "home": "Home",
+    "showOthers": "Also show other organisers' games (super-admin)"
   },
   "join": {
     "title": "Join a game",

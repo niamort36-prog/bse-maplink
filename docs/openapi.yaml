@@ -400,6 +400,19 @@ paths:
       summary: Parties dont je suis orga (toutes pour le super-admin)
       tags:
         - parties
+      description: Un orga ne voit que les parties dont il est orga. Le super-admin
+        les voit toutes, sauf avec `scope=mine` (les siennes seulement, ce que
+        la console affiche par défaut).
+      parameters:
+        - schema:
+            default: all
+            type: string
+            enum:
+              - mine
+              - all
+          in: query
+          name: scope
+          required: false
       security: &a1
         - bearer: []
       responses:

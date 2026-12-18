@@ -8,12 +8,17 @@ import { useAsync } from '../ui/useAsync';
 import { errorMessage } from '../ui/errors';
 import { ConsoleLayout } from './ConsoleLayout';
 
+const OTHERS_KEY = 'bse.console.showOthers';
+
 /** Accueil de la console : mes parties, création (§3.1). */
 export function ConsoleHome() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const account = useSession((s) => s.account);
-  const games = useAsync(() => api<Game[]>('/games'), [account?.id]);
+  // Super-admin : ses parties seulement, sauf s'il choisit de voir celles des autres orgas (gardé sur l'appareil).
+  const superadmin = account?.role === 'superadmin';
+  const [showOthers, setShowOthers] = useState(() => localStorage.getItem(OTHERS_KEY) === '1');
+  const games = useAsync(() => api<Game[]>(`/games?scope=${superadmin && showOthers ? 'all' : 'mine'}`), [account?.id, superadmin, showOthers]);
   const [error, setError] = useState<string | null>(null);
   // Une partie a un replay dès qu'elle a commencé.
   const replayable = (games.data ?? []).filter((g) => g.status !== 'draft' && g.status !== 'open');
@@ -35,6 +40,19 @@ export function ConsoleHome() {
       <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
         <section className="panel">
           <h2>{t('console.games')}</h2>
+          {superadmin && (
+            <label className="check" style={{ marginBottom: '0.5rem' }}>
+              <input
+                type="checkbox"
+                checked={showOthers}
+                onChange={(e) => {
+                  localStorage.setItem(OTHERS_KEY, e.target.checked ? '1' : '0');
+                  setShowOthers(e.target.checked);
+                }}
+              />{' '}
+              {t('console.showOthers')}
+            </label>
+          )}
           {games.data?.length === 0 && <p className="dim">{t('console.noGames')}</p>}
           <ul className="rows">
             {games.data?.map((g) => (

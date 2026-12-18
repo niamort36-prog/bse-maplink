@@ -35,11 +35,21 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     '/games',
-    { preHandler: requireAccount, schema: { tags: ['parties'], summary: 'Parties dont je suis orga (toutes pour le super-admin)', security, response: { 200: z.array(gameSchema) } } },
+    {
+      preHandler: requireAccount,
+      schema: {
+        tags: ['parties'],
+        summary: 'Parties dont je suis orga (toutes pour le super-admin)',
+        description: "Un orga ne voit que les parties dont il est orga. Le super-admin les voit toutes, sauf avec `scope=mine` (les siennes seulement, ce que la console affiche par défaut).",
+        security,
+        querystring: z.object({ scope: z.enum(['mine', 'all']).default('all') }),
+        response: { 200: z.array(gameSchema) },
+      },
+    },
     async (req) => {
       const p = req.principal!;
       if (p.kind !== 'account') return [];
-      const list = await listGamesForAccount(app.db, p.accountId, p.role === 'superadmin');
+      const list = await listGamesForAccount(app.db, p.accountId, p.role === 'superadmin' && req.query.scope === 'all');
       // Clé API limitée à certaines parties : on ne montre qu'elles.
       const only = p.apiKey?.gameIds;
       return only ? list.filter((g) => only.includes(g.id)) : list;
