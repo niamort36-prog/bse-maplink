@@ -20,4 +20,5 @@ export async function applyGameStatus(app: FastifyInstance, game: { id: string; 
   await app.scores?.onStatus(game.id, to);
   await app.escort?.onStatus(game.id, to);
   await app.rush?.onStatus(game.id, to);
+  await app.br?.onStatus(game.id, to);
 }

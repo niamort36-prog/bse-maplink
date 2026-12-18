@@ -1596,3 +1596,33 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Marques déposées : elles gardent leurs couleurs officielles. C'est la seule exception à D61
   (pas d'icône en couleur) ; elles sont dessinées en SVG dans le code (hors ligne, nettes).
 - Le bilan PDF (D97) porte désormais le logo Bravo Sierra Events en couverture.
+
+## D99 — Mode « Battle Royale »
+
+- Nouveau mode (`GAME_MODES` : `br`), réglé par `brRules` ; état `br_state` (graine, temps de jeu, éliminés,
+  vainqueur), service `BrService` (boucle d'une seconde, comme la Ruée).
+- **Solo ou équipes** : en solo, chaque participant est un camp ; sinon une équipe reste en jeu tant
+  qu'un de ses joueurs l'est. Les joueurs doivent tout de même rejoindre une équipe (invitations
+  inchangées) : en solo une seule équipe suffit.
+- **Solo = cloisonnement** : `rooms.memberAudience` n'envoie plus la position, le statut ni la présence
+  d'un joueur à son équipe (registre `soloGames`, tenu par `BrService`), et la photo live d'un joueur
+  ne contient que lui. Passer en solo ou en revenir coupe les sockets des joueurs (reconnexion, D34).
+  Le chat d'équipe et les marqueurs partagés restent : à l'orga de les retirer (profil « Minimal », D95)
+  s'il le veut.
+- **Zone calculée partout de la même façon** : fonctions pures (`shared/br.ts`) à partir des règles, d'une
+  graine tirée au premier pas de jeu et du temps de jeu (qui s'arrête en pause). Le serveur ne diffuse
+  ni cercle ni carrés : l'appareil les recalcule chaque seconde, hors ligne compris, et le replay aussi
+  (graine dans `br_started`, temps de jeu d'après les `game_status` du journal).
+- **Cercle** : rayons en paliers égaux, chaque resserrement continu puis une pause ; le cercle suivant
+  est tiré au hasard dans le précédent (option). **Quadrillage** : une zone « quadrillage » (D58) ; ordre de
+  verrouillage tiré avec la graine, des bords vers un dernier carré (ou au hasard), un lot à chaque
+  échéance, `keepCells` jamais verrouillés.
+- **Hors zone** : seulement sur position fraîche (sans GPS, le compte s'arrête, il ne monte pas). Compte
+  remis à zéro au retour et à chaque pause. Avertissement `br:warning` au seul joueur (redit toutes les
+  5 s) : bandeau, bip WebAudio (`platform/sound.ts`) et vibration chaque seconde, notification système
+  la première fois. Au-delà de la tolérance : élimination, statut « hors jeu » imposé.
+- **Élimination** aussi quand le joueur se met « hors jeu » ; un éliminé reste hors jeu (le serveur
+  rétablit le statut) jusqu'à ce que l'orga le remette en jeu. « Touché » n'élimine pas.
+- **Victoire** dès qu'il reste au plus un camp sur au moins deux au départ ; fin de partie automatique
+  (ou simple alerte). Journal : `br_started`, `br_eliminated`, `br_revived`, `br_victory`, `br_reset` ;
+  webhooks `br.eliminated`, `br.victory`.

@@ -100,6 +100,8 @@ jamais ce qu'il n'a pas le droit de voir.
 | `perk:upserted`, `perk:reveal`, `perk:grants`, `perk:jammed` | perks (§5) |
 | `perk:intercept` | `{ activationId, body, at }` : message rapide adverse capté par une interception radio (D84), à l'équipe lanceuse seulement |
 | `rush:update` | état de la Ruée (D87), le même pour tous ; `counts` (effectifs dans le secteur actif) seulement pour les orgas |
+| `br:update` | état du Battle Royale (D99) ; `members` (participants, hors zone, éliminés) seulement pour les orgas |
+| `br:warning` | Battle Royale : au seul joueur concerné, hors zone ou non et heure de son élimination |
 | `command:update` / `command:changed` | économie de perks (D88) : nouveau solde d'une équipe (son équipe et les orgas) / règles changées, relire `GET /games/{gameId}/command` |
 | `flag:upserted` / `flag:removed` | drapeau (mode capture, D71) / `{ id }` ; le QR (`tagId`) n'est envoyé qu'aux orgas |
 | `flags:changed` | un mode de jeu a été activé ou retiré : relire `GET /games/{gameId}/flags` |
@@ -146,6 +148,8 @@ Réglés par partie (Console → partie → Intégrations, ou
 | `rush.captured` | Ruée : secteur pris (zone, nom, équipe qui attaque, joueurs présents, rang et nombre de secteurs ; `forced` s'il est donné par l'orga) |
 | `rush.returned` | Ruée : secteur rendu à la défense par l'orga (zone, nom) |
 | `rush.victory` | Ruée : camp gagnant, équipe, raison (`captured`, `time`, `ended`) |
+| `br.eliminated` | Battle Royale : joueur éliminé (membre, équipe, nom, raison `zone`, `declared` ou `orga`) |
+| `br.victory` | Battle Royale : vainqueur (équipe, ou joueur en solo, nom) et raison (`last`, `none`, `ended`) |
 | `mortar.impact` | BravoSierraMortar : impact (équipe qui tire, point, rayon, joueurs touchés) |
 | `flag.victory` | équipe gagnante (null = égalité), raison (`target`, `allFlags`, `time`, `ended`), scores |
 | `message.created` | `{ message }` (tous canaux, y compris privés) |
@@ -291,6 +295,22 @@ capture, accélération plafonnée, recul de la barre, limite de temps, fin). Ta
 
 La ligne de front n'est pas envoyée : chaque client la calcule depuis l'état
 public (`web/src/rush/front.ts`).
+
+## Mode « Battle Royale » (D99)
+
+Activé avec `modes: ["br"]` et réglé par `brRules` de `PATCH /games/{gameId}` (solo ou équipes,
+cercle ou quadrillage et leur rythme, tolérance hors zone, annonce, fin). Tag `battle-royale` :
+
+- `GET /games/{gameId}/br-state` : règles, `defaultCenter`, `grid`, `seed`, `playedMs`, `running`, camps
+  (`sides`, `aliveSides`), `alivePlayers`, victoire. La zone n'est pas envoyée : elle se recalcule avec
+  `brZoneAt` de `@bse/shared` (et `brPlayedNow` pour avancer le temps depuis `at`). Un joueur reçoit
+  `me` (éliminé, ou heure d'élimination s'il est hors zone) ; les orgas, `members`. En direct : `br:update`
+  et, pour le seul joueur hors zone, `br:warning` ;
+- `POST /games/{gameId}/br/eliminate` et `/br/revive` (orga), corps `{ "membershipId": "…" }` : arbitrage ;
+- `POST /games/{gameId}/br/reset` (orga) : éliminés remis en jeu, nouvelle graine au prochain pas de jeu.
+
+En solo, la position, le statut et la présence d'un joueur ne partent plus à son équipe
+(seulement aux orgas) : un client tiers ne reçoit que la sienne.
 
 ## Économie de perks (D88)
 

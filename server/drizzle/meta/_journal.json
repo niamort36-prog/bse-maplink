@@ -162,6 +162,13 @@
       "when": 1797559398218,
       "tag": "0022_futuristic_pet_avengers",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797587322674,
+      "tag": "0023_blue_thena",
+      "breakpoints": true
     }
   ]
 }

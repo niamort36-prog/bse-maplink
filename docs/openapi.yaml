@@ -495,6 +495,7 @@ paths:
                           - flags
                           - escort
                           - rush
+                          - br
                     flagRules:
                       type: object
                       properties:
@@ -753,6 +754,128 @@ paths:
                         - timeLimitMin
                         - onVictory
                       additionalProperties: false
+                    brRules:
+                      type: object
+                      properties:
+                        solo:
+                          default: false
+                          type: boolean
+                        shape:
+                          default: circle
+                          type: string
+                          enum:
+                            - circle
+                            - grid
+                        startDelayMin:
+                          default: 5
+                          type: number
+                          minimum: 0
+                          maximum: 240
+                        center:
+                          default: null
+                          nullable: true
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -90
+                                maximum: 90
+                          minItems: 2
+                          maxItems: 2
+                        startRadiusM:
+                          default: 600
+                          type: integer
+                          minimum: 20
+                          maximum: 20000
+                        endRadiusM:
+                          default: 30
+                          type: integer
+                          minimum: 0
+                          maximum: 10000
+                        phases:
+                          default: 4
+                          type: integer
+                          minimum: 1
+                          maximum: 10
+                        shrinkMin:
+                          default: 3
+                          type: number
+                          minimum: 0.5
+                          maximum: 120
+                        holdMin:
+                          default: 5
+                          type: number
+                          minimum: 0
+                          maximum: 120
+                        drift:
+                          default: true
+                          type: boolean
+                        gridZoneId:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        lockEveryMin:
+                          default: 5
+                          type: number
+                          minimum: 0.5
+                          maximum: 120
+                        cellsPerLock:
+                          default: 2
+                          type: integer
+                          minimum: 1
+                          maximum: 50
+                        lockOrder:
+                          default: edges
+                          type: string
+                          enum:
+                            - edges
+                            - random
+                        keepCells:
+                          default: 1
+                          type: integer
+                          minimum: 1
+                          maximum: 50
+                        warnSec:
+                          default: 60
+                          type: integer
+                          minimum: 0
+                          maximum: 900
+                        graceSec:
+                          default: 30
+                          type: integer
+                          minimum: 0
+                          maximum: 900
+                        onVictory:
+                          default: end
+                          type: string
+                          enum:
+                            - end
+                            - notify
+                      required:
+                        - solo
+                        - shape
+                        - startDelayMin
+                        - center
+                        - startRadiusM
+                        - endRadiusM
+                        - phases
+                        - shrinkMin
+                        - holdMin
+                        - drift
+                        - gridZoneId
+                        - lockEveryMin
+                        - cellsPerLock
+                        - lockOrder
+                        - keepCells
+                        - warnSec
+                        - graceSec
+                        - onVictory
+                      additionalProperties: false
                     commandRules:
                       type: object
                       properties:
@@ -942,6 +1065,7 @@ paths:
                     - flagRules
                     - escortRules
                     - rushRules
+                    - brRules
                     - commandRules
                     - mortarLink
                     - disabledFeatures
@@ -1063,6 +1187,7 @@ paths:
                         - flags
                         - escort
                         - rush
+                        - br
                   flagRules:
                     type: object
                     properties:
@@ -1321,6 +1446,128 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  brRules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
                   commandRules:
                     type: object
                     properties:
@@ -1510,6 +1757,7 @@ paths:
                   - flagRules
                   - escortRules
                   - rushRules
+                  - brRules
                   - commandRules
                   - mortarLink
                   - disabledFeatures
@@ -1623,6 +1871,7 @@ paths:
                         - flags
                         - escort
                         - rush
+                        - br
                   flagRules:
                     type: object
                     properties:
@@ -1881,6 +2130,128 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  brRules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
                   commandRules:
                     type: object
                     properties:
@@ -2070,6 +2441,7 @@ paths:
                   - flagRules
                   - escortRules
                   - rushRules
+                  - brRules
                   - commandRules
                   - mortarLink
                   - disabledFeatures
@@ -2224,6 +2596,7 @@ paths:
                       - flags
                       - escort
                       - rush
+                      - br
                 flagRules:
                   type: object
                   properties:
@@ -2435,6 +2808,108 @@ paths:
                       enum:
                         - notify
                         - end
+                brRules:
+                  type: object
+                  properties:
+                    solo:
+                      default: false
+                      type: boolean
+                    shape:
+                      default: circle
+                      type: string
+                      enum:
+                        - circle
+                        - grid
+                    startDelayMin:
+                      default: 5
+                      type: number
+                      minimum: 0
+                      maximum: 240
+                    center:
+                      default: null
+                      nullable: true
+                      type: array
+                      items:
+                        anyOf:
+                          - type: number
+                            minimum: -180
+                            maximum: 180
+                          - type: number
+                            minimum: -90
+                            maximum: 90
+                      minItems: 2
+                      maxItems: 2
+                    startRadiusM:
+                      default: 600
+                      type: integer
+                      minimum: 20
+                      maximum: 20000
+                    endRadiusM:
+                      default: 30
+                      type: integer
+                      minimum: 0
+                      maximum: 10000
+                    phases:
+                      default: 4
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                    shrinkMin:
+                      default: 3
+                      type: number
+                      minimum: 0.5
+                      maximum: 120
+                    holdMin:
+                      default: 5
+                      type: number
+                      minimum: 0
+                      maximum: 120
+                    drift:
+                      default: true
+                      type: boolean
+                    gridZoneId:
+                      default: null
+                      nullable: true
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    lockEveryMin:
+                      default: 5
+                      type: number
+                      minimum: 0.5
+                      maximum: 120
+                    cellsPerLock:
+                      default: 2
+                      type: integer
+                      minimum: 1
+                      maximum: 50
+                    lockOrder:
+                      default: edges
+                      type: string
+                      enum:
+                        - edges
+                        - random
+                    keepCells:
+                      default: 1
+                      type: integer
+                      minimum: 1
+                      maximum: 50
+                    warnSec:
+                      default: 60
+                      type: integer
+                      minimum: 0
+                      maximum: 900
+                    graceSec:
+                      default: 30
+                      type: integer
+                      minimum: 0
+                      maximum: 900
+                    onVictory:
+                      default: end
+                      type: string
+                      enum:
+                        - end
+                        - notify
                 commandRules:
                   type: object
                   properties:
@@ -2676,6 +3151,7 @@ paths:
                         - flags
                         - escort
                         - rush
+                        - br
                   flagRules:
                     type: object
                     properties:
@@ -2934,6 +3410,128 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  brRules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
                   commandRules:
                     type: object
                     properties:
@@ -3123,6 +3721,7 @@ paths:
                   - flagRules
                   - escortRules
                   - rushRules
+                  - brRules
                   - commandRules
                   - mortarLink
                   - disabledFeatures
@@ -3334,6 +3933,7 @@ paths:
                         - flags
                         - escort
                         - rush
+                        - br
                   flagRules:
                     type: object
                     properties:
@@ -3592,6 +4192,128 @@ paths:
                       - timeLimitMin
                       - onVictory
                     additionalProperties: false
+                  brRules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
                   commandRules:
                     type: object
                     properties:
@@ -3781,6 +4503,7 @@ paths:
                   - flagRules
                   - escortRules
                   - rushRules
+                  - brRules
                   - commandRules
                   - mortarLink
                   - disabledFeatures
@@ -19610,6 +20333,1828 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/games/{gameId}/br-state:
+    get:
+      summary: État du Battle Royale
+      tags:
+        - battle-royale
+      description: "Règles, graine et temps de jeu (la zone se recalcule avec les
+        fonctions de `@bse/shared`), camps et joueurs encore en jeu, vainqueur.
+        Un joueur reçoit en plus son propre état (`me` : éliminé, ou hors zone
+        jusqu'à quand) ; les orgas, la liste des participants (`members`)."
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a12
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  rules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
+                  defaultCenter:
+                    nullable: true
+                    type: array
+                    items:
+                      anyOf:
+                        - type: number
+                          minimum: -180
+                          maximum: 180
+                        - type: number
+                          minimum: -90
+                          maximum: 90
+                    minItems: 2
+                    maxItems: 2
+                  grid:
+                    nullable: true
+                    type: object
+                    properties:
+                      ring:
+                        minItems: 4
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -90
+                                maximum: 90
+                          minItems: 2
+                          maxItems: 2
+                      size:
+                        type: number
+                    required:
+                      - ring
+                      - size
+                    additionalProperties: false
+                  seed:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  running:
+                    type: boolean
+                  sides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  aliveSides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  alivePlayers:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  members:
+                    nullable: true
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        membershipId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        eliminatedAt:
+                          nullable: true
+                          type: string
+                        reason:
+                          nullable: true
+                          type: string
+                          enum:
+                            - zone
+                            - declared
+                            - orga
+                        outsideLeftSec:
+                          nullable: true
+                          type: number
+                      required:
+                        - membershipId
+                        - teamId
+                        - eliminatedAt
+                        - reason
+                        - outsideLeftSec
+                      additionalProperties: false
+                  me:
+                    nullable: true
+                    type: object
+                    properties:
+                      eliminated:
+                        type: boolean
+                      eliminateAt:
+                        nullable: true
+                        type: string
+                    required:
+                      - eliminated
+                      - eliminateAt
+                    additionalProperties: false
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      membershipId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        nullable: true
+                        type: string
+                      reason:
+                        type: string
+                        enum:
+                          - last
+                          - none
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - teamId
+                      - membershipId
+                      - name
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - rules
+                  - defaultCenter
+                  - grid
+                  - seed
+                  - playedMs
+                  - running
+                  - sides
+                  - aliveSides
+                  - alivePlayers
+                  - members
+                  - me
+                  - victory
+                  - at
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/br/eliminate:
+    post:
+      summary: Éliminer un joueur (orga)
+      tags:
+        - battle-royale
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                membershipId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              required:
+                - membershipId
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a12
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  rules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
+                  defaultCenter:
+                    nullable: true
+                    type: array
+                    items:
+                      anyOf:
+                        - type: number
+                          minimum: -180
+                          maximum: 180
+                        - type: number
+                          minimum: -90
+                          maximum: 90
+                    minItems: 2
+                    maxItems: 2
+                  grid:
+                    nullable: true
+                    type: object
+                    properties:
+                      ring:
+                        minItems: 4
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -90
+                                maximum: 90
+                          minItems: 2
+                          maxItems: 2
+                      size:
+                        type: number
+                    required:
+                      - ring
+                      - size
+                    additionalProperties: false
+                  seed:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  running:
+                    type: boolean
+                  sides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  aliveSides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  alivePlayers:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  members:
+                    nullable: true
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        membershipId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        eliminatedAt:
+                          nullable: true
+                          type: string
+                        reason:
+                          nullable: true
+                          type: string
+                          enum:
+                            - zone
+                            - declared
+                            - orga
+                        outsideLeftSec:
+                          nullable: true
+                          type: number
+                      required:
+                        - membershipId
+                        - teamId
+                        - eliminatedAt
+                        - reason
+                        - outsideLeftSec
+                      additionalProperties: false
+                  me:
+                    nullable: true
+                    type: object
+                    properties:
+                      eliminated:
+                        type: boolean
+                      eliminateAt:
+                        nullable: true
+                        type: string
+                    required:
+                      - eliminated
+                      - eliminateAt
+                    additionalProperties: false
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      membershipId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        nullable: true
+                        type: string
+                      reason:
+                        type: string
+                        enum:
+                          - last
+                          - none
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - teamId
+                      - membershipId
+                      - name
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - rules
+                  - defaultCenter
+                  - grid
+                  - seed
+                  - playedMs
+                  - running
+                  - sides
+                  - aliveSides
+                  - alivePlayers
+                  - members
+                  - me
+                  - victory
+                  - at
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/br/revive:
+    post:
+      summary: Remettre un joueur éliminé en jeu (orga)
+      tags:
+        - battle-royale
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                membershipId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              required:
+                - membershipId
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a12
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  rules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
+                  defaultCenter:
+                    nullable: true
+                    type: array
+                    items:
+                      anyOf:
+                        - type: number
+                          minimum: -180
+                          maximum: 180
+                        - type: number
+                          minimum: -90
+                          maximum: 90
+                    minItems: 2
+                    maxItems: 2
+                  grid:
+                    nullable: true
+                    type: object
+                    properties:
+                      ring:
+                        minItems: 4
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -90
+                                maximum: 90
+                          minItems: 2
+                          maxItems: 2
+                      size:
+                        type: number
+                    required:
+                      - ring
+                      - size
+                    additionalProperties: false
+                  seed:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  running:
+                    type: boolean
+                  sides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  aliveSides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  alivePlayers:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  members:
+                    nullable: true
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        membershipId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        eliminatedAt:
+                          nullable: true
+                          type: string
+                        reason:
+                          nullable: true
+                          type: string
+                          enum:
+                            - zone
+                            - declared
+                            - orga
+                        outsideLeftSec:
+                          nullable: true
+                          type: number
+                      required:
+                        - membershipId
+                        - teamId
+                        - eliminatedAt
+                        - reason
+                        - outsideLeftSec
+                      additionalProperties: false
+                  me:
+                    nullable: true
+                    type: object
+                    properties:
+                      eliminated:
+                        type: boolean
+                      eliminateAt:
+                        nullable: true
+                        type: string
+                    required:
+                      - eliminated
+                      - eliminateAt
+                    additionalProperties: false
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      membershipId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        nullable: true
+                        type: string
+                      reason:
+                        type: string
+                        enum:
+                          - last
+                          - none
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - teamId
+                      - membershipId
+                      - name
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - rules
+                  - defaultCenter
+                  - grid
+                  - seed
+                  - playedMs
+                  - running
+                  - sides
+                  - aliveSides
+                  - alivePlayers
+                  - members
+                  - me
+                  - victory
+                  - at
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/br/reset:
+    post:
+      summary: "Remettre le Battle Royale à zéro (orga) : nouvelle zone, éliminés
+        remis en jeu, plus de vainqueur"
+      tags:
+        - battle-royale
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a12
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  rules:
+                    type: object
+                    properties:
+                      solo:
+                        default: false
+                        type: boolean
+                      shape:
+                        default: circle
+                        type: string
+                        enum:
+                          - circle
+                          - grid
+                      startDelayMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 240
+                      center:
+                        default: null
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                              minimum: -180
+                              maximum: 180
+                            - type: number
+                              minimum: -90
+                              maximum: 90
+                        minItems: 2
+                        maxItems: 2
+                      startRadiusM:
+                        default: 600
+                        type: integer
+                        minimum: 20
+                        maximum: 20000
+                      endRadiusM:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                      phases:
+                        default: 4
+                        type: integer
+                        minimum: 1
+                        maximum: 10
+                      shrinkMin:
+                        default: 3
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      holdMin:
+                        default: 5
+                        type: number
+                        minimum: 0
+                        maximum: 120
+                      drift:
+                        default: true
+                        type: boolean
+                      gridZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      lockEveryMin:
+                        default: 5
+                        type: number
+                        minimum: 0.5
+                        maximum: 120
+                      cellsPerLock:
+                        default: 2
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      lockOrder:
+                        default: edges
+                        type: string
+                        enum:
+                          - edges
+                          - random
+                      keepCells:
+                        default: 1
+                        type: integer
+                        minimum: 1
+                        maximum: 50
+                      warnSec:
+                        default: 60
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      graceSec:
+                        default: 30
+                        type: integer
+                        minimum: 0
+                        maximum: 900
+                      onVictory:
+                        default: end
+                        type: string
+                        enum:
+                          - end
+                          - notify
+                    required:
+                      - solo
+                      - shape
+                      - startDelayMin
+                      - center
+                      - startRadiusM
+                      - endRadiusM
+                      - phases
+                      - shrinkMin
+                      - holdMin
+                      - drift
+                      - gridZoneId
+                      - lockEveryMin
+                      - cellsPerLock
+                      - lockOrder
+                      - keepCells
+                      - warnSec
+                      - graceSec
+                      - onVictory
+                    additionalProperties: false
+                  defaultCenter:
+                    nullable: true
+                    type: array
+                    items:
+                      anyOf:
+                        - type: number
+                          minimum: -180
+                          maximum: 180
+                        - type: number
+                          minimum: -90
+                          maximum: 90
+                    minItems: 2
+                    maxItems: 2
+                  grid:
+                    nullable: true
+                    type: object
+                    properties:
+                      ring:
+                        minItems: 4
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -90
+                                maximum: 90
+                          minItems: 2
+                          maxItems: 2
+                      size:
+                        type: number
+                    required:
+                      - ring
+                      - size
+                    additionalProperties: false
+                  seed:
+                    nullable: true
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  playedMs:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  running:
+                    type: boolean
+                  sides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  aliveSides:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  alivePlayers:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  members:
+                    nullable: true
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        membershipId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        eliminatedAt:
+                          nullable: true
+                          type: string
+                        reason:
+                          nullable: true
+                          type: string
+                          enum:
+                            - zone
+                            - declared
+                            - orga
+                        outsideLeftSec:
+                          nullable: true
+                          type: number
+                      required:
+                        - membershipId
+                        - teamId
+                        - eliminatedAt
+                        - reason
+                        - outsideLeftSec
+                      additionalProperties: false
+                  me:
+                    nullable: true
+                    type: object
+                    properties:
+                      eliminated:
+                        type: boolean
+                      eliminateAt:
+                        nullable: true
+                        type: string
+                    required:
+                      - eliminated
+                      - eliminateAt
+                    additionalProperties: false
+                  victory:
+                    nullable: true
+                    type: object
+                    properties:
+                      teamId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      membershipId:
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        nullable: true
+                        type: string
+                      reason:
+                        type: string
+                        enum:
+                          - last
+                          - none
+                          - ended
+                      at:
+                        type: string
+                    required:
+                      - teamId
+                      - membershipId
+                      - name
+                      - reason
+                      - at
+                    additionalProperties: false
+                  at:
+                    type: string
+                required:
+                  - enabled
+                  - rules
+                  - defaultCenter
+                  - grid
+                  - seed
+                  - playedMs
+                  - running
+                  - sides
+                  - aliveSides
+                  - alivePlayers
+                  - members
+                  - me
+                  - victory
+                  - at
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/command:
     get:
       summary: Points de commandement
@@ -19625,7 +22170,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a12
+      security: &a13
         - bearer: []
       responses:
         "200":
@@ -19803,7 +22348,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -20132,7 +22677,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a13
+      security: &a14
         - bearer: []
       responses:
         "200":
@@ -20329,7 +22874,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -20584,7 +23129,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a14
+      security: &a15
         - bearer: []
       responses:
         "200":
@@ -20867,7 +23412,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "204":
           description: Default Response
@@ -21137,7 +23682,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "204":
           description: Default Response
@@ -21428,7 +23973,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "201":
           description: Default Response
@@ -21759,7 +24304,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "204":
           description: Default Response
@@ -22011,7 +24556,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a15
+      security: &a16
         - bearer: []
       responses:
         "200":
@@ -22182,7 +24727,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -22512,7 +25057,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -22859,7 +25404,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -23124,7 +25669,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "204":
           description: Default Response
@@ -23383,7 +25928,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -24094,7 +26639,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a16
+      security: &a17
         - bearer: []
       responses:
         "200":
@@ -24426,7 +26971,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a17
       responses:
         "201":
           description: Default Response
@@ -24736,7 +27281,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a17
       responses:
         "200":
           description: Default Response
@@ -25130,7 +27675,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a17
+      security: &a18
         - bearer: []
       responses:
         "200":
@@ -25386,7 +27931,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "201":
           description: Default Response
@@ -25817,7 +28362,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -26200,7 +28745,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "204":
           description: Default Response
@@ -26493,7 +29038,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -26877,7 +29422,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -27286,7 +29831,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -27655,7 +30200,7 @@ paths:
       summary: Mes terrains enregistrés
       tags:
         - terrains
-      security: &a18
+      security: &a19
         - bearer: []
       responses:
         "200":
@@ -28005,7 +30550,7 @@ paths:
               required:
                 - name
                 - data
-      security: *a18
+      security: *a19
       responses:
         "201":
           description: Default Response
@@ -28307,7 +30852,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -28888,7 +31433,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "204":
           description: Default Response
@@ -29160,7 +31705,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "201":
           description: Default Response
@@ -29475,7 +32020,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -29749,7 +32294,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a19
+      security: &a20
         - bearer: []
       responses:
         "200":
@@ -29926,7 +32471,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a19
+      security: *a20
       responses:
         "201":
           description: Default Response
@@ -30124,7 +32669,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "204":
           description: Default Response
@@ -30262,7 +32807,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a20
+      security: &a21
         - bearer: []
       responses:
         "200":
@@ -30304,6 +32849,8 @@ paths:
                           - rush.captured
                           - rush.returned
                           - rush.victory
+                          - br.eliminated
+                          - br.victory
                           - mortar.impact
                           - message.created
                           - order.created
@@ -30587,7 +33134,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 20
+                  maxItems: 22
                   type: array
                   items:
                     type: string
@@ -30607,6 +33154,8 @@ paths:
                       - rush.captured
                       - rush.returned
                       - rush.victory
+                      - br.eliminated
+                      - br.victory
                       - mortar.impact
                       - message.created
                       - order.created
@@ -30626,7 +33175,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "201":
           description: Default Response
@@ -30668,6 +33217,8 @@ paths:
                             - rush.captured
                             - rush.returned
                             - rush.victory
+                            - br.eliminated
+                            - br.victory
                             - mortar.impact
                             - message.created
                             - order.created
@@ -30956,7 +33507,7 @@ paths:
                   format: uri
                 events:
                   minItems: 1
-                  maxItems: 20
+                  maxItems: 22
                   type: array
                   items:
                     type: string
@@ -30976,6 +33527,8 @@ paths:
                       - rush.captured
                       - rush.returned
                       - rush.victory
+                      - br.eliminated
+                      - br.victory
                       - mortar.impact
                       - message.created
                       - order.created
@@ -30999,7 +33552,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -31038,6 +33591,8 @@ paths:
                         - rush.captured
                         - rush.returned
                         - rush.victory
+                        - br.eliminated
+                        - br.victory
                         - mortar.impact
                         - message.created
                         - order.created
@@ -31321,7 +33876,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "204":
           description: Default Response
@@ -31580,7 +34135,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -31879,7 +34434,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a21
+      security: &a22
         - bearer: []
       responses:
         "200":
@@ -32112,7 +34667,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -32332,7 +34887,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -32541,7 +35096,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -32733,7 +35288,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a22
+      security: &a23
         - bearer: []
       responses:
         "200":
@@ -33034,7 +35589,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -33307,7 +35862,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a23
+      security: &a24
         - bearer: []
       responses:
         "200":
@@ -34425,6 +36980,172 @@ paths:
                     required:
                       - rules
                     additionalProperties: false
+                  br:
+                    default: null
+                    nullable: true
+                    type: object
+                    properties:
+                      rules:
+                        type: object
+                        properties:
+                          solo:
+                            default: false
+                            type: boolean
+                          shape:
+                            default: circle
+                            type: string
+                            enum:
+                              - circle
+                              - grid
+                          startDelayMin:
+                            default: 5
+                            type: number
+                            minimum: 0
+                            maximum: 240
+                          center:
+                            default: null
+                            nullable: true
+                            type: array
+                            items:
+                              anyOf:
+                                - type: number
+                                  minimum: -180
+                                  maximum: 180
+                                - type: number
+                                  minimum: -90
+                                  maximum: 90
+                            minItems: 2
+                            maxItems: 2
+                          startRadiusM:
+                            default: 600
+                            type: integer
+                            minimum: 20
+                            maximum: 20000
+                          endRadiusM:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          phases:
+                            default: 4
+                            type: integer
+                            minimum: 1
+                            maximum: 10
+                          shrinkMin:
+                            default: 3
+                            type: number
+                            minimum: 0.5
+                            maximum: 120
+                          holdMin:
+                            default: 5
+                            type: number
+                            minimum: 0
+                            maximum: 120
+                          drift:
+                            default: true
+                            type: boolean
+                          gridZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          lockEveryMin:
+                            default: 5
+                            type: number
+                            minimum: 0.5
+                            maximum: 120
+                          cellsPerLock:
+                            default: 2
+                            type: integer
+                            minimum: 1
+                            maximum: 50
+                          lockOrder:
+                            default: edges
+                            type: string
+                            enum:
+                              - edges
+                              - random
+                          keepCells:
+                            default: 1
+                            type: integer
+                            minimum: 1
+                            maximum: 50
+                          warnSec:
+                            default: 60
+                            type: integer
+                            minimum: 0
+                            maximum: 900
+                          graceSec:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 900
+                          onVictory:
+                            default: end
+                            type: string
+                            enum:
+                              - end
+                              - notify
+                        required:
+                          - solo
+                          - shape
+                          - startDelayMin
+                          - center
+                          - startRadiusM
+                          - endRadiusM
+                          - phases
+                          - shrinkMin
+                          - holdMin
+                          - drift
+                          - gridZoneId
+                          - lockEveryMin
+                          - cellsPerLock
+                          - lockOrder
+                          - keepCells
+                          - warnSec
+                          - graceSec
+                          - onVictory
+                        additionalProperties: false
+                      defaultCenter:
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                            - type: number
+                        minItems: 2
+                        maxItems: 2
+                      grid:
+                        nullable: true
+                        type: object
+                        properties:
+                          ring:
+                            minItems: 4
+                            type: array
+                            items:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                    minimum: -180
+                                    maximum: 180
+                                  - type: number
+                                    minimum: -90
+                                    maximum: 90
+                              minItems: 2
+                              maxItems: 2
+                          size:
+                            type: number
+                        required:
+                          - ring
+                          - size
+                        additionalProperties: false
+                    required:
+                      - rules
+                      - defaultCenter
+                      - grid
+                    additionalProperties: false
                   flagFront:
                     default: false
                     type: boolean
@@ -34525,6 +37246,7 @@ paths:
                   - perks
                   - flags
                   - rush
+                  - br
                   - flagFront
                   - messages
                 additionalProperties: false
@@ -34728,7 +37450,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -34942,7 +37664,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -36072,6 +38794,172 @@ paths:
                         required:
                           - rules
                         additionalProperties: false
+                      br:
+                        default: null
+                        nullable: true
+                        type: object
+                        properties:
+                          rules:
+                            type: object
+                            properties:
+                              solo:
+                                default: false
+                                type: boolean
+                              shape:
+                                default: circle
+                                type: string
+                                enum:
+                                  - circle
+                                  - grid
+                              startDelayMin:
+                                default: 5
+                                type: number
+                                minimum: 0
+                                maximum: 240
+                              center:
+                                default: null
+                                nullable: true
+                                type: array
+                                items:
+                                  anyOf:
+                                    - type: number
+                                      minimum: -180
+                                      maximum: 180
+                                    - type: number
+                                      minimum: -90
+                                      maximum: 90
+                                minItems: 2
+                                maxItems: 2
+                              startRadiusM:
+                                default: 600
+                                type: integer
+                                minimum: 20
+                                maximum: 20000
+                              endRadiusM:
+                                default: 30
+                                type: integer
+                                minimum: 0
+                                maximum: 10000
+                              phases:
+                                default: 4
+                                type: integer
+                                minimum: 1
+                                maximum: 10
+                              shrinkMin:
+                                default: 3
+                                type: number
+                                minimum: 0.5
+                                maximum: 120
+                              holdMin:
+                                default: 5
+                                type: number
+                                minimum: 0
+                                maximum: 120
+                              drift:
+                                default: true
+                                type: boolean
+                              gridZoneId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              lockEveryMin:
+                                default: 5
+                                type: number
+                                minimum: 0.5
+                                maximum: 120
+                              cellsPerLock:
+                                default: 2
+                                type: integer
+                                minimum: 1
+                                maximum: 50
+                              lockOrder:
+                                default: edges
+                                type: string
+                                enum:
+                                  - edges
+                                  - random
+                              keepCells:
+                                default: 1
+                                type: integer
+                                minimum: 1
+                                maximum: 50
+                              warnSec:
+                                default: 60
+                                type: integer
+                                minimum: 0
+                                maximum: 900
+                              graceSec:
+                                default: 30
+                                type: integer
+                                minimum: 0
+                                maximum: 900
+                              onVictory:
+                                default: end
+                                type: string
+                                enum:
+                                  - end
+                                  - notify
+                            required:
+                              - solo
+                              - shape
+                              - startDelayMin
+                              - center
+                              - startRadiusM
+                              - endRadiusM
+                              - phases
+                              - shrinkMin
+                              - holdMin
+                              - drift
+                              - gridZoneId
+                              - lockEveryMin
+                              - cellsPerLock
+                              - lockOrder
+                              - keepCells
+                              - warnSec
+                              - graceSec
+                              - onVictory
+                            additionalProperties: false
+                          defaultCenter:
+                            nullable: true
+                            type: array
+                            items:
+                              anyOf:
+                                - type: number
+                                - type: number
+                            minItems: 2
+                            maxItems: 2
+                          grid:
+                            nullable: true
+                            type: object
+                            properties:
+                              ring:
+                                minItems: 4
+                                type: array
+                                items:
+                                  type: array
+                                  items:
+                                    anyOf:
+                                      - type: number
+                                        minimum: -180
+                                        maximum: 180
+                                      - type: number
+                                        minimum: -90
+                                        maximum: 90
+                                  minItems: 2
+                                  maxItems: 2
+                              size:
+                                type: number
+                            required:
+                              - ring
+                              - size
+                            additionalProperties: false
+                        required:
+                          - rules
+                          - defaultCenter
+                          - grid
+                        additionalProperties: false
                       flagFront:
                         default: false
                         type: boolean
@@ -36172,6 +39060,7 @@ paths:
                       - perks
                       - flags
                       - rush
+                      - br
                       - flagFront
                       - messages
                     additionalProperties: false

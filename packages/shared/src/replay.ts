@@ -4,6 +4,7 @@ import { liveTeamSchema, liveUnitSchema, type LiveMember, type LiveSnapshot, typ
 import { mapObjectSchema, type MapObject } from './map-objects.js';
 import { replayFlagVersionSchema } from './flags.js';
 import { rushRulesSchema } from './rush.js';
+import { brRulesSchema, brGridSchema } from './br.js';
 import { perkActivationSchema, perkAudienceTeams, type PerkActivation, type PerkId } from './perks.js';
 import { INDIVIDUAL_ROLES, polygonSchema } from './schemas.js';
 import { BASEMAP_IDS } from './game.js';
@@ -72,6 +73,11 @@ export const replayMetaSchema = z.object({
   flags: z.array(replayFlagVersionSchema).default([]),
   /** Ruée (D87) : règles finales (les prises viennent du journal). Absent hors Ruée et des exports plus anciens. */
   rush: z.object({ rules: rushRulesSchema }).nullable().default(null),
+  /** Battle Royale (D99) : règles finales, centre par défaut et quadrillage ; le reste vient du journal. */
+  br: z
+    .object({ rules: brRulesSchema, defaultCenter: z.tuple([z.number(), z.number()]).nullable(), grid: brGridSchema.nullable() })
+    .nullable()
+    .default(null),
   /** Ligne de front des drapeaux affichée pendant la partie (D91). */
   flagFront: z.boolean().default(false),
   messages: z.array(messageSchema),

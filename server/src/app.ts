@@ -42,9 +42,11 @@ import { flagRoutes } from './flags/routes.js';
 import { EscortService } from './escort/service.js';
 import { escortRoutes } from './escort/routes.js';
 import { RushService } from './rush/service.js';
+import { BrService } from './br/service.js';
 import { CommandService } from './command/service.js';
 import { commandRoutes } from './command/routes.js';
 import { rushRoutes } from './rush/routes.js';
+import { brRoutes } from './br/routes.js';
 import { MortarService, type BsmFetch } from './mortar/service.js';
 import { mortarRoutes } from './mortar/routes.js';
 import { PerkService } from './perks/service.js';
@@ -81,6 +83,7 @@ declare module 'fastify' {
     scores: ScoreService;
     escort: EscortService;
     rush: RushService;
+    br: BrService;
     command: CommandService;
     mortars: MortarService;
     bus: EventBus;
@@ -192,6 +195,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
       await v1.register(flagRoutes);
       await v1.register(escortRoutes);
       await v1.register(rushRoutes);
+      await v1.register(brRoutes);
       await v1.register(commandRoutes);
       await v1.register(mortarRoutes);
       await v1.register(perkRoutes);
@@ -239,6 +243,11 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   app.decorate('rush', rush);
   app.addHook('onReady', async () => rush.start());
   app.addHook('onClose', async () => rush.stop());
+  // Battle Royale (D99) : zone, temps hors zone et éliminations chaque seconde.
+  const br = new BrService(app);
+  app.decorate('br', br);
+  app.addHook('onReady', async () => br.start());
+  app.addHook('onClose', async () => br.stop());
   // BravoSierraMortar (D79) : lecture des sessions liées et impacts.
   const mortars = new MortarService(app, opts.bsmFetch);
   app.decorate('mortars', mortars);

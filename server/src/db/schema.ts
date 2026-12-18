@@ -573,6 +573,20 @@ export const rushState = pgTable('rush_state', {
   victoryAt: timestamp('victory_at', { withTimezone: true }),
 });
 
+/** Battle Royale (D99) : graine, temps de jeu, éliminés et vainqueur d'une partie. */
+export const brState = pgTable('br_state', {
+  gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),
+  /** Tirée au premier pas de jeu : cercles et ordre des carrés en découlent. */
+  seed: integer('seed').notNull(),
+  playedMs: integer('played_ms').notNull().default(0),
+  eliminated: jsonb('eliminated').$type<Array<{ membershipId: string; at: string; reason: 'zone' | 'declared' | 'orga' }>>().notNull().default([]),
+  victoryTeamId: uuid('victory_team_id').references(() => teams.id, { onDelete: 'set null' }),
+  victoryMembershipId: uuid('victory_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+  victoryName: text('victory_name'),
+  victoryReason: text('victory_reason'),
+  victoryAt: timestamp('victory_at', { withTimezone: true }),
+});
+
 /** Économie de perks (D88) : registre des points de commandement (solde = départ + somme). */
 export const commandLedger = pgTable(
   'command_ledger',

@@ -1,6 +1,7 @@
 import type { Flag, FlagCapture, FlagCaptureEnded, Scoreboard } from './flags.js';
 import type { EscortState } from './escort.js';
 import type { RushState } from './rush.js';
+import type { BrState, BrWarning } from './br.js';
 import type { CommandEntry } from './command.js';
 import type { MortarShot } from './mortar.js';
 import { z } from 'zod';
@@ -173,6 +174,10 @@ export interface ServerEvents {
   'escort:changed': () => void;
   /** Ruée (D87) : même état pour tous les joueurs ; l'orga reçoit en plus les effectifs dans la zone. */
   'rush:update': (p: RushState & { gameId: string }) => void;
+  /** Battle Royale (D99) : état public (et liste des participants pour les orgas). */
+  'br:update': (p: BrState & { gameId: string }) => void;
+  /** Battle Royale : avertissement au seul joueur hors zone. */
+  'br:warning': (p: BrWarning) => void;
   /** Économie de perks (D88) : nouveau solde d'une équipe (son équipe et l'orga). */
   'command:update': (p: { gameId: string; teamId: string; points: number; entry: CommandEntry | null }) => void;
   'command:changed': () => void;

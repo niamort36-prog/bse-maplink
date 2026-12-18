@@ -6,6 +6,13 @@ import type { ReactNode } from 'react';
  * maison sur une grille de 24, épaisseur 2.
  */
 const PATHS = {
+  /** Zone de Battle Royale (cercle et cercle suivant). */
+  ring: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4.5" strokeDasharray="2 2" />
+    </>
+  ),
   /** Retour à l'accueil (maison). */
   home: <path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h4.5v-5.5h3V20H18V9.5" strokeLinejoin="round" />,
   /** Récents (horloge qui revient en arrière). */

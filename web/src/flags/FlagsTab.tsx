@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
-import { GAME_MODES, LEVEL, ZONE_TYPE_COLORS, type GameMode, type EscortRules, type RushRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
+import { GAME_MODES, LEVEL, ZONE_TYPE_COLORS, type GameMode, type EscortRules, type RushRules, type BrRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
 import { api, flagQrUrl } from '../api/client';
 import { useSettings } from '../state/settings';
 import { TacticalMap } from '../map/TacticalMap';
@@ -23,6 +23,9 @@ import { useRush } from '../rush/useRush';
 import { RushEditor, RushStatus } from '../rush/RushPanels';
 import { arrowNames } from './model';
 import { useRushLayer } from '../map/rushLayer';
+import { useBr } from '../br/useBr';
+import { BrEditor, BrStatus } from '../br/BrPanels';
+import { useBrLayer } from '../map/brLayer';
 
 type Run = (fn: () => Promise<unknown>) => Promise<void>;
 const NO_LOCKS = new Set<string>();
@@ -201,7 +204,10 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
   const members = useAsync(() => api<Member[]>(`/games/${game.id}/members`), [game.id]);
   const [drawingZone, setDrawingZone] = useState<ZoneShape | null>(null);
   /** Mode qui a demandé le tracé : la zone tracée y entre en étape ou en secteur. */
-  const [drawFor, setDrawFor] = useState<'escort' | 'rush'>('escort');
+  const [drawFor, setDrawFor] = useState<'escort' | 'rush' | 'br'>('escort');
+  /** Battle Royale (D99) : taille des carrés du quadrillage en cours de tracé, centre à placer. */
+  const [brGridSize, setBrGridSize] = useState(100);
+  const [placingBrCenter, setPlacingBrCenter] = useState(false);
   // Ruée (D87) : secteurs, zone de départ, ligne de front.
   const rushOn = game.modes.includes('rush');
   const rush = useRush({ socket: null, gameId: game.id, as: 'orga' });
@@ -212,7 +218,37 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
   useEffect(() => {
     void zones.refresh();
   }, [zones.refresh]);
-  useZonesLayer(map, escortOn || rushOn ? zones.zones : []);
+  // Battle Royale (D99) : avant le départ, aperçu de la zone de départ (sans le cercle suivant, tiré au hasard).
+  const brOn = game.modes.includes('br');
+  const br = useBr({ socket: null, gameId: game.id, as: 'orga' });
+  const brShown = useMemo(() => (brOn && br.state ? (br.state.seed === null ? { ...br.state, enabled: true, seed: 0, playedMs: 0, running: false } : br.state) : null), [brOn, br.state]);
+  useBrLayer(map, brShown, undefined, br.state?.seed === null);
+  const saveBr = (brRules: BrRules) =>
+    run(async () => {
+      onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { brRules } }));
+      await br.refresh();
+    });
+  const toggleBr = (on: boolean) =>
+    run(async () => {
+      onSaved(await api<Game>(`/games/${game.id}`, { method: 'PATCH', body: { modes: on ? [...new Set([...game.modes, 'br'])] : game.modes.filter((m) => m !== 'br') } }));
+      await br.refresh();
+    });
+  const memberNames = useMemo(() => new Map((members.data ?? []).map((m) => [m.membershipId, m.callsign || m.nickname])), [members.data]);
+  useEffect(() => {
+    if (!map || !placingBrCenter) return;
+    map.getCanvas().style.cursor = 'crosshair';
+    const click = (e: MapMouseEvent) => {
+      setPlacingBrCenter(false);
+      void saveBr({ ...game.brRules, center: [e.lngLat.lng, e.lngLat.lat] });
+    };
+    map.once('click', click);
+    return () => {
+      map.off('click', click);
+      map.getCanvas().style.cursor = '';
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, placingBrCenter]);
+  useZonesLayer(map, escortOn || rushOn || brOn ? zones.zones : []);
   useEscortLayer(map, escortOn ? escort.state : null, zones.zones);
   useRushLayer(map, rushOn ? rush.state : null, zones.zones, rushColors);
   const saveRush = (rushRules: RushRules) =>
@@ -237,7 +273,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
     });
 
   // Pas de temps réel dans cet onglet : le score se relit pendant la partie (D76).
-  const scoringLive = ((enabled && game.flagRules.scoring.enabled) || escortOn || rushOn) && game.status === 'running';
+  const scoringLive = ((enabled && game.flagRules.scoring.enabled) || escortOn || rushOn || brOn) && game.status === 'running';
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!scoringLive) return;
@@ -246,9 +282,10 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       void flags.refresh();
       if (escortOn) void escort.refresh();
       if (rushOn) void rush.refresh();
+      if (brOn) void br.refresh();
     }, 5_000);
     return () => window.clearInterval(id);
-  }, [scoringLive, flags.refresh, escortOn, escort.refresh, rushOn, rush.refresh]);
+  }, [scoringLive, flags.refresh, escortOn, escort.refresh, rushOn, rush.refresh, brOn, br.refresh]);
 
   // Placement : le prochain clic sur la carte pose (ou déplace) le drapeau.
   useEffect(() => {
@@ -277,6 +314,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
   const pickTab = (m: GameMode) => {
     sessionStorage.setItem(`bse.modeTab.${game.id}`, m);
     setPlacing(null);
+    setPlacingBrCenter(false);
     setModeTab(m);
   };
 
@@ -313,7 +351,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       <div className="chat-tabs mode-tabs" role="tablist" aria-label={t('flags.modesTitle')}>
         {GAME_MODES.map((m) => (
           <button key={m} role="tab" className="btn" aria-selected={modeTab === m} onClick={() => pickTab(m)}>
-            <Icon name={m === 'escort' ? 'pin' : 'flag'} /> {t(`flags.modeTab.${m}`)}
+            <Icon name={m === 'escort' ? 'pin' : m === 'br' ? 'ring' : 'flag'} /> {t(`flags.modeTab.${m}`)}
             {game.modes.includes(m) && <span className="mode-on" title={t('flags.modeActive')}>{t('flags.modeActiveShort')}</span>}
           </button>
         ))}
@@ -418,6 +456,48 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       </section>
       )}
 
+      {modeTab === 'br' && (
+      <section className="panel stack">
+        <label className="field-row">
+          <input type="checkbox" checked={brOn} disabled={readOnly} onChange={(e) => void toggleBr(e.target.checked)} /> <Icon name="ring" /> {t('br.mode')}
+        </label>
+        <p className="hint">{t('br.modeHint')}</p>
+        {brOn && (
+          <div className="escort-grid">
+            <BrEditor
+              rules={game.brRules}
+              zones={zones.zones}
+              disabled={readOnly || game.status === 'ended'}
+              placingCenter={placingBrCenter}
+              onChange={(r) => void saveBr(r)}
+              onPlaceCenter={() => {
+                setPlacing(null);
+                setPlacingBrCenter((v) => !v);
+              }}
+              onDrawGrid={(size) => {
+                setPlacing(null);
+                setBrGridSize(size);
+                setDrawFor('br');
+                setDrawingZone('rectangle');
+              }}
+            />
+            <div className="stack">
+              <h3 style={{ margin: 0 }}>{t('escort.progress')}</h3>
+              <BrStatus
+                state={br.state}
+                names={memberNames}
+                teams={teams}
+                readOnly={readOnly || game.status === 'archived'}
+                onEliminate={(id) => void run(() => br.eliminate(id))}
+                onRevive={(id) => void run(() => br.revive(id))}
+                onReset={() => void run(() => br.reset())}
+              />
+            </div>
+          </div>
+        )}
+      </section>
+      )}
+
       <div className={`live-console${modeTab === 'flags' ? '' : ' map-only'}`}>
         <div className="live-map panel" style={{ padding: 0 }}>
           {map && drawingZone && (
@@ -429,6 +509,18 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
                 const shape = drawingZone;
                 setDrawingZone(null);
                 void run(async () => {
+                  if (drawFor === 'br') {
+                    // Quadrillage du Battle Royale : une zone « quadrillage » (D58), choisie aussitôt.
+                    const g = await zones.create({
+                      name: t('br.gridName'),
+                      shape,
+                      type: 'grid',
+                      geometry,
+                      style: { color: ZONE_TYPE_COLORS.grid, fillOpacity: 0, width: 1, dashed: false, pattern: 'none', fillPattern: 'solid', iconKey: null, radius: null, gridSize: brGridSize },
+                    });
+                    await saveBr({ ...game.brRules, gridZoneId: g.id });
+                    return;
+                  }
                   const z = await zones.create({
                     name: t(drawFor === 'rush' ? 'rush.zoneName' : 'escort.zoneName', { n: drawFor === 'rush' ? game.rushRules.sectors.length + 1 : zones.zones.length + 1 }),
                     shape,
@@ -443,6 +535,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
             />
           )}
           <TacticalMap basemap={basemap} bounds={game.bounds} fitToBounds onReady={setMap} />
+          {placingBrCenter && <div className="map-toast" role="status">{t('br.placeCenterHint')}</div>}
           {placing && <div className="map-toast" role="status">{t(placing.kind === 'new' ? 'flags.placeHint' : 'flags.moveHint')}</div>}
         </div>
         {modeTab === 'flags' && (

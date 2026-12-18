@@ -160,7 +160,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <a href="#c13"><span>13</span>Outils : mesure, profil, suivi, ligne de vue</a>
     <a href="#c14"><span>14</span>Alertes de zone</a>
     <a href="#c15"><span>15</span>Perks</a>
-    <a href="#c16"><span>16</span>Drapeaux, escorte et Ruée</a>
+    <a href="#c16"><span>16</span>Drapeaux, escorte, Ruée et Battle Royale</a>
     <a href="#c17"><span>17</span>Drones</a>
     <a href="#c18"><span>18</span>Radio Meshtastic</a>
     <a href="#c19"><span>19</span>Hors ligne, batterie, écran</a>
@@ -175,7 +175,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <a href="#c27"><span>27</span>Zones et géofences</a>
     <a href="#c28"><span>28</span>Perks</a>
     <a href="#c29"><span>29</span>Modes de jeu : drapeaux</a>
-    <a href="#c30"><span>30</span>Modes de jeu : escorte et Ruée</a>
+    <a href="#c30"><span>30</span>Modes de jeu : escorte, Ruée et Battle Royale</a>
     <a href="#c31"><span>31</span>Intégrations</a>
     <a href="#c32"><span>32</span>Replay</a>
     <a href="#c33"><span>33</span>Fin de partie et données</a>
@@ -625,7 +625,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 
 <section class="chap" id="c16">
   <div class="kicker">Chapitre 16</div>
-  <h1>Drapeaux, escorte et Ruée</h1>
+  <h1>Drapeaux, escorte, Ruée et Battle Royale</h1>
   <h2>Capturer un drapeau</h2>
   <ol class="steps">
     <li>Touchez le drapeau sur la carte : sa fenêtre s'ouvre (équipe qui le tient, conditions, perks).</li>
@@ -661,6 +661,14 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Ruée : « … » est tombé, le front avance. Repli sur la ligne suivante »</td><td>Toute la ligne est prise : la défense se replie sur la suivante.</td></tr>
   </table>
   <p>Un joueur touché ou hors jeu ne compte pas dans la zone.</p>
+  <h2>Battle Royale</h2>
+  <p>Le dernier joueur (en solo) ou la dernière équipe encore en jeu gagne. La zone de jeu rétrécit : tout ce qui est dehors est <b>voilé de rouge</b> sur la carte. Avec un cercle, le prochain cercle est tracé en <b>blanc pointillé</b> ; avec un quadrillage, les carrés verrouillés sont en rouge et les prochains à tomber <b>clignotent en orange</b>. En solo, vous ne voyez plus vos coéquipiers.</p>
+  <table class="w3">
+    <tr><td>« Battle Royale 2 équipe(s) en jeu »</td><td>La pastille du haut : camps encore en jeu et prochain changement (<span class="ui">« Prochain resserrement dans 1:20 »</span>, <span class="ui">« G1, G2 se verrouillent dans 0:40 »</span>, <span class="ui">« Zone finale »</span>).</td></tr>
+    <tr><td>Bandeau rouge « Hors zone »</td><td><span class="ui">« Retournez dans la zone : élimination dans 12 s »</span>. Le téléphone bipe et vibre chaque seconde (deux bips aigus à la fin). Revenez dans la zone : le compte repart de zéro.</td></tr>
+    <tr><td>« Battle Royale : vous êtes éliminé (…) »</td><td>Resté trop longtemps dehors, mis « hors jeu », ou éliminé par l'orga. Votre statut passe à « Hors jeu » et y reste ; seul l'orga peut vous remettre en jeu.</td></tr>
+  </table>
+  <p>Se mettre soi-même <span class="ui">« Hors jeu »</span> compte comme une élimination. Le son ne part qu'après un premier toucher sur l'écran (règle des navigateurs).</p>
 </section>
 
 <section class="chap" id="c17">
@@ -1011,6 +1019,28 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Temps de jeu pour la défense (min) », « À la victoire »</td><td>Comme pour l'escorte.</td></tr>
   </table>
   <p>L'attaque gagne quand le dernier secteur tombe ; la défense, à la fin du temps ou de la partie. En direct (onglet <span class="ui">« Ruée »</span> de la vue Direct), chaque secteur montre sa barre et le nombre d'attaquants et de défenseurs présents, que les joueurs ne voient pas. Arbitrage : sous chaque secteur, <span class="ui">« Donner à … »</span> le donne aux attaquants (pris tout de suite, sans points de commandement) et <span class="ui">« Rendre à … »</span> le rend à la défense (à reprendre, barre à zéro ; le front recule si besoin). Tout le monde est prévenu et le journal le note. <span class="ui">« Remettre la Ruée à zéro »</span> recommence tout.</p>
+
+  <h2>Battle Royale</h2>
+  <p>Chacun pour soi ou par équipes : la zone se réduit, rester dehors trop longtemps élimine, le dernier camp en jeu gagne et la partie se termine seule.</p>
+  <ol class="steps">
+    <li>Onglet <span class="ui">« Modes de jeu »</span> → sous-onglet <span class="ui">« Battle Royale »</span> → cochez <span class="ui">« Battle Royale »</span>.</li>
+    <li><span class="ui">« Chacun pour soi (solo) »</span> : chaque joueur compte seul et ne voit plus ses coéquipiers (les téléphones se reconnectent). Décoché : une équipe reste en jeu tant qu'un de ses joueurs l'est.</li>
+    <li><span class="ui">« Zone de jeu »</span> : <span class="ui">« Cercle qui se referme »</span> ou <span class="ui">« Quadrillage qui se verrouille »</span>.</li>
+  </ol>
+  <table class="w3">
+    <thead><tr><th>Réglage</th><th>Effet</th></tr></thead>
+    <tr><td>« Avant que la zone bouge »</td><td>Temps de jeu avant le premier resserrement ou verrouillage.</td></tr>
+    <tr><td>« Placer le centre », « Centre de l'emprise »</td><td>Cercle : touchez la carte pour placer le centre ; sinon le centre de l'emprise de la partie.</td></tr>
+    <tr><td>« Rayon de départ », « Rayon final », « Nombre de resserrements »</td><td>Le cercle passe du rayon de départ au rayon final en autant de paliers égaux.</td></tr>
+    <tr><td>« Durée d'un resserrement », « Pause entre deux resserrements »</td><td>Le cercle se referme en continu pendant la durée, puis attend.</td></tr>
+    <tr><td>« Cercle suivant tiré au hasard dans le précédent »</td><td>Décoché : tous les cercles gardent le même centre.</td></tr>
+    <tr><td>« Quadrillage », « Tracer un quadrillage »</td><td>Choisissez un quadrillage tracé dans les zones, ou tracez un rectangle (taille des carrés dans <span class="ui">« Carrés de »</span>).</td></tr>
+    <tr><td>« Un verrouillage toutes les », « Carrés par verrouillage », « Ordre », « Carrés jamais verrouillés »</td><td>Rythme du quadrillage ; <span class="ui">« Des bords vers le dernier carré »</span> resserre vers un carré tiré au hasard, <span class="ui">« Au hasard »</span> verrouille n'importe où.</td></tr>
+    <tr><td>« Tolérance hors zone »</td><td>Secondes dehors avant l'élimination ; le compte repart de zéro au retour. Le téléphone du joueur bipe et vibre pendant ce temps.</td></tr>
+    <tr><td>« Annonce avant chaque changement »</td><td>Alerte à tous avant un resserrement ou un verrouillage.</td></tr>
+    <tr><td>« À la victoire »</td><td><span class="ui">« Terminer la partie »</span> ou <span class="ui">« Prévenir seulement »</span>.</td></tr>
+  </table>
+  <p>La zone est tirée au démarrage de la partie (avant, la carte montre la zone de départ). En direct (onglet <span class="ui">« Battle Royale »</span> de la vue Direct, ou sous les réglages), la liste des joueurs montre qui est hors zone et pour combien de secondes, et qui est éliminé. <span class="ui">« Éliminer »</span> et <span class="ui">« Remettre en jeu »</span> servent à l'arbitrage ; <span class="ui">« Remettre à zéro »</span> remet tout le monde en jeu et tire une nouvelle zone. Une pause arrête la zone et remet les comptes hors zone à zéro. Le replay montre la zone à chaque instant.</p>
 </section>
 
 <section class="chap" id="c31">

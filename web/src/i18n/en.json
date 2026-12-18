@@ -653,7 +653,12 @@
     "referee_warning": "{{by}}: warning to {{name}}{{note}}",
     "mission_assigned": "Mission “{{title}}” assigned to {{name}}",
     "mission_resolved_success": "Mission “{{title}}” succeeded ({{name}})",
-    "mission_resolved_failure": "Mission “{{title}}” failed ({{name}})"
+    "mission_resolved_failure": "Mission “{{title}}” failed ({{name}})",
+    "br_started": "Battle Royale: the area starts",
+    "br_eliminated": "Battle Royale: {{name}} eliminated ({{reason}})",
+    "br_revived": "Battle Royale: {{name}} back in play",
+    "br_victory": "Battle Royale: {{name}} wins",
+    "br_reset": "Battle Royale reset"
   },
   "perks": {
     "title": "Perks",
@@ -861,7 +866,7 @@
       "zones": "Zones",
       "perks": "Perks",
       "flags": "Flags",
-      "rush": "Rush (sectors and front)",
+      "rush": "Game modes (Rush, Battle Royale)",
       "heat": "Heat map"
     },
     "homeTitle": "Replays",
@@ -1153,7 +1158,8 @@
     "modeTab": {
       "flags": "Flag capture",
       "escort": "Escort",
-      "rush": "Rush"
+      "rush": "Rush",
+      "br": "Battle Royale"
     },
     "modeActive": "Mode on for this game",
     "modeActiveShort": "on"
@@ -1680,5 +1686,82 @@
     "instagram": "Bravo Sierra Events on Instagram",
     "youtube": "Bravo Sierra Events on YouTube",
     "facebook": "Bravo Sierra Events on Facebook"
+  },
+  "br": {
+    "title": "Battle Royale",
+    "mode": "Battle Royale",
+    "modeHint": "The last player (solo) or the last team still in play wins. The play area shrinks over time; anyone outside beyond the tolerance is eliminated. A player who sets themselves “out” is eliminated too. The server decides everything and the game ends by itself on victory.",
+    "solo": "Every player for themselves (solo)",
+    "soloHint": "Each player counts alone: players of the same team no longer see each other's positions. Players are reconnected when you change this setting.",
+    "teamsHint": "By teams: a team stays in play as long as one of its players does.",
+    "zone": "Play area",
+    "shapes": {
+      "circle": "Closing circle",
+      "grid": "Locking grid"
+    },
+    "startDelay": "Before the area moves",
+    "center": "Centre",
+    "centerDefault": "centre of the game area",
+    "placeCenter": "Place the centre",
+    "placeCenterHint": "Tap the map to place the centre of the circle",
+    "centerReset": "Game area centre",
+    "startRadius": "Starting radius",
+    "endRadius": "Final radius",
+    "phases": "Number of shrinks",
+    "shrink": "Shrink duration",
+    "hold": "Pause between shrinks",
+    "drift": "Next circle drawn at random inside the previous one",
+    "grid": "Grid",
+    "noGrid": "— none —",
+    "cellSize": "Squares of",
+    "drawGrid": "Draw a grid",
+    "gridHint": "Draw a rectangle on the map, or pick a grid already drawn in zones. Leaving the grid or entering a locked square counts as outside.",
+    "gridName": "Battle Royale grid",
+    "lockEvery": "One lock every",
+    "cellsPerLock": "Squares per lock",
+    "lockOrder": "Order",
+    "orders": {
+      "edges": "From the edges to the last square",
+      "random": "At random"
+    },
+    "keepCells": "Squares never locked",
+    "outsideTitle": "Outside the area",
+    "grace": "Outside tolerance",
+    "graceHint": "Beyond it, the player is eliminated. The count restarts when they come back. Their phone beeps and vibrates every second while outside.",
+    "warn": "Warning before each change",
+    "onVictory": "On victory",
+    "victoryEnd": "End the game",
+    "victoryNotify": "Notify only",
+    "notStarted": "The area starts with the game",
+    "shrinking": "The area is shrinking ({{t}} left)",
+    "nextShrink": "Next shrink in {{t}}",
+    "nextLock": "{{cells}} lock in {{t}}",
+    "finalZone": "Final area",
+    "aliveSolo": "{{n}} player(s) in play out of {{total}}",
+    "aliveTeams": "{{n}} team(s) in play out of {{total}}",
+    "alivePlayers": "{{n}} player(s) in play",
+    "aliveSoloShort": "{{n}} in play",
+    "aliveTeamsShort": "{{n}} team(s) in play",
+    "eliminatedAt": "eliminated ({{reason}}) at {{t}}",
+    "outsideLeft": "outside: {{s}} s",
+    "elim": {
+      "zone": "outside the area",
+      "declared": "out",
+      "orga": "by the organiser"
+    },
+    "eliminate": "Eliminate",
+    "eliminateConfirm": "Eliminate {{name}}?",
+    "revive": "Put back in play",
+    "reset": "Reset",
+    "resetConfirm": "Reset the Battle Royale? Eliminated players come back and a new area is drawn.",
+    "winner": "Victory: {{name}}",
+    "youWon": "Victory!",
+    "reasons": {
+      "none": "Battle Royale: nobody left in play, no winner",
+      "ended": "Battle Royale: game over"
+    },
+    "outsideTitleShort": "Outside the area",
+    "outsideBody": "Go back into the area: elimination after {{s}} s.",
+    "outsideCountdown": "Go back into the area: elimination in {{s}} s"
   }
 }

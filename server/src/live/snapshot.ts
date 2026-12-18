@@ -3,8 +3,8 @@ import type { LiveMember, LiveSnapshot, LiveUnit } from '@bse/shared';
 import type { Db } from '../db/client.js';
 import { games, memberships, players, positions, teams, units } from '../db/schema.js';
 import type { Presence } from './presence.js';
-import { DEFAULT_AGGREGATION_ZOOM, quickMessagesOf } from '../access/games.js';
-import { disabledFeaturesOf } from '@bse/shared';
+import { DEFAULT_AGGREGATION_ZOOM, modesOf, quickMessagesOf } from '../access/games.js';
+import { brRulesOf, disabledFeaturesOf } from '@bse/shared';
 
 /** Point de vue : l'orga voit tout ; un joueur voit son équipe (ou lui seul s'il n'en a pas). */
 export type Viewer = { kind: 'orga' } | { kind: 'player'; teamId: string | null; membershipId: string };
@@ -76,11 +76,13 @@ export async function loadLiveMember(db: Db, presence: Presence, membershipId: s
 export async function buildSnapshot(db: Db, presence: Presence, gameId: string, viewer: Viewer): Promise<LiveSnapshot> {
   const [game] = await db.select({ status: games.status, settings: games.settings }).from(games).where(eq(games.id, gameId));
   // Un joueur voit son équipe (ou lui seul) et les Marshalls rendus visibles (D93).
+  // Battle Royale en solo (D99) : un joueur ne voit que lui-même.
+  const solo = modesOf(game?.settings).includes('br') && brRulesOf((game?.settings as { brRules?: unknown } | null)?.brRules).solo;
   const scope =
     viewer.kind === 'orga'
       ? undefined
       : or(
-          viewer.teamId ? eq(memberships.teamId, viewer.teamId) : eq(memberships.id, viewer.membershipId),
+          viewer.teamId && !solo ? eq(memberships.teamId, viewer.teamId) : eq(memberships.id, viewer.membershipId),
           and(eq(memberships.marshal, true), eq(memberships.marshalVisible, true)),
         );
 

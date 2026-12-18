@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
+  brRulesOf,
   createMapObjectSchema,
   flagInputSchema,
   remapIds,
@@ -18,7 +19,7 @@ import { HttpError, notFound } from '../errors.js';
 import { rooms } from '../live/rooms.js';
 
 /** Réglages de partie repris par un terrain ; la liaison BravoSierraMortar (une session de jeu) n'en fait pas partie. */
-const SETTING_KEYS = ['aggregationZoom', 'quickMessages', 'modes', 'flagRules', 'escortRules', 'rushRules', 'commandRules', 'disabledFeatures'] as const;
+const SETTING_KEYS = ['aggregationZoom', 'quickMessages', 'modes', 'flagRules', 'escortRules', 'rushRules', 'brRules', 'commandRules', 'disabledFeatures'] as const;
 
 type Row = typeof terrains.$inferSelect;
 
@@ -276,10 +277,15 @@ export class TerrainService {
       settings.escortRules = { ...escort, vipMembershipId: null };
       skipped.push('escort:vip');
     }
-    for (const key of ['escortRules', 'rushRules'] as const) {
+    for (const key of ['escortRules', 'rushRules', 'brRules'] as const) {
       if (!settings[key]) continue;
       try {
-        settings[key] = key === 'escortRules' ? await this.app.escort.checkRules(gameId, settings[key] as never) : await this.app.rush.checkRules(gameId, settings[key] as never);
+        settings[key] =
+          key === 'escortRules'
+            ? await this.app.escort.checkRules(gameId, settings[key] as never)
+            : key === 'rushRules'
+              ? await this.app.rush.checkRules(gameId, settings[key] as never)
+              : await this.app.br.checkRules(gameId, brRulesOf(settings[key]));
       } catch {
         delete settings[key];
         skipped.push(key);
@@ -298,6 +304,7 @@ export class TerrainService {
     this.app.io?.to(rooms.game(gameId)).emit('flags:changed');
     this.app.io?.to(rooms.game(gameId)).emit('escort:changed');
     await this.app.rush.changed(gameId);
+    await this.app.br.changed(gameId);
     await this.app.command.changed(gameId);
     return { ...count, skipped };
   }

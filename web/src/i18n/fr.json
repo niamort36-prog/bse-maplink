@@ -653,7 +653,12 @@
     "referee_warning": "{{by}} : avertissement à {{name}}{{note}}",
     "mission_assigned": "Mission « {{title}} » attribuée à {{name}}",
     "mission_resolved_success": "Mission « {{title}} » réussie ({{name}})",
-    "mission_resolved_failure": "Mission « {{title}} » échouée ({{name}})"
+    "mission_resolved_failure": "Mission « {{title}} » échouée ({{name}})",
+    "br_started": "Battle Royale : la zone démarre",
+    "br_eliminated": "Battle Royale : {{name}} éliminé ({{reason}})",
+    "br_revived": "Battle Royale : {{name}} remis en jeu",
+    "br_victory": "Battle Royale : victoire de {{name}}",
+    "br_reset": "Battle Royale remis à zéro"
   },
   "perks": {
     "title": "Perks",
@@ -861,7 +866,7 @@
       "zones": "Zones",
       "perks": "Perks",
       "flags": "Drapeaux",
-      "rush": "Ruée (secteurs et front)",
+      "rush": "Modes de jeu (Ruée, Battle Royale)",
       "heat": "Carte de chaleur"
     },
     "homeTitle": "Replays",
@@ -1153,7 +1158,8 @@
     "modeTab": {
       "flags": "Capture de drapeaux",
       "escort": "Escorte",
-      "rush": "Ruée"
+      "rush": "Ruée",
+      "br": "Battle Royale"
     },
     "modeActive": "Mode activé pour cette partie",
     "modeActiveShort": "actif"
@@ -1680,5 +1686,82 @@
     "instagram": "Bravo Sierra Events sur Instagram",
     "youtube": "Bravo Sierra Events sur YouTube",
     "facebook": "Bravo Sierra Events sur Facebook"
+  },
+  "br": {
+    "title": "Battle Royale",
+    "mode": "Battle Royale",
+    "modeHint": "Le dernier joueur (solo) ou la dernière équipe encore en jeu gagne. La zone de jeu se réduit avec le temps ; qui reste dehors au-delà de la tolérance est éliminé. Un joueur qui se met « hors jeu » est éliminé aussi. Le serveur décide de tout et la partie se termine seule à la victoire.",
+    "solo": "Chacun pour soi (solo)",
+    "soloHint": "Chaque joueur compte seul : les joueurs d'une même équipe ne voient plus leurs positions. Les joueurs sont reconnectés quand vous changez ce réglage.",
+    "teamsHint": "Par équipes : une équipe reste en jeu tant qu'un de ses joueurs l'est.",
+    "zone": "Zone de jeu",
+    "shapes": {
+      "circle": "Cercle qui se referme",
+      "grid": "Quadrillage qui se verrouille"
+    },
+    "startDelay": "Avant que la zone bouge",
+    "center": "Centre",
+    "centerDefault": "centre de l'emprise de la partie",
+    "placeCenter": "Placer le centre",
+    "placeCenterHint": "Touchez la carte pour placer le centre du cercle",
+    "centerReset": "Centre de l'emprise",
+    "startRadius": "Rayon de départ",
+    "endRadius": "Rayon final",
+    "phases": "Nombre de resserrements",
+    "shrink": "Durée d'un resserrement",
+    "hold": "Pause entre deux resserrements",
+    "drift": "Cercle suivant tiré au hasard dans le précédent",
+    "grid": "Quadrillage",
+    "noGrid": "— aucun —",
+    "cellSize": "Carrés de",
+    "drawGrid": "Tracer un quadrillage",
+    "gridHint": "Tracez un rectangle sur la carte, ou choisissez un quadrillage déjà tracé dans les zones. Sortir du quadrillage ou entrer dans un carré verrouillé, c'est être hors zone.",
+    "gridName": "Quadrillage Battle Royale",
+    "lockEvery": "Un verrouillage toutes les",
+    "cellsPerLock": "Carrés par verrouillage",
+    "lockOrder": "Ordre",
+    "orders": {
+      "edges": "Des bords vers le dernier carré",
+      "random": "Au hasard"
+    },
+    "keepCells": "Carrés jamais verrouillés",
+    "outsideTitle": "Hors zone",
+    "grace": "Tolérance hors zone",
+    "graceHint": "Au-delà, le joueur est éliminé. Le compte repart de zéro quand il revient. Son téléphone bipe et vibre chaque seconde pendant qu'il est dehors.",
+    "warn": "Annonce avant chaque changement",
+    "onVictory": "À la victoire",
+    "victoryEnd": "Terminer la partie",
+    "victoryNotify": "Prévenir seulement",
+    "notStarted": "La zone démarre avec la partie",
+    "shrinking": "La zone se resserre (encore {{t}})",
+    "nextShrink": "Prochain resserrement dans {{t}}",
+    "nextLock": "{{cells}} se verrouillent dans {{t}}",
+    "finalZone": "Zone finale",
+    "aliveSolo": "{{n}} joueur(s) en jeu sur {{total}}",
+    "aliveTeams": "{{n}} équipe(s) en jeu sur {{total}}",
+    "alivePlayers": "{{n}} joueur(s) en jeu",
+    "aliveSoloShort": "{{n}} en jeu",
+    "aliveTeamsShort": "{{n}} équipe(s) en jeu",
+    "eliminatedAt": "éliminé ({{reason}}) à {{t}}",
+    "outsideLeft": "hors zone : {{s}} s",
+    "elim": {
+      "zone": "hors zone",
+      "declared": "hors jeu",
+      "orga": "par l'orga"
+    },
+    "eliminate": "Éliminer",
+    "eliminateConfirm": "Éliminer {{name}} ?",
+    "revive": "Remettre en jeu",
+    "reset": "Remettre à zéro",
+    "resetConfirm": "Remettre le Battle Royale à zéro ? Les éliminés reviennent en jeu et une nouvelle zone est tirée.",
+    "winner": "Victoire : {{name}}",
+    "youWon": "Victoire !",
+    "reasons": {
+      "none": "Battle Royale : plus personne en jeu, pas de vainqueur",
+      "ended": "Battle Royale : fin de partie"
+    },
+    "outsideTitleShort": "Hors zone",
+    "outsideBody": "Retournez dans la zone : élimination au bout de {{s}} s.",
+    "outsideCountdown": "Retournez dans la zone : élimination dans {{s}} s"
   }
 }

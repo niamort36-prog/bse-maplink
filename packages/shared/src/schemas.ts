@@ -4,6 +4,7 @@ import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
 import { flagRulesSchema, gameModeSchema } from './flags.js';
 import { escortRulesSchema } from './escort.js';
 import { rushRulesSchema } from './rush.js';
+import { brRulesSchema } from './br.js';
 import { commandRulesSchema } from './command.js';
 import { mortarLinkSchema } from './mortar.js';
 
@@ -43,6 +44,8 @@ export const gameSchema = z.object({
   escortRules: escortRulesSchema,
   /** Mode « Ruée » (D87). */
   rushRules: rushRulesSchema,
+  /** Mode « Battle Royale » (D99). */
+  brRules: brRulesSchema,
   /** Économie de perks (D88). */
   commandRules: commandRulesSchema,
   /** Connecteur BravoSierraMortar (D79). */
@@ -74,6 +77,7 @@ export const updateGameSchema = z
     flagRules: flagRulesSchema,
     escortRules: escortRulesSchema,
     rushRules: rushRulesSchema,
+    brRules: brRulesSchema,
     commandRules: commandRulesSchema,
     mortarLink: mortarLinkSchema,
     disabledFeatures: z.array(playerFeatureSchema).max(20),

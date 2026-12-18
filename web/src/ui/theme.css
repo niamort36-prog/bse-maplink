@@ -380,3 +380,14 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 .social-link:hover, .social-link:focus-visible { opacity: 1; }
 .social-link:active { transform: scale(0.92); }
 .social-ico { width: 36px; height: 36px; display: block; }
+
+/* Battle Royale (D99) : avertissement hors zone, au-dessus de la carte du joueur */
+.br-warning {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 0.6rem; width: max-content; max-width: min(calc(100vw - 24px), 34rem);
+  padding: 0.7rem 1rem; border-radius: var(--radius); background: #B4232A; color: #fff;
+  font: 700 1rem var(--font-nav); text-transform: uppercase; letter-spacing: 0.03em;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); animation: br-blink 1s steps(2, start) infinite;
+}
+.br-warning span { font: 600 0.95rem var(--font-data); text-transform: none; letter-spacing: 0; }
+@keyframes br-blink { 50% { background: #7A1218; } }

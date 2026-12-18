@@ -91,6 +91,16 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.rush_returned', { zone: String(p.zoneName ?? '') });
     case 'rush_reset':
       return t('journal.rush_reset');
+    case 'br_started':
+      return t('journal.br_started');
+    case 'br_eliminated':
+      return t('journal.br_eliminated', { name: String(p.name ?? '?'), reason: t(`br.elim.${String(p.reason ?? 'orga')}`) });
+    case 'br_revived':
+      return t('journal.br_revived', { name: String(p.name ?? '?') });
+    case 'br_victory':
+      return p.reason === 'last' ? t('journal.br_victory', { name: String(p.name ?? '?') }) : t(`br.reasons.${String(p.reason)}`);
+    case 'br_reset':
+      return t('journal.br_reset');
     case 'command_points': {
       const delta = Number(p.delta ?? 0);
       return t('journal.command_points', { team: teamNameOf(String(p.teamId ?? '')), delta: `${delta > 0 ? '+' : ''}${delta}`, why: commandReason(t, String(p.reason), String(p.detail ?? '')), balance: Number(p.balance ?? 0) });

@@ -103,6 +103,8 @@ server/src
                       victoire ; état filtré par room), routes.ts
   rush/               mode « Ruée » (D87) : service.ts (barre du secteur actif selon les effectifs, prises définitives,
                       alertes, victoire), routes.ts
+  br/                 mode « Battle Royale » (D99) : service.ts (temps de jeu, zone recalculée depuis la graine, temps hors
+                      zone, éliminations, victoire ; registre `soloGames` des parties en solo), routes.ts
   command/            économie de perks (D88) : service.ts (registre des points de commandement, gains, dépense dans la
                       transaction du lancement de perk, ajustements de l'orga), routes.ts
   missions/           missions (D94) : service.ts (brouillon, attribution à destinataires figés, accusés, verdict + points), routes.ts
@@ -172,6 +174,8 @@ web/src
                       (console), EscortChip (joueur) ; couche carte map/escortLayer.ts
   rush/               useRush (synchro + cache), front (ligne de front ; pur, testé), RushPanels (éditeur, état console,
                       pastille joueur) ; couche carte map/rushLayer.ts
+  br/                 useBr (synchro + cache + avertissement hors zone), BrPanels (réglages, suivi orga, pastille joueur,
+                      bandeau hors zone avec bips) ; couche carte map/brLayer.ts ; bips dans platform/sound.ts
   command/            useCommand (soldes, prix ; cache), CommandPanel (réglages, soldes, ajustements, registre ; onglet Perks)
   mortar/             useMortars (synchro + cache), MortarLinkPanel (onglet « Intégrations ») ; couche carte map/mortarLayer.ts
   zones/              useZones (synchro + cache local), ZoneDrawer + draw (pur, testé), ZoneForm (déclencheurs),
@@ -278,7 +282,7 @@ assets/references     captures d'inspiration
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.
-- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.command.*`, `bse.mortar.*`, `bse.mesh.*`, `bse.chat.*`, `bse.route.*`, `bse.missions.*`, `bse.backlog`) :
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.br.*`, `bse.command.*`, `bse.mortar.*`, `bse.mesh.*`, `bse.chat.*`, `bse.route.*`, `bse.missions.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
@@ -309,6 +313,9 @@ assets/references     captures d'inspiration
   un changement de statut de partie passe par `applyGameStatus` (games/status.ts), qui le prévient (score et escorte).
   Escorte (D77) : l'escorté et l'avancement ne partent jamais aux adversaires (`EscortService.emit`, par room).
   Ruée (D87) : état public, sauf les effectifs dans la zone (orgas seulement) ; la ligne de front se calcule sur l'appareil.
+  Battle Royale (D99) : la zone (cercle ou carrés) n'est jamais diffusée, chacun la recalcule (`brZoneAt`, shared/br.ts) depuis
+  la graine et le temps de jeu ; changer son calcul change la partie partout, replay compris. En solo, `rooms.memberAudience`
+  ne parle plus à l'équipe (`soloGames`) : une nouvelle émission de position ou de statut doit passer par lui.
 - **Économie de perks** (D88) : seul `CommandService` écrit au registre `command_ledger`. Une nouvelle source de points
   s'ajoute à `COMMAND_SOURCES` (shared/command.ts) et appelle `app.command.award` là où le serveur constate l'objectif.
 - **Meshtastic** (D73) : jamais de bibliothèque `@meshtastic/*` (GPL v3) ; le protocole utile est dans
@@ -357,5 +364,6 @@ sur un vrai téléphone.
 | 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, conditions propres à chaque équipe (D75), calcul des points (tenue, valeur, bonus, score / temps / tous les drapeaux, corrections de l'orga, D76), perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook ; escorte (D77) : joueur désigné à amener dans une zone d'arrivée par des zones d'étape (ordre imposé ou libre, flèches), temps à tenir avec pause hors zone, alertes aux adversaires (et fin du temps au choix, D81 ; zone qui clignote, bouton « Voir »), victoire arrivée / hors jeu / temps / fin |
 | 19. Ruée, économie, analyse | ✅ perk « Interception radio » (messages rapides adverses captés dans un cercle, brouillable ; D84), bilan de fin de partie (distance, objectifs, perks, MVP) et carte de chaleur dans le replay (D85), ligne de vue selon le relief depuis un point, un objet ou un allié (D86), mode Ruée : secteurs pris dans l'ordre par présence, prises définitives, ligne de front (D87), arbitrage des secteurs par l'orga et flèches de capture au nom de chaque équipe (D90), ligne de front des drapeaux en option (D91), économie de perks : points de commandement gagnés aux objectifs, dépensés en perks, réglés par l'orga (D88) |
 | 20. Arbitrage et terrain | 🟡 Marshall (D93) : invitation, vue omnisciente en lecture, canaux orga + staff, visible ou non des joueurs (symbole MP), bons points / avertissements au joueur ou à l'unité ; cheminement par points de passage avec vibration ; filtre d'affichage des unités ; missions (D94) : préparées, attribuées à équipe / commandement / unité / joueur, épinglées dans le chat avec accusés, photos, point sur la carte, verdict avec points ; profils d'options (D95) : outils des joueurs retirables (Complet / Réaliste / Minimal), marqueurs et photos refusés par le serveur ; terrains enregistrés (D96) : modèle au compte (réglages, équipes, ORBAT, perks, marqueurs, zones, drapeaux), rechargé dans un brouillon, export / import ; bilan PDF (D97) : sections au choix, instantanés de carte, carte de chaleur, stats par joueur et par unité, journal, messages |
+| 21. Battle Royale | ✅ mode Battle Royale (D99) : solo (coéquipiers masqués) ou par équipes, cercle qui se referme par paliers (cercle suivant tiré au hasard) ou quadrillage dont les carrés se verrouillent (des bords ou au hasard), tolérance hors zone réglable avec bandeau, bips et vibration au joueur, élimination (hors zone, « hors jeu », orga), remise en jeu, victoire et fin de partie automatiques, journal, webhooks, replay |
 | 18. BravoSierraMortar | ✅ connecteur (D79) : session BSM liée depuis « Intégrations », mortier sur la carte de son équipe, trajectoire et obus en vol pour l'équipe qui tire, zone d'impact pour tous, alerte « touché » (et statut en option), journal, webhook ; vérifié contre une fausse base, jamais contre la vraie session Firebase |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |

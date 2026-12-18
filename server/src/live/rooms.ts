@@ -12,6 +12,9 @@
  *   game:<id>:marshal Marshalls (D93) : ils sont AUSSI dans la room orga (vue omnisciente) ;
  *                    ce qui ne les regarde pas (chat des équipes, ordres) part avec .except(marshal)
  */
+/** Parties en Battle Royale solo (D99), tenues à jour par BrService : lues à chaque émission de position. */
+export const soloGames = new Set<string>();
+
 export const rooms = {
   game: (gameId: string) => `game:${gameId}`,
   orga: (gameId: string) => `game:${gameId}:orga`,
@@ -29,6 +32,8 @@ export const rooms = {
 export function memberAudience(gameId: string, teamId: string | null, membershipId: string, visibleToAll = false): string[] {
   // Un Marshall rendu visible (D93) se montre à toute la partie.
   if (visibleToAll) return [rooms.game(gameId), rooms.orga(gameId), rooms.player(membershipId)];
+  // Battle Royale en solo (D99) : chacun pour soi, les coéquipiers ne se voient plus.
+  if (soloGames.has(gameId)) return [rooms.orga(gameId), rooms.player(membershipId)];
   return [rooms.orga(gameId), teamId ? rooms.team(teamId) : rooms.player(membershipId)];
 }
 

@@ -75,6 +75,9 @@ import { useEscortLayer } from '../map/escortLayer';
 import { useRush } from '../rush/useRush';
 import { RushChip } from '../rush/RushPanels';
 import { useRushLayer } from '../map/rushLayer';
+import { useBr } from '../br/useBr';
+import { BrChip, BrWarningBanner } from '../br/BrPanels';
+import { useBrLayer } from '../map/brLayer';
 
 import { UnitFilterPanel } from '../live/UnitFilterPanel';
 import { NO_FILTER, type UnitFilter } from '../live/features';
@@ -287,6 +290,9 @@ export function PlayerMapPage() {
   const iAttack = !!profile?.team && profile.team.id === rush.state?.attackerTeamId;
   const rushColors = useMemo(() => ({ attackers: iAttack ? BLUFOR_COLOR : REDFOR_SHADES[0]!, defenders: iAttack ? REDFOR_SHADES[0]! : BLUFOR_COLOR }), [iAttack]);
   useRushLayer(map, profile && rush.state?.enabled ? rush.state : null, zones.zones, rushColors);
+  // Battle Royale (D99) : zone qui se réduit, avertissement hors zone à moi seul.
+  const br = useBr({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
+  useBrLayer(map, profile && br.state?.enabled ? br.state : null);
   // Économie de perks (D88) : solde de mon équipe et prix des perks.
   const command = useCommand({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   const myPoints = pointsOf(command.state, profile?.team?.id);
@@ -567,6 +573,7 @@ export function PlayerMapPage() {
               <Icon name="perks" /> <strong className="data">{myPoints} {t('command.short')}</strong>
             </span>
           )}
+          {br.state?.enabled && <BrChip state={br.state} me={{ membershipId: profile.membershipId, teamId: profile.team?.id ?? null }} />}
           {rush.state?.enabled && <RushChip state={rush.state} zones={zones.zones} teamId={profile.team?.id ?? null} />}
           {escort.state?.enabled && (
             <EscortChip state={escort.state} zones={zones.zones} teamId={profile.team?.id ?? null} me={profile.membershipId} running={gameStatus === 'running'} now={perks.now} />
@@ -590,6 +597,7 @@ export function PlayerMapPage() {
         </PerkBar>
       )}
       {notice && <div className="map-toast" role="status" onClick={() => setNotice(null)}>{notice}</div>}
+      {profile && br.state?.enabled && <BrWarningBanner warning={br.warning} />}
       {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} canShow={(id) => zones.zones.some((z) => z.id === id)} onShow={showZone} />}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}

@@ -79,7 +79,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       // Partie archivée : figée, sauf sa durée de conservation (§9), qu'on peut encore allonger ou réduire.
       const onlyRetention = Object.keys(req.body).every((k) => k === 'retentionDays');
       if (!onlyRetention) assertMutable(game);
-      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, rushRules, commandRules, mortarLink, disabledFeatures, ...rest } = req.body;
+      const { startsAt, endsAt, aggregationZoom, quickMessages, modes, flagRules, escortRules, rushRules, brRules, commandRules, mortarLink, disabledFeatures, ...rest } = req.body;
       const patch: Partial<typeof games.$inferInsert> = { ...rest, updatedAt: new Date() };
       const settings = {
         ...(aggregationZoom !== undefined ? { aggregationZoom } : {}),
@@ -90,6 +90,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         ...(commandRules !== undefined ? { commandRules } : {}),
         ...(disabledFeatures !== undefined ? { disabledFeatures: [...new Set(disabledFeatures)] } : {}),
         ...(rushRules !== undefined ? { rushRules: await app.rush.checkRules(game.id, rushRules) } : {}),
+        ...(brRules !== undefined ? { brRules: await app.br.checkRules(game.id, brRules) } : {}),
         ...(mortarLink !== undefined ? { mortarLink: await app.mortars.checkLink(game.id, mortarLink) } : {}),
       };
       if (Object.keys(settings).length > 0) {
@@ -108,6 +109,8 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       if (commandRules !== undefined) await app.command.changed(game.id);
       // Ruée (D87) : idem.
       if (modes !== undefined || rushRules !== undefined) await app.rush.changed(game.id);
+      // Battle Royale (D99) : idem ; passer en solo ou en revenir reconnecte les joueurs.
+      if (modes !== undefined || brRules !== undefined) await app.br.changed(game.id);
       // BravoSierraMortar (D79) : liaison changée, chacun relit les mortiers.
       if (mortarLink !== undefined) {
         app.mortars.linkChanged(game.id);

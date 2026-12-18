@@ -18,6 +18,7 @@ import {
   zoneVisibleTo,
   heatPoints,
   rushAt,
+  brAt,
   type ReplayEvent,
   type ReplayMarkerKind,
   type ReplayMeta,
@@ -33,6 +34,7 @@ import { useObjectsLayer } from '../map/objectsLayer';
 import { useReplayLayer, type Flash, type Trail } from '../map/replayLayer';
 import { useHeatLayer } from '../map/heatLayer';
 import { useRushLayer } from '../map/rushLayer';
+import { useBrLayer } from '../map/brLayer';
 import { ReportPanel } from './ReportPanel';
 import { AarPanel } from './AarPanel';
 import { captureMap } from '../map/capture';
@@ -179,6 +181,9 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
     return { attackers: colors.get(att) ?? '#4DA3FF', defenders: [...colors].find(([id]) => id !== att)?.[1] ?? '#FF4D4D' };
   }, [colors, rush?.attackerTeamId]);
   useRushLayer(map, rush, rushZones, rushColors);
+  // Battle Royale (D99) : la zone à l'instant affiché (graine et temps de jeu d'après le journal).
+  const br = useMemo(() => (layers.rush ? brAt(meta.br ?? null, meta.events, t) : null), [meta.br, meta.events, t, layers.rush]);
+  useBrLayer(map, br, t);
 
   // Traînées des joueurs affichés.
   const trails = useMemo<Trail[]>(() => {
@@ -393,7 +398,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
             <div className="panel stack">
               <fieldset className="field">
                 <legend>{tr('replay.layers')}</legend>
-                {(['markers', 'drawings', 'zones', 'flags', ...(meta.rush ? (['rush'] as const) : []), 'perks', 'heat'] as const).map((k) => (
+                {(['markers', 'drawings', 'zones', 'flags', ...(meta.rush || meta.br ? (['rush'] as const) : []), 'perks', 'heat'] as const).map((k) => (
                   <label key={k} className="check">
                     <input type="checkbox" checked={layers[k]} onChange={() => setLayers((l) => ({ ...l, [k]: !l[k] }))} /> {tr(`replay.layer.${k}`)}
                   </label>
