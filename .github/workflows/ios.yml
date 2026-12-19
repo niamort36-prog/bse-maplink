@@ -28,13 +28,20 @@ concurrency:
 jobs:
   ios:
     name: App iPhone
-    runs-on: macos-15
+    # Apple n'accepte sur App Store Connect que les apps construites avec le SDK iOS 26 (Xcode 26) ou plus récent.
+    runs-on: macos-26
     env:
       VITE_APP_VERSION: ${{ github.sha }}
       VITE_API_URL: ${{ vars.API_URL }}
       VITE_UPDATE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/native/version.json
     steps:
       - uses: actions/checkout@v5
+      # Xcode 26 au moins, sinon App Store Connect refuse l'envoi (« SDK version issue »).
+      - name: Version de Xcode
+        run: |
+          xcodebuild -version
+          major=$(xcodebuild -version | head -n1 | sed -E 's/Xcode ([0-9]+).*/\1/')
+          if [ "$major" -lt 26 ]; then echo "::error::Xcode $major trop ancien : Apple exige Xcode 26 ou plus récent"; exit 1; fi
       # La CLI Capacitor 9 exige Node 24.
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
