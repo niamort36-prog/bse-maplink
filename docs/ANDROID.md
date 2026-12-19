@@ -21,9 +21,15 @@ Dans ce cas :
    (`bse-maplink.aab`, dans les artefacts « android » de l'exécution).
 3. L'envoyer dans la Play Console (Production → Créer une release).
 
-Les versions web publiées ensuite ne s'installent que sur les apps qui ont ce
-`versionCode` (champ `minNative`) : une app restée ancienne attend la mise à jour
-du Play Store au lieu de recevoir un code qu'elle ne saurait pas faire tourner.
+Les versions web publiées ensuite ne s'installent que sur les apps qui ont au moins
+`minNative` de `web/native.json` (à défaut, le `versionCode`) : une app restée ancienne
+attend la mise à jour du Play Store au lieu de recevoir un code qu'elle ne saurait pas
+faire tourner. Si le nouveau code web sait se passer du nouveau natif (plugin absent
+détecté par `Capacitor.isPluginAvailable`, option ignorée), laisser `minNative` à
+l'ancienne valeur : les apps pas encore mises à jour continuent de recevoir le web.
+
+Plugins modifiés : `patches/` (patch-package, appliqué à chaque `npm install`). Ex. D106 :
+cadence du GPS réglable dans `@capacitor-community/background-geolocation`.
 
 ## Première publication (une seule fois)
 

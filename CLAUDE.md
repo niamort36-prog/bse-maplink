@@ -195,7 +195,8 @@ web/src
                       bascule native si `isNative` (native.ts) : suivi écran éteint, HTTP natif, appUpdate (mises à jour)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
   api/                client HTTP unique
-web/android           projet Android Capacitor (D66) ; capacitor.config.ts, native.json (versionCode), native-assets/ (images Play Store)
+web/android           projet Android Capacitor (D66) ; capacitor.config.ts, native.json (versionCode, minNative), native-assets/ (images Play Store)
+patches/              plugins Capacitor modifiés (patch-package au postinstall) : cadence du GPS Android (D106)
 web/ios               projet iPhone Capacitor (D67) ; Info.plist (permissions), CapApp-SPM réécrit par `cap sync ios` (Mac seulement)
 assets/icons          catalogue PNG du propriétaire — source de vérité des marqueurs
 assets/references     captures d'inspiration

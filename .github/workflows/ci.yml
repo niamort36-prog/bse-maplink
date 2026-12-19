@@ -136,7 +136,7 @@ jobs:
             const v = process.env.VITE_APP_VERSION;
             const base = process.env.VITE_UPDATE_URL.replace(/version\.json$/, "");
             const fs = require("fs");
-            const minNative = require("./web/native.json").versionCode;
+            const native = require("./web/native.json"); const minNative = native.minNative ?? native.versionCode;
             const zip = "web/dist/native/bundle-" + v + ".zip";
             const checksum = require("crypto").createHash("sha256").update(fs.readFileSync(zip)).digest("hex");
             fs.writeFileSync("web/dist/native/version.json", JSON.stringify({ version: v, url: base + "bundle-" + v + ".zip", checksum, minNative }));

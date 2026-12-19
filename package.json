@@ -2,7 +2,11 @@
   "name": "bse-maplink",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/shared", "server", "web"],
+  "workspaces": [
+    "packages/shared",
+    "server",
+    "web"
+  ],
   "scripts": {
     "dev": "npm run dev --workspace server & npm run dev --workspace web",
     "dev:server": "npm run dev --workspace server",
@@ -14,7 +18,13 @@
     "db:generate": "npm run db:generate --workspace server",
     "db:migrate": "npm run db:migrate --workspace server",
     "openapi": "npm run openapi --workspace server",
-    "guide": "node docs/guide/build.mjs"
+    "guide": "node docs/guide/build.mjs",
+    "postinstall": "patch-package"
   },
-  "engines": { "node": ">=22" }
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
+  }
 }

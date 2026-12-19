@@ -1722,5 +1722,15 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Avec : « Plein écran » proposé sur ordinateur seulement (souris, hors apps) — il faisait planter l'app iPhone ;
   colonne de boutons de la carte en grille qui passe sur une seconde colonne quand l'écran est trop bas
   (téléphone en paysage), au lieu de sortir de l'écran.
-- Non fait (code natif, nouvelle version des stores) : cadence du GPS natif plus lente en économie (le plugin fixe
-  1 s), niveau de batterie dans l'app iPhone (Safari ne le donne pas : pas d'économie automatique).
+- Suite native (cadence du GPS Android, batterie dans les apps) : D106.
+
+## D106 — Économie native : cadence du GPS Android, batterie dans les apps
+
+- Demande du propriétaire, suite de D105. Version native 4 (1.3), **`minNative` laissé à 3** : le web reste
+  compatible avec les apps déjà installées (nouvelle option ignorée, plugin absent détecté).
+- **GPS Android** : le plugin fixait un relevé par seconde. Patch (`patches/`, patch-package au `postinstall`)
+  qui ajoute l'option `interval` ; l'app demande 2 s, 5 s en économie (`NATIVE_GPS_INTERVAL_MS`). L'envoi
+  restant à 3 s / 10 s (§7), rien ne change pour les autres joueurs. Haute précision gardée (terrain).
+- **Batterie dans les apps** : plugin officiel `@capacitor/device` (`getBatteryInfo`), relu chaque minute et au
+  retour dans l'app. L'iPhone, dont le navigateur ne donne pas le niveau, passe enfin seul en économie sous 20 %.
+- iPhone : cadence GPS inchangée (iOS la gère, le plugin n'a pas de réglage d'intervalle).

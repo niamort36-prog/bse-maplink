@@ -20,6 +20,14 @@ export interface BackgroundNotice {
   message: string;
 }
 
+/**
+ * Cadence du GPS dans l'app Android (D106, option `interval` ajoutée au plugin par patches/) : l'envoi
+ * se fait au plus toutes les 3 s (10 s en économie), un relevé par seconde ne servait à rien et
+ * gardait la puce GPS au maximum. Ignoré par l'app iPhone (iOS règle seul sa cadence) et par une
+ * app Android d'avant la version native 4 (1 s, comme avant).
+ */
+export const NATIVE_GPS_INTERVAL_MS = { normal: 2_000, economy: 5_000 } as const;
+
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
 
 /**
@@ -84,7 +92,8 @@ export function useGeolocation(enabled = true, economy = false, background?: Bac
         requestPermissions: true,
         stale: false,
         distanceFilter: economy ? 5 : 0,
-      },
+        interval: NATIVE_GPS_INTERVAL_MS[economy ? 'economy' : 'normal'],
+      } as Parameters<BackgroundGeolocationPlugin['addWatcher']>[0],
       (location, error) => {
         if (error) {
           setState(error.code === 'NOT_AUTHORIZED' ? { kind: 'denied' } : { kind: 'unavailable' });
