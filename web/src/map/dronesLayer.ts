@@ -3,6 +3,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { DRONE_STALE_MS, type Drone } from '@bse/shared';
 import { whenStyleReady } from './whenReady';
 import { ICON_CATALOG, iconUrl } from '../icons';
+import { visibleInterval } from './power';
 
 const SOURCE = 'drones';
 const ICON_LAYER = 'drones-icon';
@@ -163,13 +164,13 @@ export function useDronesLayer(map: maplibregl.Map | null, drones: readonly Dron
       if (id) state.current.onSelect?.(id);
     };
     // La position vieillit même sans message : on repasse en « perdu » à temps.
-    const tick = window.setInterval(() => redrawRef.current(), 5000);
+    const stopTick = visibleInterval(() => redrawRef.current(), 5000);
     map.on('style.load', redraw);
     map.on('click', click);
     redrawRef.current = redraw;
     redraw();
     return () => {
-      window.clearInterval(tick);
+      stopTick();
       redrawRef.current = () => {};
       map.off('style.load', redraw);
       map.off('click', click);

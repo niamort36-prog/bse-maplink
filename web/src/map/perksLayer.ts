@@ -5,6 +5,7 @@ import { circlePolygon, destination } from '../objects/geometry';
 import { iconEntry, iconFile } from '../objects/render';
 import { iconUrl } from '../icons';
 import { whenStyleReady } from './whenReady';
+import { visibleInterval } from './power';
 
 const SOURCE = 'perks';
 const LAYERS = { fill: 'perks-fill', line: 'perks-line' };
@@ -87,7 +88,8 @@ export function usePerksLayer(
     };
 
     // Orbite : la position de l'icône avance doucement sur le cercle.
-    const orbit = window.setInterval(() => {
+    const stopOrbit = visibleInterval(() => {
+      if (!drones.current.size) return;
       const t = ((state.current.clock?.() ?? Date.now()) % ORBIT_MS) / ORBIT_MS;
       for (const [id, marker] of drones.current) {
         const a = state.current.activations.find((x) => x.id === id);
@@ -98,12 +100,12 @@ export function usePerksLayer(
     redrawRef.current = redraw;
     redraw();
     // Les phases changent avec le temps (arrivée, fin) même sans nouvel événement.
-    const tick = window.setInterval(redraw, 1000);
+    const stopTick = visibleInterval(redraw, 1000);
     const markers = drones.current;
     return () => {
       redrawRef.current = () => {};
-      window.clearInterval(orbit);
-      window.clearInterval(tick);
+      stopOrbit();
+      stopTick();
       map.off('style.load', redraw);
       markers.forEach((m) => m.remove());
       markers.clear();

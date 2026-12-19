@@ -4,6 +4,7 @@ import type * as maplibregl from 'maplibre-gl';
 import type { LiveSnapshot } from '@bse/shared';
 import { buildMapSymbols, specKey, type MapSymbol, type Viewer } from '../live/features';
 import { renderSymbol } from '../live/symbolImage';
+import { visibleInterval } from './power';
 
 const SOURCE = 'live-members';
 const LAYER = 'live-members-symbols';
@@ -86,12 +87,12 @@ export function useLiveLayer(
     map.on('mouseenter', LAYER, enter);
     map.on('mouseleave', LAYER, leave);
     // Une position vieillit même sans nouvel événement : on réévalue l'estompage.
-    const tick = window.setInterval(redraw, 10_000);
+    const stopTick = visibleInterval(redraw, 10_000);
     redrawRef.current = redraw;
     redraw();
     return () => {
       redrawRef.current = () => {};
-      window.clearInterval(tick);
+      stopTick();
       map.off('style.load', redraw);
       map.off('zoomend', redraw);
       map.off('click', LAYER, click);

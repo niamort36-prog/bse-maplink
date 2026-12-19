@@ -13,10 +13,14 @@ export function useServerStatus(): ServerStatus {
         .then((h) => alive && setStatus(h.status === 'ok' ? 'online' : 'offline'))
         .catch(() => alive && setStatus('offline'));
     void probe();
-    const timer = setInterval(probe, 15_000);
+    // Page cachée : pas de sonde (le réseau réveillé toutes les 15 s coûte de la batterie) ; une au retour.
+    const timer = setInterval(() => document.visibilityState !== 'hidden' && void probe(), 15_000);
+    const onVisible = () => document.visibilityState === 'visible' && void probe();
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       alive = false;
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
   return status;

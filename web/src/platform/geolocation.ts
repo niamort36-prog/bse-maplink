@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { registerPlugin } from '@capacitor/core';
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { isNative } from './native';
@@ -22,6 +22,25 @@ export interface BackgroundNotice {
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
 
+/**
+ * Un relevé qui ne change rien de visible (moins d'un mètre, même précision à 2 m près, même
+ * cap à 5° près) n'est pas transmis à l'écran : le GPS en donne un par seconde, et chacun
+ * recalculerait tout l'écran du joueur. Au moins un relevé toutes les 5 s passe quand même.
+ */
+export function isSignificantFix(prev: Fix | null, next: Fix): boolean {
+  if (!prev) return true;
+  if (next.timestamp - prev.timestamp >= 5_000) return true;
+  if (Math.abs(next.accuracy - prev.accuracy) > 2) return true;
+  if ((prev.heading === null) !== (next.heading === null)) return true;
+  if (prev.heading !== null && next.heading !== null) {
+    const d = Math.abs(((next.heading - prev.heading + 540) % 360) - 180);
+    if (d > 5) return true;
+  }
+  const dLat = (next.lat - prev.lat) * 111_320;
+  const dLon = (next.lon - prev.lon) * 111_320 * Math.cos((prev.lat * Math.PI) / 180);
+  return dLat * dLat + dLon * dLon >= 1;
+}
+
 /** Ouvre les réglages de l'app (permission de position refusée « définitivement »). */
 export function openLocationSettings(): void {
   if (isNative) void BackgroundGeolocation.openSettings().catch(() => {});
@@ -35,7 +54,10 @@ export function openLocationSettings(): void {
  *   « location » démarré app visible : pas de permission de position en arrière-plan).
  */
 export function useGeolocation(enabled = true, economy = false, background?: BackgroundNotice): GeoState {
-  const [state, setState] = useState<GeoState>({ kind: 'locating' });
+  const [state, setRawState] = useState<GeoState>({ kind: 'locating' });
+  const setState = useCallback((next: GeoState) => {
+    setRawState((prev) => (next.kind === 'fix' && prev.kind === 'fix' && !isSignificantFix(prev.fix, next.fix) ? prev : next));
+  }, []);
   const bgTitle = background?.title;
   const bgMessage = background?.message;
   // App Android : après un refus, on réessaie au retour dans l'app (le joueur a pu autoriser
@@ -91,7 +113,7 @@ export function useGeolocation(enabled = true, economy = false, background?: Bac
       cancelled = true;
       if (id) void BackgroundGeolocation.removeWatcher({ id });
     };
-  }, [enabled, economy, bgTitle, bgMessage, attempt]);
+  }, [enabled, economy, bgTitle, bgMessage, attempt, setState]);
 
   useEffect(() => {
     if (!enabled || isNative) return;
@@ -116,6 +138,6 @@ export function useGeolocation(enabled = true, economy = false, background?: Bac
       { enableHighAccuracy: true, maximumAge: economy ? 10_000 : 2_000, timeout: 20_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
-  }, [enabled, economy]);
+  }, [enabled, economy, setState]);
   return state;
 }

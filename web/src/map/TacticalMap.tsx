@@ -13,6 +13,7 @@ import { useSettings } from '../state/settings';
 import { enableRaisedIcons } from './raisedIcons';
 import type { Fix } from '../platform/geolocation';
 import type { DistanceUnit } from '../objects/geometry';
+import { installSetDataGuard } from './power';
 
 /** Pieds comme yards : l'échelle MapLibre ne connaît que « imperial » (ft / mi). */
 const scaleUnit = (u: DistanceUnit) => (u === 'metric' ? 'metric' : 'imperial');
@@ -101,11 +102,14 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
 
   useEffect(() => {
     if (!container.current) return;
+    installSetDataGuard();
     const m = new maplibregl.Map({
       container: container.current,
       style: basemapStyle(basemap, tileProtocolEnabled, terrain),
       ...DEFAULT_VIEW,
       attributionControl: { compact: true },
+      // Écrans très denses (×3) : dessinée en ×2, la carte (fonds raster) reste nette pour bien moins de calcul graphique.
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       maxPitch: terrain ? TERRAIN_MAX_PITCH : 0,
     });
     // Aide au débogage en développement seulement (console du navigateur).

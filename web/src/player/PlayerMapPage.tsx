@@ -17,6 +17,8 @@ import { usePositionSender } from '../live/usePositionSender';
 import { useLiveLayer } from '../map/liveLayer';
 import { LiveBadge } from '../live/LiveBadge';
 import { useBattery } from '../platform/battery';
+import { setLowPower } from '../map/power';
+import { useClock } from '../ui/useClock';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
 import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, missionOpen, REDFOR_SHADES } from '@bse/shared';
@@ -109,6 +111,8 @@ export function PlayerMapPage() {
   const settings = useSettings();
   const battery = useBattery();
   const economy = effectiveEconomy(settings, battery);
+  // Économie : la carte arrête ses clignotements décoratifs (map/power.ts).
+  useEffect(() => setLowPower(economy.on), [economy.on]);
   const locationNotice = useLocationNotice();
   const [layersOpen, setLayersOpen] = useState(false);
   const [followHeading, setFollowHeading] = useState(false);
@@ -413,6 +417,13 @@ export function PlayerMapPage() {
     .filter((m) => m.membershipId !== profile?.membershipId)
     .map((m) => ({ id: m.membershipId, name: m.callsign || m.nickname }));
   const gameStatus = live.snapshot?.gameStatus ?? profile?.game.status;
+  // Horloge de l'écran : seulement quand un temps s'y écoule (escorte, score au temps, capture, fenêtre de
+  // drapeau) ; les perks ont la leur (usePerks). Sinon l'écran ne se recalcule pas chaque seconde.
+  const needClock =
+    gameStatus === 'running' &&
+    (!!escort.state?.enabled || (!!flags.score?.enabled && flags.flags.length > 0) || flags.captures.some((c) => c.paused === null) || !!openFlag);
+  const clockNow = useClock(needClock);
+  const now = Math.max(perks.now, clockNow);
   const banner =
     gameStatus === 'paused' ? t('live.paused') : gameStatus === 'ended' || gameStatus === 'archived' ? t('live.ended') : gameStatus === 'open' || gameStatus === 'draft' ? t('live.notRunning') : null;
 
@@ -534,7 +545,7 @@ export function PlayerMapPage() {
           }}
           perks={profile.game.quick ? undefined : perks.grants.filter((g) => !FLAG_PERKS.includes(g.perkId)).map((g) => {
             const left = g.uses === null ? null : g.uses - g.used;
-            const wait = g.readyAt ? Date.parse(g.readyAt) - perks.now : 0;
+            const wait = g.readyAt ? Date.parse(g.readyAt) - now : 0;
             const allowed = g.allowedLevels.includes(profile.level);
             const cost = myPoints !== null ? (command.state?.costs[g.perkId] ?? 0) : null;
             return {
@@ -572,7 +583,7 @@ export function PlayerMapPage() {
         />
       )}
       {map && measureFrom && <MeasureTool key={measureFrom.join()} map={map} start={measureFrom} myPosition={myPosition} onClose={() => setMeasureFrom(null)} />}
-      {profile && perks.mapJammedUntil && <JamStatic until={perks.mapJammedUntil} now={perks.now} />}
+      {profile && perks.mapJammedUntil && <JamStatic until={perks.mapJammedUntil} now={now} />}
       {showTrack && (
         <Bloodhound
           name={track.name}
@@ -588,7 +599,7 @@ export function PlayerMapPage() {
       )}
       {map && sight && <LineOfSight key={`${sight.at.join()}-${sight.name}`} map={map} at={sight.at} name={sight.name} myPosition={myPosition} onClose={() => setSight(null)} />}
       {profile && (
-        <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={perks.now} onLocate={(a) => locate(a.center[0], a.center[1])}>
+        <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={now} onLocate={(a) => locate(a.center[0], a.center[1])}>
           {myPoints !== null && (
             <span className="perk-chip score-chip" role="status" title={t('command.title')}>
               <Icon name="perks" /> <strong className="data">{myPoints} {t('command.short')}</strong>
@@ -597,12 +608,12 @@ export function PlayerMapPage() {
           {br.state?.enabled && <BrChip state={br.state} me={{ membershipId: profile.membershipId, teamId: profile.team?.id ?? null }} />}
           {rush.state?.enabled && <RushChip state={rush.state} zones={zones.zones} teamId={profile.team?.id ?? null} />}
           {escort.state?.enabled && (
-            <EscortChip state={escort.state} zones={zones.zones} teamId={profile.team?.id ?? null} me={profile.membershipId} running={gameStatus === 'running'} now={perks.now} />
+            <EscortChip state={escort.state} zones={zones.zones} teamId={profile.team?.id ?? null} me={profile.membershipId} running={gameStatus === 'running'} now={now} />
           )}
           {flags.score?.enabled && flags.flags.length > 0 && (
             <span className={`perk-chip score-chip${flags.score.victory ? ' score-final' : ''}`} role="status">
               {flags.score.victory ? <strong>{victoryText(t, flags.score, profile.team?.id ?? null, NO_NAMES)}</strong> : null}
-              <ScoreLine score={flags.score} rules={flags.rules.scoring} viewer={{ teamId: profile.team?.id ?? null }} names={NO_NAMES} running={gameStatus === 'running'} now={perks.now} />
+              <ScoreLine score={flags.score} rules={flags.rules.scoring} viewer={{ teamId: profile.team?.id ?? null }} names={NO_NAMES} running={gameStatus === 'running'} now={now} />
             </span>
           )}
           {flags.captures.map((c) => {
@@ -611,7 +622,7 @@ export function PlayerMapPage() {
             if (!flag || (!ours && flag.ownerTeamId !== profile.team?.id)) return null;
             return (
               <button key={c.flagId} className={`perk-chip capture-chip${ours ? '' : ' capture-threat'}`} onClick={() => selectFlag(c.flagId)}>
-                <Icon name="flag" /> {flag.name} <span className="data">{c.paused ? t('flags.pausedShort') : `${Math.floor(captureRatio(c, perks.now) * 100)} %`}</span>
+                <Icon name="flag" /> {flag.name} <span className="data">{c.paused ? t('flags.pausedShort') : `${Math.floor(captureRatio(c, now) * 100)} %`}</span>
               </button>
             );
           })}
@@ -810,7 +821,7 @@ export function PlayerMapPage() {
           grants={perks.grants}
           activations={perks.activations}
           level={profile.level}
-          now={perks.now}
+          now={now}
           rules={flags.rules}
           capture={flags.captures.find((c) => c.flagId === openFlag.id) ?? null}
           onCapture={async (code) => {

@@ -1702,3 +1702,25 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   la case « Voir aussi les parties des autres orgas (super-admin) » (gardée sur l'appareil, `bse.console.showOthers`)
   les remontre. `GET /games?scope=mine|all` (défaut `all` : inchangé pour les clients de l'API) ; ses droits
   d'accès à une partie ouverte par son adresse ne changent pas.
+
+## D105 — Économie de batterie de l'app
+
+- Demande du propriétaire : que l'app consomme le moins de batterie possible. Sans toucher à ce que voient les
+  joueurs ni à la cadence d'envoi des positions (§7), on supprime le travail inutile :
+  - **Carte** : une source GeoJSON qui reçoit des données identiques ne repart pas dans MapLibre (découpage,
+    nouveau dessin) — `installSetDataGuard`, map/power.ts. Avant, mortiers et perks redessinaient toute la carte
+    chaque seconde même vides.
+  - **Minuteries de la carte** (`visibleInterval`) suspendues page cachée (écran éteint, autre app), relancées
+    une fois au retour ; clignotements décoratifs (`pulse` : prochains carrés du Battle Royale, secteur de Ruée)
+    fixes en mode économie. Les alertes (zone qui clignote) clignotent toujours, page visible.
+  - **Écran joueur** : plus recalculé chaque seconde sans raison. L'horloge (`useClock`) ne tourne que si un temps
+    s'y écoule (perk, brouillage, recharge, escorte, score au temps, capture, fenêtre de drapeau) ; un relevé GPS
+    sans changement visible (moins d'un mètre, même précision et même cap) n'est pas transmis, un toutes les 5 s
+    au moins (`isSignificantFix`). L'envoi au serveur garde sa propre minuterie.
+  - Carte dessinée au plus en ×2 sur les écrans ×3 (`pixelRatio`) ; photo live gardée sur l'appareil seulement si
+    elle a changé ; sonde du serveur (`/health`) arrêtée page cachée.
+- Avec : « Plein écran » proposé sur ordinateur seulement (souris, hors apps) — il faisait planter l'app iPhone ;
+  colonne de boutons de la carte en grille qui passe sur une seconde colonne quand l'écran est trop bas
+  (téléphone en paysage), au lieu de sortir de l'écran.
+- Non fait (code natif, nouvelle version des stores) : cadence du GPS natif plus lente en économie (le plugin fixe
+  1 s), niveau de batterie dans l'app iPhone (Safari ne le donne pas : pas d'économie automatique).

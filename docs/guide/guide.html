@@ -222,7 +222,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Manuel d'utilisation »</td><td>Ouvre ce manuel.</td></tr>
     <tr><td>« Langue »</td><td>Français ou anglais.</td></tr>
     <tr><td>« Maintenir l'écran allumé »</td><td>Empêche l'écran de s'éteindre pendant la partie : le GPS reste actif, mais la batterie descend plus vite. Indisponible sur certains navigateurs.</td></tr>
-    <tr><td>« Mode économie (GPS moins fréquent) »</td><td>Position envoyée toutes les 10 s au lieu de 3 s.</td></tr>
+    <tr><td>« Mode économie (GPS moins fréquent) »</td><td>Position envoyée toutes les 10 s au lieu de 3 s, et la carte arrête ses clignotements décoratifs (les alertes clignotent toujours). Écran éteint ou app en arrière-plan, la carte ne se redessine plus du tout, que l'économie soit active ou non.</td></tr>
     <tr><td>« Économie automatique sur batterie faible »</td><td>Sous 20 % de batterie, hors charge, le mode économie se met en route seul (si le navigateur donne le niveau).</td></tr>
     <tr><td>« Coordonnées »</td><td>Format des coordonnées affichées : DD, DMM, DMS, MGRS ou UTM.</td></tr>
     <tr><td>« Distances », « Azimuts »</td><td>Mètres, pieds ou yards ; degrés, millièmes ou les deux.</td></tr>
@@ -324,7 +324,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td><span class="sym">◎</span> Me suivre</td><td>Ramène la carte sur votre position et la garde centrée sur vous à chaque déplacement (bouton doré). Faire glisser la carte à la main, ou retoucher le bouton, arrête le suivi. Grisé tant que le GPS n'a pas de position.</td></tr>
     <tr><td><span class="sym">N</span> / <span class="sym">⇧</span></td><td><span class="ui">« Nord en haut »</span>, ou <span class="ui">« Suivre le cap »</span> : la carte tourne avec vous.</td></tr>
     <tr><td><span class="sym">☾</span> Mode nuit</td><td>Interface rouge et sombre : préserve la vision nocturne et ne vous éclaire pas dans le noir.</td></tr>
-    <tr><td><span class="sym">⚙</span> Réglages</td><td>Plein écran, coordonnées, unités (chapitre 8).</td></tr>
+    <tr><td><span class="sym">⚙</span> Réglages</td><td>Coordonnées, unités, plein écran sur ordinateur (chapitre 8).</td></tr>
   </table>
   <h2>Gestes sur la carte</h2>
   <table class="w2">
@@ -394,7 +394,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h1 id="c8" class="sub-chap"><span class="kicker" style="display:block">Chapitre 8</span>Réglages de la carte</h1>
   <p>Le bouton <span class="key">⚙</span> en bas de la colonne.</p>
   <table class="w2">
-    <tr><td>« Plein écran »</td><td>Masque les barres du navigateur.</td></tr>
+    <tr><td>« Plein écran »</td><td>Sur ordinateur seulement : masque les barres du navigateur. Absent sur téléphone et dans les apps, où il n'apporte rien.</td></tr>
     <tr><td>« Coordonnées »</td><td>Degrés décimaux (DD), degrés minutes (DMM), degrés minutes secondes (DMS), MGRS, UTM. Toucher les coordonnées en haut à gauche passe aussi de l'un à l'autre.</td></tr>
     <tr><td>« Distances »</td><td>Mètres / kilomètres, pieds / miles, yards / miles.</td></tr>
     <tr><td>« Azimuts »</td><td>Degrés + millièmes, degrés, millièmes (mils).</td></tr>

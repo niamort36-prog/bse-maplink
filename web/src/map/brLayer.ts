@@ -3,6 +3,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { brPlayedNow, brZoneAt, gridLetters, type BrState } from '@bse/shared';
 import { circlePolygon, type LonLat } from '../objects/geometry';
 import { whenStyleReady } from './whenReady';
+import { pulse, visibleInterval } from './power';
 
 const SOURCE = 'br';
 const LAYERS = { mask: 'br-mask', locked: 'br-locked', nextFill: 'br-next-fill', nextLine: 'br-next-line', edge: 'br-edge' };
@@ -86,18 +87,16 @@ export function useBrLayer(map: maplibregl.Map | null, state: BrState | null, cl
     redrawRef.current = draw;
     draw();
     // Le cercle se resserre en continu : une image par seconde suffit.
-    const timer = window.setInterval(() => {
+    const stopTimer = visibleInterval(() => {
       if (data.current.state?.enabled && data.current.state.running && data.current.clock === undefined) draw();
     }, 1000);
-    // Les prochains carrés clignotent.
-    let on = true;
-    const pulse = window.setInterval(() => {
-      on = !on;
+    // Les prochains carrés clignotent (fixes en économie).
+    const stopPulse = pulse((on) => {
       if (map.getLayer(LAYERS.nextFill)) map.setPaintProperty(LAYERS.nextFill, 'fill-opacity', on ? 0.18 : 0.05);
-    }, 700);
+    }, 700, () => !!(data.current.state?.enabled || data.current.preview));
     return () => {
-      window.clearInterval(timer);
-      window.clearInterval(pulse);
+      stopTimer();
+      stopPulse();
       redrawRef.current = () => {};
       map.off('style.load', draw);
       if (!map.getStyle()) return;

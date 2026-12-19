@@ -5,6 +5,7 @@ import { flagArrows, flagColor, flagFront, capturableBy, type FlagViewer } from 
 import { captureRatio, type LiveCapture } from '../flags/useFlags';
 import { circlePolygon } from '../objects/geometry';
 import { whenStyleReady } from './whenReady';
+import { visibleInterval } from './power';
 
 const POINTS = 'flags';
 const ARROWS = 'flag-arrows';
@@ -346,7 +347,6 @@ export function useFlagsLayer(
   const running = (capture?.captures ?? []).some((c) => c.paused === null);
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => redrawRef.current(), 500);
-    return () => clearInterval(id);
+    return visibleInterval(() => redrawRef.current(), 500);
   }, [running]);
 }

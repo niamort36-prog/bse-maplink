@@ -14,11 +14,16 @@
   border-bottom: 16px solid var(--gold);
 }
 
-/* Contrôles flottants : grosses cibles, empilés sur le bord droit. */
+/* Contrôles flottants : grosses cibles, empilés sur le bord droit. Écran trop bas (téléphone en
+   paysage) : les boutons qui ne tiennent pas passent dans une seconde colonne, à gauche de la
+   première, au lieu de sortir de l'écran (grille remplie colonne par colonne, de droite à gauche). */
 .map-controls {
   position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top));
-  display: flex; flex-direction: column; gap: 8px; z-index: 10;
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, var(--touch));
+  direction: rtl; gap: 8px; z-index: 10;
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 44px);
 }
+.map-controls > * { direction: ltr; }
 .map-controls .btn { background: var(--bg-panel); }
 /* Bouton principal de la colonne (« Inviter des amis ») : doré, icône sombre, jamais sombre sur sombre. */
 .map-controls .btn.btn-primary { background: var(--gold); border-color: var(--gold); color: #0a0f0f; }

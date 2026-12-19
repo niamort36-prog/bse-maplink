@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ANGLE_UNITS, DISTANCE_UNITS, formatBearing, formatDistance, type AngleUnit, type DistanceUnit } from '../objects/geometry';
 import { useSettings } from '../state/settings';
+import { isNative } from '../platform/native';
 import { COORD_FORMATS, formatCoords, type CoordFormat } from '../tools/coords';
 import { AboutLines, ApiUrlField, GuideButton, LanguageField, PowerFields } from '../app/settingsFields';
 
@@ -18,8 +19,14 @@ export function MapSettingsPanel({ position, onClose }: { position: [number, num
   const { t } = useTranslation();
   const settings = useSettings();
   const [lon, lat] = position ?? SAMPLE;
-  // Le plein écran n'existe pas partout (iPhone, apps) : proposé seulement s'il marche.
-  const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled === true;
+  // Plein écran : sur ordinateur seulement. Dans les apps, l'écran est déjà entier ; sur iPhone il
+  // fait planter l'app, et sur un téléphone il n'apporte rien (souris absente = écran tactile).
+  const canFullscreen =
+    typeof document !== 'undefined' &&
+    document.fullscreenEnabled === true &&
+    !isNative &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: fine)').matches;
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
   useEffect(() => {
     const on = () => setIsFullscreen(!!document.fullscreenElement);

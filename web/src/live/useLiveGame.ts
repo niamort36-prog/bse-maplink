@@ -114,7 +114,13 @@ export function useLiveGame({ token, watchGameId, cacheId }: Options) {
   latest.current = snapshot;
   useEffect(() => {
     if (!cacheKey) return;
-    const save = () => latest.current && writeCache(cacheKey, latest.current);
+    // Seulement si la photo a changé depuis la dernière écriture (sérialiser une grosse photo coûte).
+    let saved: LiveSnapshot | null = null;
+    const save = () => {
+      if (!latest.current || latest.current === saved) return;
+      saved = latest.current;
+      writeCache(cacheKey, latest.current);
+    };
     const timer = window.setInterval(save, 5_000);
     return () => {
       window.clearInterval(timer);

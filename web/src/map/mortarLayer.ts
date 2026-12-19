@@ -4,6 +4,7 @@ import type { MortarState } from '@bse/shared';
 import { circlePolygon, type LonLat } from '../objects/geometry';
 import { iconUrl } from '../icons/catalog';
 import { whenStyleReady } from './whenReady';
+import { visibleInterval } from './power';
 
 const SOURCE = 'mortars';
 const ICONS = 'mortars-points';
@@ -117,10 +118,11 @@ export function useMortarLayer(map: maplibregl.Map | null, state: MortarState, v
     map.on('style.load', redraw);
     redrawRef.current = redraw;
     redraw();
-    // L'obus avance et les zones d'impact s'effacent : on redessine chaque seconde.
-    const timer = window.setInterval(redraw, 1000);
+    // L'obus avance et les zones d'impact s'effacent : on redessine chaque seconde (page visible ;
+    // des données identiques ne redessinent rien, voir installSetDataGuard).
+    const stopTimer = visibleInterval(redraw, 1000);
     return () => {
-      window.clearInterval(timer);
+      stopTimer();
       redrawRef.current = () => {};
       map.off('style.load', redraw);
       if (!map.getStyle()) return;

@@ -4,6 +4,7 @@ import { gridGeometry, gridLayout, type GridLabel, type Zone } from '@bse/shared
 import { anchorOf, circlePolygon } from '../objects/geometry';
 import { whenStyleReady } from './whenReady';
 import { ensurePatternImages, patternFillLayer, patternLineLayer, patternProps } from './patterns';
+import { visibleInterval } from './power';
 
 const SOURCE = 'zones';
 const LABELS = 'zones-labels';
@@ -182,12 +183,13 @@ export function useZonesLayer(
     const set = (v: number) => {
       if (map.getLayer(LAYERS.flash)) map.setPaintProperty(LAYERS.flash, 'line-opacity', v);
     };
-    const id = window.setInterval(() => {
+    // Alerte : elle clignote même en économie, mais pas page cachée.
+    const stop = visibleInterval(() => {
       on = !on;
       set(on ? 0.9 : 0);
     }, 400);
     return () => {
-      window.clearInterval(id);
+      stop();
       set(0);
     };
   }, [map, flashing]);

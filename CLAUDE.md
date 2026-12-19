@@ -341,6 +341,9 @@ assets/references     captures d'inspiration
 - **Manuel PDF** (D82) : une fonctionnalité visible qui change ou s'ajoute doit l'être aussi dans
   `docs/guide/guide.html` (libellés exacts de l'interface), puis `npm run guide` (le PDF commité n'est pas refait par la CI). Captures : partie
   de démonstration fictive seulement.
+- **Batterie** (D105) : une minuterie de couche carte passe par `visibleInterval` (map/power.ts), un clignotement
+  décoratif par `pulse` (fixe en économie). L'écran joueur ne doit pas se recalculer chaque seconde sans raison :
+  horloge par `useClock(actif)`, jamais de `setInterval` qui fait un `setState` permanent.
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 

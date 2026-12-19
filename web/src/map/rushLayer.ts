@@ -4,6 +4,7 @@ import type { RushState, Zone } from '@bse/shared';
 import { circlePolygon, type LonLat } from '../objects/geometry';
 import { frontInput, frontLines, type FrontInput } from '../rush/front';
 import { whenStyleReady } from './whenReady';
+import { pulse } from './power';
 
 const SOURCE = 'rush';
 const LAYERS = {
@@ -127,13 +128,11 @@ export function useRushLayer(map: maplibregl.Map | null, state: RushState | null
     redrawRef.current = redraw;
     redraw();
     // Le secteur actif pulse : on le repère d'un coup d'œil.
-    let on = true;
-    const pulse = window.setInterval(() => {
-      on = !on;
+    const stopPulse = pulse((on) => {
       if (map.getLayer(LAYERS.current)) map.setPaintProperty(LAYERS.current, 'line-opacity', on ? 1 : 0.35);
-    }, 700);
+    }, 700, () => !!data.current.state?.enabled);
     return () => {
-      window.clearInterval(pulse);
+      stopPulse();
       cancelAnimationFrame(frame);
       redrawRef.current = () => {};
       map.off('style.load', redraw);

@@ -74,11 +74,19 @@ export function usePerks({
     };
   }, [socket, gameId, refresh]);
 
-  // Comptes à rebours ; un perk terminé disparaît de lui-même (fin lue dans endsAt).
+  // Comptes à rebours ; un perk terminé disparaît de lui-même (fin lue dans endsAt). La minuterie
+  // ne tourne que s'il y a un perk ou un brouillage en cours : chaque seconde recalcule tout l'écran.
+  const ticking =
+    activations.some((a) => !a.cancelledAt && Date.parse(a.endsAt) > now) ||
+    (!!mapJammedUntil && Date.parse(mapJammedUntil) > now) ||
+    grants.some((g) => !!g.readyAt && Date.parse(g.readyAt) > now);
   useEffect(() => {
+    if (!ticking) return;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [ticking]);
+  // Une nouvelle activation repart de l'heure courante.
+  useEffect(() => setNow(Date.now()), [activations, mapJammedUntil, grants]);
   const live = activations.filter((a) => !a.cancelledAt && Date.parse(a.endsAt) > now);
   const liveIds = new Set(live.map((a) => a.id));
   const revealed = Object.entries(reveals)
