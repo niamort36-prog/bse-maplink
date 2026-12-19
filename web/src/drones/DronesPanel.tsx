@@ -2,13 +2,13 @@ import './drones.css';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DRONE_BRANDS, DRONE_STALE_MS, type Drone, type DroneBrand, type DroneSetup } from '@bse/shared';
-import { api } from '../api/client';
+import { api, publicSiteBase } from '../api/client';
 import { errorMessage } from '../ui/errors';
 import { Icon } from '../ui/Icon';
 import { mmss } from '../perks/PerkBar';
 
 /** Page que la radiocommande ouvre dans DJI Pilot 2 (même app, servie avec le front). */
-export const pilotPageUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}drone`;
+export const pilotPageUrl = () => `${publicSiteBase()}drone`;
 
 interface Props {
   gameId: string;

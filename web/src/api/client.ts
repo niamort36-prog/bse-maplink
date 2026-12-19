@@ -3,6 +3,7 @@ import { useSession } from '../state/session';
 import { usePlayerSession } from '../state/playerSession';
 import { useSettings } from '../state/settings';
 import { saveFile } from '../platform/files';
+import { isNative } from '../platform/native';
 
 /** Adresse de l'API : réglage local, sinon variable de build, sinon localhost. */
 export function apiBase(): string {
@@ -64,14 +65,25 @@ export async function api<T>(path: string, init: RequestOptions = {}): Promise<T
   return data as T;
 }
 
+/**
+ * Adresse du site public, terminée par « / » : celle des liens et QR partagés, qui doivent s'ouvrir sur
+ * n'importe quel appareil. Dans les apps, l'origine de la page (capacitor://localhost, https://localhost)
+ * n'existe que sur ce téléphone : on prend le site publié, déduit de l'adresse des mises à jour.
+ */
+export function publicSiteBase(): string {
+  const manifest = import.meta.env.VITE_UPDATE_URL;
+  if (isNative && manifest) return manifest.replace(/native\/version\.json$/, '');
+  return `${window.location.origin}${import.meta.env.BASE_URL}`;
+}
+
 /** URL publique d'une invitation, celle que porte le QR (§3.6). */
 export function joinUrl(token: string): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}join/${token}`;
+  return `${publicSiteBase()}join/${token}`;
 }
 
 /** Lien encodé dans le QR d'un drapeau (D71) : ouvert hors de l'app, il explique quoi faire. */
 export function flagQrUrl(code: string): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL}f/${code}`;
+  return `${publicSiteBase()}f/${code}`;
 }
 
 /** Extrait le jeton d'un lien d'invitation, d'où qu'il vienne. */

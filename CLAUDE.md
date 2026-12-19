@@ -345,6 +345,8 @@ assets/references     captures d'inspiration
 - **Batterie** (D105) : une minuterie de couche carte passe par `visibleInterval` (map/power.ts), un clignotement
   décoratif par `pulse` (fixe en économie). L'écran joueur ne doit pas se recalculer chaque seconde sans raison :
   horloge par `useClock(actif)`, jamais de `setInterval` qui fait un `setState` permanent.
+- **Liens partagés depuis les apps** : jamais `window.location.origin` (capacitor://localhost n'existe que sur le
+  téléphone) ; un lien ou QR à ouvrir ailleurs passe par `publicSiteBase()` (api/client.ts).
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
