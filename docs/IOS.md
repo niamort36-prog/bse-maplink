@@ -10,14 +10,17 @@ photos et exports par le menu Partager, cartes hors ligne.
 
 ## Mises à jour : quand faut-il un nouveau build TestFlight ?
 
-**Presque jamais**, comme pour Android : l'app installée télécharge seule la
-dernière version web publiée sur le site et l'installe à l'ouverture suivante,
-jamais pendant une partie.
+**À chaque version que les testeurs doivent recevoir** (D107). Contrairement à
+l'app Android, l'app iPhone **ne se met pas à jour depuis le site** : Apple refuse
+tout code capable de changer l'app après sa vérification (règle 2.5.2, refus du
+20/12/2026). Le module de mise à jour (`@capgo/capacitor-updater`) n'est donc pas
+embarqué sur iPhone (`ios.includePlugins`, `web/capacitor.config.ts`), et la CI
+échoue s'il y revient.
 
-Un nouveau build n'est nécessaire que si le **code natif** change (nouveau
-plugin, permission, mise à jour de Capacitor). Dans ce cas, monter `versionCode`
-et `versionName` dans `web/native.json`, pousser sur `main`, puis lancer l'envoi
-(voir « Envoyer un build »).
+Pour livrer : lancer l'envoi (voir « Envoyer un build ») ; le numéro de build monte
+seul. Si le **code natif** change (nouveau plugin, permission, mise à jour de
+Capacitor), monter aussi `versionCode` et `versionName` dans `web/native.json`, et
+ajouter tout nouveau plugin à `IOS_PLUGINS` (un test le vérifie).
 
 ## Première mise en place (une seule fois)
 

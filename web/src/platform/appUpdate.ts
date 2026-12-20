@@ -1,6 +1,6 @@
 import { App } from '@capacitor/app';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
-import { isNative } from './native';
+import { isIos, isNative } from './native';
 
 /*
  * Mise à jour des apps Android et iPhone sans passer par les stores (D66, D67). L'app embarque le code
@@ -10,6 +10,10 @@ import { isNative } from './native';
  * Une version qui exige une coquille native plus récente (`minNative`) attend
  * la mise à jour du store (Play Store, TestFlight / App Store). Une version qui ne démarre pas est annulée
  * d'elle-même (notifyAppReady non appelé à temps).
+ *
+ * iPhone (D107) : Apple refuse tout code capable de changer l'app après sa vérification (règle 2.5.2).
+ * Le module de mise à jour n'y est pas embarqué (ios.includePlugins, capacitor.config.ts) : l'app iPhone
+ * ne se met à jour que par TestFlight / l'App Store.
  */
 
 /** Version du code web, posée par la CI (empreinte du commit) ; « dev » en local. */
@@ -83,7 +87,7 @@ async function check(): Promise<void> {
 
 /** Au démarrage de l'app Android ou iPhone ; sans effet dans le navigateur. */
 export async function startAppUpdates(): Promise<void> {
-  if (!isNative) return;
+  if (!isNative || isIos) return;
   // Cette version démarre bien : sinon le module revient seul à la précédente.
   await CapacitorUpdater.notifyAppReady().catch(() => {});
   if (await applyPending(true)) return;

@@ -51,6 +51,12 @@ jobs:
       # Sur Mac seulement : écrit Package.swift et les liens vers les plugins (impossible sous Windows).
       - run: npx cap sync ios
         working-directory: web
+      # Apple refuse le module de mise à jour depuis le site (règle 2.5.2, D107) : il ne doit pas être embarqué.
+      - name: Pas de mise à jour à distance dans l'app iPhone
+        run: |
+          if grep -qi 'capgo' web/ios/App/CapApp-SPM/Package.swift || grep -q 'CapacitorUpdaterPlugin' web/ios/App/App/capacitor.config.json; then
+            echo "Le module @capgo/capacitor-updater est embarqué dans l'app iPhone : Apple la refusera."; exit 1
+          fi
       - name: Numéros de version
         run: |
           echo "MARKETING_VERSION=$(node -p "require('./web/native.json').versionName")" >> "$GITHUB_ENV"

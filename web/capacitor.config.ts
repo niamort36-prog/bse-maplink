@@ -4,8 +4,26 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * Apps Android (D66) et iPhone (D67) : la web app emballée par Capacitor. Le code
  * web est embarqué (démarrage hors ligne) puis remplacé par la dernière version
  * publiée sur le site (platform/appUpdate.ts) ; seul un changement natif repasse
- * par le Play Store ou TestFlight / App Store.
+ * par le Play Store. Sur iPhone (D107), pas de mise à jour depuis le site : Apple la refuse
+ * (règle 2.5.2) ; chaque version passe par TestFlight / l'App Store.
  */
+
+/**
+ * Plugins de l'app iPhone : tous ceux du projet, sauf le module de mise à jour depuis le site
+ * (@capgo/capacitor-updater), refusé par Apple (D107). Un nouveau plugin doit être ajouté ici,
+ * sinon il manque à l'app iPhone (un test le vérifie).
+ */
+export const IOS_PLUGINS = [
+  '@capacitor-community/background-geolocation',
+  '@capacitor-community/bluetooth-le',
+  '@capacitor-community/keep-awake',
+  '@capacitor/app',
+  '@capacitor/device',
+  '@capacitor/filesystem',
+  '@capacitor/haptics',
+  '@capacitor/local-notifications',
+  '@capacitor/share',
+];
 const config: CapacitorConfig = {
   appId: 'fr.bravosierraevents.maplink',
   appName: 'BSE MapLink',
@@ -16,6 +34,7 @@ const config: CapacitorConfig = {
     // sur https://localhost (Android) ou capacitor://localhost (iPhone).
     allowNavigation: ['project-bsm-7d32c.web.app'],
   },
+  ios: { includePlugins: IOS_PLUGINS },
   android: {
     // Sans le pont historique, Android coupe les positions au bout de 5 min en arrière-plan
     // (@capacitor-community/background-geolocation).

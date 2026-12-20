@@ -76,7 +76,8 @@ Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
   quand le code natif change (`web/native.json`).
 - **App iPhone** (D67, guide [docs/IOS.md](docs/IOS.md)) : workflow `ios.yml` sur macOS (GitHub) ;
   archive non signée à chaque changement natif, envoi TestFlight à la main (« Run workflow »,
-  secrets `ASC_*` + `APPLE_TEAM_ID`). Mêmes mises à jour web que l'app Android.
+  secrets `ASC_*` + `APPLE_TEAM_ID`). **Pas de mise à jour depuis le site** (refus Apple 2.5.2, D107) :
+  chaque version iPhone passe par un build TestFlight.
 
 ## Structure
 
@@ -310,6 +311,8 @@ assets/references     captures d'inspiration
   admis par les builds de test seulement). Origine de l'app : `https://localhost`, toujours admise par le CORS.
   Un appel de plugin qui ouvre un écran (ex. notification « exacte ») reste bloqué app en arrière-plan.
   Deux demandes de permission simultanées : Android refuse la seconde d'office, les enchaîner.
+- **App iPhone sans mise à jour à distance** (D107) : `@capgo/capacitor-updater` est exclu par `IOS_PLUGINS`
+  (capacitor.config.ts) ; un nouveau plugin natif doit y être ajouté, sinon il manque à l'iPhone (test).
 - **App iPhone** : `cap sync ios` / `cap add ios` échouent sous Windows (liens symboliques de Swift
   Package Manager) : seule la CI macOS les fait. Pas de service worker sur `capacitor://localhost` :
   les tuiles passent par le protocole `bsetile://` (offline/tileProtocol.ts) ; une nouvelle source de
@@ -378,7 +381,7 @@ sur un vrai téléphone.
 | 12. API ouverte | ✅ clés API par application (droits par ressource déduits des tags, restriction par partie, révocation, console super-admin), webhooks signés HMAC (statut, arrivées, zones, perks, messages, ordres ; nouveaux essais, anti-SSRF), exports GeoJSON / GPX / KML / CoT, import GeoJSON de zones, external_refs, bus de connecteurs, docs/API.md |
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
-| 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; compile en CI, jamais lancée sur un iPhone, en attente du compte Apple |
+| 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; TestFlight interne en service ; test externe refusé (2.5.2) puis mise à jour à distance retirée (D107) |
 | 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, conditions propres à chaque équipe (D75), calcul des points (tenue, valeur, bonus, score / temps / tous les drapeaux, corrections de l'orga, D76), perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook ; escorte (D77) : joueur désigné à amener dans une zone d'arrivée par des zones d'étape (ordre imposé ou libre, flèches), temps à tenir avec pause hors zone, alertes aux adversaires (et fin du temps au choix, D81 ; zone qui clignote, bouton « Voir »), victoire arrivée / hors jeu / temps / fin |
 | 19. Ruée, économie, analyse | ✅ perk « Interception radio » (messages rapides adverses captés dans un cercle, brouillable ; D84), bilan de fin de partie (distance, objectifs, perks, MVP) et carte de chaleur dans le replay (D85), ligne de vue selon le relief depuis un point, un objet ou un allié (D86), mode Ruée : secteurs pris dans l'ordre par présence, prises définitives, ligne de front (D87), arbitrage des secteurs par l'orga et flèches de capture au nom de chaque équipe (D90), ligne de front des drapeaux en option (D91), économie de perks : points de commandement gagnés aux objectifs, dépensés en perks, réglés par l'orga (D88) |
 | 20. Arbitrage et terrain | 🟡 Marshall (D93) : invitation, vue omnisciente en lecture, canaux orga + staff, visible ou non des joueurs (symbole MP), bons points / avertissements au joueur ou à l'unité ; cheminement par points de passage avec vibration ; filtre d'affichage des unités ; missions (D94) : préparées, attribuées à équipe / commandement / unité / joueur, épinglées dans le chat avec accusés, photos, point sur la carte, verdict avec points ; profils d'options (D95) : outils des joueurs retirables (Complet / Réaliste / Minimal), marqueurs et photos refusés par le serveur ; terrains enregistrés (D96) : modèle au compte (réglages, équipes, ORBAT, perks, marqueurs, zones, drapeaux), rechargé dans un brouillon, export / import ; bilan PDF (D97) : sections au choix, instantanés de carte, carte de chaleur, stats par joueur et par unité, journal, messages |

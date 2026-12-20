@@ -1734,3 +1734,14 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - **Batterie dans les apps** : plugin officiel `@capacitor/device` (`getBatteryInfo`), relu chaque minute et au
   retour dans l'app. L'iPhone, dont le navigateur ne donne pas le niveau, passe enfin seul en économie sous 20 %.
 - iPhone : cadence GPS inchangée (iOS la gère, le plugin n'a pas de réglage d'intervalle).
+
+## D107 — App iPhone sans mise à jour depuis le site
+
+- Refus d'Apple (TestFlight externe, 20/12/2026), règle **2.5.2** : l'app contenait du code capable de changer
+  son comportement après la vérification. C'est le module `@capgo/capacitor-updater`, qui télécharge et installe
+  la dernière version web du site (D66, D67).
+- Sur iPhone, ce module **n'est plus embarqué** : `ios.includePlugins` (`IOS_PLUGINS`, `web/capacitor.config.ts`)
+  liste tous les plugins sauf lui ; `startAppUpdates` ne fait rien sur iPhone. Un test vérifie que la liste suit les
+  plugins du projet ; la CI iOS échoue si le module revient dans `Package.swift`.
+- Conséquence : chaque version iPhone passe par un build TestFlight / App Store. L'app Android garde ses mises à
+  jour depuis le site (le Play Store les admet pour du code web exécuté dans la WebView).
