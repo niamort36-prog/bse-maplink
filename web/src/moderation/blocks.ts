@@ -8,9 +8,11 @@ import { useSyncExternalStore } from 'react';
 const key = (gameId: string) => `bse.blocks.${gameId}`;
 const listeners = new Set<() => void>();
 const cache = new Map<string, readonly string[]>();
+/** Toujours le même tableau vide : `useSyncExternalStore` boucle si l'instantané change à chaque lecture. */
+const NONE: readonly string[] = Object.freeze([]);
 
 export function blockedIn(gameId: string | null): readonly string[] {
-  if (!gameId) return [];
+  if (!gameId) return NONE;
   if (!cache.has(gameId)) {
     let list: string[] = [];
     try {
