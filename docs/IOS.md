@@ -22,6 +22,31 @@ seul. Si le **code natif** change (nouveau plugin, permission, mise à jour de
 Capacitor), monter aussi `versionCode` et `versionName` dans `web/native.json`, et
 ajouter tout nouveau plugin à `IOS_PLUGINS` (un test le vérifie).
 
+## Règles d'Apple à respecter
+
+Source : https://developer.apple.com/app-store/review/guidelines/ (lue le 20/12/2026). Chaque changement est
+vérifié contre cette liste (résumé dans CLAUDE.md) ; l'état ci-dessous se tient à jour.
+
+| Règle | Exigence | État de MapLink |
+|---|---|---|
+| 2.5.2 | Aucun code téléchargé qui ajoute ou change une fonction | ✅ mise à jour depuis le site retirée sur iPhone (D107), contrôlée par la CI |
+| 2.1 | Build complet ; de quoi tester sans compte (lien d'invitation, QR) ; serveur en ligne pendant la vérification | ✅ partie de démonstration + lien dans les notes ; garder l'API allumée |
+| 2.3 | Notes de vérification précises, captures de l'app en usage, métadonnées 4+ | à faire à chaque envoi |
+| 2.5.4, 5.1.5 | Arrière-plan seulement pour son usage (position) ; position annoncée et consentie | ✅ annonce au premier lancement, suivi seulement en partie ; justifier le Bluetooth dans les notes |
+| 2.5.14 | Caméra avec accord et indication visible | ✅ scan à l'initiative du joueur |
+| 2.5.19 | Pas de fonction cachée | ✅ |
+| 4.2 | Plus qu'un site emballé | ✅ écran éteint, Bluetooth, notifications, hors ligne |
+| 4.7 | App web tierce ouverte dans l'app : pas d'accès natif ni de permission partagée | ✅ BSE Médical : simple page, aucun plugin |
+| 5.1.1(i), 5.1.2 | Règles de confidentialité dans l'app et l'App Store, partage avec des tiers déclaré | ✅ `/confidentialite` ; ajouter chaque nouveau connecteur |
+| 5.1.1(v) | « Si l'app permet de créer un compte, elle doit permettre de le supprimer dans l'app » | ❌ compte orga créé dans l'app, **pas de suppression** : à ajouter avant l'App Store |
+| 1.2 | Contenus des joueurs : filtrage, signalement, blocage, contact publié | ❌ chat, marqueurs, photos **sans signalement ni blocage** : à ajouter avant l'App Store |
+| 1.5 | Moyen de contact dans l'app et l'URL d'assistance | vérifier qu'une adresse de contact est affichée |
+| 3.1 | Fonction payante = achat intégré Apple, jamais par QR ou clé | sans objet (app gratuite) |
+| 4.8 | Connexion Google / Facebook → proposer une option équivalente (ex. Apple) | sans objet (pas de connexion tierce) |
+
+Le test externe TestFlight est moins strict que l'App Store, mais les deux points ❌ seront exigés pour la
+publication.
+
 ## Première mise en place (une seule fois)
 
 ### 1. Compte Apple Developer

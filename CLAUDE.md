@@ -217,6 +217,30 @@ assets/references     captures d'inspiration
 5. **Extensibilité** : fonds de carte, perks, zones, connecteurs = registres ;
    en ajouter un ne touche pas au cœur.
 
+## Règles d'Apple (App Review)
+
+Tout changement de l'app (web compris : l'iPhone embarque le même code) doit rester conforme aux
+[règles d'Apple](https://developer.apple.com/app-store/review/guidelines/). Détail et état de chaque point dans
+[docs/IOS.md](docs/IOS.md#règles-dapple-à-respecter). À vérifier avant chaque build TestFlight :
+
+- **2.5.2 — aucun code téléchargé** qui change l'app après la vérification : pas de mise à jour depuis le site
+  sur iPhone (D107), pas de script distant, pas de `eval` de contenu reçu, pas de fonction activée à distance
+  sans être dans le build vérifié. Les données (positions, connecteurs, webhooks) restent permises.
+- **2.5.19 — pas de fonction cachée** ; **2.3 — notes de vérification précises** pour chaque nouveauté visible.
+- **2.5.4 / 5.1.5 — position et Bluetooth en arrière-plan** seulement pendant une partie, annoncés à l'avance
+  (`LocationNotice`) ; tout nouvel usage d'une permission = phrase claire dans `Info.plist` (`NS…UsageDescription`).
+- **2.5.14 — caméra** : seulement à l'initiative du joueur, avec l'image visible.
+- **5.1.1 / 5.1.2 — confidentialité** : toute donnée nouvelle collectée ou envoyée à un tiers (connecteur)
+  s'ajoute aux règles de confidentialité (`/confidentialite`) et à « Confidentialité de l'app » dans App Store Connect.
+- **5.1.1(v) — suppression du compte** : un compte créé dans l'app doit pouvoir être supprimé dans l'app.
+- **1.2 — contenus des joueurs** (chat, marqueurs, photos) : filtrage, signalement, blocage d'un joueur, contact publié.
+- **3.1 — paiement** : une fonction payante débloquée dans l'app passe par l'achat intégré d'Apple ; jamais par un
+  QR ou une clé.
+- **4.2 — plus qu'un site emballé** : garder les fonctions natives (écran éteint, Bluetooth, notifications, hors ligne).
+- **4.7 — app tierce ouverte dans l'app** (BSE Médical) : ne lui donner aucun accès natif ni permission.
+- **1.1 / 2.3.8 — images** : pas de violence réaliste ni d'arme pointée sur une personne (captures, icônes) ; l'app
+  est un outil de jeu d'airsoft.
+
 ## Pièges connus
 
 - **MapLibre 6 + Vite** : le worker doit être fourni via
