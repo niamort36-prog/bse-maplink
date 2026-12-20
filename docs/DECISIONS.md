@@ -1745,3 +1745,23 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   plugins du projet ; la CI iOS échoue si le module revient dans `Package.swift`.
 - Conséquence : chaque version iPhone passe par un build TestFlight / App Store. L'app Android garde ses mises à
   jour depuis le site (le Play Store les admet pour du code web exécuté dans la WebView).
+
+## D108 — Modération des contenus et suppression du compte (règles Apple 1.2 et 5.1.1(v))
+
+- Demande du propriétaire après le refus de D107 : rendre l'app conforme avant l'App Store.
+- **Filtre** (`cleanText`, shared/moderation.ts) : le serveur masque les insultes et termes haineux (liste courte,
+  français et anglais, mot entier sans accents, pluriels) dans les messages, ordres, libellés et commentaires
+  d'objets, pseudos et indicatifs. Première lettre gardée (« c****** »). L'argot du jeu reste permis.
+- **Signalements** (`content_reports`, ModerationService) : un joueur signale un message, un élément de la carte ou
+  un joueur qu'il voit (jamais ce qu'il ne voit pas, jamais lui-même), avec un motif et une précision. L'extrait est
+  figé. L'orga le reçoit en direct (`report:new`, room orga **sans le Marshall** : l'extrait peut venir du chat d'une
+  équipe), dans l'onglet « Signalements » du Direct, et le traite : retirer le contenu (message remplacé par
+  `REMOVED_MESSAGE_BODY` et renvoyé à ceux qui l'ont reçu ; objet supprimé), retirer le joueur (`removeMember`) ou
+  classer. Les signalements du même contenu sont réglés ensemble. Tag `signalements` (droit `messages`).
+- **Blocage** : sur l'appareil, par partie (`bse.blocks.<partie>`, effacé par `leave()`). Les messages et éléments du
+  joueur bloqué ne s'affichent plus ; le blocage accompagne un signalement, l'orga peut retirer le joueur du service.
+  Débloquer dans « Privés ».
+- **Contact publié** : « Contact et signalements » dans les réglages (site de l'éditeur, `CONTACT_URL`).
+- **Suppression du compte** : `DELETE /auth/me` `{ password }`, depuis la console (« Supprimer mon compte »). Les
+  parties dont le compte est le seul orga sont effacées (`deleteGames`) ; les autres restent à leurs co-orgas. Les
+  références au compte (créateur d'une partie, d'une invitation, d'une clé API) passent à `null` (migration 0025).

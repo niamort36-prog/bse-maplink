@@ -28,6 +28,8 @@ import { schedulePurge } from './games/purge.js';
 import { attachRealtime, type LiveServer } from './realtime/socket.js';
 import { LiveService } from './live/service.js';
 import { liveRoutes } from './live/routes.js';
+import { ModerationService } from './moderation/service.js';
+import { moderationRoutes } from './moderation/routes.js';
 import { ObjectService } from './objects/service.js';
 import { objectRoutes } from './objects/routes.js';
 import { ChatService } from './chat/service.js';
@@ -80,6 +82,7 @@ declare module 'fastify' {
     io: LiveServer;
     live: LiveService;
     objects: ObjectService;
+    moderation: ModerationService;
     chat: ChatService;
     orbat: OrbatService;
     zones: ZoneService;
@@ -197,6 +200,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
       await v1.register(objectRoutes);
       await v1.register(overlayRoutes);
       await v1.register(chatRoutes);
+      await v1.register(moderationRoutes);
       await v1.register(orbatRoutes);
       await v1.register(zoneRoutes);
       await v1.register(flagRoutes);
@@ -224,6 +228,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   const live = new LiveService(app);
   app.decorate('live', live);
   app.decorate('objects', new ObjectService(app));
+  app.decorate('moderation', new ModerationService(app));
   app.decorate('chat', new ChatService(app));
   app.decorate('missions', new MissionService(app));
   app.decorate('terrains', new TerrainService(app));

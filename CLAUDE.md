@@ -96,6 +96,7 @@ server/src
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
   chat/               messages (canaux, privés, accusés de lecture) et ordres (destinataires figés, accusés)
+  moderation/         signalements (D108) : service.ts (signaler ce qu'on voit, traiter : retirer le contenu ou le joueur), routes.ts
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
   flags/              mode « capture de drapeaux » (D71) : service.ts (drapeaux, QR réutilisables au compte,
@@ -152,6 +153,8 @@ web/src
   referee/            RefereePanel (fenêtre du Marshall : visibilité, noter un joueur ou une unité) + RefereeAlerts (joueur)
   drones/             useDrones, DronesPanel (fenêtre du menu ☰), DroneVideo (hls.js, écran scindé),
                       DronePilotPage (page /drone ouverte dans DJI Pilot 2) ; couche carte map/dronesLayer.ts
+  moderation/         signalements et blocage (D108) : ReportForm (joueur), blocks (joueurs bloqués sur l'appareil), useReports +
+                      ReportsPanel (console, Direct → « Signalements ») ; console/DeleteAccount (suppression du compte)
   chat/               chat et ordres : useChat (synchro + file hors ligne + notifications), model (pur, testé),
                       ChatPanel, OrdersPanel, OrderAlert — partagés entre app joueur et console
   orbat/              OrbatEditor (arbre + glisser-déposer au doigt, useDrag), tree (pur, testé),
@@ -232,8 +235,10 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **2.5.14 — caméra** : seulement à l'initiative du joueur, avec l'image visible.
 - **5.1.1 / 5.1.2 — confidentialité** : toute donnée nouvelle collectée ou envoyée à un tiers (connecteur)
   s'ajoute aux règles de confidentialité (`/confidentialite`) et à « Confidentialité de l'app » dans App Store Connect.
-- **5.1.1(v) — suppression du compte** : un compte créé dans l'app doit pouvoir être supprimé dans l'app.
-- **1.2 — contenus des joueurs** (chat, marqueurs, photos) : filtrage, signalement, blocage d'un joueur, contact publié.
+- **5.1.1(v) — suppression du compte** : un compte créé dans l'app doit pouvoir être supprimé dans l'app (D108,
+  `DELETE /auth/me`) ; une nouvelle table liée à un compte : `onDelete` cascade ou set null.
+- **1.2 — contenus des joueurs** (D108) : tout nouveau texte publié par un joueur passe par `cleanText` côté serveur, et
+  tout nouveau contenu visible par d'autres doit pouvoir être signalé (`ReportForm`) et masqué pour qui en bloque l'auteur.
 - **3.1 — paiement** : une fonction payante débloquée dans l'app passe par l'achat intégré d'Apple ; jamais par un
   QR ou une clé.
 - **4.2 — plus qu'un site emballé** : garder les fonctions natives (écran éteint, Bluetooth, notifications, hors ligne).
@@ -316,7 +321,7 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **Effacement d'une partie** (D68) : `deleteGames` supprime la ligne `games`, tout le reste part en
   cascade. Toute nouvelle table de données de partie doit référencer `games.id` avec `onDelete: 'cascade'`,
   sinon la purge échoue ou laisse des données.
-- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.br.*`, `bse.overlays.*` (+ cache d'images `bse-overlays`), `bse.command.*`, `bse.mortar.*`, `bse.medic.*`, `bse.mesh.*`, `bse.chat.*`, `bse.route.*`, `bse.missions.*`, `bse.backlog`) :
+- **Caches locaux** (`bse.live.*`, `bse.objects.*`, `bse.zones.*`, `bse.flags.*`, `bse.escort.*`, `bse.rush.*`, `bse.br.*`, `bse.overlays.*` (+ cache d'images `bse-overlays`), `bse.command.*`, `bse.mortar.*`, `bse.medic.*`, `bse.mesh.*`, `bse.chat.*`, `bse.route.*`, `bse.missions.*`, `bse.blocks.*`, `bse.backlog`) :
   effacés par `leave()` de la session joueur. Tout nouveau cache de données de partie doit s'y ajouter.
 - **Limites de débit** : par session (empreinte du jeton) par défaut, jamais par IP seule (D47).
 - **Clés API** : le droit d'une route vient de son **tag** OpenAPI (`TAG_RESOURCE`, shared/api.ts). Un nouveau
@@ -405,7 +410,7 @@ sur un vrai téléphone.
 | 12. API ouverte | ✅ clés API par application (droits par ressource déduits des tags, restriction par partie, révocation, console super-admin), webhooks signés HMAC (statut, arrivées, zones, perks, messages, ordres ; nouveaux essais, anti-SSRF), exports GeoJSON / GPX / KML / CoT, import GeoJSON de zones, external_refs, bus de connecteurs, docs/API.md |
 | 13. Photos & drones | ✅ photos posées depuis la roue (nom, couleur, vignette, plein écran, téléchargement ; D64), drones d'équipe (D65) : vidéo RTMP → HLS en écran scindé (portrait / paysage), position DJI Pilot 2 par code d'appairage (licence DJI requise) ; pas encore essayé sur un vrai drone |
 | 14. App Android | ✅ Capacitor (D66) : position écran éteint (service de premier plan + notification), notifications natives, écran allumé, partage des photos et exports, mises à jour depuis le site sans Play Store, CI APK / bundle signé, règles de confidentialité, docs/ANDROID.md ; essayée dans l'émulateur, pas encore sur un vrai téléphone ni publiée |
-| 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; TestFlight interne en service ; test externe refusé (2.5.2) puis mise à jour à distance retirée (D107) |
+| 15. App iPhone | 🟡 Capacitor (D67) : projet iOS, position écran éteint, cartes hors ligne sans service worker (protocole de tuiles), CI macOS (archive + envoi TestFlight par clé API), docs/IOS.md ; TestFlight interne en service ; test externe refusé (2.5.2) puis mise à jour à distance retirée (D107) ; modération des contenus (filtre, signalements, blocage) et suppression du compte orga dans l'app (D108) |
 | 16. Modes de jeu | ✅ capture de drapeaux (D71) : drapeaux posés par l'orga (équipe de départ, verrou, conditions « tous / l'un de »), QR réutilisables d'une partie à l'autre (au compte de l'orga, planche imprimable), capture par scan sur place (délai facultatif : rester dans la zone, pause si ennemi ou verrou, D72 ; grades autorisés), flèches des conditions aux couleurs BLUFOR/REDFOR, conditions propres à chaque équipe (D75), calcul des points (tenue, valeur, bonus, score / temps / tous les drapeaux, corrections de l'orga, D76), perks verrou et alarme (brouillables), contrôle orga en direct, journal, replay, webhook ; escorte (D77) : joueur désigné à amener dans une zone d'arrivée par des zones d'étape (ordre imposé ou libre, flèches), temps à tenir avec pause hors zone, alertes aux adversaires (et fin du temps au choix, D81 ; zone qui clignote, bouton « Voir »), victoire arrivée / hors jeu / temps / fin |
 | 19. Ruée, économie, analyse | ✅ perk « Interception radio » (messages rapides adverses captés dans un cercle, brouillable ; D84), bilan de fin de partie (distance, objectifs, perks, MVP) et carte de chaleur dans le replay (D85), ligne de vue selon le relief depuis un point, un objet ou un allié (D86), mode Ruée : secteurs pris dans l'ordre par présence, prises définitives, ligne de front (D87), arbitrage des secteurs par l'orga et flèches de capture au nom de chaque équipe (D90), ligne de front des drapeaux en option (D91), économie de perks : points de commandement gagnés aux objectifs, dépensés en perks, réglés par l'orga (D88) |
 | 20. Arbitrage et terrain | 🟡 Marshall (D93) : invitation, vue omnisciente en lecture, canaux orga + staff, visible ou non des joueurs (symbole MP), bons points / avertissements au joueur ou à l'unité ; cheminement par points de passage avec vibration ; filtre d'affichage des unités ; missions (D94) : préparées, attribuées à équipe / commandement / unité / joueur, épinglées dans le chat avec accusés, photos, point sur la carte, verdict avec points ; profils d'options (D95) : outils des joueurs retirables (Complet / Réaliste / Minimal), marqueurs et photos refusés par le serveur ; terrains enregistrés (D96) : modèle au compte (réglages, équipes, ORBAT, perks, marqueurs, zones, drapeaux), rechargé dans un brouillon, export / import ; bilan PDF (D97) : sections au choix, instantanés de carte, carte de chaleur, stats par joueur et par unité, journal, messages |

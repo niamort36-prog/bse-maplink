@@ -24,6 +24,8 @@ import { ZoneDrawer } from '../zones/ZoneDrawer';
 import { ZoneForm } from '../zones/ZoneForm';
 import { ZonesPanel } from '../zones/ZonesPanel';
 import { JournalPanel } from '../zones/JournalPanel';
+import { ReportsPanel } from '../moderation/ReportsPanel';
+import { useReports } from '../moderation/useReports';
 import { usePerks } from '../perks/usePerks';
 import { usePerksLayer } from '../map/perksLayer';
 import { mmss } from '../perks/PerkBar';
@@ -81,7 +83,8 @@ export function LiveTab({ game }: { game: Game }) {
   const objects = useMapObjects({ socket: live.socket, gameId: game.id, as: 'orga', owner: ORGA_OWNER });
   const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
   const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
-  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'rush' | 'br' | 'images' | 'journal'>('players');
+  const reports = useReports(game.id, live.socket);
+  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'rush' | 'br' | 'images' | 'journal' | 'reports'>('players');
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<ZoneShape | 'grid' | null>(null);
@@ -251,10 +254,11 @@ export function LiveTab({ game }: { game: Game }) {
           </div>
         ))}
         <div className="chat-tabs" role="tablist">
-          {(['players', 'chat', 'orders', 'zones', 'images', 'flags', 'escort', 'rush', 'br', 'journal'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort')) && (x !== 'rush' || game.modes.includes('rush')) && (x !== 'br' || game.modes.includes('br'))).map((x) => (
+          {(['players', 'chat', 'orders', 'zones', 'images', 'flags', 'escort', 'rush', 'br', 'journal', 'reports'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort')) && (x !== 'rush' || game.modes.includes('rush')) && (x !== 'br' || game.modes.includes('br'))).map((x) => (
             <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
-              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', rush: 'rush.title', br: 'br.title', images: 'overlays.title', journal: 'journal.title' }[x])}
+              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', rush: 'rush.title', br: 'br.title', images: 'overlays.title', journal: 'journal.title', reports: 'moderation.console.title' }[x])}
               {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
+              {x === 'reports' && reports.open > 0 && <span className="count-badge" title={t('moderation.console.open', { n: reports.open })}>{reports.open}</span>}
             </button>
           ))}
         </div>
@@ -365,6 +369,7 @@ export function LiveTab({ game }: { game: Game }) {
             }}
           />
         )}
+        {sideTab === 'reports' && <ReportsPanel reports={reports.reports} resolve={reports.resolve} canAct={game.status !== 'archived'} />}
         {sideTab === 'journal' && <JournalPanel gameId={game.id} socket={live.socket} members={members} teams={teams} />}
         {sideTab === 'players' && (
           <details className="fold panel">

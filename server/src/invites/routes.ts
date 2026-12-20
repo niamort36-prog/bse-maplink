@@ -11,6 +11,7 @@ import {
   inviteSchema,
   invitePreviewSchema,
   LEVEL,
+  cleanText,
 } from '@bse/shared';
 import { gameOrgas, games, invites, memberships, players, ranks, teams, units } from '../db/schema.js';
 import { bearerToken, requireSession } from '../auth/guard.js';
@@ -281,7 +282,7 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
         await consume(tx);
         const [player] = await tx
           .insert(players)
-          .values({ nickname, callsign: req.body.callsign, individualRole: req.body.individualRole })
+          .values({ nickname: cleanText(nickname), callsign: req.body.callsign ? cleanText(req.body.callsign) : req.body.callsign, individualRole: req.body.individualRole })
           .returning({ id: players.id });
         const [membership] = await tx
           .insert(memberships)

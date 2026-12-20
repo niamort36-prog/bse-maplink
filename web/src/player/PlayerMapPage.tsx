@@ -1,3 +1,4 @@
+import { useBlocked } from '../moderation/blocks';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useTranslation } from 'react-i18next';
@@ -267,6 +268,12 @@ export function PlayerMapPage() {
     [profile?.membershipId, profile?.callsign, profile?.nickname, profile?.team?.id, profile?.unit?.id],
   );
   const objects = useMapObjects({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', owner });
+  // Joueurs bloqués sur cet appareil (D108) : leurs marqueurs, dessins et photos ne s'affichent plus.
+  const blocked = useBlocked(profile?.game.id ?? null);
+  const shownObjects = useMemo(
+    () => (blocked.length ? objects.objects.filter((o) => !o.ownerMembershipId || !blocked.includes(o.ownerMembershipId)) : objects.objects),
+    [objects.objects, blocked],
+  );
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
   // Alerte d'une zone que le joueur voit (géofence, escorte) : son contour clignote un moment.
   const [flashing, setFlashing] = useState<string[]>([]);
@@ -516,7 +523,8 @@ export function PlayerMapPage() {
         <MapObjectTools
           gameId={profile.game.id}
           map={map}
-          objects={jammed ? NO_OBJECTS : objects.objects}
+          objects={jammed ? NO_OBJECTS : shownObjects}
+          reportAs={marshal ? undefined : { membershipId: profile.membershipId }}
           create={createObject}
           update={objects.update}
           remove={objects.remove}
@@ -850,6 +858,7 @@ export function PlayerMapPage() {
       {panel === 'chat' && profile && (
         <ChatPanel
           chat={meshChat}
+          gameId={profile.game.id}
           mode={marshal ? 'marshal' : 'player'}
           me={{ membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick }}
           teammates={teammates}

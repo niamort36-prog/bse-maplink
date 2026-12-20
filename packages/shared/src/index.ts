@@ -34,3 +34,4 @@ export * from './missions.js';
 export * from './features.js';
 export * from './terrain.js';
 export * from './overlay.js';
+export * from './moderation.js';

@@ -391,3 +391,12 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 }
 .br-warning span { font: 600 0.95rem var(--font-data); text-transform: none; letter-spacing: 0; }
 @keyframes br-blink { 50% { background: #7A1218; } }
+
+/* Signalements et blocage (D108) */
+.chat-report { min-height: 0; padding: 0 0.3rem; margin-left: 0.25rem; opacity: 0.6; vertical-align: middle; }
+.chat-report:hover, .chat-report:focus-visible { opacity: 1; }
+.report-form { margin-top: 0.4rem; padding: 0.6rem; border: 1px solid var(--line, rgba(255, 255, 255, 0.15)); border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
+.report-form .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.report-item { padding: 0.5rem 0; border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.1)); }
+.report-item[data-open] { border-left: 3px solid var(--danger); padding-left: 0.5rem; }
+.report-excerpt { margin: 0; padding: 0.3rem 0.5rem; border-left: 2px solid var(--gold); white-space: pre-wrap; word-break: break-word; }

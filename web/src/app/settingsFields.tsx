@@ -1,3 +1,4 @@
+import { CONTACT_URL } from '../ui/SocialLinks';
 import { useTranslation } from 'react-i18next';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
@@ -121,6 +122,11 @@ export function AboutLines() {
     <>
       <p className="hint">
         {t('privacy')} <Link to="/confidentialite">{t('settings.privacyPolicy')}</Link>
+      </p>
+      {/* Contact publié (règles Apple 1.2 et 1.5, D108). */}
+      <p className="hint">
+        <strong>{t('moderation.contact')}</strong> : {t('moderation.contactHint')}{' '}
+        <a href={CONTACT_URL} target="_blank" rel="noreferrer">bravosierraevents.com</a>
       </p>
       <p className="hint data">{t('native.version', { version: APP_VERSION })}</p>
     </>

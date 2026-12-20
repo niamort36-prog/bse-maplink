@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
-import { apiErrorSchema, playerProfileSchema, updateMeSchema } from '@bse/shared';
+import { apiErrorSchema, cleanText, playerProfileSchema, updateMeSchema } from '@bse/shared';
 import { memberships, players } from '../db/schema.js';
 import { memberAudience, visibleMarshal } from '../live/rooms.js';
 import { loadLiveMember } from '../live/snapshot.js';
@@ -37,7 +37,10 @@ export const playerRoutes: FastifyPluginAsyncZod = async (app) => {
       const p = req.principal!;
       if (p.kind !== 'player') throw forbidden('Réservé aux joueurs.');
       const [m] = await app.db.select({ playerId: memberships.playerId }).from(memberships).where(eq(memberships.id, p.membershipId));
-      const patch = { ...req.body, ...(req.body.callsign !== undefined ? { callsign: req.body.callsign || null } : {}) };
+      const patch = {
+        ...req.body,
+        ...(req.body.callsign !== undefined ? { callsign: req.body.callsign ? cleanText(req.body.callsign) : null } : {}),
+      };
       if (m && Object.keys(patch).length > 0) await app.db.update(players).set(patch).where(eq(players.id, m.playerId));
       const live = await loadLiveMember(app.db, app.live.presence, p.membershipId);
       if (live) app.io.to(memberAudience(p.gameId, p.teamId, p.membershipId, visibleMarshal(p))).emit('member:updated', live);

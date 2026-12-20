@@ -176,6 +176,13 @@
       "when": 1797590168756,
       "tag": "0024_numerous_hardball",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797732814372,
+      "tag": "0025_brief_payback",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,8 @@ import {
   canSendMessage,
   canSendOrder,
   isInSubtree,
+  REMOVED_MESSAGE_BODY,
+  cleanText,
   type ChatActor,
   type Message,
   type Order,
@@ -100,6 +102,23 @@ export class ChatService {
     }));
   }
 
+  /** Un message visible par l'appelant (signalement, D108) ; null sinon. */
+  async visible(gameId: string, id: string, actor: ChatActor): Promise<Message | null> {
+    const [m] = await this.loadMessages(eq(messages.id, id), 1);
+    if (!m || m.gameId !== gameId) return null;
+    return canReadMessage(actor, m, await loadUnits(this.db, gameId)) ? m : null;
+  }
+
+  /** Retrait d'un message par l'orga (D108) : le texte est remplacé partout où il a été reçu. */
+  async redact(gameId: string, id: string): Promise<void> {
+    const [found] = await this.loadMessages(eq(messages.id, id), 1);
+    if (!found || found.gameId !== gameId) return;
+    await this.db.update(messages).set({ body: REMOVED_MESSAGE_BODY, lon: null, lat: null }).where(eq(messages.id, id));
+    const [msg] = await this.loadMessages(eq(messages.id, id), 1);
+    const to = this.app.io.to(messageAudience(msg!));
+    (marshalsSee(msg!) ? to : to.except(rooms.marshal(gameId))).emit('message:new', msg!);
+  }
+
   /** Derniers messages visibles par l'appelant, du plus ancien au plus récent. */
   async list(gameId: string, actor: ChatActor, limit = 300): Promise<Message[]> {
     const all = await this.loadMessages(eq(messages.gameId, gameId), 2000);
@@ -149,7 +168,7 @@ export class ChatService {
       recipientMembershipId: recipient,
       senderMembershipId: actor.kind === 'member' ? actor.membershipId : null,
       senderName: actor.kind === 'member' ? await this.nameOf(actor.membershipId) : 'Orga',
-      body: input.body,
+      body: cleanText(input.body),
       lon: input.position?.lon ?? null,
       lat: input.position?.lat ?? null,
     });
@@ -271,7 +290,7 @@ export class ChatService {
         unitId,
         senderMembershipId: actor.kind === 'member' ? actor.membershipId : null,
         senderName: actor.kind === 'member' ? await this.nameOf(actor.membershipId) : 'Orga',
-        body: input.body,
+        body: cleanText(input.body),
         lon: input.position?.lon ?? null,
         lat: input.position?.lat ?? null,
       });

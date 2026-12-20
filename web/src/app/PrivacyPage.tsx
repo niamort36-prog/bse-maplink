@@ -1,14 +1,15 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { CONTACT_URL } from '../ui/SocialLinks';
 
 /**
  * Politique de confidentialité (D66) : exigée par le Play Store, publique sur
  * le site (/confidentialite). Elle décrit ce que fait réellement l'app : toute
  * évolution des données collectées doit s'y refléter.
  */
-const UPDATED = '12 décembre 2026';
-const UPDATED_EN = 'December 12, 2026';
-const CONTACT = 'https://bravosierraevents.com/';
+const UPDATED = '20 décembre 2026';
+const UPDATED_EN = 'December 20, 2026';
+const CONTACT = CONTACT_URL;
 
 type Section = { title: string; body: string[] };
 
@@ -31,6 +32,15 @@ const FR: { title: string; intro: string; sections: Section[] } = {
       title: 'Organisateurs',
       body: [
         "Le compte organisateur demande une adresse e-mail et un mot de passe (enregistré sous forme chiffrée irréversible). L'adresse sert seulement à se connecter.",
+        "Vous pouvez supprimer votre compte à tout moment depuis la console (« Supprimer mon compte », mot de passe demandé) : le compte, vos terrains et QR de drapeaux, et les parties dont vous êtes le seul organisateur sont effacés aussitôt.",
+      ],
+    },
+    {
+      title: 'Modération',
+      body: [
+        "Les messages, marqueurs et pseudos passent par un filtre qui masque les insultes et termes haineux.",
+        "Chaque joueur peut signaler un message, un élément de la carte ou un joueur : l'organisation de la partie reçoit le signalement (motif, extrait du contenu, auteur, auteur du signalement) et peut retirer le contenu ou le joueur. Les signalements sont effacés avec la partie.",
+        "Un joueur peut aussi en bloquer un autre : ses messages et éléments ne s'affichent plus sur l'appareil. Cette liste reste sur l'appareil.",
       ],
     },
     {
@@ -92,7 +102,18 @@ const EN: typeof FR = {
     },
     {
       title: 'Organisers',
-      body: ['An organiser account requires an email address and a password (stored irreversibly hashed). The address is only used to sign in.'],
+      body: [
+        'An organiser account requires an email address and a password (stored irreversibly hashed). The address is only used to sign in.',
+        'You can delete your account at any time from the console ("Delete my account", password required): the account, your terrains and flag QR codes, and the games where you are the only organiser are deleted immediately.',
+      ],
+    },
+    {
+      title: 'Moderation',
+      body: [
+        'Messages, markers and nicknames go through a filter that masks insults and hate terms.',
+        'Any player can report a message, a map item or a player: the game organisers receive the report (reason, excerpt of the content, author, reporter) and can remove the content or the player. Reports are deleted with the game.',
+        "A player can also block another: their messages and items no longer show on the device. This list stays on the device.",
+      ],
     },
     {
       title: 'Retention',

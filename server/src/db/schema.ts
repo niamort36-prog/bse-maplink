@@ -65,8 +65,8 @@ export const games = pgTable('games', {
   retentionDays: integer('retention_days').notNull().default(90),
   /** Fin de la partie (passage à « terminée », ou archivage d'une partie jamais jouée) : départ de la conservation (§9). */
   endedAt: timestamp('ended_at', { withTimezone: true }),
-  /** Null pour une sortie rapide (D59), créée sans compte. */
-  createdBy: uuid('created_by').references(() => accounts.id),
+  /** Null pour une sortie rapide (D59), créée sans compte, ou si le compte a été supprimé (D108). */
+  createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
   /** `standard` (console) ou `quick` (sortie rapide depuis la carte, D59). */
   kind: text('kind').notNull().default('standard'),
   /** Sortie rapide : effacée entièrement passé ce moment. */
@@ -191,7 +191,7 @@ export const invites = pgTable(
     tokenHash: text('token_hash').notNull(),
     /** Jeton chiffré (AES-GCM) : permet de réafficher le QR, illisible sans INVITE_SECRET. */
     tokenCiphertext: text('token_ciphertext').notNull(),
-    createdByAccountId: uuid('created_by_account_id').references(() => accounts.id),
+    createdByAccountId: uuid('created_by_account_id').references(() => accounts.id, { onDelete: 'set null' }),
     createdByMembershipId: uuid('created_by_membership_id').references(() => memberships.id),
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     maxUses: integer('max_uses'),
@@ -690,7 +690,8 @@ export const apiKeys = pgTable(
     id: id(),
     name: text('name').notNull(),
     accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
-    createdBy: uuid('created_by').notNull().references(() => accounts.id),
+    /** Null si le compte qui l'a créée a été supprimé (D108) : la clé reste à son propriétaire. */
+    createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
     prefix: text('prefix').notNull(),
     keyHash: text('key_hash').notNull(),
     scopes: text('scopes').array().notNull(),
@@ -802,4 +803,29 @@ export const terrains = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('terrains_account_idx').on(t.accountId)],
+);
+
+/**
+ * Signalements de contenus par les joueurs (règle Apple 1.2, D108), traités par l'orga.
+ * `excerpt` fige le contenu au signalement : il reste lisible si le contenu est retiré ensuite.
+ */
+export const contentReports = pgTable(
+  'content_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    targetId: uuid('target_id').notNull(),
+    reason: text('reason').notNull(),
+    comment: text('comment').notNull().default(''),
+    excerpt: text('excerpt').notNull().default(''),
+    reporterMembershipId: uuid('reporter_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    reporterName: text('reporter_name').notNull(),
+    targetMembershipId: uuid('target_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
+    targetName: text('target_name'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    action: text('action'),
+  },
+  (t) => [index('content_reports_game_idx').on(t.gameId, t.createdAt)],
 );

@@ -378,6 +378,97 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+    delete:
+      summary: Supprimer son compte organisateur (règle Apple 5.1.1(v), D108)
+      tags:
+        - auth
+      description: Confirmée par le mot de passe. Les parties dont le compte est le
+        seul orga sont effacées avec toutes leurs données ; celles qui ont
+        d'autres orgas leur restent. Terrains, QR de drapeaux, sessions et clés
+        API du compte sont supprimés.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+              required:
+                - password
+      security:
+        - bearer: []
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/auth/logout:
     post:
       summary: Révoquer la session courante
@@ -13160,6 +13251,853 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/games/{gameId}/reports:
+    post:
+      summary: Signaler un message, un élément de la carte ou un joueur à l'organisation
+      tags:
+        - signalements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - message
+                    - object
+                    - player
+                targetId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                reason:
+                  type: string
+                  enum:
+                    - offensive
+                    - harassment
+                    - inappropriate
+                    - spam
+                    - other
+                comment:
+                  default: ""
+                  type: string
+                  maxLength: 300
+              required:
+                - kind
+                - targetId
+                - reason
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a9
+        - bearer: []
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  gameId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  kind:
+                    type: string
+                    enum:
+                      - message
+                      - object
+                      - player
+                  targetId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  reason:
+                    type: string
+                    enum:
+                      - offensive
+                      - harassment
+                      - inappropriate
+                      - spam
+                      - other
+                  comment:
+                    type: string
+                  excerpt:
+                    type: string
+                  reporterName:
+                    type: string
+                  targetMembershipId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  targetName:
+                    nullable: true
+                    type: string
+                  createdAt:
+                    type: string
+                  resolvedAt:
+                    nullable: true
+                    type: string
+                  action:
+                    nullable: true
+                    type: string
+                    enum:
+                      - removed
+                      - player_removed
+                      - dismissed
+                required:
+                  - id
+                  - gameId
+                  - kind
+                  - targetId
+                  - reason
+                  - comment
+                  - excerpt
+                  - reporterName
+                  - targetMembershipId
+                  - targetName
+                  - createdAt
+                  - resolvedAt
+                  - action
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    get:
+      summary: Signalements de la partie (orga)
+      tags:
+        - signalements
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a9
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    gameId:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    kind:
+                      type: string
+                      enum:
+                        - message
+                        - object
+                        - player
+                    targetId:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    reason:
+                      type: string
+                      enum:
+                        - offensive
+                        - harassment
+                        - inappropriate
+                        - spam
+                        - other
+                    comment:
+                      type: string
+                    excerpt:
+                      type: string
+                    reporterName:
+                      type: string
+                    targetMembershipId:
+                      nullable: true
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    targetName:
+                      nullable: true
+                      type: string
+                    createdAt:
+                      type: string
+                    resolvedAt:
+                      nullable: true
+                      type: string
+                    action:
+                      nullable: true
+                      type: string
+                      enum:
+                        - removed
+                        - player_removed
+                        - dismissed
+                  required:
+                    - id
+                    - gameId
+                    - kind
+                    - targetId
+                    - reason
+                    - comment
+                    - excerpt
+                    - reporterName
+                    - targetMembershipId
+                    - targetName
+                    - createdAt
+                    - resolvedAt
+                    - action
+                  additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/reports/{reportId}/resolve:
+    post:
+      summary: "Traiter un signalement : retirer le contenu, retirer le joueur ou
+        classer sans suite (orga)"
+      tags:
+        - signalements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum:
+                    - removed
+                    - player_removed
+                    - dismissed
+              required:
+                - action
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: reportId
+          required: true
+      security: *a9
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  gameId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  kind:
+                    type: string
+                    enum:
+                      - message
+                      - object
+                      - player
+                  targetId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  reason:
+                    type: string
+                    enum:
+                      - offensive
+                      - harassment
+                      - inappropriate
+                      - spam
+                      - other
+                  comment:
+                    type: string
+                  excerpt:
+                    type: string
+                  reporterName:
+                    type: string
+                  targetMembershipId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  targetName:
+                    nullable: true
+                    type: string
+                  createdAt:
+                    type: string
+                  resolvedAt:
+                    nullable: true
+                    type: string
+                  action:
+                    nullable: true
+                    type: string
+                    enum:
+                      - removed
+                      - player_removed
+                      - dismissed
+                required:
+                  - id
+                  - gameId
+                  - kind
+                  - targetId
+                  - reason
+                  - comment
+                  - excerpt
+                  - reporterName
+                  - targetMembershipId
+                  - targetName
+                  - createdAt
+                  - resolvedAt
+                  - action
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/units:
     get:
       summary: Unités visibles (toutes pour l'orga, celles de mon équipe pour un joueur)
@@ -13173,7 +14111,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a9
+      security: &a10
         - bearer: []
       responses:
         "200":
@@ -13350,7 +14288,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a9
+      security: *a10
       responses:
         "201":
           description: Default Response
@@ -13702,7 +14640,7 @@ paths:
           in: path
           name: unitId
           required: true
-      security: *a9
+      security: *a10
       responses:
         "200":
           description: Default Response
@@ -14004,7 +14942,7 @@ paths:
           in: path
           name: unitId
           required: true
-      security: *a9
+      security: *a10
       responses:
         "204":
           description: Default Response
@@ -14281,7 +15219,7 @@ paths:
           in: path
           name: membershipId
           required: true
-      security: *a9
+      security: *a10
       responses:
         "204":
           description: Default Response
@@ -14539,7 +15477,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a10
+      security: &a11
         - bearer: []
       responses:
         "200":
@@ -15247,7 +16185,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "201":
           description: Default Response
@@ -15871,7 +16809,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -16414,7 +17352,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -17004,7 +17942,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "204":
           description: Default Response
@@ -17277,7 +18215,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a10
+      security: *a11
       responses:
         "200":
           description: Default Response
@@ -17381,7 +18319,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a11
+      security: &a12
         - bearer: []
       responses:
         "200":
@@ -17655,7 +18593,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "201":
           description: Default Response
@@ -18098,7 +19036,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -18463,7 +19401,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -18747,7 +19685,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -19172,7 +20110,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -19520,7 +20458,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -19827,7 +20765,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -20136,7 +21074,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -20246,7 +21184,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "201":
           description: Default Response
@@ -20536,7 +21474,7 @@ paths:
           in: path
           name: tagId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -20799,7 +21737,7 @@ paths:
           in: path
           name: tagId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -21058,7 +21996,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a12
+      security: &a13
         - bearer: []
       responses:
         "200":
@@ -21258,7 +22196,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -21576,7 +22514,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a13
+      security: &a14
         - bearer: []
       responses:
         "200":
@@ -21781,7 +22719,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -22125,7 +23063,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -22448,7 +23386,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a14
+      security: &a15
         - bearer: []
       responses:
         "200":
@@ -22836,7 +23774,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -23339,7 +24277,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -23830,7 +24768,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -24322,7 +25260,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a15
+      security: &a16
         - bearer: []
       responses:
         "200":
@@ -24501,7 +25439,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -24834,7 +25772,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a16
+      security: &a17
         - bearer: []
       responses:
         "200":
@@ -25032,7 +25970,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a17
       responses:
         "200":
           description: Default Response
@@ -25294,7 +26232,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a17
+      security: &a18
         - bearer: []
       responses:
         "200":
@@ -25580,7 +26518,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -25700,7 +26638,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "204":
           description: Default Response
@@ -25984,7 +26922,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -26246,7 +27184,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a18
+      security: &a19
         - bearer: []
       responses:
         "200":
@@ -26530,7 +27468,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "204":
           description: Default Response
@@ -26804,7 +27742,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "204":
           description: Default Response
@@ -27099,7 +28037,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "201":
           description: Default Response
@@ -27434,7 +28372,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "204":
           description: Default Response
@@ -27690,7 +28628,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a19
+      security: &a20
         - bearer: []
       responses:
         "200":
@@ -27862,7 +28800,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -28196,7 +29134,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -28547,7 +29485,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -28816,7 +29754,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "204":
           description: Default Response
@@ -29079,7 +30017,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "200":
           description: Default Response
@@ -29800,7 +30738,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a20
+      security: &a21
         - bearer: []
       responses:
         "200":
@@ -30136,7 +31074,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "201":
           description: Default Response
@@ -30450,7 +31388,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -30848,7 +31786,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a21
+      security: &a22
         - bearer: []
       responses:
         "200":
@@ -31105,7 +32043,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "201":
           description: Default Response
@@ -31540,7 +32478,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -31927,7 +32865,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "204":
           description: Default Response
@@ -32224,7 +33162,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -32612,7 +33550,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -33025,7 +33963,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -33398,7 +34336,7 @@ paths:
       summary: Mes terrains enregistrés
       tags:
         - terrains
-      security: &a22
+      security: &a23
         - bearer: []
       responses:
         "200":
@@ -33837,7 +34775,7 @@ paths:
               required:
                 - name
                 - data
-      security: *a22
+      security: *a23
       responses:
         "201":
           description: Default Response
@@ -34143,7 +35081,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -34821,7 +35759,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "204":
           description: Default Response
@@ -35097,7 +36035,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "201":
           description: Default Response
@@ -35416,7 +36354,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -35700,7 +36638,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a23
+      security: &a24
         - bearer: []
       responses:
         "200":
@@ -35878,7 +36816,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a23
+      security: *a24
       responses:
         "201":
           description: Default Response
@@ -36078,7 +37016,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "204":
           description: Default Response
@@ -36218,7 +37156,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a24
+      security: &a25
         - bearer: []
       responses:
         "200":
@@ -36592,7 +37530,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "201":
           description: Default Response
@@ -36975,7 +37913,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "200":
           description: Default Response
@@ -37304,7 +38242,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "204":
           description: Default Response
@@ -37567,7 +38505,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "200":
           description: Default Response
@@ -37870,7 +38808,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a25
+      security: &a26
         - bearer: []
       responses:
         "200":
@@ -38106,7 +39044,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -38311,7 +39249,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -38533,7 +39471,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -38745,7 +39683,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -38940,7 +39878,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a26
+      security: &a27
         - bearer: []
       responses:
         "200":
@@ -39245,7 +40183,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a26
+      security: *a27
       responses:
         "200":
           description: Default Response
@@ -39522,7 +40460,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a27
+      security: &a28
         - bearer: []
       responses:
         "200":
@@ -41226,7 +42164,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a27
+      security: *a28
       responses:
         "200":
           description: Default Response
@@ -41443,7 +42381,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a27
+      security: *a28
       responses:
         "200":
           description: Default Response

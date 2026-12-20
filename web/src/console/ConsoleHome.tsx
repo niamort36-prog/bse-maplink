@@ -1,3 +1,4 @@
+import { DeleteAccount } from './DeleteAccount';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -99,6 +100,7 @@ export function ConsoleHome() {
           <button className="btn btn-primary" type="submit">{t('console.create')}</button>
         </form>
       </div>
+      <DeleteAccount />
     </ConsoleLayout>
   );
 }

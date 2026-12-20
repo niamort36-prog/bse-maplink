@@ -24,7 +24,7 @@ export const usePlayerSession = create<PlayerSessionState>()(
       setProfile: (profile) => set({ profile }),
       leave: (reason) => {
         // Photo, marqueurs, zones et trace de la session : effacés avec elle.
-        purgeCache(['bse.live.', 'bse.objects.', 'bse.zones.', 'bse.flags.', 'bse.escort.', 'bse.rush.', 'bse.br.', 'bse.overlays.', 'bse.command.', 'bse.mortar.', 'bse.medic.', 'bse.mesh.', 'bse.chat.', 'bse.route.', 'bse.missions.', 'bse.backlog']);
+        purgeCache(['bse.live.', 'bse.objects.', 'bse.zones.', 'bse.flags.', 'bse.escort.', 'bse.rush.', 'bse.br.', 'bse.overlays.', 'bse.command.', 'bse.mortar.', 'bse.medic.', 'bse.mesh.', 'bse.chat.', 'bse.route.', 'bse.missions.', 'bse.blocks.', 'bse.backlog']);
         // Images superposées gardées pour le hors-ligne (D100, overlays/images.ts).
         if (typeof caches !== 'undefined') void caches.delete('bse-overlays').catch(() => undefined);
         set({ token: null, profile: null, endedReason: reason ?? null });

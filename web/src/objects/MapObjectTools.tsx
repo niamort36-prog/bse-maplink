@@ -18,6 +18,7 @@ import { Icon } from '../ui/Icon';
 import { newId } from './outbox';
 import { preparePhoto, uploadPhoto, type PreparedPhoto } from './photos';
 import { PhotoViewer } from './PhotoViewer';
+import { ReportForm } from '../moderation/ReportForm';
 
 /** Pose rapide depuis la roue : infanterie ennemie, modifiable ensuite. */
 const ENEMY_FILE = ICON_CATALOG.find((e) => e.key === 'infantry')?.files.hostile ?? null;
@@ -66,6 +67,8 @@ interface Props {
   paused?: boolean;
   /** Partie courante : permet de poser des photos (D64). */
   gameId?: string | null;
+  /** App joueur : signaler un élément d'un autre joueur, bloquer son auteur (D108). */
+  reportAs?: { membershipId: string };
   /**
    * Appui long ou clic droit sur un élément d'une autre couche (drapeau) : s'il le prend
    * en charge (renvoie vrai), la roue ne s'ouvre pas. Un appui un peu long sur un drapeau
@@ -97,6 +100,7 @@ export function MapObjectTools(props: Props) {
   const { map, objects, canEdit, canCreate, myPosition } = props;
   const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
+  const [reporting, setReporting] = useState(false);
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const objectsRef = useRef(objects);
@@ -113,6 +117,7 @@ export function MapObjectTools(props: Props) {
 
   const selectedId = mode.kind === 'selected' || mode.kind === 'info' || mode.kind === 'edit' || mode.kind === 'move' || mode.kind === 'photo' ? mode.id : null;
   const selected = selectedId ? objects.find((o) => o.id === selectedId) : undefined;
+  useEffect(() => setReporting(false), [selectedId]);
 
   /** Point de la carte → coordonnées écran (la roue est en position fixe ; la carte peut ne pas remplir l'écran). */
   const toScreen = (p: { x: number; y: number }) => {
@@ -596,6 +601,19 @@ export function MapObjectTools(props: Props) {
             {selected.comment && <li className="row"><span>{selected.comment}</span></li>}
             {selected.pending && <li className="row hint">{t('objects.pending')}</li>}
           </ul>
+          {props.reportAs && props.gameId && !selected.pending && selected.ownerMembershipId !== props.reportAs.membershipId && (
+            reporting ? (
+              <ReportForm
+                gameId={props.gameId}
+                kind="object"
+                targetId={selected.id}
+                author={selected.ownerMembershipId ? { membershipId: selected.ownerMembershipId, name: selected.ownerName } : null}
+                onDone={() => setReporting(false)}
+              />
+            ) : (
+              <button className="link-button" onClick={() => setReporting(true)}><Icon name="flag" /> {t('moderation.reportObject')}</button>
+            )
+          )}
         </div>
       )}
 

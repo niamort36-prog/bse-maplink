@@ -23,7 +23,12 @@
     "toRegister": "No account yet? Create an organiser account",
     "toLogin": "Already registered? Sign in",
     "logout": "Sign out",
-    "passwordHint": "At least 10 characters"
+    "passwordHint": "At least 10 characters",
+    "deleteTitle": "Delete my account",
+    "deleteHint": "Permanently deletes your organiser account, your terrains and flag QR codes, and the games where you are the only organiser (with their replays). Shared games stay with their other organisers. Cannot be undone.",
+    "deletePassword": "Password, to confirm",
+    "deleteConfirm": "Permanently delete my account",
+    "deleted": "Account deleted."
   },
   "console": {
     "title": "Organiser console",
@@ -1856,5 +1861,53 @@
     "pending": "Card kept on the device, sent when the network is back.",
     "showWhileTreating": "Cross on the player during care",
     "showWhileTreatingHint": "Live, the player's symbol carries a cross while they are in BSE Medical, seen by those who already see them; it goes away when they return. Otherwise the cross only appears on the replay, where the care took place."
+  },
+  "moderation": {
+    "report": "Report",
+    "reportObject": "Report this item",
+    "title": {
+      "message": "Report this message",
+      "object": "Report this map item",
+      "player": "Report this player"
+    },
+    "reason": "Reason",
+    "reasons": {
+      "offensive": "Abusive or offensive",
+      "harassment": "Harassment",
+      "inappropriate": "Inappropriate content",
+      "spam": "Spam",
+      "other": "Other"
+    },
+    "comment": "Details (optional)",
+    "alsoBlock": "Also block {{name}}: their messages and items will no longer show on this device",
+    "unblock": "Unblock {{name}}",
+    "unblockShort": "Unblock",
+    "blocked": "{{name}} (blocked)",
+    "send": "Send report",
+    "sent": "Report sent to the organisers, who can remove the content or the player.",
+    "hint": "The game's organisers receive the report right away.",
+    "contact": "Contact and reports",
+    "contactHint": "A problem with content, a player or the app: report it in the game, or write to us.",
+    "console": {
+      "title": "Reports",
+      "none": "No reports.",
+      "open": "{{n}} to review",
+      "by": "by {{name}}",
+      "author": "Author: {{name}}",
+      "remove": "Remove content",
+      "removePlayer": "Remove player",
+      "dismiss": "Dismiss",
+      "confirmRemovePlayer": "Remove {{name}} from the game? Their access is cut.",
+      "actions": {
+        "removed": "Content removed",
+        "player_removed": "Player removed",
+        "dismissed": "Dismissed"
+      },
+      "kind": {
+        "message": "Message",
+        "object": "Map item",
+        "player": "Player"
+      }
+    }
   }
 }

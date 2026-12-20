@@ -38,14 +38,14 @@ vérifié contre cette liste (résumé dans CLAUDE.md) ; l'état ci-dessous se t
 | 4.2 | Plus qu'un site emballé | ✅ écran éteint, Bluetooth, notifications, hors ligne |
 | 4.7 | App web tierce ouverte dans l'app : pas d'accès natif ni de permission partagée | ✅ BSE Médical : simple page, aucun plugin |
 | 5.1.1(i), 5.1.2 | Règles de confidentialité dans l'app et l'App Store, partage avec des tiers déclaré | ✅ `/confidentialite` ; ajouter chaque nouveau connecteur |
-| 5.1.1(v) | « Si l'app permet de créer un compte, elle doit permettre de le supprimer dans l'app » | ❌ compte orga créé dans l'app, **pas de suppression** : à ajouter avant l'App Store |
-| 1.2 | Contenus des joueurs : filtrage, signalement, blocage, contact publié | ❌ chat, marqueurs, photos **sans signalement ni blocage** : à ajouter avant l'App Store |
-| 1.5 | Moyen de contact dans l'app et l'URL d'assistance | vérifier qu'une adresse de contact est affichée |
+| 5.1.1(v) | « Si l'app permet de créer un compte, elle doit permettre de le supprimer dans l'app » | ✅ console → « Supprimer mon compte » (D108) |
+| 1.2 | Contenus des joueurs : filtrage, signalement, blocage, contact publié | ✅ filtre serveur, signalement → orga, blocage sur l'appareil, contact dans les réglages (D108) |
+| 1.5 | Moyen de contact dans l'app et l'URL d'assistance | ✅ « Contact et signalements » dans les réglages ; URL d'assistance = site de l'éditeur |
 | 3.1 | Fonction payante = achat intégré Apple, jamais par QR ou clé | sans objet (app gratuite) |
 | 4.8 | Connexion Google / Facebook → proposer une option équivalente (ex. Apple) | sans objet (pas de connexion tierce) |
 
-Le test externe TestFlight est moins strict que l'App Store, mais les deux points ❌ seront exigés pour la
-publication.
+Notes de vérification : signaler le filtre, le signalement (drapeau à côté d'un message) et la suppression du compte
+(console, en bas) au vérificateur.
 
 ## Première mise en place (une seule fois)
 

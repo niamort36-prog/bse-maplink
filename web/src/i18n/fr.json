@@ -23,7 +23,12 @@
     "toRegister": "Pas encore de compte ? Créer un compte orga",
     "toLogin": "Déjà inscrit ? Se connecter",
     "logout": "Déconnexion",
-    "passwordHint": "10 caractères minimum"
+    "passwordHint": "10 caractères minimum",
+    "deleteTitle": "Supprimer mon compte",
+    "deleteHint": "Supprime définitivement votre compte organisateur, vos terrains et QR de drapeaux, et les parties dont vous êtes le seul orga (avec leurs replays). Les parties partagées restent à leurs autres orgas. Irréversible.",
+    "deletePassword": "Mot de passe, pour confirmer",
+    "deleteConfirm": "Supprimer définitivement mon compte",
+    "deleted": "Compte supprimé."
   },
   "console": {
     "title": "Console orga",
@@ -1856,5 +1861,53 @@
     "pending": "Carte notée sur l'appareil, envoyée au retour du réseau.",
     "showWhileTreating": "Croix sur le joueur pendant un soin",
     "showWhileTreatingHint": "En direct, le symbole du joueur porte une croix tant qu'il est dans BSE Médical, vue de ceux qui le voient déjà ; elle disparaît à son retour. Sinon, la croix n'apparaît que sur le replay, à l'endroit du soin."
+  },
+  "moderation": {
+    "report": "Signaler",
+    "reportObject": "Signaler cet élément",
+    "title": {
+      "message": "Signaler ce message",
+      "object": "Signaler cet élément de la carte",
+      "player": "Signaler ce joueur"
+    },
+    "reason": "Motif",
+    "reasons": {
+      "offensive": "Injurieux ou offensant",
+      "harassment": "Harcèlement",
+      "inappropriate": "Contenu inapproprié",
+      "spam": "Spam",
+      "other": "Autre"
+    },
+    "comment": "Précision (facultatif)",
+    "alsoBlock": "Bloquer aussi {{name}} : ses messages et éléments ne s'afficheront plus sur cet appareil",
+    "unblock": "Débloquer {{name}}",
+    "unblockShort": "Débloquer",
+    "blocked": "{{name}} (bloqué)",
+    "send": "Envoyer le signalement",
+    "sent": "Signalement envoyé à l'organisation, qui peut retirer le contenu ou le joueur.",
+    "hint": "L'organisation de la partie reçoit le signalement aussitôt.",
+    "contact": "Contact et signalements",
+    "contactHint": "Un problème avec un contenu, un joueur ou l'app : signalez-le dans la partie, ou écrivez-nous.",
+    "console": {
+      "title": "Signalements",
+      "none": "Aucun signalement.",
+      "open": "{{n}} à traiter",
+      "by": "par {{name}}",
+      "author": "Auteur : {{name}}",
+      "remove": "Retirer le contenu",
+      "removePlayer": "Retirer le joueur",
+      "dismiss": "Classer",
+      "confirmRemovePlayer": "Retirer {{name}} de la partie ? Son accès est coupé.",
+      "actions": {
+        "removed": "Contenu retiré",
+        "player_removed": "Joueur retiré",
+        "dismissed": "Classé sans suite"
+      },
+      "kind": {
+        "message": "Message",
+        "object": "Élément de la carte",
+        "player": "Joueur"
+      }
+    }
   }
 }

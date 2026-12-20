@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
  * elles gardent leurs couleurs officielles (exception assumée à D61, comme dans BSE Medical),
  * dessinées ici plutôt que chargées : rien à télécharger, net à toute taille, hors ligne.
  */
+/** Contact de l'éditeur (règles de confidentialité, réglages ; règles Apple 1.2 et 1.5). */
+export const CONTACT_URL = 'https://bravosierraevents.com/';
+
 export const SOCIAL_LINKS = [
   { id: 'discord', href: 'https://discord.gg/Fgh28MbmXf' },
   { id: 'instagram', href: 'https://www.instagram.com/bravosierraevents/' },

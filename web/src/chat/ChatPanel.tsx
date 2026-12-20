@@ -7,6 +7,8 @@ import { notificationPermission, requestNotifications } from '../platform/notify
 import { isUnread, threadOf, type ShownMessage, type ThreadKey } from './model';
 import type { ChatState } from './useChat';
 import { Icon } from '../ui/Icon';
+import { ReportForm } from '../moderation/ReportForm';
+import { setBlocked, useBlocked } from '../moderation/blocks';
 
 type Tab = 'team' | 'unit' | 'command' | 'orga' | 'staff' | 'dm' | 'listen';
 
@@ -30,10 +32,12 @@ interface Props {
   /** Missions reçues (D94), épinglées en haut de leur canal jusqu'au verdict de l'orga. */
   missions?: Mission[];
   onAckMission?: (id: string) => void;
+  /** Partie du joueur : signaler un message, bloquer son auteur (D108). */
+  gameId?: string | null;
 }
 
 /** Chat (§4.8) : canaux équipe, escouade, commandement, orga, messages privés. */
-export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], onAckMission }: Props) {
+export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], onAckMission, gameId = null }: Props) {
   const { t } = useTranslation();
   const tabs: Tab[] =
     mode === 'orga'
@@ -48,13 +52,15 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
   const [withPosition, setWithPosition] = useState(false);
   const [notif, setNotif] = useState(notificationPermission());
   const listRef = useRef<HTMLDivElement>(null);
+  const blocked = useBlocked(mode === 'player' ? gameId : null);
+  const [reporting, setReporting] = useState<string | null>(null);
 
   const thread: ThreadKey | null = tab === 'dm' ? (peer ? `dm:${peer}` : null) : tab === 'listen' ? null : tab;
   const visible = useMemo(() => {
     if (tab === 'listen') return chat.messages.filter((m) => m.channel !== 'orga' && m.channel !== 'staff');
     if (!thread) return [];
-    return chat.messages.filter((m) => threadOf(m, me.membershipId) === thread);
-  }, [chat.messages, tab, thread, me.membershipId]);
+    return chat.messages.filter((m) => threadOf(m, me.membershipId) === thread && !(m.senderMembershipId && blocked.includes(m.senderMembershipId)));
+  }, [chat.messages, tab, thread, me.membershipId, blocked]);
 
   // Ouvrir un fil le marque lu.
   const { markRead } = chat;
@@ -68,7 +74,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
   }, [visible.length, tab, peer]);
 
   const pinned = missions.filter((m) => missionOpen(m) && missionThread(m) === tab);
-  const nameOf = (id: string | null) => teammates.find((p) => p.id === id)?.name ?? '?';
+  const nameOf = (id: string | null) => teammates.find((p) => p.id === id)?.name ?? chat.messages.find((m) => m.senderMembershipId === id)?.senderName ?? '?';
   const teamOf = (id: string | null) => teams.find((x) => x.id === id);
 
   const submit = (body: string) => {
@@ -137,6 +143,12 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
             );
           })}
           {teammates.length === 0 && <li className="row dim">{t('chat.noTeammates')}</li>}
+          {mode === 'player' && gameId && blocked.map((id) => (
+            <li key={`blocked-${id}`} className="row">
+              <span className="dim">{t('moderation.blocked', { name: nameOf(id) })}</span>
+              <button className="link-button" onClick={() => setBlocked(gameId, id, false)}>{t('moderation.unblockShort')}</button>
+            </li>
+          ))}
         </ul>
       ) : (
         <>
@@ -169,10 +181,24 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
                       </span>
                     )}
                     <span className="data dim"> {hhmm(m.createdAt)}</span> {tick(m)}
+                    {mode === 'player' && gameId && !mine && !m.pending && (
+                      <button className="link-button chat-report" aria-label={t('moderation.report')} title={t('moderation.report')} onClick={() => setReporting(reporting === m.id ? null : m.id)}>
+                        <Icon name="flag" />
+                      </button>
+                    )}
                   </div>
                   <div className="chat-body">{m.body}</div>
                   {m.position && (
                     <button className="link-button" onClick={() => onLocate(m.position!.lon, m.position!.lat)}><Icon name="pin" /> {t('chat.showPosition')}</button>
+                  )}
+                  {reporting === m.id && gameId && (
+                    <ReportForm
+                      gameId={gameId}
+                      kind="message"
+                      targetId={m.id}
+                      author={m.senderMembershipId ? { membershipId: m.senderMembershipId, name: m.senderName } : null}
+                      onDone={() => setReporting(null)}
+                    />
                   )}
                 </div>
               );

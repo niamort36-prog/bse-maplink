@@ -1,9 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { accountSchema, apiErrorSchema, loginSchema, registerSchema, sessionResponseSchema } from '@bse/shared';
-import { accounts } from '../db/schema.js';
+import { accountSchema, apiErrorSchema, deleteAccountSchema, loginSchema, registerSchema, sessionResponseSchema } from '@bse/shared';
+import { accounts, gameOrgas } from '../db/schema.js';
+import { deleteGames } from '../games/purge.js';
 import { HttpError, unauthenticated } from '../errors.js';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './password.js';
 import { createAccountSession, revokeSession } from './sessions.js';
@@ -85,6 +86,42 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       const [account] = await app.db.select().from(accounts).where(eq(accounts.id, p.accountId)).limit(1);
       if (!account) throw unauthenticated();
       return toAccount(account);
+    },
+  );
+
+  app.delete(
+    '/auth/me',
+    {
+      preHandler: requireAccount,
+      config: authRateLimit,
+      schema: {
+        tags: ['auth'],
+        summary: 'Supprimer son compte organisateur (règle Apple 5.1.1(v), D108)',
+        description:
+          "Confirmée par le mot de passe. Les parties dont le compte est le seul orga sont effacées avec toutes leurs données ; celles qui ont d'autres orgas leur restent. Terrains, QR de drapeaux, sessions et clés API du compte sont supprimés.",
+        security: [{ bearer: [] }],
+        body: deleteAccountSchema,
+        response: { 204: z.null(), 401: apiErrorSchema },
+      },
+    },
+    async (req, reply) => {
+      const p = req.principal;
+      if (p?.kind !== 'account') throw unauthenticated();
+      const [account] = await app.db.select().from(accounts).where(eq(accounts.id, p.accountId)).limit(1);
+      if (!account) throw unauthenticated();
+      if (!(await verifyPassword(account.passwordHash, req.body.password))) {
+        throw new HttpError(401, 'BAD_CREDENTIALS', 'Mot de passe incorrect.');
+      }
+      const mine = (await app.db.select({ id: gameOrgas.gameId }).from(gameOrgas).where(eq(gameOrgas.accountId, account.id))).map((r) => r.id);
+      const shared = mine.length
+        ? new Set(
+            (await app.db.select({ id: gameOrgas.gameId }).from(gameOrgas).where(and(inArray(gameOrgas.gameId, mine), ne(gameOrgas.accountId, account.id)))).map((r) => r.id),
+          )
+        : new Set<string>();
+      await deleteGames(app, mine.filter((id) => !shared.has(id)));
+      // Le reste part en cascade (sessions, terrains, QR, liens d'orga) ou perd son auteur (set null).
+      await app.db.delete(accounts).where(eq(accounts.id, account.id));
+      return reply.code(204).send(null);
     },
   );
 

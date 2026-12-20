@@ -37,6 +37,7 @@ export const TAG_RESOURCE: Record<string, ApiResource> = {
   drones: 'objects',
   chat: 'messages',
   ordres: 'messages',
+  signalements: 'messages',
   arbitrage: 'games',
   missions: 'games',
   terrains: 'games',

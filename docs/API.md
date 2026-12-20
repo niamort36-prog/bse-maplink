@@ -42,7 +42,7 @@ couvre `GET`, `write` tout le reste. Une route hors de ses droits répond
 | `games` | parties, équipes, grades, membres, ORBAT, zones (et journal), perks, invitations |
 | `live` | photo live, historique, positions ; **connexion temps réel** (Socket.IO) |
 | `objects` | marqueurs et dessins de la carte |
-| `messages` | chat et ordres |
+| `messages` | chat, ordres et signalements |
 | `webhooks` | webhooks de la partie |
 | `export` | exports GeoJSON / GPX / KML / CoT |
 
@@ -113,6 +113,7 @@ jamais ce qu'il n'a pas le droit de voir.
 | `game:features` | outils retirés aux joueurs changés (D95) : `{ disabledFeatures }` |
 | `mission:upserted` / `mission:removed` | mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée / `{ id }` |
 | `referee:note` | bon point ou avertissement d'un Marshall (D93), au joueur noté ou à toute l'unité |
+| `report:new` | signalement d'un contenu, nouveau ou traité (D108) : orgas seulement, jamais le Marshall |
 
 ### Événements client → serveur
 
@@ -395,3 +396,12 @@ enregistre la partie (nouveau terrain, ou par-dessus `terrainId`) ; `GET /terrai
 le contenu (export), `POST /terrains` `{ name, data }` importe, `DELETE /terrains/{id}` supprime.
 `POST /games/{gameId}/terrain` `{ terrainId }` charge un terrain dans une partie en brouillon (409 sinon) et renvoie
 ce qui a été créé et la liste de ce qui a été laissé de côté (`skipped`).
+
+## Signalements (D108)
+
+Tag `signalements` (droit `messages`). `POST /games/{gameId}/reports` `{ kind: 'message' | 'object' | 'player', targetId,
+reason: 'offensive' | 'harassment' | 'inappropriate' | 'spam' | 'other', comment? }` : un joueur (ou l'orga) signale ce
+qu'il voit (404 sinon). `GET /games/{gameId}/reports` : tous, pour l'orga. `POST /games/{gameId}/reports/{reportId}/resolve`
+`{ action: 'removed' | 'player_removed' | 'dismissed' }` : retirer le contenu, retirer son auteur de la partie ou classer.
+Événement temps réel `report:new` (nouveau ou traité), aux orgas seulement. Textes publiés filtrés par le serveur
+(`cleanText`). Suppression d'un compte orga : `DELETE /auth/me` `{ password }` (comptes humains seulement).

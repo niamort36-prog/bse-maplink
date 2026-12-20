@@ -12,6 +12,7 @@ import {
   type ObjectFacts,
   type UpdateMapObject,
   type UnitNode,
+  cleanText,
 } from '@bse/shared';
 import type { Db } from '../db/client.js';
 import { games, mapObjectHistory, mapObjects, memberships, players, teams, units } from '../db/schema.js';
@@ -128,6 +129,13 @@ export class ObjectService {
     return rows.some((r) => canSeeObject(actor, r.facts, unitList));
   }
 
+  /** Un objet visible par l'appelant (signalement, D108) ; null sinon. */
+  async visible(gameId: string, id: string, actor: ObjectActor): Promise<MapObject | null> {
+    const stored = await this.find(id);
+    if (!stored || stored.deleted || stored.object.gameId !== gameId) return null;
+    return canSeeObject(actor, stored.facts, await loadUnits(this.db, gameId)) ? stored.object : null;
+  }
+
   private async find(id: string): Promise<StoredObject | null> {
     const [row] = await baseQuery(this.db).where(eq(mapObjects.id, id));
     return row ? toStored(row) : null;
@@ -199,8 +207,8 @@ export class ObjectService {
       kind: input.kind,
       geometry: input.geometry,
       style: input.style as Record<string, unknown>,
-      label: input.label ?? '',
-      comment: input.comment ?? '',
+      label: cleanText(input.label ?? ''),
+      comment: cleanText(input.comment ?? ''),
       shareScope: scope,
       teamId,
       unitId,
@@ -251,8 +259,8 @@ export class ObjectService {
       .set({
         ...(patch.geometry ? { geometry: patch.geometry } : {}),
         style,
-        ...(patch.label !== undefined ? { label: patch.label } : {}),
-        ...(patch.comment !== undefined ? { comment: patch.comment } : {}),
+        ...(patch.label !== undefined ? { label: cleanText(patch.label) } : {}),
+        ...(patch.comment !== undefined ? { comment: cleanText(patch.comment) } : {}),
         shareScope: scope,
         teamId,
         recipientMembershipId: scope === 'player' ? recipient : null,

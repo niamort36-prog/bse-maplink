@@ -1,3 +1,4 @@
+import type { ContentReport } from './moderation.js';
 import type { Flag, FlagCapture, FlagCaptureEnded, Scoreboard } from './flags.js';
 import type { EscortState } from './escort.js';
 import type { RushState } from './rush.js';
@@ -198,6 +199,8 @@ export interface ServerEvents {
   /** Mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée. */
   'mission:upserted': (mission: Mission) => void;
   'mission:removed': (r: { id: string }) => void;
+  /** Signalement nouveau ou traité (D108) : orgas seulement, jamais le Marshall. */
+  'report:new': (r: ContentReport) => void;
 }
 
 export type FlagAlarm = { activationId: string; flagId: string | null; flagName: string; count: number; at: string };
