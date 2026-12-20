@@ -22,12 +22,21 @@ export interface Fixed {
   at: number;
 }
 
-export function shouldSendPosition(last: Fixed | null, next: Fixed, policy: SendPolicy): boolean {
+/** Plafond du seuil de déplacement tiré de la précision : un GPS médiocre ne doit pas figer un joueur qui marche. */
+export const MAX_NOISE_METERS = 20;
+
+/**
+ * Faut-il envoyer cette position ? Un joueur immobile ne doit pas émettre toutes les 3 s parce que le GPS
+ * « tremble » (D109) : le déplacement doit dépasser `minMoveMeters`, et aussi la moitié de la précision du relevé
+ * (plafonnée à `MAX_NOISE_METERS`). Le battement prouve qu'on est toujours là.
+ */
+export function shouldSendPosition(last: Fixed | null, next: Fixed & { accuracy?: number | null }, policy: SendPolicy): boolean {
   if (!last) return true;
   const elapsed = next.at - last.at;
   if (elapsed < policy.intervalMs) return false;
   if (elapsed >= policy.heartbeatMs) return true;
-  return distanceMeters(last, next) >= policy.minMoveMeters;
+  const noise = next.accuracy && next.accuracy > 0 ? Math.min(next.accuracy / 2, MAX_NOISE_METERS) : 0;
+  return distanceMeters(last, next) >= Math.max(policy.minMoveMeters, noise);
 }
 
 /** Au-delà, un déplacement est une téléportation GPS (§9) : ~200 km/h, bien plus qu'un joueur à pied ou en véhicule de terrain. */

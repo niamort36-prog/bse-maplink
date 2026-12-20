@@ -149,6 +149,11 @@
 .chat-meta { font-size: 0.85rem; }
 .chat-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-composer { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+/* Téléphone en paysage (D109) : la zone de saisie reste à l'écran, c'est la liste qui rétrécit et défile. */
+@media (max-height: 500px) {
+  .player-panel.chat-panel { max-height: calc(100% - 24px - env(safe-area-inset-top)); overflow: hidden; padding: 0.6rem 0.8rem; }
+  .player-panel.chat-panel .chat-list { flex: 1 1 auto; min-height: 40px; max-height: none; }
+}
 .chat-input-row { display: flex; gap: 6px; align-items: center; }
 .chat-input-row input { min-height: var(--touch); flex: 1 1 auto; min-width: 0; width: 0; }
 .quick-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }

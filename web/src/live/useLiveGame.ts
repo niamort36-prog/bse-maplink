@@ -81,8 +81,25 @@ export function useLiveGame({ token, watchGameId, cacheId }: Options) {
       if (err.message === 'UNAUTHENTICATED' && !watchGameId) usePlayerSession.getState().leave('revoked');
     });
     socket.on('hello', ({ serverTime }) => setClockSkew(Date.parse(serverTime) - Date.now()));
-    socket.on('snapshot', (s) => on({ type: 'snapshot', snapshot: s }));
-    socket.on('member:position', (p) => on({ type: 'position', ...p }));
+
+    // Page cachée (écran éteint, app en arrière-plan, D109) : on ne garde que la dernière position de chacun,
+    // appliquée au retour. Inutile de recalculer l'écran à chaque position d'un équipier que personne ne regarde.
+    const hiddenPositions = new Map<string, Extract<LiveEvent, { type: 'position' }>>();
+    socket.on('member:position', (p) => {
+      if (document.visibilityState === 'hidden') hiddenPositions.set(p.membershipId, { type: 'position', ...p });
+      else on({ type: 'position', ...p });
+    });
+    const flushPositions = () => {
+      if (document.visibilityState === 'hidden' || hiddenPositions.size === 0) return;
+      for (const e of hiddenPositions.values()) on(e);
+      hiddenPositions.clear();
+    };
+    document.addEventListener('visibilitychange', flushPositions);
+    socket.on('snapshot', (s) => {
+      // Une photo complète est plus récente que les positions mises de côté.
+      hiddenPositions.clear();
+      on({ type: 'snapshot', snapshot: s });
+    });
     socket.on('member:status', (p) => on({ type: 'status', ...p }));
     socket.on('member:presence', (p) => on({ type: 'presence', ...p }));
     socket.on('member:joined', (m) => on({ type: 'upsert', member: m }));
@@ -103,6 +120,7 @@ export function useLiveGame({ token, watchGameId, cacheId }: Options) {
     return () => {
       window.removeEventListener('online', retryNow);
       document.removeEventListener('visibilitychange', retryNow);
+      document.removeEventListener('visibilitychange', flushPositions);
       socket.close();
       socketRef.current = null;
       setSocketState(null);

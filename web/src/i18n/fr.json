@@ -1909,5 +1909,11 @@
         "player": "Joueur"
       }
     }
+  },
+  "crash": {
+    "title": "Un problème est survenu",
+    "body": "L'affichage a rencontré une erreur. Votre partie et vos données restent sur l'appareil : rechargez pour reprendre.",
+    "reload": "Recharger",
+    "home": "Accueil"
   }
 }

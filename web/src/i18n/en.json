@@ -1909,5 +1909,11 @@
         "player": "Player"
       }
     }
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "The display hit an error. Your game and data stay on the device: reload to carry on.",
+    "reload": "Reload",
+    "home": "Home"
   }
 }

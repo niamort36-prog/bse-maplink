@@ -1765,3 +1765,25 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - **Suppression du compte** : `DELETE /auth/me` `{ password }`, depuis la console (« Supprimer mon compte »). Les
   parties dont le compte est le seul orga sont effacées (`deleteGames`) ; les autres restent à leurs co-orgas. Les
   références au compte (créateur d'une partie, d'une invitation, d'une clé API) passent à `null` (migration 0025).
+
+## D109 — Fiabilité, batterie et chasse aux bugs
+
+- Demande du propriétaire : fiabilité, performances, batterie (écran allumé et éteint), recherche de bugs.
+- **Envoi selon la précision** (`shouldSendPosition`) : le déplacement doit dépasser `minMoveMeters` et la moitié de la
+  précision du relevé (plafonnée à 20 m). Un joueur immobile au GPS flou n'émet plus toutes les 3 s (radio, données,
+  serveur) ; le battement (30 s / 60 s) prouve toujours qu'il est là. La trace hors ligne suit la même règle.
+- **Page cachée** (écran éteint, app en arrière-plan) : les positions reçues des équipiers sont mises de côté (la
+  dernière par membre) et appliquées au retour ; une photo complète les remplace. React ne recalcule plus l'écran
+  à chaque position que personne ne regarde. Les alertes, messages et ordres arrivent toujours tout de suite.
+- **Filet de sécurité** (`ui/ErrorBoundary`) : un plantage d'affichage montre « Un problème est survenu » avec
+  « Recharger » / « Accueil » au lieu d'un écran blanc ; un morceau de l'app introuvable après une mise à jour
+  recharge la page une fois (au plus toutes les 30 s).
+- **Nouvel essai après coupure** (`useAsync`, 18 chargements de la console) : serveur injoignable (redémarrage de la
+  VM, réseau du terrain) → nouvel essai seul à 2 s, 4 s, 8 s… jusqu'à 30 s, et tout de suite au retour du réseau ou de
+  l'écran. Avant, la page restait sur « Serveur injoignable » jusqu'à un rechargement à la main.
+- **Bugs trouvés** : la carte du joueur bouclait sans fin avant le chargement du profil (`useBlocked` rendait un
+  nouveau tableau vide à chaque lecture : un instantané de `useSyncExternalStore` doit être stable) ; en paysage, la
+  zone de saisie du chat sortait de l'écran (la liste rétrécit désormais sous 500 px de haut) ; le manuel comptait
+  dix onglets de partie au lieu de onze.
+- Parcours vérifié sans erreur ni débordement : pages publiques, app joueur (portrait, paysage, ordinateur), onze
+  onglets de la console (téléphone et ordinateur), replay.

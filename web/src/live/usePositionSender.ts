@@ -64,7 +64,7 @@ export function usePositionSender(
       if (d && document.visibilityState === 'hidden') {
         // Arrière-plan : envoi direct, même socket coupé ; en cas d'échec, la trace est gardée.
         const next = { lon: f.lon, lat: f.lat, at: Date.now() };
-        if (inFlight.current || !shouldSendPosition(last.current, next, policy)) return;
+        if (inFlight.current || !shouldSendPosition(last.current, { ...next, accuracy: f.accuracy }, policy)) return;
         inFlight.current = true;
         void d({ lon: f.lon, lat: f.lat, accuracy: f.accuracy, heading: f.heading, speed: null }).then((ok) => {
           inFlight.current = false;
@@ -86,7 +86,7 @@ export function usePositionSender(
         return;
       }
       const next = { lon: f.lon, lat: f.lat, at: Date.now() };
-      if (!shouldSendPosition(last.current, next, policy)) return;
+      if (!shouldSendPosition(last.current, { ...next, accuracy: f.accuracy }, policy)) return;
       const sent = send({ lon: f.lon, lat: f.lat, accuracy: f.accuracy, heading: f.heading, speed: null });
       if (sent) last.current = next;
     };

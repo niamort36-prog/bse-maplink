@@ -301,6 +301,10 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   plus (pas d'`idle`), les couches métier n'apparaissent pas. Ce n'est pas un
   bug : mettre l'onglet au premier plan avant de conclure. En dev,
   `window.__bseMap` donne la carte courante pour inspecter les couches.
+- **`useSyncExternalStore`** : l'instantané doit rester le même objet tant que rien ne change (jamais un `[]` neuf),
+  sinon boucle infinie et plantage de la page (D109). Un plantage d'affichage tombe dans `ui/ErrorBoundary`.
+- **Page cachée** (D109) : `useLiveGame` met de côté les positions des équipiers et les applique au retour ; un
+  traitement qui doit tourner écran éteint ne doit pas compter sur l'état live de React.
 - **Mode strict React** : les fonctions passées à `setState` sont rejouées.
   Jamais d'effet de bord dedans (créer, envoyer…), sinon doublons.
 - **Replay** : reconstitué côté client depuis l'historique (`shared/replay.ts`, pur). Toute donnée de jeu qui
