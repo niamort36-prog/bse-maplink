@@ -15,3 +15,6 @@ assets/references/*
 !assets/references/README.md
 backups/
 dist-native/
+
+# Graphe de connaissances (graphify), régénérable
+graphify-out/
