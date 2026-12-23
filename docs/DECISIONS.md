@@ -1863,7 +1863,7 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 ## D117 — Sous-choix déployés dans la roue
 
 - Demande du propriétaire : « Traits », « Zones » et « Perks » ne remplacent plus la roue par une autre. Le bouton passe en
-  jaune, texte noir, et ses choix apparaissent derrière lui, sur un second cercle, reliés par un trait discret. Un seul
+  jaune, texte noir, et ses choix apparaissent derrière lui, sur un second cercle. Un trait discret relie le bouton au choix le plus proche, puis les choix entre eux. Un seul
   bouton ouvert à la fois ; le retoucher le replie.
 - Place calculée par `objects/wheel.ts` (pur, testé) : la roue se décale du strict nécessaire, et se réduit sur les plus
   petits écrans, pour que tout reste visible. Une nouvelle entrée à sous-choix n'a qu'à donner `children`.

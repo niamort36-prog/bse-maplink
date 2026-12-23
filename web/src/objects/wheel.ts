@@ -23,8 +23,9 @@ export function wheelLayout(o: { x: number; y: number; width: number; height: nu
   // L'élément épinglé tombe pile à gauche (π) ; les autres gardent leur ordre autour de lui.
   const first = o.pin >= 0 ? Math.PI - o.pin * step : -Math.PI / 2;
   const items = Array.from({ length: o.count }, (_, i) => at(first + i * step, radius));
-  const outer = Math.max(radius + BRANCH, ringFor(o.children));
-  const spread = 2 * Math.asin(HALF_H / outer);
+  // Voisins à 94 px : un jeu où se voit le trait qui les enchaîne.
+  const outer = Math.max(radius + BRANCH, ringFor(o.children) * 1.24);
+  const spread = 2 * Math.asin(47 / outer);
   const children = o.open < 0 ? [] : Array.from({ length: o.children }, (_, i) => at(first + o.open * step + (i - (o.children - 1) / 2) * spread, outer));
 
   const all = [...items, ...children];

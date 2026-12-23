@@ -61,16 +61,20 @@ export function RadialMenu({ x, y, items, onClose }: { x: number; y: number; ite
     </button>
   );
   const parent = layout.items[open];
+  // Le bouton est relié au sous-choix le plus proche, puis les sous-choix s'enchaînent.
+  const gap = (p: WheelPoint) => (parent ? Math.hypot(p.x - parent.x, p.y - parent.y) : 0);
+  const nearest = layout.children.reduce<WheelPoint | null>((best, c) => (best && gap(best) <= gap(c) + 0.01 ? best : c), null);
+  const links = parent && nearest ? [[parent, nearest] as const, ...layout.children.slice(1).map((c, i) => [layout.children[i]!, c] as const)] : [];
   return (
     <div className="radial-backdrop" onClick={closeIfDeliberate} onContextMenu={(e) => e.preventDefault()}>
       <div className="radial" style={{ left: layout.cx, top: layout.cy, transform: `scale(${layout.scale})` }} role="menu" aria-label={t('objects.menu')} onClick={(e) => e.stopPropagation()}>
-        {parent && (
+        {links.length > 0 && (
           <svg className="radial-links" aria-hidden>
-            {layout.children.map((c, i) => {
+            {links.map(([a, b], i) => {
               // Du bord d'un hexagone au bord de l'autre (36 px du centre).
-              const d = Math.hypot(c.x - parent.x, c.y - parent.y);
-              const [ux, uy] = [((c.x - parent.x) / d) * 36, ((c.y - parent.y) / d) * 36];
-              return <line key={i} x1={parent.x + ux} y1={parent.y + uy} x2={c.x - ux} y2={c.y - uy} />;
+              const d = Math.hypot(b.x - a.x, b.y - a.y);
+              const [ux, uy] = [((b.x - a.x) / d) * 36, ((b.y - a.y) / d) * 36];
+              return <line key={i} x1={a.x + ux} y1={a.y + uy} x2={b.x - ux} y2={b.y - uy} />;
             })}
           </svg>
         )}

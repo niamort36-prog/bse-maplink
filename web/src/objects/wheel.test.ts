@@ -8,7 +8,7 @@ describe('Roue (D117)', () => {
       for (const [x, y] of [[0, 0], [width, 0], [width / 2, height / 2], [width, height]] as const)
         for (const count of [2, 7, 9, 10])
           for (let open = -1; open < count; open++)
-            for (const children of [2, 3, 6]) {
+            for (const children of [2, 3, 4]) { // 4 : les perks de la roue, sans ceux des drapeaux
               const l = wheelLayout({ x, y, width, height, count, pin: count > 7 ? count - 1 : -1, open, children });
               const all = [...l.items, ...l.children];
               for (const p of all) {
