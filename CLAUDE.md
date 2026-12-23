@@ -137,7 +137,7 @@ server/src
                       positions par tranches, export JSON
 server/drizzle        migrations SQL versionnées
 web/src
-  app/                routage, accueil, réglages
+  app/                routage, accueil (photo aérienne embarquée, D112), réglages
   console/            Console orga (§3) : liste des parties, page de partie à onglets
   invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)
   player/             App joueur (§4)

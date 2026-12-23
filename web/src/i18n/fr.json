@@ -17,9 +17,9 @@
     "console": "Console orga",
     "consoleHint": "Créer et piloter une partie",
     "join": "Rejoindre une partie",
-    "joinHint": "Scanner le QR remis par votre chef",
+    "joinHint": "Scanner le QR de votre chef",
     "map": "Ouvrir la carte",
-    "mapHint": "Carte de terrain, ou sortie rapide : invitez vos amis par QR sans créer de partie",
+    "mapHint": "Terrain libre ou sortie entre amis",
     "bseSite": "Ouvrir le site Bravo Sierra Events"
   },
   "auth": {

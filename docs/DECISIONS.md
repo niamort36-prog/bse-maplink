@@ -1813,3 +1813,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Console : la vue live garde le panneau à côté de la carte dès 760 px sur tablette (900 px avant) ; sur grand écran, le
   choix d'un symbole et les formulaires d'objet s'ouvrent sur le bord droit de la carte au lieu d'en couvrir le bas.
 - Téléphone inchangé, debout comme couché : fenêtre en bas.
+
+## D112 — Accueil « vue du terrain »
+
+- Choix du propriétaire parmi quatre maquettes : une vue aérienne en haut (téléphone, tablette debout) ou à droite
+  (écran large, téléphone couché), « Rejoindre une partie » en grande touche dorée, les autres entrées en liste.
+- Mêmes entrées qu'avant. Avec une partie en cours, la touche dorée devient « Reprendre la partie ».
+  Le menu « Planif » montré sur les maquettes n'est pas ajouté : son contenu reste à définir.
+- Photo : BD ORTHO de l'IGN (massif du Caroux), Licence Ouverte, d'où la mention « © IGN ». Elle est embarquée
+  (300 Ko, déjà assombrie) et mise en cache d'avance : l'accueil s'affiche aussi hors ligne.
