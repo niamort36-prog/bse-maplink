@@ -70,7 +70,7 @@
 
 /* Roue (§4.5) */
 .radial-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(10, 15, 15, 0.25); }
-.radial { position: absolute; width: 0; height: 0; }
+.radial { position: absolute; width: 0; height: 0; transition: left 0.15s, top 0.15s, transform 0.15s; }
 .radial-center, .radial-item {
   position: absolute; left: 0; top: 0; padding: 0; background: none; border: 0; color: var(--text);
   display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
@@ -81,6 +81,12 @@
 .radial-item small { font: 600 0.62rem var(--font-nav); text-transform: uppercase; margin-top: 3px; max-width: 62px; text-align: center; }
 .radial-item:disabled { opacity: 0.4; cursor: default; }
 .radial-item:disabled .radial-hex { stroke: var(--line); }
+/* Entrée ouverte : dorée, texte noir ; ses sous-choix se déploient derrière elle, reliés par un trait discret (D117). */
+.radial .radial-item[aria-expanded='true'] { color: #0a0f0f; text-shadow: none; }
+.radial-item[aria-expanded='true'] .radial-hex { fill: var(--gold); }
+.radial-links { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; stroke: var(--gold); stroke-width: 2; opacity: 0.7; }
+.radial-item.child, .radial-links { animation: radial-in 0.15s ease-out; }
+@keyframes radial-in { from { opacity: 0; } }
 .radial-item.danger .radial-hex { stroke: #FF4D4D; }
 /* Pose rapide d'un ennemi : bouton rouge plein, bien distinct du reste de la roue. */
 .radial-item.hostile { color: #fff; }

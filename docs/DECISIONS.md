@@ -1859,3 +1859,11 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   à deux doigts est coupée pendant ce temps). Le choix reste actif d'un tracé à l'autre.
 - Le tracé est allégé au lever du doigt (2 pixels d'écart au plus, 500 points au maximum comme le serveur l'exige).
 - La pointe d'une flèche s'oriente sur le bout du tracé, plus sur un dernier segment minuscule.
+
+## D117 — Sous-choix déployés dans la roue
+
+- Demande du propriétaire : « Traits », « Zones » et « Perks » ne remplacent plus la roue par une autre. Le bouton passe en
+  jaune, texte noir, et ses choix apparaissent derrière lui, sur un second cercle, reliés par un trait discret. Un seul
+  bouton ouvert à la fois ; le retoucher le replie.
+- Place calculée par `objects/wheel.ts` (pur, testé) : la roue se décale du strict nécessaire, et se réduit sur les plus
+  petits écrans, pour que tout reste visible. Une nouvelle entrée à sous-choix n'a qu'à donner `children`.

@@ -27,7 +27,7 @@ const ENEMY_FILE = ICON_CATALOG.find((e) => e.key === 'infantry')?.files.hostile
 type LonLat = [number, number];
 type Mode =
   | { kind: 'idle' }
-  | { kind: 'wheel'; at: LonLat; x: number; y: number; sub?: 'lines' | 'zones' | 'perks' }
+  | { kind: 'wheel'; at: LonLat; x: number; y: number }
   | { kind: 'icons'; at: LonLat }
   | { kind: 'create'; objectKind: MapObjectKind; geometry: MapGeometry; style: FormValue['style'] }
   | { kind: 'draw'; objectKind: Exclude<MapObjectKind, 'marker' | 'photo'>; points: LonLat[] }
@@ -380,11 +380,13 @@ export function MapObjectTools(props: Props) {
     ...(props.hidden?.includes('photos') ? ['photo'] : []),
     ...(props.hidden?.includes('measure') ? ['measure'] : []),
   ]);
-  if (mode.kind === 'wheel' && !mode.sub) {
+  if (mode.kind === 'wheel') {
+    const shapes = (kinds: Array<[Exclude<MapObjectKind, 'marker' | 'photo'>, string]>): WheelItem[] =>
+      kinds.map(([k, icon]) => ({ id: k, label: t(`objects.kind.${k}`), icon, onSelect: () => setMode({ kind: 'draw', objectKind: k, points: [mode.at] }) }));
     wheel = [
       { id: 'markers', label: t('objects.markers'), icon: '⌖', onSelect: () => setMode({ kind: 'icons', at: mode.at }) },
-      { id: 'lines', label: t('objects.lines'), icon: '↗', onSelect: () => setMode({ ...mode, sub: 'lines' }) },
-      { id: 'zones', label: t('objects.zones'), icon: '⬠', onSelect: () => setMode({ ...mode, sub: 'zones' }) },
+      { id: 'lines', label: t('objects.lines'), icon: '↗', children: shapes([['line', '╱'], ['arrow', '↗']]) },
+      { id: 'zones', label: t('objects.zones'), icon: '⬠', children: shapes([['polygon', '⬠'], ['rectangle', '▭'], ['circle', '◯']]) },
       {
         id: 'measure',
         label: t('tools.measure'),
@@ -422,7 +424,26 @@ export function MapObjectTools(props: Props) {
           ]
         : []),
       // Sans perks du tout (console, sortie rapide D59) : l'entrée disparaît de la roue.
-      ...(props.perks ? [{ id: 'perks', label: t('perks.title'), icon: <Icon name="perks" />, disabled: !props.perks.length, onSelect: () => setMode({ ...mode, sub: 'perks' }) }] : []),
+      ...(props.perks
+        ? [
+            {
+              id: 'perks',
+              label: t('perks.title'),
+              icon: <Icon name="perks" />,
+              disabled: !props.perks.length,
+              children: props.perks.map((p) => ({
+                id: p.id,
+                label: p.label,
+                icon: p.icon,
+                disabled: p.disabled,
+                onSelect: () => {
+                  p.onLaunch(mode.at);
+                  close();
+                },
+              })),
+            },
+          ]
+        : []),
       ...(props.gameId
         ? [
             {
@@ -467,31 +488,6 @@ export function MapObjectTools(props: Props) {
           ]
         : []),
     ];
-  } else if (mode.kind === 'wheel' && mode.sub === 'lines') {
-    wheel = (['line', 'arrow'] as const).map((k) => ({
-      id: k,
-      label: t(`objects.kind.${k}`),
-      icon: k === 'line' ? '╱' : '↗',
-      onSelect: () => setMode({ kind: 'draw', objectKind: k, points: [mode.at] }),
-    }));
-  } else if (mode.kind === 'wheel' && mode.sub === 'perks') {
-    wheel = (props.perks ?? []).map((p) => ({
-      id: p.id,
-      label: p.label,
-      icon: p.icon,
-      disabled: p.disabled,
-      onSelect: () => {
-        p.onLaunch(mode.at);
-        close();
-      },
-    }));
-  } else if (mode.kind === 'wheel' && mode.sub === 'zones') {
-    wheel = (['polygon', 'rectangle', 'circle'] as const).map((k) => ({
-      id: k,
-      label: t(`objects.kind.${k}`),
-      icon: k === 'polygon' ? '⬠' : k === 'rectangle' ? '▭' : '◯',
-      onSelect: () => setMode({ kind: 'draw', objectKind: k, points: [mode.at] }),
-    }));
   } else if (mode.kind === 'selected' && selected) {
     const editable = canEdit(selected);
     wheel = [
@@ -568,7 +564,7 @@ export function MapObjectTools(props: Props) {
     ];
   }
 
-  const shownWheel = mode.kind === 'wheel' && !mode.sub ? wheel.filter((w) => !hiddenIds.has(w.id)) : wheel;
+  const shownWheel = mode.kind === 'wheel' ? wheel.filter((w) => !hiddenIds.has(w.id)) : wheel;
   return (
     <>
       {wheel.length > 0 && (mode.kind === 'wheel' || mode.kind === 'selected') && <RadialMenu x={mode.x} y={mode.y} items={shownWheel} onClose={close} />}
