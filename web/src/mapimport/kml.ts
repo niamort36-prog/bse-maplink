@@ -300,7 +300,7 @@ export interface ImportOptions {
 
 /** Icône des repères importés : point de coordination (liseré à la couleur du fichier). */
 export const IMPORT_MARKER_ICON = 'coordination-point';
-const MAX_POINTS = 500;
+export const MAX_POINTS = 500;
 
 const label = (s: string) => s.slice(0, 60);
 

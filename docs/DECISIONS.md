@@ -1851,3 +1851,11 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Demande du propriétaire : la mention « © IGN Géoplateforme » (ou OpenStreetMap) ne s'affiche plus d'office en bas à
   droite de la carte ; il reste le « i », qui la montre quand on le touche. Elle ne doit pas être retirée : la citation de
   la source est exigée par les licences IGN et OpenStreetMap.
+
+## D116 — Tracé à main levée
+
+- Demande du propriétaire, pour les traits, flèches et zones (polygone) de la roue, côté joueur et console : bouton
+  « Main levée » dans la barre de tracé. Un doigt ou la souris dessine, deux doigts déplacent la carte (l'inclinaison 3D
+  à deux doigts est coupée pendant ce temps). Le choix reste actif d'un tracé à l'autre.
+- Le tracé est allégé au lever du doigt (2 pixels d'écart au plus, 500 points au maximum comme le serveur l'exige).
+- La pointe d'une flèche s'oriente sur le bout du tracé, plus sur un dernier segment minuscule.

@@ -45,10 +45,14 @@ export function circlePolygon(center: LonLat, radius: number, steps = 64): LonLa
 export function arrowHead(line: readonly LonLat[]): LonLat[] | null {
   if (line.length < 2) return null;
   const tip = line[line.length - 1]!;
-  const prev = line[line.length - 2]!;
   let total = 0;
   for (let i = 1; i < line.length; i++) total += distance(line[i - 1]!, line[i]!);
-  const len = Math.max(Math.min(distance(prev, tip) * 0.4, total * 0.12), 4);
+  const full = total * 0.12;
+  // Tracé à main levée : le dernier segment est minuscule, la pointe s'oriente sur le bout du tracé.
+  let from = line.length - 2;
+  while (from > 0 && distance(line[from]!, tip) < full) from--;
+  const prev = line[from]!;
+  const len = Math.max(from < line.length - 2 ? full : Math.min(distance(prev, tip) * 0.4, full), 4);
   const back = bearing(tip, prev);
   return [tip, destination(tip, back - 25, len), destination(tip, back + 25, len), tip];
 }
@@ -115,6 +119,24 @@ export function axisArrow(line: readonly LonLat[]): LonLat[] | null {
   const right = body.map((p, i) => at(p, offsets[i]!, -half));
   const outline = [...left, at(base, headNormal, headHalf), tip, at(base, headNormal, -headHalf), ...right.reverse()];
   return outline.map(([x, y]) => [lon0 + x / kx, lat0 + y / ky] as LonLat);
+}
+
+/** Allège un tracé à main levée (Douglas-Peucker) : retire les points à moins de `tolerance` pixels du trait. */
+export function simplify<T extends { x: number; y: number }>(pts: readonly T[], tolerance: number): T[] {
+  if (pts.length < 3) return [...pts];
+  const a = pts[0]!;
+  const b = pts[pts.length - 1]!;
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const len2 = dx * dx + dy * dy;
+  let far = 0;
+  let max = 0;
+  pts.forEach((p, i) => {
+    const t = len2 ? Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+    const d = Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+    if (d > max) [max, far] = [d, i];
+  });
+  if (max <= tolerance) return [a, b];
+  return [...simplify(pts.slice(0, far + 1), tolerance).slice(0, -1), ...simplify(pts.slice(far), tolerance)];
 }
 
 /** Rectangle aligné nord-sud à partir de deux coins opposés. */

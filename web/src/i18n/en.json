@@ -340,6 +340,9 @@
       "rectangle": "Tap the opposite corner.",
       "circle": "Tap the edge of the circle."
     },
+    "freehand": "Freehand",
+    "freehandHint": "Draw with one finger or the mouse. Two fingers to move the map.",
+    "eraseDraft": "Erase",
     "undo": "Remove point",
     "finish": "Finish",
     "place": "Place",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapObject } from '@bse/shared';
 import { applyOutbox, newId, type OutboxOp } from './outbox';
-import { arrowHead, axisArrow, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, toMils } from './geometry';
+import { arrowHead, axisArrow, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, toMils } from './geometry';
 
 const G = 'game';
 const owner = { membershipId: 'me', name: 'MOI', teamId: 't', unitId: null };
@@ -78,6 +78,15 @@ describe('géométrie', () => {
     const head = arrowHead([[2, 47], [2, 47.001]])!;
     expect(head[0]).toEqual([2, 47.001]);
     expect(head.at(-1)).toEqual([2, 47.001]);
+  });
+  it('pointe d\'un tracé à main levée : taille normale malgré un dernier segment minuscule', () => {
+    const head = arrowHead([[2, 47], [2, 47.001], [2.00001, 47.001001]])!;
+    expect(distance(head[0]!, head[1]!)).toBeGreaterThan(10);
+  });
+  it('tracé à main levée allégé : droites réduites, angles et boucles gardés', () => {
+    const p = (x: number, y: number) => ({ x, y });
+    expect(simplify([p(0, 0), p(5, 1), p(10, 0), p(10, 5), p(10, 10)], 2)).toEqual([p(0, 0), p(10, 0), p(10, 10)]);
+    expect(simplify([p(0, 0), p(10, 0), p(10, 10), p(0, 10), p(0, 0)], 2)).toHaveLength(5);
   });
   it('rectangle fermé à 5 points', () => {
     expect(rectangle([0, 0], [1, 1])).toEqual([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]);

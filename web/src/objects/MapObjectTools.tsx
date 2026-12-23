@@ -6,7 +6,7 @@ import { useObjectsLayer } from '../map/objectsLayer';
 import { whenStyleReady } from '../map/whenReady';
 import { useSettings } from '../state/settings';
 import { formatCoords } from '../tools/coords';
-import { anchorOf, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, translate } from './geometry';
+import { anchorOf, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, translate } from './geometry';
 import type { ShownObject } from './outbox';
 import { hhmm } from './render';
 import { IconPicker } from './IconPicker';
@@ -19,6 +19,7 @@ import { newId } from './outbox';
 import { preparePhoto, uploadPhoto, type PreparedPhoto } from './photos';
 import { PhotoViewer } from './PhotoViewer';
 import { ReportForm } from '../moderation/ReportForm';
+import { MAX_POINTS, thin } from '../mapimport/kml';
 
 /** Pose rapide depuis la roue : infanterie ennemie, modifiable ensuite. */
 const ENEMY_FILE = ICON_CATALOG.find((e) => e.key === 'infantry')?.files.hostile ?? null;
@@ -110,6 +111,9 @@ export function MapObjectTools(props: Props) {
   const pressFeatureRef = useRef(props.onPressFeature);
   pressFeatureRef.current = props.onPressFeature;
   const [toast, setToast] = useState<string | null>(null);
+  // Tracé à main levée (D116) : le choix reste d'un tracé à l'autre.
+  const [free, setFree] = useState(false);
+  const freehand = free && mode.kind === 'draw' && !AUTO_FINISH[mode.objectKind];
   // Photo (D64) : point visé, puis image réduite en attendant la validation du formulaire.
   const fileInput = useRef<HTMLInputElement>(null);
   const photoAt = useRef<LonLat | null>(null);
@@ -193,6 +197,7 @@ export function MapObjectTools(props: Props) {
       const m = modeRef.current;
       const p: LonLat = [e.lngLat.lng, e.lngLat.lat];
       if (m.kind === 'draw') {
+        if (freehand) return;
         const points = [...m.points, p];
         const auto = AUTO_FINISH[m.objectKind];
         if (auto && points.length >= auto) finishDraw({ ...m, points });
@@ -209,11 +214,65 @@ export function MapObjectTools(props: Props) {
     };
   });
 
+  // Main levée : un doigt (ou la souris) dessine, deux doigts déplacent et zooment la carte.
+  useEffect(() => {
+    if (!map || !freehand) return;
+    let stroke: Array<{ x: number; y: number; at: LonLat }> | null = null;
+    let before: LonLat[] = [];
+    const show = (points: LonLat[]) => setMode((m) => (m.kind === 'draw' ? { ...m, points } : m));
+    const point = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => ({ x: e.point.x, y: e.point.y, at: [e.lngLat.lng, e.lngLat.lat] as LonLat });
+    const start = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      if ('points' in e ? e.points.length > 1 : e.originalEvent.button !== 0) {
+        if (stroke) show(before);
+        stroke = null;
+        return;
+      }
+      e.preventDefault(); // la carte ne bouge pas sous le doigt
+      const m = modeRef.current;
+      // Un point seul est celui de l'appui long : le tracé part du doigt. Sinon il continue le précédent.
+      before = m.kind === 'draw' && m.points.length > 1 ? m.points : [];
+      stroke = [point(e)];
+    };
+    const move = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      if (!stroke) return;
+      const p = point(e);
+      const last = stroke[stroke.length - 1]!;
+      if (Math.hypot(p.x - last.x, p.y - last.y) < 4) return;
+      stroke.push(p);
+      show([...before, ...stroke.map((s) => s.at)]);
+    };
+    const end = () => {
+      if (stroke && stroke.length > 1) show([...before, ...simplify(stroke, 2).map((s) => s.at)]);
+      stroke = null;
+    };
+    // Deux doigts côte à côte qui montent inclinent la carte (3D) : ici ils doivent la déplacer.
+    const pitch = map.touchPitch.isEnabled();
+    map.touchPitch.disable();
+    map.on('mousedown', start);
+    map.on('touchstart', start);
+    map.on('mousemove', move);
+    map.on('touchmove', move);
+    // Sur la fenêtre : le doigt ou la souris peut finir hors de la carte.
+    window.addEventListener('mouseup', end);
+    window.addEventListener('touchend', end);
+    window.addEventListener('touchcancel', end);
+    return () => {
+      if (pitch) map.touchPitch.enable();
+      map.off('mousedown', start);
+      map.off('touchstart', start);
+      map.off('mousemove', move);
+      map.off('touchmove', move);
+      window.removeEventListener('mouseup', end);
+      window.removeEventListener('touchend', end);
+      window.removeEventListener('touchcancel', end);
+    };
+  }, [map, freehand]);
+
   // Aperçu du tracé en cours.
   useEffect(() => {
     if (!map) return;
     const pts = mode.kind === 'draw' ? mode.points : [];
-    const features: Array<Record<string, unknown>> = pts.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } }));
+    const features: Array<Record<string, unknown>> = (freehand ? [] : pts).map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } }));
     if (mode.kind === 'draw' && pts.length >= 2) {
       const line: LonLat[] =
         mode.objectKind === 'rectangle'
@@ -239,10 +298,10 @@ export function MapObjectTools(props: Props) {
     return () => {
       map.off('style.load', draw);
     };
-  }, [map, mode]);
+  }, [map, mode, freehand]);
 
   function finishDraw(m: Extract<Mode, { kind: 'draw' }>) {
-    const geometry = draftGeometry(m.objectKind, m.points);
+    const geometry = draftGeometry(m.objectKind, thin(m.points, MAX_POINTS - 1));
     if (!geometry) return;
     const style = m.objectKind === 'circle' ? { ...DEFAULT_STYLE, radius: Math.max(1, Math.round(distance(m.points[0]!, m.points[1]!))) } : DEFAULT_STYLE;
     setMode({ kind: 'create', objectKind: m.objectKind, geometry, style });
@@ -619,9 +678,14 @@ export function MapObjectTools(props: Props) {
 
       {mode.kind === 'draw' && (
         <div className="draw-bar" role="toolbar" aria-label={t(`objects.kind.${mode.objectKind}`)}>
-          <span className="hint">{t(`objects.drawHint.${mode.objectKind}`)}</span>
+          <span className="hint">{t(freehand ? 'objects.freehandHint' : `objects.drawHint.${mode.objectKind}`)}</span>
           <div className="row-actions">
-            <button className="btn" disabled={mode.points.length <= 1} onClick={() => setMode({ ...mode, points: mode.points.slice(0, -1) })}>{t('objects.undo')}</button>
+            {!AUTO_FINISH[mode.objectKind] && (
+              <button className="btn choice" role="switch" aria-checked={free} onClick={() => setFree(!free)}><span aria-hidden>✎</span> {t('objects.freehand')}</button>
+            )}
+            {freehand
+              ? <button className="btn" disabled={mode.points.length <= 1} onClick={() => setMode({ ...mode, points: [] })}>{t('objects.eraseDraft')}</button>
+              : <button className="btn" disabled={mode.points.length <= 1} onClick={() => setMode({ ...mode, points: mode.points.slice(0, -1) })}>{t('objects.undo')}</button>}
             {!AUTO_FINISH[mode.objectKind] && (
               <button className="btn btn-primary" disabled={!draftGeometry(mode.objectKind, mode.points)} onClick={() => finishDraw(mode)}>{t('objects.finish')}</button>
             )}

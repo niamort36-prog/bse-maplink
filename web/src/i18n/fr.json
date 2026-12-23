@@ -340,6 +340,9 @@
       "rectangle": "Touchez le coin opposé.",
       "circle": "Touchez le bord du cercle."
     },
+    "freehand": "Main levée",
+    "freehandHint": "Dessinez avec un doigt ou la souris. Deux doigts pour déplacer la carte.",
+    "eraseDraft": "Effacer",
     "undo": "Retirer le point",
     "finish": "Terminer",
     "place": "Poser",
