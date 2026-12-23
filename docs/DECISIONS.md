@@ -1827,3 +1827,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   sans fond quand ils sont posés sur la photo. Cadre « Connecté » et roue dentée sur un fond à 50 %.
 - Photo : BD ORTHO de l'IGN (massif du Caroux), Licence Ouverte, d'où la mention « © IGN ». Elle est embarquée
   (300 Ko, déjà assombrie) et mise en cache d'avance : l'accueil s'affiche aussi hors ligne.
+
+## D113 — Fenêtres du joueur transparentes
+
+- Demande du propriétaire, choisie sur photos : fond à 50 % (92 % avant) pour les fenêtres, le cadre d'infos, les
+  boutons de la carte, la roue et la barre de tracé. Textes blancs cernés de noir, or un peu plus clair.
+- Les alertes (ordre reçu, zone, perk) gardent leur fond plein. Rien ne change dans la console.
+- Téléphone : les boutons de la carte et « Vivant » se cachent tant qu'une fenêtre est ouverte, sinon ils se mêlent à
+  son texte ; les outils de mesure gardent la colonne de boutons. Tablette et ordinateur : la fenêtre est à côté de la
+  carte (D83, D111), rien ne se cache et seuls le cadre et les boutons posés sur la carte laissent voir à travers.

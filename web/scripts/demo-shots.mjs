@@ -186,7 +186,7 @@ try {
   // Accueil, sans partie
   await as(null);
   await go('/');
-  await shot('home', { orga: '.home-tiles a[href$="/console"]', join: '.home-tiles a[href$="/join"]', map: '.home-tiles a[href$="/app"]', settings: '=Réglages', demo: '.home-foot a[href$="/demo"]', social: '.social-links' });
+  await shot('home', { orga: '.home-menu a[href$="/console"]', join: '.home-menu a[href$="/join"]', map: '.home-menu a[href$="/app"]', settings: '=Réglages', demo: '.home-foot a[href$="/demo"]', social: '.social-links' });
   await go('/console/login');
   await shot('login', { email: '~E-mail', submit: '=Se connecter', register: '=Pas encore de compte' });
 

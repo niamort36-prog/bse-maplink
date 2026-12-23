@@ -292,6 +292,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   Une nouvelle fenêtre du joueur (`.player-panel`) doit tenir sur ~600 px : replier l'accessoire (`<details className="fold">`).
   Sur ordinateur (D83) et tablette (D111), toute `.player-panel` devient la colonne de droite et la carte se réduit à côté (map/map.css) :
   ne pas lui donner de position propre hors de cette règle.
+- **Transparence** (D113) : dans l'écran joueur, les fenêtres redéfinissent `--bg-panel`, `--bg-raised`, `--line`, `--text`, `--gold`
+  (fin de map/map.css). Un nouvel élément posé sur la carte du téléphone, sous les fenêtres, doit se cacher avec elles ; une alerte reste pleine.
 - **Textes sur la carte** : les fonds sont raster, sans glyphes. Les libellés
   (indicatif, nom et fréquence d'escouade) sont dessinés dans l'image du
   symbole (`symbolImage.ts`) avec les polices embarquées, jamais via

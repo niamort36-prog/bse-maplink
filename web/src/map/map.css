@@ -536,3 +536,31 @@
 
 /* Bouton médical (D103) : or, comme l'icône de BSE Médical. */
 .medic-btn { color: var(--gold); }
+
+/*
+ * Fenêtres transparentes (D113) : la carte du joueur se devine à travers (fond à 50 %). Textes plus clairs, cernés
+ * de noir pour rester lisibles sur la vue satellite comme sur un plan clair. Les alertes (ordre, zone, perk) gardent
+ * leur fond plein : elles doivent sauter aux yeux.
+ */
+.player-split :is(.map-hud, .map-controls, .layer-menu, .status-picker, .radial, .draw-bar, .player-panel) {
+  --bg-panel: rgba(10, 15, 15, 0.5); --bg-raised: rgba(10, 15, 15, 0.5);
+  --line: rgba(216, 216, 216, 0.38); --text: #fff; --text-dim: #e2e5e5; --gold: #e0b84a;
+  color: var(--text); text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 5px #000, 0 1px 3px #000;
+}
+.player-split :is(.btn-primary, .count-badge) { text-shadow: none; }
+.player-split :is(.map-controls, .status-picker, .player-panel) .btn:not(.btn-primary) svg { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
+.player-split .player-panel :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea) {
+  background-color: rgba(0, 0, 0, 0.5); border: 1px solid rgba(216, 216, 216, 0.45); color: #fff;
+}
+.player-split .player-panel option { background: #131a1a; }
+.player-split .player-panel ::placeholder { color: #e4e4e4; opacity: 1; }
+.player-split .player-panel .chat-msg { background: rgba(10, 15, 15, 0.5); }
+.player-split .player-panel .chat-msg.mine { background: rgba(120, 95, 30, 0.55); }
+/* Téléphone : ce qui passe sous la fenêtre se mêlerait à son texte. Les outils de mesure, courts, gardent la colonne de boutons. */
+@media not all and (min-width: 760px) and (min-device-width: 600px) and (min-device-height: 600px) {
+  .map-pane:has(.player-panel) :is(.status-picker, .game-banner, .maplibregl-ctrl-scale),
+  .map-pane:has(.player-panel:not(.measure-panel)) .map-controls { visibility: hidden; }
+}
+@media (max-height: 500px) {
+  .map-pane:has(.player-panel:not(.measure-panel)) .map-hud { visibility: hidden; }
+}
