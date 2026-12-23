@@ -1787,3 +1787,17 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   dix onglets de partie au lieu de onze.
 - Parcours vérifié sans erreur ni débordement : pages publiques, app joueur (portrait, paysage, ordinateur), onze
   onglets de la console (téléphone et ordinateur), replay.
+
+## D110 — Accueil : démos guidées
+
+- Demande du propriétaire : réseaux sociaux en bas à droite de l'accueil, bouton « Démo » en bas à gauche, qui explique
+  l'app et ses boutons par catégories (présentation, orga, rejoindre une partie, carte ouverte) et sous-menus par rôle.
+- **Visites pas à pas** (`/demo`, `/demo/:tourId`) : un écran de l'app, le bouton expliqué en surbrillance, son texte,
+  « Retour » / « Suivant » / « Terminer » ; la fin ramène au choix des démos, catégorie encore ouverte.
+- **De vrais écrans photographiés**, pas l'app rejouée avec un faux serveur : rien à simuler, rien d'actif, et aucune
+  différence avec ce que voit le joueur. `npm run demo:shots` refait tout (compte provisoire et partie fictive créés
+  puis effacés) et note lui-même la place de chaque bouton (`shots.json`) : rien à recaler à la main.
+- Écrans au format téléphone partout (console comprise), pour rester lisibles sur un téléphone. Ils sont en français ;
+  les explications existent en français et en anglais.
+- Les images (.webp, environ 2 Mo) ne sont pas mises en cache d'avance par le site : les démos y demandent du réseau.
+  Elles sont embarquées dans les apps.

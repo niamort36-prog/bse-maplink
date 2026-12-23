@@ -44,6 +44,9 @@ vérifié contre cette liste (résumé dans CLAUDE.md) ; l'état ci-dessous se t
 | 3.1 | Fonction payante = achat intégré Apple, jamais par QR ou clé | sans objet (app gratuite) |
 | 4.8 | Connexion Google / Facebook → proposer une option équivalente (ex. Apple) | sans objet (pas de connexion tierce) |
 
+Bouton « Démo » de l'accueil (D110) : dire dans les notes que ce sont des visites guidées d'une app complète, pas une
+version d'essai (règle 2.2).
+
 Notes de vérification : signaler le filtre, le signalement (drapeau à côté d'un message) et la suppression du compte
 (console, en bas) au vérificateur.
 

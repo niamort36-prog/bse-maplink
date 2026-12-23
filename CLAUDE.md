@@ -43,6 +43,7 @@ npm test                          # tous les tests (PostGIS requis)
 npm run typecheck
 npm run openapi                   # régénère docs/openapi.yaml
 npm run guide                     # refait le manuel PDF (docs/guide → web/public/guide, D82)
+npm run demo:shots                # refait les écrans des démos de l'accueil (D110 ; API et front lancés)
 npm run loadtest --workspace server -- --players 200 --duration 120   # test de charge (docs/LOADTEST.md)
 ```
 
@@ -153,6 +154,8 @@ web/src
   referee/            RefereePanel (fenêtre du Marshall : visibilité, noter un joueur ou une unité) + RefereeAlerts (joueur)
   drones/             useDrones, DronesPanel (fenêtre du menu ☰), DroneVideo (hls.js, écran scindé),
                       DronePilotPage (page /drone ouverte dans DJI Pilot 2) ; couche carte map/dronesLayer.ts
+  demo/               démos de l'accueil (D110) : tours.ts (visites, textes fr / en), DemoPage, shots.json + public/demo
+                      (écrans et place des boutons, écrits par scripts/demo-shots.mjs ; jamais à la main)
   moderation/         signalements et blocage (D108) : ReportForm (joueur), blocks (joueurs bloqués sur l'appareil), useReports +
                       ReportsPanel (console, Direct → « Signalements ») ; console/DeleteAccount (suppression du compte)
   chat/               chat et ordres : useChat (synchro + file hors ligne + notifications), model (pur, testé),
@@ -378,6 +381,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **Manuel PDF** (D82) : une fonctionnalité visible qui change ou s'ajoute doit l'être aussi dans
   `docs/guide/guide.html` (libellés exacts de l'interface), puis `npm run guide` (le PDF commité n'est pas refait par la CI). Captures : partie
   de démonstration fictive seulement.
+- **Démos de l'accueil** (D110) : un écran ou un bouton expliqué dans `web/src/demo/tours.ts` qui change → adapter le texte,
+  puis `npm run demo:shots` (un test vérifie que chaque étape a son écran et son bouton, pas que l'image est à jour).
 - **Batterie** (D105) : une minuterie de couche carte passe par `visibleInterval` (map/power.ts), un clignotement
   décoratif par `pulse` (fixe en économie). L'écran joueur ne doit pas se recalculer chaque seconde sans raison :
   horloge par `useClock(actif)`, jamais de `setInterval` qui fait un `setState` permanent.

@@ -3,6 +3,16 @@
     "name": "BSE MapLink",
     "tagline": "Shared tactical map"
   },
+  "demo": {
+    "title": "Demo",
+    "intro": "Step-by-step guided tours of the app. Nothing is saved: explore freely.",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "quit": "Exit demo",
+    "next": "Next",
+    "finish": "Finish",
+    "screen": "App screen (in French)"
+  },
   "home": {
     "console": "Organiser console",
     "consoleHint": "Create and run a game",

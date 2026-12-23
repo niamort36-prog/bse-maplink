@@ -3,6 +3,16 @@
     "name": "BSE MapLink",
     "tagline": "Carte tactique partagée"
   },
+  "demo": {
+    "title": "Démo",
+    "intro": "Des visites guidées de l'app, pas à pas. Rien n'est enregistré : explorez sans risque.",
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes",
+    "quit": "Quitter la démo",
+    "next": "Suivant",
+    "finish": "Terminer",
+    "screen": "Écran de l'app"
+  },
   "home": {
     "console": "Console orga",
     "consoleHint": "Créer et piloter une partie",

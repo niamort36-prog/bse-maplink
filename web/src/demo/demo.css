@@ -1,0 +1,32 @@
+/* Démos de l'accueil (D110) */
+.demo-menu summary { cursor: pointer; list-style-position: outside; margin-left: 1.2rem; }
+.demo-menu summary h2 { margin: 0; color: var(--gold); }
+.demo-menu details[open] > summary { margin-bottom: 1rem; }
+.demo-menu .rows { display: grid; gap: 0.6rem; }
+.demo-choice { width: 100%; justify-content: space-between; text-align: left; }
+.demo-choice .dim { font: 500 0.85rem var(--font-body); text-transform: none; letter-spacing: 0; white-space: nowrap; }
+
+/* Visite : l'écran de l'app en haut (à gauche s'il y a la place), l'explication en dessous (à droite). */
+.demo-tour {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+.demo-stage { flex: 1 1 0; min-height: 0; width: 100%; display: flex; justify-content: center; }
+.demo-screen { position: relative; height: 100%; max-height: 800px; max-width: 100%; aspect-ratio: 412 / 800; align-self: center; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.demo-screen img { display: block; width: 100%; height: 100%; }
+/* L'ombre géante assombrit tout sauf le bouton expliqué. */
+.demo-spot { position: absolute; border: 3px solid var(--gold); border-radius: 6px; box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.55); transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s; }
+.demo-card { flex: none; width: min(100%, 460px); display: flex; flex-direction: column; gap: 0.5rem; }
+.demo-head, .demo-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.demo-text { min-height: 9.5rem; }
+.demo-text h2 { margin: 0 0 0.25rem; color: var(--gold); }
+.demo-text p { margin: 0; line-height: 1.35; }
+.demo-nav .btn { flex: 1; }
+@media (min-width: 760px), (orientation: landscape) and (max-height: 500px) {
+  .demo-tour { flex-direction: row; gap: clamp(1rem, 4vw, 3rem); }
+  .demo-stage { flex: none; width: auto; height: 100%; }
+  .demo-card { flex: 0 1 460px; max-height: 100%; }
+  .demo-text { overflow-y: auto; min-height: 0; }
+}
+@media (min-width: 760px) and (min-height: 501px) { .demo-text { min-height: 12rem; } }
+@media (prefers-reduced-motion: reduce) { .demo-spot { transition: none; } }

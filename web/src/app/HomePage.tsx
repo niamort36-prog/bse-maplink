@@ -20,7 +20,7 @@ export function HomePage() {
     ...(profile ? [] : [{ to: '/app', title: t('home.map'), hint: t('home.mapHint') }]),
   ];
   return (
-    <main className="page">
+    <main className="page home">
       <div className="topbar home-topbar">
         <ServerBadge />
         <Link className="btn btn-icon" to="/settings" aria-label={t('settings.title')}><Icon name="gear" /></Link>
@@ -35,7 +35,7 @@ export function HomePage() {
           <p className="home-tagline">{t('app.tagline')}</p>
         </div>
       </header>
-      <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginTop: '1.5rem' }}>
+      <div className="home-tiles">
         {tiles.map((tile) => (
           <Link key={tile.to} to={tile.to} className="panel" style={{ textDecoration: 'none', color: 'inherit', borderLeft: '4px solid var(--gold)' }}>
             <h2 style={{ color: 'var(--gold)' }}>{tile.title}</h2>
@@ -43,7 +43,10 @@ export function HomePage() {
           </Link>
         ))}
       </div>
-      <SocialLinks />
+      <footer className="home-foot">
+        <Link className="btn" to="/demo">▶ {t('demo.title')}</Link>
+        <SocialLinks />
+      </footer>
     </main>
   );
 }

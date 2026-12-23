@@ -16,6 +16,7 @@ const ApiKeysPage = lazy(() => import('../console/ApiKeysPage').then((m) => ({ d
 const DronePilotPage = lazy(() => import('../drones/DronePilotPage').then((m) => ({ default: m.DronePilotPage })));
 const PrivacyPage = lazy(() => import('./PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
 const FlagCodePage = lazy(() => import('../flags/FlagCodePage').then((m) => ({ default: m.FlagCodePage })));
+const DemoPage = lazy(() => import('../demo/DemoPage').then((m) => ({ default: m.DemoPage })));
 const LoginPage = lazy(() => import('../console/LoginPage').then((m) => ({ default: m.LoginPage })));
 
 export function App() {
@@ -26,6 +27,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/demo/:tourId?" element={<DemoPage />} />
             <Route path="/drone" element={<DronePilotPage />} />
             <Route path="/confidentialite" element={<PrivacyPage />} />
             <Route path="/app" element={<PlayerMapPage />} />
