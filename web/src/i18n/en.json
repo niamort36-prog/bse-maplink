@@ -20,6 +20,8 @@
     "joinHint": "Scan the QR code from your leader",
     "map": "Open the map",
     "mapHint": "Free map or an outing with friends",
+    "sandbox": "Sandbox",
+    "sandboxHint": "Coming soon",
     "bseSite": "Open the Bravo Sierra Events website"
   },
   "auth": {
@@ -169,7 +171,7 @@
     "guideOpen": "Open the manual (PDF)"
   },
   "server": {
-    "online": "Server online",
+    "online": "Connected",
     "offline": "Server unreachable",
     "checking": "Connecting…"
   },

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerSession } from '../state/playerSession';
+import { isIos } from '../platform/native';
 import { Icon } from '../ui/Icon';
 import { SocialLinks } from '../ui/SocialLinks';
 import bseLogo from './assets/bse-logo.png';
@@ -12,13 +13,16 @@ const BSE_SITE = 'https://bravosierraevents.com/';
 export function HomePage() {
   const { t } = useTranslation();
   const profile = usePlayerSession((s) => s.profile);
-  // La première entrée est la grande touche dorée.
-  const entries = [
+  // Sans `to`, l'entrée est annoncée mais pas encore ouverte.
+  const entries: { to?: string; title: string; hint: string }[] = [
     // Session persistante (§4.1) : on revient dans la partie sans rescanner.
-    ...(profile ? [{ to: '/app', title: t('join.resume'), hint: profile.game.name }] : []),
+    profile
+      ? { to: '/app', title: t('join.resume'), hint: profile.game.name }
+      : { to: '/app', title: t('home.map'), hint: t('home.mapHint') },
     { to: '/join', title: t('home.join'), hint: t('home.joinHint') },
+    // Apple refuse les fonctions annoncées mais absentes (2.1) : pas sur iPhone avant qu'elle existe.
+    ...(isIos ? [] : [{ title: t('home.sandbox'), hint: t('home.sandboxHint') }]),
     { to: '/console', title: t('home.console'), hint: t('home.consoleHint') },
-    ...(profile ? [] : [{ to: '/app', title: t('home.map'), hint: t('home.mapHint') }]),
   ];
   return (
     <main className="home">
@@ -36,12 +40,12 @@ export function HomePage() {
         <p className="home-tagline">{t('app.tagline')}</p>
       </header>
       <nav className="home-menu">
-        {entries.map((entry) => (
-          <Link key={entry.to} to={entry.to}>
-            <h2>{entry.title}</h2>
-            <span>{entry.hint}</span>
-          </Link>
-        ))}
+        {entries.map(({ to, title, hint }) => {
+          const label = <><h2>{title}</h2><span>{hint}</span></>;
+          return to
+            ? <Link key={title} to={to} className="home-entry">{label}</Link>
+            : <div key={title} className="home-entry home-soon">{label}</div>;
+        })}
       </nav>
       <footer className="home-foot">
         <Link className="btn" to="/demo"><i className="home-play" aria-hidden="true" />{t('demo.title')}</Link>

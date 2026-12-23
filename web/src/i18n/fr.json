@@ -20,6 +20,8 @@
     "joinHint": "Scanner le QR de votre chef",
     "map": "Ouvrir la carte",
     "mapHint": "Terrain libre ou sortie entre amis",
+    "sandbox": "Sandbox",
+    "sandboxHint": "Bientôt disponible",
     "bseSite": "Ouvrir le site Bravo Sierra Events"
   },
   "auth": {
@@ -169,7 +171,7 @@
     "guideOpen": "Ouvrir le manuel (PDF)"
   },
   "server": {
-    "online": "Serveur en ligne",
+    "online": "Connecté",
     "offline": "Serveur injoignable",
     "checking": "Connexion…"
   },

@@ -1817,8 +1817,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 ## D112 — Accueil « vue du terrain »
 
 - Choix du propriétaire parmi quatre maquettes : une vue aérienne en haut (téléphone, tablette debout) ou à droite
-  (écran large, téléphone couché), « Rejoindre une partie » en grande touche dorée, les autres entrées en liste.
-- Mêmes entrées qu'avant. Avec une partie en cours, la touche dorée devient « Reprendre la partie ».
-  Le menu « Planif » montré sur les maquettes n'est pas ajouté : son contenu reste à définir.
+  (écran large, téléphone couché), et le menu en liste.
+- Ordre demandé : « Ouvrir la carte », « Rejoindre une partie », « Sandbox », « Console orga ». Avec une partie en
+  cours, « Reprendre la partie » prend la place de « Ouvrir la carte ».
+- « Sandbox » (l'ancien « Planif » des maquettes) est annoncé « Bientôt disponible » et n'ouvre rien : contenu à définir.
+  Caché dans l'app iPhone d'ici là, Apple refusant les fonctions annoncées mais absentes (règle 2.1).
+- Pas de bloc doré permanent : il apparaît derrière l'entrée survolée à la souris (ou visée au clavier).
+- Logos des réseaux sociaux en jaune sur noir, au lieu de leurs couleurs officielles (remplace ce point de D98).
 - Photo : BD ORTHO de l'IGN (massif du Caroux), Licence Ouverte, d'où la mention « © IGN ». Elle est embarquée
   (300 Ko, déjà assombrie) et mise en cache d'avance : l'accueil s'affiche aussi hors ligne.

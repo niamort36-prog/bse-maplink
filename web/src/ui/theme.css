@@ -339,16 +339,24 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 }
 .home-title { margin: 0; font: 700 clamp(3.6rem, 17vw, 8rem)/0.9 var(--font-nav); letter-spacing: 1px; }
 .home-tagline { margin: 0.3rem 0 0; font-weight: 600; font-size: clamp(1.05rem, 3vw, 1.55rem); }
-.home-menu { grid-area: menu; position: relative; padding: 1.5rem var(--pad) 0; display: flex; flex-direction: column; }
-.home-menu a { display: block; padding: 0.8rem 0 0.9rem; color: var(--text); text-decoration: none; line-height: 1.15; }
-.home-menu a + a + a { border-top: 1px solid var(--line); }
+.home-menu { grid-area: menu; position: relative; padding: 1rem var(--pad) 0; display: flex; flex-direction: column; }
+.home-entry { position: relative; isolation: isolate; display: block; padding: 0.8rem 0 0.9rem; color: var(--text); text-decoration: none; line-height: 1.15; }
+.home-entry + .home-entry { border-top: 1px solid var(--line); }
+.home-soon { opacity: 0.6; }
 .home-menu h2 { margin: 0 0 0.15rem; font: 700 clamp(1.7rem, 5.4vw, 2.75rem)/1 var(--font-nav); letter-spacing: 0.4px; }
 .home-menu span { color: #b3b8b8; font-size: clamp(1rem, 2.9vw, 1.4rem); }
-.home-menu a:hover h2, .home-menu a:focus-visible h2 { color: var(--gold); }
-.home-menu a:first-child { margin-bottom: 0.4rem; padding: 0.95rem 1.5rem; background: var(--gold); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-.home-menu a:first-child :is(h2, span) { color: var(--bg); }
-.home-menu a:first-child span { font-weight: 600; }
-.home-menu a:first-child:focus-visible { outline: 3px solid var(--text); outline-offset: -5px; }
+/* Bloc doré derrière l'entrée visée : au clavier partout, à la souris seulement là où il y en a une (jamais au doigt). */
+.home-menu a::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 -1.2rem; background: var(--gold); opacity: 0; transition: opacity 0.12s;
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+.home-menu a:focus-visible { outline: none; }
+.home-menu a:focus-visible::before { opacity: 1; }
+.home-menu a:focus-visible :is(h2, span) { color: var(--bg); }
+@media (hover: hover) and (pointer: fine) {
+  .home-menu a:hover::before { opacity: 1; }
+  .home-menu a:hover :is(h2, span) { color: var(--bg); }
+}
 .home-foot {
   grid-area: foot; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
   padding: 1rem max(1.25rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) var(--pad);
