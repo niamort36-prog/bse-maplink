@@ -290,7 +290,7 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **Densité d'interface** (D57) : 56 px tactiles par défaut ; la console se resserre seulement sous
   `.console` + `(min-width: 1000px) and (pointer: fine)` (ui/theme.css), et l'écran joueur sur ordinateur (D83, 44 px). Ne pas réduire `--touch` ailleurs.
   Une nouvelle fenêtre du joueur (`.player-panel`) doit tenir sur ~600 px : replier l'accessoire (`<details className="fold">`).
-  Sur ordinateur (D83), toute `.player-panel` devient la colonne de droite et la carte se réduit à côté (map/map.css) :
+  Sur ordinateur (D83) et tablette (D111), toute `.player-panel` devient la colonne de droite et la carte se réduit à côté (map/map.css) :
   ne pas lui donner de position propre hors de cette règle.
 - **Textes sur la carte** : les fonds sont raster, sans glyphes. Les libellés
   (indicatif, nom et fréquence d'escouade) sont dessinés dans l'image du

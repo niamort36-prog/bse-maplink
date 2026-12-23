@@ -1801,3 +1801,15 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   les explications existent en français et en anglais.
 - Les images (.webp, environ 2 Mo) ne sont pas mises en cache d'avance par le site : les démos y demandent du réseau.
   Elles sont embarquées dans les apps.
+
+## D111 — Tablette : fenêtres sur le côté, comme sur ordinateur
+
+- Demande du propriétaire : sur tablette, une mise en page proche du PC, avec la fenêtre sur le côté.
+- La colonne de droite de D83 vaut maintenant aussi pour les tablettes, debout et couchées : la carte se réduit à côté
+  et reste visible et utilisable. Largeur : 36 % de l'écran, au moins 360 px, au plus 440 px. Cibles de 56 px gardées
+  (doigt, gants) ; les 44 px restent réservés à la souris.
+- Une tablette se reconnaît au plus petit côté de l'**écran** (600 px ou plus, `min-device-width` / `min-device-height`),
+  pas à la page : sinon le clavier affiché, qui réduit la page, ferait changer la disposition pendant la saisie.
+- Console : la vue live garde le panneau à côté de la carte dès 760 px sur tablette (900 px avant) ; sur grand écran, le
+  choix d'un symbole et les formulaires d'objet s'ouvrent sur le bord droit de la carte au lieu d'en couvrir le bas.
+- Téléphone inchangé, debout comme couché : fenêtre en bas.

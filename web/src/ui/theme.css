@@ -165,14 +165,18 @@ a { color: var(--gold); }
 }
 
 /* Console : vue live */
-.live-console { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+.live-console { display: grid; gap: 1rem; grid-template-columns: 1fr; }
 .live-map { position: relative; height: 72vh; min-height: 420px; overflow: hidden; }
-.live-side { display: grid; gap: 1rem; align-content: start; max-height: 72vh; overflow: auto; }
+.live-side { display: grid; gap: 1rem; align-content: start; }
 .live-alert { border-color: #FFB020; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .link-button { background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
 .link-button:disabled { cursor: default; }
 .row[aria-selected='true'] { outline: 1px solid var(--gold); }
-@media (max-width: 900px) { .live-console { grid-template-columns: 1fr; } .live-side { max-height: none; } }
+/* Panneau à côté de la carte dès que la largeur le permet, tablette debout comprise (D111). */
+@media (min-width: 901px), (min-width: 760px) and (min-device-width: 600px) and (min-device-height: 600px) {
+  .live-console { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+  .live-side { max-height: 72vh; overflow: auto; }
+}
 
 /* Intégrations (§10) : clés API, webhooks, exports */
 .small { font-size: 0.85rem; }

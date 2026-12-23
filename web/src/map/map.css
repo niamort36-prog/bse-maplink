@@ -410,14 +410,14 @@
 .perk-chip.capture-chip.capture-threat { border-color: #E5484D; }
 
 /*
- * Joueur sur ordinateur (D83) : écran large et souris. Les fenêtres (.player-panel) ne
- * recouvrent plus le bas de la carte : elles s'ancrent en colonne à droite et la carte se
- * réduit à côté (boutons, bandeaux et alertes, placés dans la carte, se recentrent seuls).
- * Cibles un peu plus petites qu'au doigt, comme la console (D57).
+ * Fenêtres sur le côté (D83, étendu par D111) : sur ordinateur et tablette, les fenêtres
+ * (.player-panel) ne recouvrent plus le bas de la carte : elles s'ancrent en colonne à droite et
+ * la carte se réduit à côté (boutons, bandeaux et alertes, placés dans la carte, se recentrent
+ * seuls). Téléphone, debout ou couché : fenêtre en bas. Une tablette se reconnaît à la taille de
+ * l'écran (device-*), pas de la page : le clavier affiché réduit la page, pas l'écran.
  */
-@media (min-width: 1000px) and (pointer: fine) {
-  .player-split { --touch: 44px; --side-w: min(440px, 36vw); }
-  .player-split .btn-icon { font-size: 1.2rem; }
+@media (min-width: 760px) and (min-device-width: 600px) and (min-device-height: 600px) {
+  .player-split { --side-w: min(440px, max(36vw, min(360px, 44vw))); }
   /* Sans vidéo, la carte n'est plus un bloc contenant : la colonne se place sur la fenêtre. */
   .player-split:not(.with-video) .map-pane { transform: none; }
   .player-split:not(.with-video) .map-pane:has(.player-panel) { margin-right: var(--side-w); }
@@ -427,13 +427,27 @@
     position: fixed; top: 0; bottom: 0; right: 0; left: auto;
     width: var(--side-w); max-width: none; max-height: none;
     border: 0; border-left: 2px solid var(--gold); border-radius: 0;
-    padding: 1rem 1.1rem; z-index: 20; overflow-y: auto;
+    padding: max(1rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) 1.1rem;
+    z-index: 20; overflow-y: auto; overscroll-behavior: contain;
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
   }
   .map-pane .player-panel.icon-picker { display: flex; overflow: hidden; height: auto; }
   /* Le chat occupe toute la hauteur : la liste des messages prend la place libre. */
   .map-pane .player-panel.chat-panel .chat-list { flex: 1 1 auto; max-height: none; }
   .map-pane .player-panel.measure-panel .profile-chart svg { max-height: 200px; }
+}
+/* À la souris, cibles un peu plus petites qu'au doigt, comme la console (D57). */
+@media (min-width: 1000px) and (pointer: fine) {
+  .player-split { --touch: 44px; }
+  .player-split .btn-icon { font-size: 1.2rem; }
+}
+/* Console, vue live : la fenêtre ouverte sur la carte se range sur son bord droit. */
+@media (min-width: 1000px) {
+  .live-map .player-panel, .live-map .player-panel.measure-panel {
+    left: auto; right: 0; top: 0; bottom: 0; width: min(400px, 60%); max-height: none;
+    border: 0; border-left: 2px solid var(--gold); border-radius: 0;
+  }
+  .live-map .player-panel.icon-picker { height: auto; }
 }
 
 /* Filtre d'affichage des unités : une unité par ligne, en retrait selon l'arbre. */
