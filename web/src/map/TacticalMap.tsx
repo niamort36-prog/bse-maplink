@@ -112,6 +112,8 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       maxPitch: terrain ? TERRAIN_MAX_PITCH : 0,
     });
+    // Source du fond repliée derrière le « i » dès l'ouverture (D115) : MapLibre ne la déplie que si cette classe manque.
+    m.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.add('maplibregl-compact');
     // Aide au débogage en développement seulement (console du navigateur).
     if (import.meta.env.DEV) (window as unknown as { __bseMap?: MlMap }).__bseMap = m;
     const scale = new maplibregl.ScaleControl({ unit: scaleUnit(useSettings.getState().distanceUnit) });

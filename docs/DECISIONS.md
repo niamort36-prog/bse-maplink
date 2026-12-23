@@ -1843,3 +1843,11 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   joueur comme dans la console. La roue s'élargit avec le nombre de choix pour que deux voisins ne se chevauchent pas.
 - Accueil, en bas à droite, en petit : `versionName` de `web/native.json` puis les 7 premiers caractères du commit
   (« dev » en local), pour savoir si un appareil a la dernière mise en ligne.
+- À côté des réseaux : le site de Bravo Sierra Events, avec le logo BSE en jaune (`bse-logo-gold.png`, tiré du logo fourni
+  sans son ombre). Sur téléphone debout, les icônes se resserrent pour tenir à droite de « Démo ».
+
+## D115 — Source du fond de carte repliée
+
+- Demande du propriétaire : la mention « © IGN Géoplateforme » (ou OpenStreetMap) ne s'affiche plus d'office en bas à
+  droite de la carte ; il reste le « i », qui la montre quand on le touche. Elle ne doit pas être retirée : la citation de
+  la source est exigée par les licences IGN et OpenStreetMap.

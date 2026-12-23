@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import bseLogo from '../app/assets/bse-logo-gold.png';
 
 /*
  * Réseaux de Bravo Sierra Events (D98), dessinés ici plutôt que chargés : rien à télécharger, net à toute taille,
@@ -8,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 export const CONTACT_URL = 'https://bravosierraevents.com/';
 
 export const SOCIAL_LINKS = [
+  { id: 'site', href: CONTACT_URL },
   { id: 'discord', href: 'https://discord.gg/Fgh28MbmXf' },
   { id: 'instagram', href: 'https://www.instagram.com/bravosierraevents/' },
   { id: 'youtube', href: 'https://www.youtube.com/@BattleSquad-Events' },
@@ -16,6 +18,13 @@ export const SOCIAL_LINKS = [
 
 function Glyph({ id }: { id: (typeof SOCIAL_LINKS)[number]['id'] }) {
   switch (id) {
+    case 'site': // Logo fourni par le propriétaire, passé en jaune sans son ombre.
+      return (
+        <svg viewBox="0 0 32 32" className="social-ico" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="#000" stroke="var(--line)" />
+          <image href={bseLogo} x="3" y="3" width="26" height="26" />
+        </svg>
+      );
     case 'discord':
       return (
         <svg viewBox="0 0 32 32" className="social-ico" aria-hidden="true">
@@ -53,7 +62,7 @@ function Glyph({ id }: { id: (typeof SOCIAL_LINKS)[number]['id'] }) {
   }
 }
 
-/** Rangée d'icônes vers les réseaux de Bravo Sierra Events (accueil). */
+/** Rangée d'icônes vers le site et les réseaux de Bravo Sierra Events (accueil). */
 export function SocialLinks() {
   const { t } = useTranslation();
   return (

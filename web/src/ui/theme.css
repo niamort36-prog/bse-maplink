@@ -443,6 +443,12 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 .social-link:hover, .social-link:focus-visible { opacity: 1; }
 .social-link:active { transform: scale(0.92); }
 .social-ico { width: 36px; height: 36px; display: block; }
+/* Téléphone debout : les cinq icônes tiennent à côté de « Démo » ; la hauteur garde une cible facile au doigt. */
+@media (max-width: 480px) {
+  .social-links { gap: 0; }
+  .social-link { padding: 8px 2px; }
+  .social-ico { width: min(36px, 9vw); height: min(36px, 9vw); }
+}
 
 /* Battle Royale (D99) : avertissement hors zone, au-dessus de la carte du joueur */
 .br-warning {
