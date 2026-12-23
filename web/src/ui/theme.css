@@ -328,8 +328,9 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 .home-credit { position: absolute; right: 0.6rem; bottom: 3.9rem; font-size: 0.7rem; text-shadow: 0 0 3px #000; }
 .home-top {
   position: absolute; z-index: 1; top: max(1.25rem, env(safe-area-inset-top)); right: max(1.25rem, env(safe-area-inset-right));
-  display: flex; align-items: center; gap: 0.9rem; padding-left: 0.9rem; background: var(--bg); border-radius: var(--radius);
+  display: flex; align-items: center; gap: 0.9rem; padding-left: 0.9rem; background: rgba(10, 15, 15, 0.5); border-radius: var(--radius);
 }
+.home-top .btn { background: none; }
 .home-top .badge { color: var(--text); }
 .home-logo { grid-area: view; justify-self: start; align-self: start; position: relative; margin: max(1.25rem, env(safe-area-inset-top)) 0 0 var(--pad); }
 .home-logo img { display: block; height: clamp(80px, 27vw, 206px); width: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)); }
@@ -369,7 +370,7 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
     grid-template: '. .' minmax(1rem, 2fr) 'logo head' auto 'menu menu' auto '. .' minmax(0, 3fr) 'foot foot' auto / auto minmax(0, 1fr);
   }
   .home-view { position: absolute; inset: 0 0 0 42vw; margin: 0; clip-path: polygon(14vh 0, 100% 0, 100% 100%, 0 100%); }
-  .home-credit { bottom: 5.6rem; right: 1.25rem; }
+  .home-credit { bottom: 5rem; right: 1.25rem; }
   .home-logo { grid-area: logo; align-self: center; margin: 0 0 0 var(--pad); }
   .home-logo img { height: clamp(80px, 10.4vw, 190px); }
   .home-head { align-self: center; padding: 0 0 0 1.7vw; background: none; clip-path: none; }
@@ -378,7 +379,9 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
   .home-menu { width: calc(var(--pad) + clamp(17rem, 32vw, 34rem)); padding-right: 0; }
   .home-menu h2 { font-size: clamp(1.6rem, 2.9vw, 3rem); }
   .home-menu span { font-size: clamp(0.95rem, 1.45vw, 1.4rem); }
-  .home .social-links { padding: 0.35rem; background: var(--bg); border-radius: var(--radius); }
+  /* Logos posés sur la photo : sans fond, détachés par une ombre. */
+  .home .social-link { opacity: 1; filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 3px #000); }
+  .home .social-ico > rect:first-child { fill: none; stroke: none; }
 }
 
 /* Politique de confidentialité (D66) : texte long, lisible. */

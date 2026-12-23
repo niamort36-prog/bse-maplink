@@ -1823,6 +1823,7 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - « Sandbox » (l'ancien « Planif » des maquettes) est annoncé « Bientôt disponible » et n'ouvre rien : contenu à définir.
   Caché dans l'app iPhone d'ici là, Apple refusant les fonctions annoncées mais absentes (règle 2.1).
 - Pas de bloc doré permanent : il apparaît derrière l'entrée survolée à la souris (ou visée au clavier).
-- Logos des réseaux sociaux en jaune sur noir, au lieu de leurs couleurs officielles (remplace ce point de D98).
+- Logos des réseaux sociaux en jaune sur noir, au lieu de leurs couleurs officielles (remplace ce point de D98) ;
+  sans fond quand ils sont posés sur la photo. Cadre « Connecté » et roue dentée sur un fond à 50 %.
 - Photo : BD ORTHO de l'IGN (massif du Caroux), Licence Ouverte, d'où la mention « © IGN ». Elle est embarquée
   (300 Ko, déjà assombrie) et mise en cache d'avance : l'accueil s'affiche aussi hors ligne.
