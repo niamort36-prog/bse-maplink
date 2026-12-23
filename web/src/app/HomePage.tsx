@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerSession } from '../state/playerSession';
 import { isIos } from '../platform/native';
+import { APP_VERSION } from '../platform/appUpdate';
+import { versionName } from '../../native.json';
 import { Icon } from '../ui/Icon';
 import { SocialLinks } from '../ui/SocialLinks';
 import bseLogo from './assets/bse-logo.png';
@@ -50,6 +52,8 @@ export function HomePage() {
       <footer className="home-foot">
         <Link className="btn" to="/demo"><i className="home-play" aria-hidden="true" />{t('demo.title')}</Link>
         <SocialLinks />
+        {/* Numéro lisible, puis empreinte du code : elle change à chaque mise en ligne. */}
+        <small className="home-version">v{versionName} · {APP_VERSION.slice(0, 7)}</small>
       </footer>
     </main>
   );

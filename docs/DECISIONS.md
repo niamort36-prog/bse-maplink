@@ -1836,3 +1836,10 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Téléphone : les boutons de la carte et « Vivant » se cachent tant qu'une fenêtre est ouverte, sinon ils se mêlent à
   son texte ; les outils de mesure gardent la colonne de boutons. Tablette et ordinateur : la fenêtre est à côté de la
   carte (D83, D111), rien ne se cache et seuls le cadre et les boutons posés sur la carte laissent voir à travers.
+
+## D114 — Roue en hexagones, version sur l'accueil
+
+- Demandes du propriétaire. Les boutons de la roue (centre compris) sont des hexagones au lieu de ronds, dans l'app
+  joueur comme dans la console. La roue s'élargit avec le nombre de choix pour que deux voisins ne se chevauchent pas.
+- Accueil, en bas à droite, en petit : `versionName` de `web/native.json` puis les 7 premiers caractères du commit
+  (« dev » en local), pour savoir si un appareil a la dernière mise en ligne.

@@ -362,6 +362,7 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
   grid-area: foot; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
   padding: 1rem max(1.25rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) var(--pad);
 }
+.home-version { width: 100%; margin: -0.35rem 0 -0.4rem; text-align: right; font-size: 0.7rem; line-height: 1; color: #b3b8b8; text-shadow: 0 0 3px #000; }
 .home-play { width: 0; border: 6px solid transparent; border-left: 10px solid var(--gold); border-right: 0; }
 /* Écran large, ou téléphone couché : le menu à gauche, la photo à droite. */
 @media (min-width: 640px) and (orientation: landscape) {
@@ -370,7 +371,7 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
     grid-template: '. .' minmax(1rem, 2fr) 'logo head' auto 'menu menu' auto '. .' minmax(0, 3fr) 'foot foot' auto / auto minmax(0, 1fr);
   }
   .home-view { position: absolute; inset: 0 0 0 42vw; margin: 0; clip-path: polygon(14vh 0, 100% 0, 100% 100%, 0 100%); }
-  .home-credit { bottom: 5rem; right: 1.25rem; }
+  .home-credit { bottom: 5.8rem; right: 1.25rem; }
   .home-logo { grid-area: logo; align-self: center; margin: 0 0 0 var(--pad); }
   .home-logo img { height: clamp(80px, 10.4vw, 190px); }
   .home-head { align-self: center; padding: 0 0 0 1.7vw; background: none; clip-path: none; }
