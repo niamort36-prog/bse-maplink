@@ -50,3 +50,23 @@ désormais par session (D47).
 Limites de ce test : pas de latence réseau réelle, ni de 4G. Le serveur de
 production (Freebox) sera bien moins puissant que ce poste : à refaire
 dessus avant la première partie réelle.
+
+## Résultats — 2026-12-24 (dimensionnement d'un hébergement)
+
+Même poste, passages de 30 s, API en mode dev. Débit mesuré côté client (trames Socket.IO, sans TLS ni en-têtes TCP).
+
+| | 200 joueurs | 500 joueurs | 5 parties de 200 |
+|---|---|---|---|
+| Positions reçues | 6 650/s | 41 700/s | ≈ 33 000/s |
+| Débit par joueur | 9 ko/s | 22 ko/s | 9 ko/s |
+| Débit du serveur | ≈ 14 Mbit/s | ≈ 89 Mbit/s | ≈ 72 Mbit/s |
+| Diffusion p95 | 11 ms | 66 ms | ≈ 35 ms |
+| Processeur de l'API | ≈ 17 % d'un cœur | ≈ 80 % d'un cœur | ≈ 80 % d'un cœur |
+| Mémoire de l'API | 190 Mo | 390 Mo | 480 Mo |
+
+- L'API tient dans **un seul processus** : la limite est la vitesse d'un cœur, pas leur nombre. Le coût suit le carré de la taille des
+  équipes (chaque position part à tous les coéquipiers).
+- Dans le passage à 5 parties, 405 connexions sur 1 000, ouvertes dans la même seconde, ont d'abord été refusées, puis
+  rétablies seules (toutes les positions sont arrivées).
+- Stockage : 269 octets par position avec les index, 74 dans la sauvegarde compressée. À une position toutes les 3 s : 0,32 Mo par joueur
+  et par heure, soit ≈ 0,5 Go pour 200 joueurs pendant 8 h.
