@@ -683,7 +683,7 @@ export function MapObjectTools(props: Props) {
       )}
 
       {mode.kind === 'draw' && (
-        <div className="draw-bar" role="toolbar" aria-label={t(`objects.kind.${mode.objectKind}`)}>
+        <div className={`draw-bar${mode.points.length > 1 ? ' started' : ''}`} role="toolbar" aria-label={t(`objects.kind.${mode.objectKind}`)}>
           <span className="hint">{t(freehand ? 'objects.freehandHint' : `objects.drawHint.${mode.objectKind}`)}</span>
           <div className="row-actions">
             {!AUTO_FINISH[mode.objectKind] && (

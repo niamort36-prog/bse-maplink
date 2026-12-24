@@ -520,15 +520,13 @@
     "placeholder": "Ordre…",
     "give": "Ordonner",
     "hint": "L'ordre descend à toutes les unités en dessous de celle choisie.",
-    "received": "Reçus",
-    "sent": "Donnés",
     "all": "Tous les ordres",
     "ack": "Bien reçu",
     "ackedAt": "reçu à {{time}}",
     "acks": "{{acked}}/{{total}} reçus",
     "empty": "Aucun ordre.",
     "incoming": "Ordre",
-    "open": "Ouvrir les ordres"
+    "channelHint": "Envoyer comme ordre : chacun doit en accuser réception."
   },
   "orbat": {
     "title": "ORBAT",

@@ -1,4 +1,4 @@
-import { canSendOrder, type ChatActor, type Message, type Order, type SendMessage, type SendOrder } from '@bse/shared';
+import { canSendOrder, type ChatActor, type Message, type Order, type SendChannelOrder, type SendMessage, type SendOrder } from '@bse/shared';
 
 /*
  * Règles d'affichage du chat, pures et testées. Le serveur a déjà filtré ce
@@ -13,7 +13,8 @@ export type ShownMessage = Message & { pending?: boolean };
 export interface PendingSend {
   type: 'message' | 'order';
   gameId: string;
-  body: (SendMessage | SendOrder) & { id: string };
+  /** Un ordre avec `channel` part dans une discussion (D122), sinon à un nœud de l'arbre. */
+  body: (SendMessage | SendOrder | SendChannelOrder) & { id: string };
   at: number;
 }
 
@@ -21,6 +22,47 @@ export function threadOf(m: Pick<Message, 'channel' | 'senderMembershipId' | 're
   if (m.channel !== 'dm') return m.channel;
   const other = m.senderMembershipId === me ? m.recipientMembershipId : m.senderMembershipId;
   return `dm:${other ?? '?'}`;
+}
+
+export type ShownOrder = Order & { pending?: boolean };
+
+/**
+ * Fil où ranger un ordre (D122). L'orga parle dans « Orga » ; un ordre donné à un nœud de l'arbre, ou dans un canal
+ * que je n'ai plus (`tabs`), se lit avec mon escouade, sinon avec l'équipe.
+ */
+export function threadOfOrder(o: Order, me: string | null, tabs: readonly string[]): ThreadKey {
+  if (o.channel === 'dm') return `dm:${o.senderMembershipId === me ? (o.recipients[0]?.membershipId ?? '?') : (o.senderMembershipId ?? '?')}`;
+  const wanted = o.senderMembershipId === null ? 'orga' : (o.channel ?? (o.unitId ? 'unit' : 'team'));
+  return tabs.includes(wanted) ? wanted : 'team';
+}
+
+/** Ordres du serveur + ceux donnés dans une discussion et pas encore partis. */
+export function mergeOrders(
+  server: readonly Order[],
+  pending: readonly PendingSend[],
+  gameId: string,
+  me: { membershipId: string | null; name: string; teamId: string | null; unitId: string | null },
+): ShownOrder[] {
+  const extra = pending.flatMap((p): ShownOrder[] => {
+    if (p.type !== 'order' || p.gameId !== gameId || !('channel' in p.body) || server.some((o) => o.id === p.body.id)) return [];
+    const b = p.body as SendChannelOrder;
+    return [{
+      id: b.id,
+      gameId,
+      teamId: me.teamId ?? '',
+      unitId: b.channel === 'unit' ? me.unitId : null,
+      unitName: null,
+      channel: b.channel,
+      senderMembershipId: me.membershipId,
+      senderName: me.name,
+      body: b.body,
+      position: b.position ?? null,
+      createdAt: new Date(p.at).toISOString(),
+      recipients: b.recipientMembershipId ? [{ membershipId: b.recipientMembershipId, name: '', ackAt: null }] : [],
+      pending: true,
+    }];
+  });
+  return extra.length ? [...server, ...extra] : (server as ShownOrder[]);
 }
 
 export function isUnread(m: Message, me: string | null): boolean {

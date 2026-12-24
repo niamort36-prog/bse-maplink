@@ -96,7 +96,7 @@ server/src
   live/               temps réel : rooms.ts (QUI voit quoi), service.ts (positions,
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
-  chat/               messages (canaux, privés, accusés de lecture) et ordres (destinataires figés, accusés)
+  chat/               messages (canaux, privés, accusés de lecture) et ordres (dans une discussion, D122, ou à un nœud de l'arbre ; destinataires figés, accusés)
   moderation/         signalements (D108) : service.ts (signaler ce qu'on voit, traiter : retirer le contenu ou le joueur), routes.ts
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   stance/             dispositif du groupe (D121) : service.ts (places calculées par shared/stance.ts, en mémoire, suivent le chef à chaque
@@ -166,7 +166,7 @@ web/src
   moderation/         signalements et blocage (D108) : ReportForm (joueur), blocks (joueurs bloqués sur l'appareil), useReports +
                       ReportsPanel (console, Direct → « Signalements ») ; console/DeleteAccount (suppression du compte)
   chat/               chat et ordres : useChat (synchro + file hors ligne + notifications), model (pur, testé),
-                      ChatPanel, OrdersPanel, OrderAlert — partagés entre app joueur et console
+                      ChatPanel (messages et ordres du joueur dans la même discussion, D122), OrdersPanel (console), OrderAlert, OrderAcks
   orbat/              OrbatEditor (arbre + glisser-déposer au doigt, useDrag), tree (pur, testé),
                       OrbatPanel (téléphone, depuis la photo live) ; la console l'utilise dans l'onglet ORBAT
   tools/              outils (§4.7) : coords (UTM/MGRS, grille ; pur, testé), measure, profile (IGN elevationLine),
@@ -295,7 +295,7 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   se reconnecte pas de lui-même. Le client vérifie sa session (`/me`) puis se
   reconnecte ou l'oublie (voir `useLiveGame`).
 - **Densité d'interface** (D57) : 56 px tactiles par défaut ; la console se resserre seulement sous
-  `.console` + `(min-width: 1000px) and (pointer: fine)` (ui/theme.css), et l'écran joueur sur ordinateur (D83, 44 px). Ne pas réduire `--touch` ailleurs.
+  `.console` + `(min-width: 1000px) and (pointer: fine)` (ui/theme.css), et l'écran joueur sur ordinateur (D83, 44 px) ou, en paysage sur téléphone, ses messages, options de carte et barre de tracé (D122, 44 px). Ne pas réduire `--touch` ailleurs.
   Une nouvelle fenêtre du joueur (`.player-panel`) doit tenir sur ~600 px : replier l'accessoire (`<details className="fold">`).
   Sur ordinateur (D83) et tablette (D111), toute `.player-panel` devient la colonne de droite et la carte se réduit à côté (map/map.css) :
   ne pas lui donner de position propre hors de cette règle.

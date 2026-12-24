@@ -123,12 +123,34 @@ export const sendOrderSchema = z.object({
 });
 export type SendOrder = z.input<typeof sendOrderSchema>;
 
+/** Fils de discussion où un ordre peut être donné (D122) : tous les canaux d'équipe et les messages privés. */
+export const ORDER_CHANNELS = ['team', 'unit', 'command', 'dm'] as const;
+export type OrderChannel = (typeof ORDER_CHANNELS)[number];
+
+/** Ordre donné dans une discussion (D122) : il vise les subordonnés qui lisent ce fil. */
+export const sendChannelOrderSchema = z
+  .object({
+    id: z.uuid(),
+    channel: z.enum(ORDER_CHANNELS),
+    /** Pour un ordre en privé. */
+    recipientMembershipId: z.uuid().nullable().default(null),
+    body: z.string().trim().min(1).max(500),
+    position: lonLat.nullable().default(null),
+  })
+  .refine((o) => (o.channel === 'dm') === (o.recipientMembershipId !== null), {
+    message: 'Un destinataire est requis pour un ordre privé, et seulement dans ce cas.',
+    path: ['recipientMembershipId'],
+  });
+export type SendChannelOrder = z.input<typeof sendChannelOrderSchema>;
+
 export const orderSchema = z.object({
   id: z.uuid(),
   gameId: z.uuid(),
   teamId: z.uuid(),
   unitId: z.uuid().nullable(),
   unitName: z.string().nullable(),
+  /** Discussion où l'ordre a été donné (D122) ; null : donné à un nœud de l'arbre. */
+  channel: z.enum(ORDER_CHANNELS).nullable(),
   senderMembershipId: z.uuid().nullable(),
   senderName: z.string(),
   body: z.string(),
@@ -153,4 +175,40 @@ export function canSendOrder(actor: ChatActor, target: { teamId: string; unitId:
   if (actor.level <= LEVEL.commander) return { ok: true };
   if (!actor.unitId || !target.unitId || !isInSubtree(units, actor.unitId, target.unitId)) return { ok: false, reason: 'OUT_OF_BRANCH' };
   return { ok: true };
+}
+
+/** Un ordre donné dans une discussion se lit comme un message de ce fil ; null : ordre à un nœud de l'arbre. */
+export function orderFacts(o: Pick<Order, 'channel' | 'teamId' | 'unitId' | 'senderMembershipId' | 'recipients'>): MessageFacts | null {
+  if (!o.channel) return null;
+  return {
+    channel: o.channel,
+    teamId: o.teamId,
+    unitId: o.unitId,
+    recipientMembershipId: o.channel === 'dm' ? (o.recipients[0]?.membershipId ?? null) : null,
+    senderMembershipId: o.senderMembershipId,
+  };
+}
+
+/**
+ * Qui reçoit un ordre donné dans une discussion (D122) : les membres de l'équipe qui lisent ce fil et sont
+ * d'un grade inférieur à l'émetteur. Vide : l'ordre n'est pas permis ici.
+ */
+export function channelOrderRecipients(
+  actor: ChatActor,
+  channel: OrderChannel,
+  recipientMembershipId: string | null,
+  members: ReadonlyArray<{ membershipId: string; teamId: string | null; unitId: string | null; level: number }>,
+  units: readonly UnitNode[],
+): string[] {
+  if (actor.kind === 'orga' || actor.marshal || actor.level >= LEVEL.player || !canSendMessage(actor, channel).ok) return [];
+  const facts: MessageFacts = {
+    channel,
+    teamId: actor.teamId,
+    unitId: channel === 'unit' ? actor.unitId : null,
+    recipientMembershipId,
+    senderMembershipId: actor.membershipId,
+  };
+  return members
+    .filter((m) => m.teamId === actor.teamId && m.level > actor.level && canReadMessage({ ...m, kind: 'member' }, facts, units))
+    .map((m) => m.membershipId);
 }

@@ -22,7 +22,7 @@ import { setLowPower } from '../map/power';
 import { useClock } from '../ui/useClock';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { BLUFOR_COLOR, canEditObject, canLeadStance, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES, stanceUnits, type StanceInput } from '@bse/shared';
+import { BLUFOR_COLOR, canEditObject, canLeadStance, channelOrderRecipients, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES, stanceUnits, type StanceInput } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
 import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
@@ -31,7 +31,6 @@ import { MapObjectTools } from '../objects/MapObjectTools';
 import type { ShownObject } from '../objects/outbox';
 import { useChat } from '../chat/useChat';
 import { ChatPanel } from '../chat/ChatPanel';
-import { OrdersPanel } from '../chat/OrdersPanel';
 import { OrderAlert } from '../chat/OrderAlert';
 import { OrbatPanel } from '../orbat/OrbatPanel';
 import { useGridLayer } from '../map/gridLayer';
@@ -128,7 +127,7 @@ export function PlayerMapPage() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -485,7 +484,7 @@ export function PlayerMapPage() {
   );
   const myTeam = live.snapshot?.teams.filter((x) => x.id === profile?.team?.id) ?? [];
   const canWrite = gameStatus !== 'archived';
-  const toggle = (p: 'chat' | 'orders' | 'referee') => {
+  const toggle = (p: 'chat' | 'referee') => {
     setMenuOpen(false);
     setPanel((cur) => (cur === p ? null : p));
   };
@@ -770,7 +769,7 @@ export function PlayerMapPage() {
       {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} canShow={(id) => zones.zones.some((z) => z.id === id)} onShow={showZone} />}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
-      {profile && chat.toAck[0] && panel !== 'orders' && (
+      {profile && chat.toAck[0] && panel !== 'chat' && (
         <OrderAlert order={chat.toAck[0]} more={chat.toAck.length - 1} onAck={() => void chat.ack(chat.toAck[0]!.id)} onLocate={locate} />
       )}
       {profile && marshal && panel === 'referee' && (
@@ -838,17 +837,12 @@ export function PlayerMapPage() {
         )}
         {profile && (
           <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
-            <Icon name="mail" />{chat.unread.total + missionAcks > 0 && <span className="count-badge">{chat.unread.total + missionAcks}</span>}
+            <Icon name="mail" />{chat.unread.total + missionAcks + chat.toAck.length > 0 && <span className="count-badge">{chat.unread.total + missionAcks + chat.toAck.length}</span>}
           </button>
         )}
         {profile && marshal && (
           <button className="btn btn-icon btn-primary" aria-label={t('referee.title')} title={t('referee.title')} aria-expanded={panel === 'referee'} onClick={() => toggle('referee')}>
             <Icon name="whistle" />
-          </button>
-        )}
-        {profile && !marshal && (
-          <button className="btn btn-icon" aria-label={t('orders.open')} aria-expanded={panel === 'orders'} onClick={() => toggle('orders')}>
-            ⚑{chat.toAck.length > 0 && <span className="count-badge">{chat.toAck.length}</span>}
           </button>
         )}
         {profile && medic.enabled && (
@@ -999,23 +993,12 @@ export function PlayerMapPage() {
           onClose={() => setPanel(null)}
           missions={marshal ? [] : missions.missions}
           canPhoto={!off.has('photos')}
+          canOrder={(channel, peer) => channelOrderRecipients({ ...actor, marshal }, channel, peer, members, units).length > 0}
           missionActions={{
             ack: (id) => void missions.ack(id).catch(() => setNotice(t('missions.ackFailed'))),
             phaseDone: (id, phaseId) => void missions.setPhase(id, phaseId, true).catch(() => setNotice(t('missions.sendFailed'))),
             report: (id, body) => missions.report(id, body).then(() => true, () => false),
           }}
-        />
-      )}
-      {panel === 'orders' && profile && (
-        <OrdersPanel
-          chat={chat}
-          actor={actor}
-          teams={myTeam}
-          units={units}
-          myPosition={myPosition}
-          canWrite={canWrite}
-          onLocate={locate}
-          onClose={() => setPanel(null)}
         />
       )}
 

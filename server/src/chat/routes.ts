@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, messageSchema, orderSchema, sendMessageSchema, sendOrderSchema } from '@bse/shared';
+import { apiErrorSchema, messageSchema, orderSchema, sendChannelOrderSchema, sendMessageSchema, sendOrderSchema } from '@bse/shared';
 import { requireSession } from '../auth/guard.js';
 import { actorFor } from '../access/actor.js';
 import { loadGame } from '../access/games.js';
@@ -79,6 +79,21 @@ export const chatRoutes: FastifyPluginAsyncZod = async (app) => {
       const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
       await assertWritable(req.params.gameId);
       return app.chat.sendOrder(req.params.gameId, actor, req.body);
+    },
+  );
+
+  // Route à part : un ancien serveur ignorerait `channel` et enverrait un ordre privé à toute l'équipe.
+  app.post(
+    '/games/:gameId/channel-orders',
+    {
+      preHandler: requireSession,
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      schema: { tags: ['ordres'], summary: 'Donner un ordre dans une discussion (à ses subordonnés qui la lisent)', security, params: gameParams, body: sendChannelOrderSchema, response: { 200: orderSchema, ...errors } },
+    },
+    async (req) => {
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      await assertWritable(req.params.gameId);
+      return app.chat.sendChannelOrder(req.params.gameId, actor, req.body);
     },
   );
 

@@ -204,6 +204,13 @@
       "when": 1798074435637,
       "tag": "0028_young_baron_strucker",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798088567717,
+      "tag": "0029_nosy_landau",
+      "breakpoints": true
     }
   ]
 }

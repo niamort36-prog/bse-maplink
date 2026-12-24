@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Message, Order, SendMessage, SendOrder } from '@bse/shared';
+import type { Message, Order, SendChannelOrder, SendMessage, SendOrder } from '@bse/shared';
 import { api, ApiRequestError, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
 import { newId } from '../objects/outbox';
 import { readCache, writeCache } from '../offline/localCache';
 import { notify, vibrate } from '../platform/notify';
-import { applyAck, applyRead, isUnread, mergeMessages, ordersToAck, threadOf, upsertMessage, upsertOrder, type PendingSend, type ThreadKey } from './model';
+import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, ordersToAck, threadOf, upsertMessage, upsertOrder, type PendingSend, type ThreadKey } from './model';
 
 /** File hors ligne des messages et ordres (§7) : persistée, envoyée dans l'ordre. */
 const usePending = create<{ list: PendingSend[]; push: (p: PendingSend) => void; shift: () => void }>()(
@@ -54,6 +54,8 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
   known.current = messages;
   const pending = usePending((s) => s.list);
   const flushing = useRef(false);
+  /** Dernier envoi refusé par le serveur : dit dans le chat, sinon le texte disparaîtrait sans explication. */
+  const [refused, setRefused] = useState<unknown>(null);
   const meId = me.membershipId;
   /** Côté orga, pas d'accusé de lecture serveur : on compte depuis la dernière ouverture. */
   const [orgaSeenAt, setOrgaSeenAt] = useState(() => Date.now());
@@ -76,13 +78,14 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
         const p = usePending.getState().list[0];
         if (!p) break;
         try {
-          const path = p.type === 'message' ? 'messages' : 'orders';
+          const path = p.type === 'message' ? 'messages' : 'channel' in p.body ? 'channel-orders' : 'orders';
           const saved = await api<Message | Order>(`/games/${p.gameId}/${path}`, { as, method: 'POST', body: p.body });
           if (p.type === 'message') setMessages((l) => upsertMessage(l, saved as Message));
           else setOrders((l) => upsertOrder(l, saved as Order));
         } catch (err) {
           // Coupure : on garde. Refus du serveur : abandonné (il arbitre).
           if (err instanceof ApiRequestError && (err.code === 'NETWORK' || err.status === 401)) break;
+          setRefused(err);
         }
         usePending.getState().shift();
       }
@@ -134,6 +137,7 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
     (body: Omit<SendMessage, 'id'>): string | null => {
       if (!gameId) return null;
       const id = newId();
+      setRefused(null);
       usePending.getState().push({ type: 'message', gameId, body: { ...body, id }, at: Date.now() });
       void flush();
       return id;
@@ -154,8 +158,9 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
   );
 
   const sendOrder = useCallback(
-    (body: Omit<SendOrder, 'id'>) => {
+    (body: Omit<SendOrder, 'id'> | Omit<SendChannelOrder, 'id'>) => {
       if (!gameId) return;
+      setRefused(null);
       usePending.getState().push({ type: 'order', gameId, body: { ...body, id: newId() }, at: Date.now() });
       void flush();
     },
@@ -187,6 +192,8 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
 
   const shown = useMemo(() => (gameId ? mergeMessages(messages, pending, gameId, me) : []), [messages, pending, gameId, me]);
 
+  const shownOrders = useMemo(() => (gameId ? mergeOrders(orders, pending, gameId, me) : []), [orders, pending, gameId, me]);
+
   const unread = useMemo(() => {
     const byThread = new Map<ThreadKey, number>();
     for (const m of shown) {
@@ -200,7 +207,7 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
 
   const pendingCount = pending.filter((p) => p.gameId === gameId).length;
 
-  return { messages: shown, orders, send, receive, sendOrder, markRead, ack, unread, toAck: ordersToAck(orders, meId), pendingCount };
+  return { messages: shown, orders: shownOrders, refused, send, receive, sendOrder, markRead, ack, unread, toAck: ordersToAck(orders, meId), pendingCount };
 }
 
 export type ChatState = ReturnType<typeof useChat>;

@@ -319,7 +319,7 @@ try {
     await go('/app');
     await look(off(10, -30), 16);
   };
-  const BUTTONS = { menu: '=Menu', chat: '=Ouvrir les messages', orders: '=Ouvrir les ordres', layers: '=Fond de carte', follow: '=Me suivre', night: '=Mode nuit' };
+  const BUTTONS = { menu: '=Menu', chat: '=Ouvrir les messages', layers: '=Fond de carte', follow: '=Me suivre', night: '=Mode nuit' };
 
   // Soldat
   await player('soldier');
@@ -344,10 +344,10 @@ try {
   await player('leader');
   await shot('order-alert', { alert: '.order-alert', ack: '=Bien reçu' });
   await tap('=Bien reçu');
-  await tap('=Ouvrir les ordres');
-  await js(`document.querySelector('.player-panel select')?.dispatchEvent(new Event('change', { bubbles: true }))`);
+  await tap('=Ouvrir les messages', 700);
+  await tap('=Escouade');
   await fill('.player-panel input.grow', 'Appui sur la lisière, puis bond par binômes.');
-  await shot('orders', { target: '~Destinataire', text: '.chat-input-row', give: '=Ordonner' });
+  await shot('orders', { channel: '=Escouade', text: '.chat-input-row', give: '.chat-order-btn' });
   await tap('=Fermer');
   await tap('=Menu');
   await shot('leader-menu', { invite: '=Inviter', orbat: '=ORBAT de l\'équipe' });
@@ -364,9 +364,10 @@ try {
   await tap('=Commandement', 700);
   await shot('command-chat', { tab: '=Commandement', list: '.chat-list' });
   await tap('=Fermer');
-  await tap('=Ouvrir les ordres', 700);
+  await tap('=Ouvrir les messages', 700);
   await fill('.player-panel input.grow', 'Alpha et Bravo : assaut sur la ferme à 14 h 30.');
-  await shot('command-orders', { target: '~Destinataire', give: '=Ordonner', acks: '.order-row' });
+  await tap('.chat-order-btn', 900);
+  await shot('command-orders', { channel: '=Équipe', give: '.chat-order-btn', acks: '.chat-order:last-child' });
   await tap('=Fermer');
   await press('contextmenu', off(100, -120));
   await tap('=Perks');

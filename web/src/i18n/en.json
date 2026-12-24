@@ -520,15 +520,13 @@
     "placeholder": "Order…",
     "give": "Order",
     "hint": "The order goes down to every unit below the chosen one.",
-    "received": "Received",
-    "sent": "Given",
     "all": "All orders",
     "ack": "Roger",
     "ackedAt": "acknowledged at {{time}}",
     "acks": "{{acked}}/{{total}} acknowledged",
     "empty": "No orders.",
     "incoming": "Order",
-    "open": "Open orders"
+    "channelHint": "Send as an order: everyone must acknowledge it."
   },
   "orbat": {
     "title": "ORBAT",

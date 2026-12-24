@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canReadMessage, canSendMessage, canSendOrder, sendMessageSchema, type ChatActor, type MessageFacts } from '../index.js';
+import { canReadMessage, canSendMessage, canSendOrder, channelOrderRecipients, sendMessageSchema, type ChatActor, type MessageFacts } from '../index.js';
 
 // Équipe A : section S > groupes G1, G2.
 const units = [
@@ -68,6 +68,24 @@ describe('écriture', () => {
   });
   it('message privé : destinataire obligatoire', () => {
     expect(sendMessageSchema.safeParse({ id: '00000000-0000-4000-8000-000000000001', channel: 'dm', body: 'yo' }).success).toBe(false);
+  });
+});
+
+describe('ordres dans une discussion (D122)', () => {
+  const at = (membershipId: string, level: number, unitId: string | null, teamId = 'A') => ({ membershipId, level, unitId, teamId });
+  const all = [at('cdt', 2, null), at('cpt', 3, 'S'), at('sl', 4, 'G1'), at('a', 5, 'G1'), at('b', 5, 'G2'), at('r', 5, null, 'B')];
+  const to = (actor: ChatActor, channel: 'team' | 'unit' | 'command' | 'dm', peer: string | null = null) => channelOrderRecipients(actor, channel, peer, all, units);
+  it('les subordonnés qui lisent le fil, jamais un supérieur ni l\'adversaire', () => {
+    expect(to(m('cpt', 3, 'S'), 'team')).toEqual(['sl', 'a', 'b']);
+    expect(to(m('sl', 4, 'G1'), 'unit')).toEqual(['a']);
+    expect(to(m('cdt', 2, null), 'command')).toEqual(['cpt']);
+    expect(to(m('cpt', 3, 'S'), 'command')).toEqual([]);
+  });
+  it('en privé : à un subordonné de son équipe seulement ; un joueur n\'ordonne jamais', () => {
+    expect(to(m('cdt', 2, null), 'dm', 'sl')).toEqual(['sl']);
+    expect(to(m('sl', 4, 'G1'), 'dm', 'cpt')).toEqual([]);
+    expect(to(m('cdt', 2, null), 'dm', 'r')).toEqual([]);
+    expect(to(m('a', 5, 'G1'), 'unit')).toEqual([]);
   });
 });
 

@@ -55,7 +55,6 @@ import { useOverlaysLayer } from '../map/overlaysLayer';
 import { useOverlays } from '../overlays/useOverlays';
 import { OverlaysPanel } from '../overlays/OverlaysPanel';
 
-const ORGA_ACTOR = { kind: 'orga' as const };
 
 const ORGA_OWNER = { membershipId: null, name: 'Orga', teamId: null, unitId: null };
 
@@ -296,7 +295,7 @@ export function LiveTab({ game }: { game: Game }) {
           />
         )}
         {sideTab === 'orders' && (
-          <OrdersPanel embedded chat={chat} actor={ORGA_ACTOR} teams={teams} units={units} myPosition={null} canWrite={writable} onLocate={locate} />
+          <OrdersPanel chat={chat} teams={teams} units={units} canWrite={writable} onLocate={locate} />
         )}
         {sideTab === 'zones' &&
           (zone ? (

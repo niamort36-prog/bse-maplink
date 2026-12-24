@@ -322,7 +322,6 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <thead><tr><th>Bouton</th><th>Rôle</th></tr></thead>
     <tr><td><span class="sym">☰</span> Menu</td><td>Profil, inviter, ORBAT, drones, Meshtastic, quitter (chapitre 6).</td></tr>
     <tr><td><span class="sym">✉</span> Messages</td><td>Le chat. Une pastille compte les messages non lus (chapitre 10).</td></tr>
-    <tr><td><span class="sym">⚑</span> Ordres</td><td>Ordres reçus et donnés. Une pastille compte les ordres à accuser (chapitre 11).</td></tr>
     <tr><td><span class="sym">▦</span> Fond de carte</td><td>Fonds, boussole, grille MGRS, relief 3D, carte hors ligne (chapitre 7).</td></tr>
     <tr><td><span class="sym">◎</span> Me suivre</td><td>Ramène la carte sur votre position et la garde centrée sur vous à chaque déplacement (bouton doré). Faire glisser la carte à la main, ou retoucher le bouton, arrête le suivi. Grisé tant que le GPS n'a pas de position.</td></tr>
     <tr><td><span class="sym">N</span> / <span class="sym">⇧</span></td><td><span class="ui">« Nord en haut »</span>, ou <span class="ui">« Suivre le cap »</span> : la carte tourne avec vous.</td></tr>
@@ -480,7 +479,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h1>Messages</h1>
   <div class="side">
     <div>
-      <p class="lead">Le bouton <span class="key">✉</span>. Une pastille compte les non-lus.</p>
+      <p class="lead">Le bouton <span class="key">✉</span>. Une pastille compte les non-lus et les ordres à accuser.</p>
       <h2>Les canaux</h2>
       <table class="w2">
         <tr><td>« Équipe »</td><td>Toute votre équipe.</td></tr>
@@ -525,22 +524,21 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 <section class="chap" id="c11">
   <div class="kicker">Chapitre 11</div>
   <h1>Ordres</h1>
-  <p class="lead">Le bouton <span class="key">⚑</span>. Un ordre n'est pas un message : il doit être accusé, et le chef voit qui l'a reçu.</p>
+  <p class="lead">Les ordres se donnent et se lisent dans les messages <span class="key">✉</span>. Un ordre n'est pas un message : il doit être accusé, et le chef voit qui l'a reçu.</p>
   <h2>Recevoir un ordre</h2>
   <ol class="steps">
     <li>L'ordre arrive en alerte par-dessus la carte, avec vibration.</li>
     <li>S'il porte une position, touchez-la pour la voir sur la carte.</li>
-    <li>Touchez <span class="ui">« Bien reçu »</span> : votre chef voit l'heure de votre accusé.</li>
+    <li>Touchez <span class="ui">« Bien reçu »</span> : votre chef voit l'heure de votre accusé. Le bouton est aussi sous l'ordre, dans sa discussion.</li>
   </ol>
   <h2>Donner un ordre <span class="tag">chefs</span></h2>
   <ol class="steps">
-    <li>Ouvrez <span class="key">⚑</span>.</li>
-    <li><span class="ui">« Destinataire »</span> : une unité de votre branche, ou <span class="ui">« Toute l'équipe »</span> pour un commandant. L'ordre descend à toutes les unités en dessous.</li>
-    <li>Écrivez dans <span class="ui">« Ordre… »</span> ; joignez votre position si utile.</li>
-    <li><span class="ui">« Ordonner »</span>. Les destinataires sont figés à cet instant.</li>
-    <li>Le compteur <span class="ui">« 3/5 reçus »</span> se remplit au fil des accusés.</li>
+    <li>Ouvrez <span class="key">✉</span> et choisissez la discussion : <span class="ui">« Équipe »</span>, <span class="ui">« Escouade »</span>, <span class="ui">« Commandement »</span> ou un équipier dans <span class="ui">« Privés »</span>.</li>
+    <li>Écrivez votre texte ; joignez votre position si utile.</li>
+    <li>Touchez <span class="ui">« Ordre »</span> au lieu de <span class="ui">« Envoyer »</span>. Il part à tous ceux de la discussion qui ont un grade inférieur au vôtre, figés à cet instant.</li>
+    <li>L'ordre s'affiche dans la discussion ; <span class="ui">« 3/5 reçus »</span> se remplit au fil des accusés. Touchez-le pour voir qui manque.</li>
   </ol>
-  <p>Les onglets <span class="ui">« Reçus »</span> et <span class="ui">« Donnés »</span> gardent l'historique.</p>
+  <p>Le bouton <span class="ui">« Ordre »</span> n'apparaît que si quelqu'un est sous vos ordres dans la discussion.</p>
 
   <h1 id="c12" class="sub-chap"><span class="kicker" style="display:block">Chapitre 12</span>ORBAT sur le téléphone</h1>
   <div class="side">
@@ -1182,7 +1180,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="grid">
     <thead><tr><th>Droit</th><th>Commandant</th><th>Capitaine</th><th>Chef de groupe</th><th>Soldat</th></tr></thead>
     <tr><td>Canal « Commandement »</td><td>oui</td><td>oui</td><td>—</td><td>—</td></tr>
-    <tr><td>Donner des ordres</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
+    <tr><td>Donner des ordres (aux grades inférieurs de la discussion)</td><td>oui</td><td>oui</td><td>oui</td><td>—</td></tr>
     <tr><td>Inviter (grade inférieur)</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
     <tr><td>Organiser l'ORBAT</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>
     <tr><td>Modifier les objets d'un grade inférieur</td><td>toute l'équipe</td><td>sa branche</td><td>sa branche</td><td>—</td></tr>

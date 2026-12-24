@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { COMMAND_MAX_LEVEL, missionOpen, missionThread, type Mission } from '@bse/shared';
+import { COMMAND_MAX_LEVEL, missionOpen, missionThread, ORDER_CHANNELS, type Mission, type OrderChannel } from '@bse/shared';
 import { MissionCard, type MissionActions } from '../missions/MissionCard';
 import { hhmm } from '../objects/render';
 import { notificationPermission, requestNotifications } from '../platform/notify';
-import { isUnread, threadOf, type ShownMessage, type ThreadKey } from './model';
+import { ApiRequestError } from '../api/client';
+import { errorMessage } from '../ui/errors';
+import { isUnread, ordersToAck, threadOf, threadOfOrder, type ShownMessage, type ThreadKey } from './model';
+import { OrderAcks } from './OrderAcks';
 import type { ChatState } from './useChat';
 import { Icon } from '../ui/Icon';
 import { ReportForm } from '../moderation/ReportForm';
@@ -34,13 +37,15 @@ interface Props {
   missionActions?: MissionActions;
   /** Photos permises par l'orga (profils d'options, D95). */
   canPhoto?: boolean;
+  /** Joueur : a-t-il quelqu'un sous ses ordres dans ce fil (D122) ? Affiche le bouton « Ordre ». */
+  canOrder?: (channel: OrderChannel, peer: string | null) => boolean;
   /** Partie du joueur : signaler un message, bloquer son auteur (D108). */
   gameId?: string | null;
 }
 
 /** Chat (§4.8) : canaux équipe, escouade, commandement, orga, messages privés. */
-export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], missionActions, canPhoto, gameId = null }: Props) {
-  const { t } = useTranslation();
+export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], missionActions, canPhoto, canOrder, gameId = null }: Props) {
+  const { t, i18n } = useTranslation();
   const tabs: Tab[] =
     mode === 'orga'
       ? ['orga', 'staff', 'listen']
@@ -64,6 +69,15 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
     return chat.messages.filter((m) => threadOf(m, me.membershipId) === thread && !(m.senderMembershipId && blocked.includes(m.senderMembershipId)));
   }, [chat.messages, tab, thread, me.membershipId, blocked]);
 
+  // Les ordres se lisent dans leur discussion (D122) ; la console a son propre onglet « Ordres ».
+  const orders = mode === 'player' ? chat.orders.map((o) => ({ o, thread: threadOfOrder(o, me.membershipId, tabs) })) : [];
+  const toAck = new Set(ordersToAck(chat.orders, me.membershipId).map((o) => o.id));
+  const ackCount = (match: (k: ThreadKey) => boolean) => orders.filter((x) => toAck.has(x.o.id) && match(x.thread)).length;
+  const items = [
+    ...visible.map((m) => ({ m, o: null, at: m.createdAt })),
+    ...orders.filter((x) => x.thread === thread).map(({ o }) => ({ m: null, o, at: o.createdAt })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+
   // Ouvrir un fil le marque lu.
   const { markRead } = chat;
   useEffect(() => {
@@ -73,7 +87,8 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
-  }, [visible.length, tab, peer]);
+    // Un ordre parti gagne sa ligne d'accusés : on redescend aussi à ce moment.
+  }, [items.length, items.at(-1)?.o?.pending, tab, peer]);
 
   const pinned = missions.filter((m) => missionOpen(m) && missionThread(m) === tab);
   const nameOf = (id: string | null) => teammates.find((p) => p.id === id)?.name ?? chat.messages.find((m) => m.senderMembershipId === id)?.senderName ?? '?';
@@ -95,11 +110,23 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
     setWithPosition(false);
   };
 
-  const conversations = useMemo(() => {
-    const ids = new Set<string>();
-    for (const m of chat.messages) if (m.channel === 'dm') ids.add(threadOf(m, me.membershipId).slice(3));
-    return [...ids];
-  }, [chat.messages, me.membershipId]);
+  const orderHere = ORDER_CHANNELS.find((c) => c === tab);
+  const giveOrder = orderHere && canOrder?.(orderHere, peer) ? orderHere : null;
+  const submitOrder = () => {
+    if (!giveOrder || !text.trim()) return;
+    chat.sendOrder({
+      channel: giveOrder,
+      recipientMembershipId: giveOrder === 'dm' ? peer : null,
+      body: text.trim(),
+      position: withPosition && myPosition ? { lon: myPosition[0], lat: myPosition[1] } : null,
+    });
+    setText('');
+    setWithPosition(false);
+  };
+
+  const conversations = [
+    ...new Set([...chat.messages.filter((m) => m.channel === 'dm').map((m) => threadOf(m, me.membershipId)), ...orders.map((x) => x.thread).filter((k) => k.startsWith('dm:'))]),
+  ].map((k) => k.slice(3));
 
   const tick = (m: ShownMessage) => {
     if (m.senderMembershipId !== me.membershipId || mode === 'orga') return null;
@@ -112,30 +139,31 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
 
   return (
     <div className={embedded ? 'chat-panel chat-embedded panel' : 'player-panel chat-panel'} role="dialog" aria-label={t('chat.title')}>
-      <div className="topbar" style={{ marginBottom: '0.5rem' }}>
-        <h2 style={{ margin: 0, color: 'var(--gold)' }}>{t('chat.title')}</h2>
+      <div className="topbar chat-top">
+        <h2>{t('chat.title')}</h2>
         {notif === 'default' && (
           <button className="btn" onClick={() => void requestNotifications().then(setNotif)}>{t('chat.enableNotifications')}</button>
         )}
         {onClose && <button className="btn btn-icon" onClick={onClose} aria-label={t('common.close')}>✕</button>}
-      </div>
-
-      <div className="chat-tabs" role="tablist">
-        {tabs.map((x) => {
-          const n = x === 'dm' ? [...chat.unread.byThread].filter(([k]) => k.startsWith('dm:')).reduce((s, [, v]) => s + v, 0) : x === 'listen' ? 0 : chat.unread.byThread.get(x) ?? 0;
-          return (
-            <button key={x} role="tab" aria-selected={tab === x} className="btn" onClick={() => { setTab(x); setPeer(null); }}>
-              {t(`chat.channel.${x}`)}
-              {n > 0 && <span className="count-badge">{n}</span>}
-            </button>
-          );
-        })}
+        <div className="chat-tabs" role="tablist">
+          {tabs.map((x) => {
+            const n =
+              ackCount((k) => (x === 'dm' ? k.startsWith('dm:') : k === x)) +
+              (x === 'dm' ? [...chat.unread.byThread].filter(([k]) => k.startsWith('dm:')).reduce((s, [, v]) => s + v, 0) : x === 'listen' ? 0 : chat.unread.byThread.get(x) ?? 0);
+            return (
+              <button key={x} role="tab" aria-selected={tab === x} className="btn" onClick={() => { setTab(x); setPeer(null); }}>
+                {t(`chat.channel.${x}`)}
+                {n > 0 && <span className="count-badge">{n}</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {tab === 'dm' && !peer ? (
         <ul className="rows chat-peers">
           {[...new Set([...conversations, ...teammates.map((p) => p.id)])].map((id) => {
-            const n = chat.unread.byThread.get(`dm:${id}`) ?? 0;
+            const n = (chat.unread.byThread.get(`dm:${id}`) ?? 0) + ackCount((k) => k === `dm:${id}`);
             return (
               <li key={id} className="row">
                 <button className="link-button" onClick={() => setPeer(id)}>
@@ -165,8 +193,31 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
             </div>
           )}
           <div className="chat-list" ref={listRef} role="log" aria-live="polite">
-            {visible.length === 0 && <p className="dim">{t('chat.empty')}</p>}
-            {visible.map((m) => {
+            {items.length === 0 && <p className="dim">{t('chat.empty')}</p>}
+            {items.map(({ m, o }) => {
+              if (o) {
+                const mineAck = o.recipients.find((r) => r.membershipId === me.membershipId);
+                return (
+                  <div key={o.id} className={`chat-msg chat-order${o.senderMembershipId === me.membershipId ? ' mine' : ''}`}>
+                    <div className="chat-meta">
+                      <strong className="chat-order-tag"><Icon name="whistle" /> {t('orders.incoming')}</strong> <strong>{o.senderName}</strong>
+                      <span className="data dim"> {hhmm(o.createdAt)}</span> {o.pending && <span title={t('chat.pending')}>⟳</span>}
+                    </div>
+                    <div className="chat-body">{o.body}</div>
+                    {o.position && (
+                      <button className="link-button" onClick={() => onLocate(o.position!.lon, o.position!.lat)}><Icon name="pin" /> {t('chat.showPosition')}</button>
+                    )}
+                    {!o.pending && (
+                      <div className="chat-order-foot">
+                        {mineAck && (mineAck.ackAt
+                          ? <span className="dim">✓ {t('orders.ackedAt', { time: hhmm(mineAck.ackAt) })}</span>
+                          : <button className="btn btn-primary" onClick={() => void chat.ack(o.id)}>{t('orders.ack')}</button>)}
+                        <OrderAcks order={o} />
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               const mine = mode === 'orga' ? m.senderMembershipId === null : m.senderMembershipId === me.membershipId;
               const staffView = mode !== 'player';
               const team = teamOf(m.teamId);
@@ -233,7 +284,12 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
               ))}
             </div>
           )}
-          <div className="chat-input-row">
+          {chat.refused !== null && (
+            <p className="error" role="alert">
+              {chat.refused instanceof ApiRequestError && chat.refused.status === 404 ? t('stance.unsupported') : errorMessage(chat.refused, t, i18n.language)}
+            </p>
+          )}
+          <div className={`chat-input-row${giveOrder ? ' with-order' : ''}`}>
             {mode === 'player' && (
               <button
                 type="button"
@@ -255,6 +311,11 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
               aria-label={t('chat.placeholder')}
               onChange={(e) => setText(e.target.value)}
             />
+            {giveOrder && (
+              <button className="btn chat-order-btn" type="button" title={t('orders.channelHint')} disabled={!text.trim()} onClick={submitOrder}>
+                <Icon name="whistle" /> {t('orders.incoming')}
+              </button>
+            )}
             <button className="btn btn-primary" type="submit" disabled={!text.trim()}>{t('chat.send')}</button>
           </div>
         </form>

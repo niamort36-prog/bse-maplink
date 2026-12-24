@@ -1920,3 +1920,17 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Un fantôme s'efface à 4 à 8 m de la place (selon l'écart) et ne revient qu'à 1,8 fois cette distance.
 - Gardé en mémoire du serveur : un redémarrage de l'API lève les dispositifs. Non fait : replay, vue de l'orga, relais radio. Refusé en
   Battle Royale solo (pas de coéquipiers).
+
+## D122 — Ordres dans la messagerie, téléphone en paysage
+
+- Demande du propriétaire : plus de bouton « Ordres » sur la carte du joueur ; à côté d'« Envoyer », un bouton « Ordre » envoie le texte
+  comme ordre à ceux de la discussion. L'ordre et ses accusés s'affichent dans cette discussion ; la pastille du ✉ les compte.
+- Destinataires (`channelOrderRecipients`, partagé) : ceux qui lisent le fil **et** sont d'un grade inférieur, figés à l'envoi. Dans
+  « Équipe », un chef vise donc aussi des hommes hors de sa branche : c'est la discussion qui décide, plus l'arbre. Un supérieur
+  présent dans le fil voit l'ordre sans avoir à l'accuser. Pas de subordonné dans le fil : pas de bouton.
+- Un joueur ne peut plus viser une seule sous-unité depuis son téléphone (un ordre privé à son chef la remplace) ; la console garde
+  son onglet « Ordres » et la route par nœud de l'arbre.
+- Route à part (`POST …/channel-orders`) : un serveur pas encore à jour répond 404, dit dans le chat, au lieu d'ignorer le canal et
+  d'envoyer un ordre privé à toute l'équipe. Un envoi refusé par le serveur s'affiche désormais dans le chat.
+- Téléphone en paysage : barre de tracé sur une ligne en bas, consigne effacée dès le premier trait ; canaux du chat sur la ligne du titre,
+  boutons de 44 px, mission épinglée à gauche des messages ; options de carte sur deux colonnes, et défilantes si l'écran est trop bas.

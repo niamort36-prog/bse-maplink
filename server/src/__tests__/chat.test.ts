@@ -206,6 +206,47 @@ describe('ordres (§4.9)', () => {
   });
 });
 
+describe('ordres dans une discussion (D122)', () => {
+  const giveIn = (gameId: string, h: Headers, body: object) => app.inject({ method: 'POST', url: `/api/v1/games/${gameId}/channel-orders`, headers: h, payload: body });
+  const list = async (gameId: string, h: Headers) =>
+    ((await app.inject({ method: 'GET', url: `/api/v1/games/${gameId}/orders`, headers: h })).json() as Array<{ id: string }>).map((o) => o.id);
+
+  it('en équipe : les subordonnés accusent, le commandant le voit passer, l\'adversaire rien', async () => {
+    const s = await scenario();
+    const ccdt = await client(s.cdt.headers);
+    const cr = await client(s.r.headers);
+    const o = order({ channel: 'team' });
+    const res = await giveIn(s.gameId, s.cpt.headers, o);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ channel: 'team', unitId: null });
+    expect(res.json().recipients.map((r: { membershipId: string }) => r.membershipId).sort()).toEqual([s.sl.id, s.a.id, s.b.id].sort());
+    expect((await app.inject({ method: 'POST', url: `/api/v1/games/${s.gameId}/orders/${o.id}/ack`, headers: s.a.headers })).statusCode).toBe(204);
+    await settle();
+    expect(ccdt.of('order:new').map((x) => x.id)).toEqual([o.id]);
+    expect(ccdt.of('order:ack').map((x) => x.membershipId)).toEqual([s.a.id]);
+    expect(await list(s.gameId, s.cdt.headers)).toEqual([o.id]);
+    expect(JSON.stringify(cr.received)).not.toContain(o.id);
+    expect(await list(s.gameId, s.r.headers)).toEqual([]);
+    // Renvoi depuis la file hors ligne : pas de doublon.
+    expect((await giveIn(s.gameId, s.cpt.headers, o)).statusCode).toBe(200);
+    expect(await list(s.gameId, s.a.headers)).toEqual([o.id]);
+  });
+
+  it('escouade et privé : personne d\'autre ne le lit ; refus sans subordonné', async () => {
+    const s = await scenario();
+    const inUnit = order({ channel: 'unit' });
+    const dm = order({ channel: 'dm', recipientMembershipId: s.b.id });
+    expect((await giveIn(s.gameId, s.sl.headers, inUnit)).json().recipients.map((r: { membershipId: string }) => r.membershipId)).toEqual([s.a.id]);
+    expect((await giveIn(s.gameId, s.cdt.headers, dm)).statusCode).toBe(200);
+    expect(await list(s.gameId, s.b.headers)).toEqual([dm.id]);
+    expect(await list(s.gameId, s.a.headers)).toEqual([inUnit.id]);
+    expect((await giveIn(s.gameId, s.a.headers, order({ channel: 'unit' }))).statusCode).toBe(403);
+    expect((await giveIn(s.gameId, s.sl.headers, order({ channel: 'command' }))).statusCode).toBe(403);
+    expect((await giveIn(s.gameId, s.cpt.headers, order({ channel: 'command' }))).statusCode).toBe(400);
+    expect((await giveIn(s.gameId, s.cdt.headers, order({ channel: 'dm', recipientMembershipId: s.r.id }))).statusCode).toBe(400);
+  });
+});
+
 describe('messages rapides', () => {
   it('liste par défaut, puis réglée par l\'orga', async () => {
     const s = await scenario();

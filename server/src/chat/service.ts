@@ -4,12 +4,17 @@ import {
   canReadMessage,
   canSendMessage,
   canSendOrder,
+  channelOrderRecipients,
   isInSubtree,
+  LEVEL,
+  orderFacts,
   REMOVED_MESSAGE_BODY,
   cleanText,
   type ChatActor,
   type Message,
+  type MessageFacts,
   type Order,
+  type SendChannelOrder,
   type SendMessage,
   type SendOrder,
 } from '@bse/shared';
@@ -32,7 +37,7 @@ const REASONS: Record<string, string> = {
 };
 
 /** Les rooms autorisées à recevoir un message : jamais plus que ce que `canReadMessage` permet. */
-export function messageAudience(m: Message): string[] {
+export function messageAudience(m: MessageFacts & { gameId: string }): string[] {
   const list = [rooms.orga(m.gameId)];
   if (m.senderMembershipId) list.push(rooms.player(m.senderMembershipId));
   switch (m.channel) {
@@ -228,6 +233,7 @@ export class ChatService {
       teamId: o.teamId,
       unitId: o.unitId,
       unitName,
+      channel: o.channel as Order['channel'],
       senderMembershipId: o.senderMembershipId,
       senderName: o.senderName,
       body: o.body,
@@ -240,8 +246,11 @@ export class ChatService {
   }
 
   private orderAudience(o: Order): string[] {
+    const facts = orderFacts(o);
     return [
       rooms.orga(o.gameId),
+      // Donné dans une discussion (D122) : visible de tout le fil, y compris des supérieurs qui n'ont pas à accuser.
+      ...(facts ? messageAudience({ ...facts, gameId: o.gameId }) : []),
       ...(o.senderMembershipId ? [rooms.player(o.senderMembershipId)] : []),
       ...o.recipients.map((r) => rooms.player(r.membershipId)),
     ];
@@ -250,16 +259,33 @@ export class ChatService {
   async listOrders(gameId: string, actor: ChatActor): Promise<Order[]> {
     const all = await this.loadOrders(eq(orders.gameId, gameId));
     if (actor.kind === 'orga') return all;
-    return all.filter((o) => o.senderMembershipId === actor.membershipId || o.recipients.some((r) => r.membershipId === actor.membershipId));
+    const unitList = await loadUnits(this.db, gameId);
+    return all.filter((o) => {
+      if (o.senderMembershipId === actor.membershipId || o.recipients.some((r) => r.membershipId === actor.membershipId)) return true;
+      const facts = orderFacts(o);
+      return facts !== null && !actor.marshal && canReadMessage(actor, facts, unitList);
+    });
+  }
+
+  /** Renvoi depuis la file hors ligne : l'ordre déjà enregistré, s'il est bien de l'appelant. */
+  private async sentOrder(gameId: string, actor: ChatActor, id: string): Promise<Order | null> {
+    const [existing] = await this.loadOrders(eq(orders.id, id));
+    if (!existing) return null;
+    const mine = actor.kind === 'member' ? existing.senderMembershipId === actor.membershipId : existing.senderMembershipId === null;
+    if (existing.gameId === gameId && mine) return existing;
+    throw conflict('Identifiant déjà utilisé.');
+  }
+
+  private teamMembers(gameId: string, teamId: string) {
+    return this.db
+      .select({ membershipId: memberships.id, teamId: memberships.teamId, unitId: memberships.unitId, level: memberships.level })
+      .from(memberships)
+      .where(and(eq(memberships.gameId, gameId), eq(memberships.teamId, teamId), isNull(memberships.removedAt)));
   }
 
   async sendOrder(gameId: string, actor: ChatActor, input: SendOrder & { id: string }): Promise<Order> {
-    const [existing] = await this.loadOrders(eq(orders.id, input.id));
-    if (existing) {
-      const mine = actor.kind === 'member' ? existing.senderMembershipId === actor.membershipId : existing.senderMembershipId === null;
-      if (existing.gameId === gameId && mine) return existing;
-      throw conflict('Identifiant déjà utilisé.');
-    }
+    const existing = await this.sentOrder(gameId, actor, input.id);
+    if (existing) return existing;
     const teamId = actor.kind === 'orga' ? input.teamId : actor.teamId;
     if (!teamId) throw new HttpError(400, 'VALIDATION', 'Équipe requise.');
     const unitList = await loadUnits(this.db, gameId);
@@ -272,22 +298,46 @@ export class ChatService {
     if (!verdict.ok) throw forbidden(REASONS[verdict.reason]);
 
     // L'ordre descend à toute l'unité visée et à ses sous-unités (§4.9).
-    const team = await this.db
-      .select({ id: memberships.id, unitId: memberships.unitId })
-      .from(memberships)
-      .where(and(eq(memberships.gameId, gameId), eq(memberships.teamId, teamId), isNull(memberships.removedAt)));
-    const recipients = team
+    const recipients = (await this.teamMembers(gameId, teamId))
       .filter((m) => (unitId === null ? true : m.unitId !== null && isInSubtree(unitList, unitId, m.unitId)))
-      .filter((m) => actor.kind === 'orga' || m.id !== actor.membershipId)
-      .map((m) => m.id);
+      .filter((m) => actor.kind === 'orga' || m.membershipId !== actor.membershipId)
+      .map((m) => m.membershipId);
     if (recipients.length === 0) throw new HttpError(400, 'VALIDATION', 'Personne dans cette unité.');
+    return this.createOrder(gameId, actor, input, { teamId, unitId, channel: null }, recipients);
+  }
 
+  /** Ordre donné dans une discussion (D122) : aux subordonnés qui lisent ce fil. */
+  async sendChannelOrder(gameId: string, actor: ChatActor, input: SendChannelOrder & { id: string }): Promise<Order> {
+    const existing = await this.sentOrder(gameId, actor, input.id);
+    if (existing) return existing;
+    if (actor.kind === 'orga' || !actor.teamId) throw forbidden(REASONS.NO_TEAM);
+    if (actor.level >= LEVEL.player) throw forbidden(REASONS.RANK);
+    const verdict = canSendMessage(actor, input.channel);
+    if (!verdict.ok) throw forbidden(REASONS[verdict.reason]);
+    const recipients = channelOrderRecipients(
+      actor,
+      input.channel,
+      input.recipientMembershipId ?? null,
+      await this.teamMembers(gameId, actor.teamId),
+      await loadUnits(this.db, gameId),
+    );
+    if (recipients.length === 0) throw new HttpError(400, 'VALIDATION', 'Personne sous vos ordres dans cette discussion.');
+    const unitId = input.channel === 'unit' ? actor.unitId : null;
+    return this.createOrder(gameId, actor, input, { teamId: actor.teamId, unitId, channel: input.channel }, recipients);
+  }
+
+  private async createOrder(
+    gameId: string,
+    actor: ChatActor,
+    input: Pick<SendOrder, 'id' | 'body' | 'position'>,
+    target: Pick<Order, 'teamId' | 'unitId' | 'channel'>,
+    recipients: string[],
+  ): Promise<Order> {
     await this.db.transaction(async (tx) => {
       await tx.insert(orders).values({
         id: input.id,
         gameId,
-        teamId,
-        unitId,
+        ...target,
         senderMembershipId: actor.kind === 'member' ? actor.membershipId : null,
         senderName: actor.kind === 'member' ? await this.nameOf(actor.membershipId) : 'Orga',
         body: cleanText(input.body),

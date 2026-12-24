@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message, Order } from '@bse/shared';
-import { applyAck, applyRead, isUnread, mergeMessages, orderTargets, ordersToAck, threadOf } from './model';
+import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, orderTargets, ordersToAck, threadOf, threadOfOrder } from './model';
 
 const msg = (over: Partial<Message>): Message => ({
   id: 'm1', gameId: 'g', channel: 'team', teamId: 'A', unitId: null, recipientMembershipId: null,
@@ -32,12 +32,27 @@ describe('file hors ligne', () => {
 
 describe('ordres', () => {
   const order: Order = {
-    id: 'o', gameId: 'g', teamId: 'A', unitId: null, unitName: null, senderMembershipId: 'cdt', senderName: 'Cdt',
+    id: 'o', gameId: 'g', teamId: 'A', unitId: null, unitName: null, channel: null, senderMembershipId: 'cdt', senderName: 'Cdt',
     body: 'Go', position: null, createdAt: '2026-01-01T10:00:00Z', recipients: [{ membershipId: 'me', name: 'Moi', ackAt: null }],
   };
   it('accusé de réception', () => {
     expect(ordersToAck([order], 'me')).toHaveLength(1);
     expect(ordersToAck(applyAck([order], { orderId: 'o', membershipId: 'me', ackAt: 'now' }), 'me')).toHaveLength(0);
+  });
+  it('chaque ordre se range dans sa discussion (D122)', () => {
+    const tabs = ['team', 'unit', 'orga', 'dm'];
+    expect(threadOfOrder({ ...order, channel: 'unit' }, 'me', tabs)).toBe('unit');
+    expect(threadOfOrder({ ...order, channel: 'command' }, 'me', tabs)).toBe('team');
+    expect(threadOfOrder({ ...order, channel: 'dm' }, 'me', tabs)).toBe('dm:cdt');
+    expect(threadOfOrder({ ...order, channel: 'dm' }, 'cdt', tabs)).toBe('dm:me');
+    expect(threadOfOrder({ ...order, unitId: 'G1' }, 'me', tabs)).toBe('unit');
+    expect(threadOfOrder({ ...order, senderMembershipId: null }, 'me', tabs)).toBe('orga');
+  });
+  it('un ordre pas encore parti s\'affiche dans sa discussion, puis cède la place à la version serveur', () => {
+    const pending = [{ type: 'order' as const, gameId: 'g', at: 0, body: { id: 'p', channel: 'dm' as const, recipientMembershipId: 'x', body: 'Go' } }];
+    const [p] = mergeOrders([], pending, 'g', me);
+    expect([p!.pending, threadOfOrder(p!, 'me', [])]).toEqual([true, 'dm:x']);
+    expect(mergeOrders([{ ...order, id: 'p' }], pending, 'g', me)).toHaveLength(1);
   });
   it('un chef de groupe ne peut viser que son groupe', () => {
     const units = [

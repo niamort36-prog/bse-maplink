@@ -405,6 +405,8 @@ export const orders = pgTable(
     gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
     teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
     unitId: uuid('unit_id').references(() => units.id, { onDelete: 'set null' }),
+    /** Discussion où l'ordre a été donné (D122) ; null : nœud de l'arbre. */
+    channel: text('channel'),
     senderMembershipId: uuid('sender_membership_id').references(() => memberships.id, { onDelete: 'set null' }),
     senderAccountId: uuid('sender_account_id').references(() => accounts.id, { onDelete: 'set null' }),
     senderName: text('sender_name').notNull(),
