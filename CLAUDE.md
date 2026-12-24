@@ -215,7 +215,7 @@ web/src
   icons/              catalogue déduit de assets/icons (catalog.ts, testé) + symboles OTAN et missions ajoutés
                       (generated.ts, D89) ; choix par onglets dans objects/IconPicker.tsx
   ui/                 thème (theme.css), Icon.tsx (icônes au trait : jamais d'emoji en couleur dans l'interface, D61)
-  platform/           SEUL endroit qui touche GPS / boussole (compass.ts) / caméra (scan QR) / wake lock / vibration / notifications / fichiers ;
+  platform/           SEUL endroit qui touche GPS / boussole (compass.ts) / réseau (network.ts, module natif MobileNetwork, D136) / caméra (scan QR) / wake lock / vibration / notifications / fichiers ;
                       bascule native si `isNative` (native.ts) : suivi écran éteint, HTTP natif, appUpdate (mises à jour)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
   api/                client HTTP unique

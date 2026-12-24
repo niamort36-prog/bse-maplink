@@ -636,7 +636,6 @@
       "utm": "UTM"
     },
     "track": "Track",
-    "coordsHint": "Tap the coordinates on the map to switch format.",
     "sight": "Line of sight",
     "sightPoint": "chosen point",
     "sightFrom": "From: {{name}}",
@@ -1371,9 +1370,10 @@
     "minutes": "{{n}} min"
   },
   "mapSettings": {
+    "groups": { "units": "Units and coordinates", "map": "Map and markers", "power": "Screen and battery" },
     "strip": "Top bar (phone in landscape)",
     "stripHint": "Untick what you do not want to see. Nothing ticked: no bar. Meshtastic only appears when the module is connected.",
-    "stripItems": { "battery": "Battery", "azimuth": "Azimuth", "coords": "Coordinates", "network": "Network (Wi-Fi, mobile)", "mesh": "Meshtastic", "gps": "GPS (satellite)", "server": "Server (plug)", "clock": "Time" },
+    "stripItems": { "battery": "Battery", "azimuth": "Azimuth", "coords": "Coordinates", "network": "Network (Wi-Fi, 4G, 5G…)", "mesh": "Meshtastic", "gps": "GPS (satellite)", "server": "Server (plug)", "clock": "Time" },
     "grid": "Grid",
     "gridFormats": {
       "mgrs": "MGRS",

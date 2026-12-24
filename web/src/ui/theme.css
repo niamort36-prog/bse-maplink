@@ -256,6 +256,27 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 .fold { margin-top: 0.5rem; }
 .fold > summary { cursor: pointer; padding: 0.5rem 0; font: 600 0.9rem var(--font-nav); text-transform: uppercase; color: var(--text-dim); }
 
+/* Réglages en menus déroulants (D137) : une ligne par thème, un seul ouvert ; ON / OFF au bout de la ligne. */
+.settings-group { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 0.5rem; }
+.settings-group > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 0.8rem;
+  cursor: pointer; list-style: none; font: 700 1rem var(--font-nav); text-transform: uppercase; letter-spacing: 0.03em;
+}
+.settings-group > summary::-webkit-details-marker { display: none; }
+.settings-group > summary::after { content: ''; width: 9px; height: 9px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.settings-group[open] { border-color: var(--gold); }
+.settings-group[open] > summary { color: var(--gold); }
+.settings-group[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.settings-body { padding: 0.2rem 0.8rem 0.4rem; }
+.settings-body .field:has(> .btn) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; }
+.settings-body .field > .btn { min-width: 72px; }
+.settings-body .field:has(> .btn) > .hint { grid-column: 1 / -1; }
+/* Téléphone couché : les champs côte à côte, la hauteur manque. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .settings-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; align-items: start; }
+  .settings-body > :not(.field) { grid-column: 1 / -1; }
+}
+
 /* ORBAT sur grand écran : les équipes côte à côte plutôt qu'empilées. */
 @media (min-width: 1000px) {
   .console .orbat { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); align-items: start; }

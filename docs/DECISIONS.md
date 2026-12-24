@@ -2100,3 +2100,19 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   exception à D61, comme logo d'un tiers) ; mention de la marque dans la fenêtre Meshtastic. Le menu ☰ garde l'icône au trait.
 - Réglages, carte et accueil : cases à cocher du bandeau, propres à l'appareil. On garde la liste des cases retirées, pour qu'une case ajoutée
   plus tard s'affiche. Azimut décoché : la boussole n'est plus écoutée. Tout décoché : plus de bandeau.
+
+## D136 — Bandeau d'état : transparence et vrai type de réseau
+
+- Demande du propriétaire : bandeau à 50 % comme les autres fenêtres (D113), et le réseau tel que le téléphone l'affiche (EDGE, 4G, 5G…)
+  à la place de « Mobile ».
+- Aucun navigateur ne le donne : Chrome dit « 4g » au mieux, même en 5G. Module propre aux apps, `MobileNetwork` (Java et Swift, dans le projet
+  de l'app), relu toutes les 5 s bandeau affiché. Aucune permission nouvelle ; rien n'est envoyé.
+- Android : `NetworkInfo` (déprécié), car l'appel récent exige la permission « Téléphone ». La 5G posée sur une antenne 4G est lue à partir
+  d'Android 12 ; avant, elle s'affiche « 4G ».
+- Version native 5 (1.4). `minNative` reste à 3 : une app plus ancienne, comme le site, garde « Mobile » (rien sur iPhone).
+
+## D137 — Réglages en menus déroulants
+
+- Demande du propriétaire, pour la place et la lisibilité : une ligne par thème (unités, carte et marqueurs, bandeau, écran et batterie, langue et
+  serveur), un seul ouvert à la fois. Mêmes menus dans la fenêtre de la carte et la page Réglages (`SettingsGroups`) ; la langue et les règles
+  de confidentialité restent visibles sur la page.

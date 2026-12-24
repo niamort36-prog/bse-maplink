@@ -636,7 +636,6 @@
       "utm": "UTM"
     },
     "track": "Suivre",
-    "coordsHint": "Touchez les coordonnées sur la carte pour changer de format.",
     "sight": "Ligne de vue",
     "sightPoint": "point choisi",
     "sightFrom": "Depuis : {{name}}",
@@ -1371,9 +1370,10 @@
     "minutes": "{{n}} min"
   },
   "mapSettings": {
+    "groups": { "units": "Unités et coordonnées", "map": "Carte et marqueurs", "power": "Écran et batterie" },
     "strip": "Bandeau du haut (téléphone couché)",
     "stripHint": "Décochez ce que vous ne voulez pas voir. Tout décoché : pas de bandeau. Meshtastic n'apparaît que si le module est relié.",
-    "stripItems": { "battery": "Batterie", "azimuth": "Azimut", "coords": "Coordonnées", "network": "Réseau (Wi-Fi, mobile)", "mesh": "Meshtastic", "gps": "GPS (satellite)", "server": "Serveur (prise)", "clock": "Heure" },
+    "stripItems": { "battery": "Batterie", "azimuth": "Azimut", "coords": "Coordonnées", "network": "Réseau (Wi-Fi, 4G, 5G…)", "mesh": "Meshtastic", "gps": "GPS (satellite)", "server": "Serveur (prise)", "clock": "Heure" },
     "grid": "Grille",
     "gridFormats": {
       "mgrs": "MGRS",

@@ -79,7 +79,7 @@ function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onC
   const hidden = useSettings((s) => s.stripHidden);
   const show = (item: StripItem) => !hidden.includes(item);
   const compass = useCompass(show('azimuth'), economy);
-  const network = useNetwork();
+  const network = useNetwork(show('network'));
   const fix = geo.kind === 'fix' ? geo.fix : null;
   // Sans boussole : la direction de marche donnée par le GPS.
   const heading = compass.heading ?? fix?.heading ?? null;
@@ -107,7 +107,7 @@ function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onC
       </div>
       {show('coords') && coords && <button className="strip-coords data" onClick={onCoords} aria-label={`${t('tools.coords')} : ${coords}`}>{coords}</button>}
       <div className="strip-side strip-end">
-        {show('network') && network && <span className="strip-net">{t(`strip.net.${network}`)}</span>}
+        {show('network') && network && <span className="strip-net">{t(`strip.net.${network}`, { defaultValue: network })}</span>}
         {show('mesh') && meshOn && <Lamp icon={<MeshLogo size={20} />} light="ok" text={t('strip.mesh')} onTap={() => onSay(t('strip.mesh'))} />}
         {show('gps') && <Lamp
           icon={<Icon name="satellite" size={18} />}

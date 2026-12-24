@@ -637,13 +637,13 @@
  * de noir pour rester lisibles sur la vue satellite comme sur un plan clair. Les alertes (ordre, zone, perk) gardent
  * leur fond plein : elles doivent sauter aux yeux.
  */
-.player-split :is(.map-hud, .map-controls, .layer-menu, .status-picker, .radial, .draw-bar, .player-panel) {
+.player-split :is(.status-strip, .map-hud, .map-controls, .layer-menu, .status-picker, .radial, .draw-bar, .player-panel) {
   --bg-panel: rgba(10, 15, 15, 0.5); --bg-raised: rgba(10, 15, 15, 0.5);
   --line: rgba(216, 216, 216, 0.38); --text: #fff; --text-dim: #e2e5e5; --gold: #e0b84a;
   color: var(--text); text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 5px #000, 0 1px 3px #000;
 }
 .player-split :is(.btn-primary, .count-badge) { text-shadow: none; }
-.player-split :is(.map-controls, .status-picker, .player-panel) .btn:not(.btn-primary) svg { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
+.player-split :is(.status-strip svg, .strip-dot, :is(.map-controls, .status-picker, .player-panel) .btn:not(.btn-primary) svg) { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
 .player-split .player-panel :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea) {
   background-color: rgba(0, 0, 0, 0.5); border: 1px solid rgba(216, 216, 216, 0.45); color: #fff;
 }
@@ -707,7 +707,7 @@
     position: absolute; inset: 0 0 auto; z-index: 21; box-sizing: border-box; height: var(--strip-h);
     display: flex; align-items: center; gap: 12px; white-space: nowrap; line-height: 1; font-size: 0.85rem;
     padding: calc(var(--strip-h) - 28px) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
-    background: rgba(10, 15, 15, 0.88); border-bottom: 1px solid var(--gold); color: #fff;
+    background: var(--bg-panel); border-bottom: 1px solid var(--gold);
   }
   .strip-side { flex: 1 0 auto; display: flex; align-items: center; gap: 12px; }
   .strip-end { justify-content: flex-end; }

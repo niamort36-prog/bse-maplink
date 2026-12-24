@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(MobileNetworkPlugin.class); // avant super.onCreate, qui crée le pont
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
