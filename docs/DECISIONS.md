@@ -2055,3 +2055,13 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   sur petit téléphone, tracé et mesure par-dessus les boutons, bouton d'impression sur les réglages, onglets du Direct cachés sous le menu,
   « Intégrations » plus large que l'écran, poignée de l'ORBAT seule sur sa ligne, liste d'arbitrage à l'étroit sur ordinateur.
 - Espaces insécables posées au chargement de `fr.json` (`unbreakable`) : les textes s'écrivent avec des espaces simples.
+
+## D131 — Démos par rôle
+
+- Demande du propriétaire : ajouter l'ORBAT aux démos (D110), et des visites selon le rôle (ORBAT et ordres du commandant, formations du chef de
+  groupe, et ce qui manquait).
+- Une rubrique par rôle (soldat, chef de groupe, commandant et capitaine, Marshall), chacune avec plusieurs visites courtes sur un seul sujet, plutôt
+  qu'une longue visite par rôle.
+- Ajoutés : ORBAT (lire, construire côté orga, son groupe, son équipe), formations et secteurs, mission menée par le chef, mission préparée par
+  l'orga, ordres de l'orga, outils de la carte, capture d'un drapeau, « Mes parties » et replay du joueur, sandbox et impression.
+- Pas de visite pour ce qui demande un matériel ou une autre app : Meshtastic, drones, mortier, BSE Médical. Le manuel les décrit.

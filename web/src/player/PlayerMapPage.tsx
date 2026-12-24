@@ -607,7 +607,7 @@ function PlayerMap() {
     gameId: profile?.game.id ?? null,
     onAlert: (a) => {
       const d = formatDistance(a.spacing, settings.distanceUnit);
-      zoneAlerts.push({ zoneId: 'stance', zoneName: t('stance.alertTitle'), event: 'enter', message: a.shape ? t('stance.alertFormation', { shape: t(`stance.shape.${a.shape}`).toLowerCase(), d }) : t('stance.alertSector', { d }), at: new Date().toISOString() });
+      zoneAlerts.push({ zoneId: 'stance', zoneName: t('stance.alertTitle'), event: 'enter', message: a.shape ? t('stance.alertFormation', { shape: t(`stance.shape.${a.shape}`).replace(/^\p{Lu}(?=\p{Ll})/u, (c) => c.toLowerCase()), d }) : t('stance.alertSector', { d }), at: new Date().toISOString() });
     },
   });
   const ghostMemory = useRef(new Map<string, boolean>());

@@ -74,7 +74,7 @@ const FIND = `(q) => {
   if (q[0] === '=') {
     const want = norm(q.slice(1));
     const all = [...document.querySelectorAll('button,a,[role=tab],summary,label,h1,h2,h3,h4')].filter(seen);
-    const names = (e) => [e.getAttribute('aria-label') ?? '', norm(e.textContent), e.title];
+    const names = (e) => [norm(e.getAttribute('aria-label') ?? ''), norm(e.textContent), e.title];
     return all.find((e) => names(e).includes(want)) ?? all.find((e) => names(e).some((x) => x.startsWith(want))) ?? null;
   }
   if (q[0] === '~') {
@@ -98,9 +98,10 @@ const tap = async (q, wait = 450) => {
 };
 /** Remplit un champ comme le ferait un doigt (React écoute l'événement input / change). */
 const fill = async (css, value) => {
-  await js(`(() => { const e = document.querySelector(${JSON.stringify(css)});
+  const ok = await js(`(() => { const e = document.querySelector(${JSON.stringify(css)}); if (!e) return false;
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, ${JSON.stringify(value)});
-    e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); })()`);
+    e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); return true; })()`);
+  if (!ok) missing.push(`fill ${css}`);
   await sleep(200);
 };
 /** Attend qu'une condition de la page soit vraie, au plus `max` ms : pas de pause fixe. */
@@ -140,6 +141,12 @@ const press = async (type, at, wait = 500) => {
   await sleep(wait);
 };
 
+/** Amène un élément en haut de sa fenêtre (la page, elle, défile par le `top` de `shot`). */
+const bring = async (q) => {
+  await js(`void (${FIND})(${JSON.stringify(q)})?.scrollIntoView({ block: 'start' })`);
+  await sleep(200);
+};
+
 const shots = {};
 /** Photographie l'écran et note la place de chaque élément cité, en % de l'image ; `top` : élément amené en haut. */
 const shot = async (name, targets = {}, top = null) => {
@@ -176,7 +183,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1.5, mobile: true });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await send('Emulation.setGeolocationOverride', { latitude: C[1], longitude: C[0], accuracy: 5 });
-  rmSync(outDir, { recursive: true, force: true });
+  rmSync(outDir, { recursive: true, force: true, maxRetries: 10 });
   mkdirSync(outDir, { recursive: true });
 
   const orga = await call('POST', '/auth/register', null, { email: `demo-${Date.now()}@exemple.test`, password, displayName: 'Orga' });
@@ -186,7 +193,7 @@ try {
   // Accueil, sans partie
   await as(null);
   await go('/');
-  await shot('home', { orga: '.home-menu a[href$="/console"]', join: '.home-menu a[href$="/join"]', map: '.home-menu a[href$="/app"]', settings: '=Réglages', demo: '.home-foot a[href$="/demo"]', social: '.social-links' });
+  await shot('home', { orga: '.home-menu a[href$="/console"]', join: '.home-menu a[href$="/join"]', map: '.home-menu a[href$="/app"]', games: '.home-menu a[href$="/games"]', sandbox: '.home-menu a[href$="/sandbox"]', settings: '=Réglages', demo: '.home-foot a[href$="/demo"]', social: '.social-links' });
   await go('/console/login');
   await shot('login', { email: '~E-mail', submit: '=Se connecter', register: '=Pas encore de compte' });
 
@@ -204,6 +211,10 @@ try {
   await fill('#quick-callsign', 'Viper');
   await fill('#quick-name', 'Sortie du dimanche');
   await shot('quick', { nick: '~Pseudo', name: '~Nom du groupe', create: '=Créer et inviter' });
+  await go('/sandbox');
+  await fill('#quick-nick', 'Romain');
+  await fill('#quick-name', 'Plan de dimanche');
+  await shot('sandbox-home', { name: '~Nom du plan', create: '=Ouvrir le sandbox' });
 
   // Orga : créer la partie
   await as(session);
@@ -258,6 +269,17 @@ try {
 
   await go(`/console${G}#units`);
   await shot('orbat', { unit: '.orbat-unit-head', grip: '.orbat-unit-head + * .orbat-grip', add: '.orbat-add' }, '.orbat-team');
+  await tap('.orbat-children .orbat-children .orbat-member:last-child .link-button');
+  await shot('orbat-place', { list: '.orbat-member select' }, '.orbat-team');
+  await go(`/console${G}#units`);
+  await tap('.orbat-children .orbat-children .orbat-unit-name');
+  await shot('orbat-unit', { name: '~Nom de l\'unité', radio: '~Fréquence radio', leader: '~Chef', symbol: '.orbat-unit-form .choice-row', save: '=Enregistrer' }, '.orbat-unit-form');
+  await go(`/console${G}#units`);
+  await js(`[...document.querySelectorAll('.orbat-add')].at(-1).click()`);
+  await sleep(300);
+  await fill('.orbat-form input', 'Section Loup');
+  await fill('.orbat-form select', 'section');
+  await shot('orbat-new', { form: '.orbat-form', kind: '.orbat-form select', create: '=Créer' }, '.orbat-team:last-of-type');
   await go(`/console${G}#invites`);
   const inv = await call('POST', `${G}/invites`, O, { teamId: blue.id, unitId: alpha.id, level: 5, maxUses: 8 });
   await call('POST', `${G}/invites`, O, { teamId: red.id, level: 2, maxUses: 1 });
@@ -301,7 +323,8 @@ try {
   for (const team of [blue, red]) for (const perkId of ['drone', 'jammer']) await call('PUT', `${G}/teams/${team.id}/perks/${perkId}`, O, { uses: 2, allowedLevels: [2, 3, 4], cooldownSec: 300, params: perkId === 'drone' ? { arrivalSec: 0, refreshSec: 5 } : {} });
   const flag = (body) => call('POST', `${G}/flags`, O, body);
   const moulin = await flag({ name: 'Moulin', position: off(-150, 140), ownerTeamId: blue.id });
-  await flag({ name: 'Ferme', position: off(150, -245), ownerTeamId: red.id, prerequisites: { flagIds: [moulin.id], mode: 'all', byTeam: {} } });
+  const tag = await call('POST', `${G}/flag-tags`, O, { name: 'QR 1' });
+  await flag({ name: 'Ferme', tagId: tag.id, position: off(150, -245), ownerTeamId: red.id, prerequisites: { flagIds: [moulin.id], mode: 'all', byTeam: {} } });
   await call('PATCH', G, O, { modes: ['flags'] });
   const say = (who, body, channel = 'team') => call('POST', `${G}/messages`, p[who].token, { id: randomUUID(), channel, body, position: null });
   await say('commander', 'Section Lynx en place. Alpha progresse par le chemin.');
@@ -328,7 +351,7 @@ try {
   await shot('soldier-status', { menu: '.status-menu', hit: '.status-menu .status-hit', medic: '.status-menu .status-medic', out: '.status-menu .status-out' });
   await tap('.status-current');
   await press('contextmenu', off(20, -10));
-  await shot('wheel', { markers: '=Marqueurs', lines: '=Traits', zones: '=Zones', measure: '=Mesure', photo: '=Photo', enemy: '=Ennemi' });
+  await shot('wheel', { markers: '=Marqueurs', lines: '=Traits', zones: '=Zones', measure: '=Mesure', photo: '=Photo', enemy: '=Ennemi', route: '=Cheminement', sight: '=Ligne de vue' });
   await tap('=Marqueurs');
   await shot('markers', { tabs: '.icon-tabs', panel: '.icon-picker' });
   await tap('=Fermer');
@@ -338,6 +361,40 @@ try {
   await tap('=Fermer');
   await tap('=Menu');
   await shot('soldier-menu', { profile: '.player-panel .rows', orbat: '=ORBAT de l\'équipe', leave: '=Quitter la partie' });
+  await tap('=Quitter la partie');
+  await shot('leave', { home: '=Aller à l\'accueil', leave: '.player-panel .btn-danger' });
+
+  // Soldat : outils de la carte, drapeau
+  const pick = async (item) => {
+    await player('soldier');
+    await press('contextmenu', off(-60, -40));
+    await tap(item);
+  };
+  await pick('=Mesure');
+  await press('click', off(20, -110));
+  await press('click', off(110, -180));
+  await tap('=Profil', 2500);
+  await shot('measure', { list: '.measure-list', me: '=Depuis moi', profile: '.profile-box' });
+  await pick('=Cheminement');
+  await press('click', off(-20, -90));
+  await press('click', off(80, -140));
+  await shot('route', { hint: '.measure-panel .hint', go: '=Partir', radius: '.measure-panel .field-row' });
+  await tap('=Partir', 900);
+  await shot('route-go', { guide: '.route-guide', skip: '=Point suivant' });
+  await tap('=Terminer le cheminement');
+  await pick('=Ligne de vue');
+  await until(`/% visible/.test(document.querySelector('.sight-panel')?.innerText ?? '')`, 15_000);
+  await sleep(800);
+  await shot('sight', { panel: '.sight-panel', legend: '.sight-legend' });
+  await player('soldier');
+  await press('click', p.medic.pos);
+  await shot('ally-wheel', { distance: '=Distance', details: '=Détails', sight: '=Ligne de vue' });
+  await tap('=Distance', 900);
+  await shot('track', { chip: '.bloodhound' });
+  await player('soldier');
+  await look(off(100, -200), 16);
+  await press('click', off(150, -245));
+  await shot('flag-panel', { state: '.player-panel p', capture: '=Capturer' });
 
   // Chef de groupe
   await call('POST', `${G}/orders`, p.commander.token, { id: randomUUID(), unitId: alpha.id, body: 'Alpha : avancez par le chemin et prenez la ferme.', position: ll(150, -245) });
@@ -350,15 +407,97 @@ try {
   await shot('orders', { channel: '=Escouade', text: '.chat-input-row', give: '.chat-order-btn' });
   await tap('=Fermer');
   await tap('=Menu');
-  await shot('leader-menu', { invite: '=Inviter', orbat: '=ORBAT de l\'équipe' });
+  await shot('leader-menu', { invite: '=Inviter', orbat: '=ORBAT de l\'équipe', sandbox: '=Sandbox' });
   await tap('=Inviter', 700);
   await shot('leader-invite', { level: '~Grade', unit: '~Unité', create: '=Générer le QR' });
   await player('leader');
   await tap('=Menu');
   await tap('=ORBAT de l\'équipe', 700);
-  await shot('team-orbat', { unit: '.orbat-unit-head', member: '.orbat-member' });
+  const mine = `[data-drop="${alpha.id}"]`;
+  await shot('team-orbat', { unit: '.orbat-unit-head', mine: `${mine} > .orbat-unit-head`, members: `${mine} > .orbat-members`, add: `${mine} > .orbat-add` });
+  await tap(`${mine} > .orbat-add`);
+  await fill('.orbat-form input', 'Binôme appui');
+  await bring(mine);
+  await shot('leader-new', { form: '.orbat-form', create: '=Créer' });
+  await player('leader');
+  await tap('=Menu');
+  await tap('=ORBAT de l\'équipe', 700);
+  await tap(`${mine} .orbat-unit-name`);
+  await bring(mine);
+  await shot('leader-unit', { radio: '~Fréquence radio', symbol: '.orbat-unit-form .choice-row', save: '=Enregistrer' });
 
-  // Commandant
+  // Chef de groupe : ses hommes, formations et secteurs
+  await player('leader');
+  await press('click', p.medic.pos);
+  await tap('=Détails', 700);
+  await shot('member-card', { role: '#member-role', state: '.player-panel .rows' });
+  await player('leader');
+  await press('click', p.leader.pos);
+  await shot('self-wheel', { formation: '=Formation', sector: '=Secteur' });
+  await tap('=Formation');
+  await shot('formation-wheel', { wedge: '=V inversé', column: '=En colonne' });
+  await tap('=V inversé');
+  await shot('spacing-wheel', { ten: '=10 m' });
+  await tap('=10 m', 1500);
+  await look(off(-60, 0), 17.6);
+  await shot('stance', { bar: '.stance-bar', turn: '.stance-bar [aria-label*="droite"]', quit: '.stance-bar .btn-primary' });
+  await press('click', p.leader.pos);
+  await tap('=Secteur');
+  await tap('=10 m', 1500);
+  await shot('sector', { bar: '.stance-bar' });
+  await player('soldier');
+  await tap('=Bien reçu');
+  await look(off(-40, -5), 17.6);
+  await call('PUT', `${G}/stance`, p.leader.token, { kind: 'formation', shape: 'wedge', spacing: 10 });
+  await sleep(1200);
+  await shot('placed', { alert: '.zone-alert', chip: '.stance-chip' });
+  await call('DELETE', `${G}/stance`, p.leader.token);
+
+  // Chef de groupe : sa mission
+  const lead = await call('POST', `${G}/missions`, O, { title: 'Tenir le pont', description: 'Interdire le passage jusqu\'à nouvel ordre.', objectives: ['Reconnaître les abords', 'Tenir la position'], position: off(-20, -90) });
+  await call('POST', `${G}/missions/${lead.id}/assign`, O, { target: 'unit', teamId: blue.id, unitId: alpha.id });
+  await player('leader');
+  await tap('=Ouvrir les messages', 700);
+  await tap('=Escouade', 500); // une mission d'unité s'épingle dans la discussion de l'escouade
+  const card = await js(`[...document.querySelectorAll('.mission-card')].findIndex((c) => c.innerText.includes('Tenir le pont')) + 1`);
+  const mission2 = `.mission-card:nth-child(${card})`;
+  await bring(mission2);
+  await shot('mission-new', { card: mission2, ack: `${mission2} .mission-ack` });
+  await tap(`${mission2} .mission-ack`, 900);
+  await tap(`${mission2} .mission-head`);
+  await bring(mission2);
+  await shot('mission-phase', { done: '=Phase faite' });
+  await bring(`${mission2} .mission-body > .link-button`);
+  await shot('mission-place', { map: `${mission2} .mission-body > .link-button` });
+  await tap('=Compte rendu à l\'orga');
+  await fill('.mission-report textarea', 'Pont tenu, aucun contact.');
+  await bring('.mission-report');
+  await shot('mission-report', { form: '.mission-report', send: '=Envoyer le compte rendu' });
+
+  // Commandant : son ORBAT
+  const cmdOrbat = async () => {
+    await player('commander');
+    await tap('=Menu');
+    await tap('=ORBAT de l\'équipe', 700);
+  };
+  const lynxCard = `[data-drop="${lynx.id}"]`;
+  await cmdOrbat();
+  await shot('cmd-orbat', { grip: `${mine} .orbat-members .orbat-grip`, unit: `${lynxCard} > .orbat-unit-head` });
+  await tap(`${mine} .orbat-member:last-child .link-button`);
+  await shot('cmd-place', { list: '.orbat-member select' });
+  await cmdOrbat();
+  await tap(`${mine} .orbat-unit-name`);
+  await bring(mine);
+  await shot('cmd-unit', { leader: '~Chef', radio: '~Fréquence radio', save: '=Enregistrer' });
+  await cmdOrbat();
+  await js(`[...document.querySelectorAll('.orbat-add')].at(-1).click()`);
+  await sleep(300);
+  await fill('.orbat-form input', 'Section Loup');
+  await fill('.orbat-form select', 'section');
+  await bring('.orbat-form');
+  await shot('cmd-new', { form: '.orbat-form', create: '=Créer' });
+
+  // Commandant : ordres et perks
   await player('commander');
   await tap('=Ouvrir les messages', 700);
   await tap('=Commandement', 700);
@@ -381,6 +520,30 @@ try {
   await sleep(5000); // première révélation des ennemis
   await shot('drone', { chip: '.perk-chip' });
 
+  // Commandant : préparer un plan dans le sandbox de la partie
+  await player('commander');
+  await tap('=Menu');
+  await tap('=Sandbox', 900);
+  await fill('#sandbox-name', 'Assaut sur la ferme');
+  await shot('sandbox-new', { name: '~Nom du plan', orbat: '.player-panel .pick-list' });
+  await tap('=Ouvrir le sandbox', 2500);
+  const box = await js(`(() => { const s = JSON.parse(localStorage.getItem('bse.player')).state; return { token: s.token, id: s.profile.game.id }; })()`);
+  await call('POST', `/games/${box.id}/objects`, box.token, { id: randomUUID(), shareScope: 'team', kind: 'arrow', geometry: { type: 'LineString', coordinates: [off(-60, 10), off(30, -130), off(130, -230)] }, style: { color: '#F2C14E', width: 5, arrowStyle: 'axis' }, label: 'Assaut' });
+  await call('POST', `/games/${box.id}/objects`, box.token, { id: randomUUID(), shareScope: 'team', kind: 'polygon', geometry: poly([70, -310], [230, -310], [230, -180], [70, -180]), style: { color: '#EF4444', width: 3 }, label: 'Objectif' });
+  await look(off(40, -110), 15.8);
+  await shot('sandbox-map', { plan: '=Plan, invités et autorisations' });
+  await tap('=Plan, invités et autorisations', 700);
+  await shot('sandbox-panel', { back: '=Revenir à la partie', orbat: '=Inviter depuis l\'ORBAT', rights: '=Autorisations des invités', print: '=Imprimer la carte', keep: '=Garder sur l\'appareil' });
+  await tap('=Autorisations des invités');
+  await bring('=Autorisations des invités');
+  await shot('sandbox-rights', { rights: '.player-panel details[open] .choice-row' });
+  await tap('=Imprimer la carte', 2500);
+  await shot('print', { options: '.print-options', sheets: '.print-sheets', go: '=Télécharger le PDF' });
+  await tap('=Fermer');
+  await tap('=Plan, invités et autorisations', 700);
+  await tap('=Revenir à la partie', 900);
+  await shot('sandbox-import', { list: '.import-list', go: '.import-go .btn-primary' });
+
   // Marshall
   await player('marshal');
   await shot('marshal', { whistle: '=Arbitrage', chat: '=Ouvrir les messages' });
@@ -400,6 +563,8 @@ try {
   await shot('zone-trigger', { when: '[aria-label="Quand"]', who: '[aria-label="Qui déclenche"]', alerted: '[aria-label="Alerter"]', message: '~Message' }, '=Déclencheurs');
   await tap('=Messages', 700);
   await shot('live-chat', { channels: '.chat-panel .chat-tabs', list: '.chat-list', composer: '.chat-composer' }, '.live-side');
+  await tap('=Ordres', 700);
+  await shot('live-orders', { form: '.live-side .chat-composer', acks: '.live-side .order-row' }, '.live-side');
   await tap('=Journal', 700);
   await shot('live-journal', { list: '.live-side .journal, .live-side ol, .live-side ul' }, '.live-side');
   await go(`/console${G}#perks`);
@@ -409,6 +574,15 @@ try {
   await shot('flags', { place: '=+ Poser un drapeau' }, '.mode-map');
   await go(`/console${G}#missions`);
   await shot('missions', { create: '.missions-list .btn-primary', list: '.mission-lines' }, '.missions-list');
+  await tap('=Nouvelle', 700);
+  await fill('.mission-sheet input', 'Reprendre le moulin');
+  await shot('mission-brief', { title: '~Titre', point: '=Placer le point' }, '.mission-sheet');
+  await tap('=Attribuer');
+  await shot('mission-send', { target: '.mission-sheet .choice-row', launch: '=À une heure', send: '=Envoyer la mission' }, '.mission-sheet');
+  await go(`/console${G}#missions`);
+  await tap('.mission-line', 700);
+  await tap('=Suivi');
+  await shot('mission-follow', { remind: '=Relancer', phases: '.mission-sheet .stack-tight', verdict: '.mission-sheet .mission-block:has(.mission-points)' }, '.mission-sheet');
 
   // Replay
   await go(`/console${G}/replay`);
@@ -418,6 +592,19 @@ try {
   await shot('replay', { view: '~Point de vue', trails: '~Traînées' });
   await shot('replay-side', { tabs: '.live-side .tabs' }, '.live-side');
   await shot('replay-time', { play: '.replay-play', speeds: '.replay-speeds', track: '.replay-track' }, '.replay-timeline');
+
+  // Partie finie : « Mes parties » et le replay du joueur
+  await player('soldier');
+  await go('/games');
+  await shot('games', { enter: '=Entrer' });
+  await call('POST', `${G}/status`, O, { status: 'ended' });
+  await go('/games');
+  await until(`!!document.querySelector('.games-left')`);
+  await shot('games-past', { replay: '=Replay', save: '=Enregistrer', left: '.games-left', export: '=Exporter mes parties' });
+  await tap('=Replay', 2500);
+  await js(`(() => { const e = document.querySelector('.replay-track input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, e.max - 5000); e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await look(off(20, -40), 15.4);
+  await shot('my-replay', { view: '~Point de vue', map: '.maplibregl-map' });
 
   writeFileSync(join(root, 'src', 'demo', 'shots.json'), `${JSON.stringify(shots, null, 1).replace(/\[\s+([^\]]+?)\s+\]/g, (_, l) => `[${l.replace(/\s+/g, ' ')}]`)}\n`);
   console.log(readdirSync(outDir).length, 'écrans');

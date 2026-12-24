@@ -302,9 +302,10 @@
 .bloodhound {
   position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom));
   display: flex; align-items: center; gap: 8px; background: var(--bg-panel); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: 4px 4px 4px 10px;
-  white-space: nowrap; max-width: calc(100vw - 24px);
+  white-space: nowrap; width: max-content; max-width: calc(100vw - 24px);
 }
-.bloodhound > .dim { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bloodhound > .dim { flex: 0 0 auto; max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
+.bloodhound > strong { white-space: normal; }
 /* Dispositif du groupe (D121) : bandeau du chef, au-dessus du choix de statut et du suivi. */
 .stance-bar {
   position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 24px);
