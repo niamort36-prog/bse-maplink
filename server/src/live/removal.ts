@@ -6,7 +6,7 @@ import { rooms } from './rooms.js';
 
 /**
  * Sortie d'un membre de la partie (§3.7, D63) : retiré par l'orga (`player_removed`)
- * ou parti de lui-même par « Quitter » (`player_left`). Sessions révoquées, symbole
+ * ou parti de lui-même par « Quitter » (`player_left`). Sessions fermées, symbole
  * effacé chez ceux qui le voyaient, historique conservé pour le replay.
  * Renvoie false si le membre n'existait pas ou était déjà sorti.
  */
@@ -23,7 +23,8 @@ export async function removeMember(
     .returning({ teamId: memberships.teamId, playerId: memberships.playerId });
   if (!m) return false;
   const [pl] = await app.db.select({ nickname: players.nickname }).from(players).where(eq(players.id, m.playerId));
-  await app.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.membershipId, membershipId));
+  // Parti de lui-même : `removedAt` ferme déjà tout, sauf le replay de la partie une fois terminée (resolveFormer, D128).
+  if (type === 'player_removed') await app.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.membershipId, membershipId));
   await logEvent(app, { gameId, type, payload: { membershipId, nickname: pl?.nickname ?? null } });
   app.live.forget(membershipId);
   app.stances.forget(membershipId);

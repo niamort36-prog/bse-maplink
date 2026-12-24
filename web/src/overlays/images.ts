@@ -1,7 +1,5 @@
 import { OVERLAY_MAX_BYTES, OVERLAY_MAX_SIDE, type OverlayCrop } from '@bse/shared';
-import { apiBase, type Identity } from '../api/client';
-import { useSession } from '../state/session';
-import { usePlayerSession } from '../state/playerSession';
+import { apiBase, tokenOf, type Identity } from '../api/client';
 import { fitWithin } from '../objects/photos';
 
 /*
@@ -78,7 +76,7 @@ export function overlayImage(gameId: string, id: string, as: Identity): Promise<
       const cache = await openCache();
       const hit = await cache?.match(url).catch(() => undefined);
       if (hit) return hit.blob();
-      const token = as === 'orga' ? useSession.getState().token : usePlayerSession.getState().token;
+      const token = tokenOf(as);
       const res = await fetch(url, { headers: token ? { authorization: `Bearer ${token}` } : {} }).catch(() => null);
       if (!res?.ok) {
         setTimeout(() => loaded.delete(key), 30_000);

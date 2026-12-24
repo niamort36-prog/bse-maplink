@@ -179,7 +179,7 @@ export const CATEGORIES: Category[] = [
           s('chat', 'channels', x('Les canaux', 'Channels'), x("Bouton enveloppe. Parlez à toute l'équipe, à votre escouade, à l'orga, ou en privé.", 'Envelope button. Talk to the whole team, your squad, the organiser, or privately.')),
           s('chat', 'composer', x('Écrire vite', 'Write quickly'), x("Touchez un message rapide pour l'envoyer d'un geste, ou écrivez. Le repère à gauche joint votre position.", 'Tap a quick message to send it in one go, or type. The pin on the left attaches your position.')),
           s('chat', 'mission', x('Votre mission', 'Your mission'), x("Une mission reçue s'épingle ici. Touchez son titre pour les détails, puis « Bien reçu ». Le chef valide chaque phase et envoie le compte rendu.", 'A mission you receive is pinned here. Tap its title for details, then acknowledge it. The leader ticks each phase and sends the report.')),
-          s('soldier-menu', 'leave', x('Quitter pour de bon', 'Leave for good'), x("Menu ☰ → « Quitter la partie » : vous disparaissez de la carte et il faudra un nouveau QR. Pour une simple pause, fermez juste l'app.", 'Menu ☰ → “Leave the game”: you vanish from the map and need a new QR code to return. For a short break, just close the app.')),
+          s('soldier-menu', 'leave', x('Quitter pour de bon', 'Leave for good'), x("Menu ☰ → « Quitter la partie », deux fois : vous disparaissez de la carte et il faudra un nouveau QR. Pour une simple pause, choisissez « Aller à l'accueil ».", 'Menu ☰ → “Leave the game”, twice: you vanish from the map and need a new QR code to return. For a short break, choose “Go to the home screen”.')),
         ],
       },
       {

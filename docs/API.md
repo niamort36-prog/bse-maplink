@@ -232,6 +232,8 @@ ignorés et comptés : `{ "created": 3, "skipped": 1 }`.
 | `PUT /games/{id}/replay/trim` | partie finie : `{ trim: { from, to } }` recoupe le replay et son export, `{ trim: null }` rend tout (droit `live:write`) |
 | `GET /games/{id}/replay/positions?from=…&to=…` | positions d'une tranche (2 h au plus) : par joueur, `[instant ms, lon, lat, cap]`, précédées du dernier point d'avant |
 | `GET /games/{id}/replay/export` | fichier complet `{ format: "bse-replay", version: 1, meta, tracks }` |
+| `GET /me/replay`, `/me/replay/positions`, `/me/replay/export` | session d'un joueur, partie finie (409 avant) : toutes les équipes, sans rien de l'orga, messages de son équipe seulement ; ouvert aussi à qui a quitté la partie de lui-même (D128) |
+| `GET /me/game` | statut, fin et date d'effacement (`purgeAt`) de la partie de cette session, même quittée |
 
 Les règles de reconstitution (interpolation, état à l'instant t, vue
 d'équipe, couleurs) sont des fonctions pures de `packages/shared/src/replay.ts`,

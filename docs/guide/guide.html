@@ -210,6 +210,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <thead><tr><th>Bouton</th><th>Ce qu'elle fait</th></tr></thead>
     <tr><td>« Ouvrir la carte »</td><td>La carte de terrain seule, sans partie, et la sortie rapide entre amis (chapitre 3).</td></tr>
     <tr><td>« Reprendre la partie »</td><td>Apparaît quand vous avez déjà rejoint une partie : un toucher et vous y revenez, sans rescanner de QR. L'entrée prend la place de « Ouvrir la carte ».</td></tr>
+    <tr><td>« Mes parties »</td><td>Les parties où vous êtes connecté, et celles qui sont finies avec leur replay (chapitre 2).</td></tr>
     <tr><td>« Rejoindre une partie »</td><td>Scanner le QR remis par votre chef, ou coller un lien d'invitation (chapitre 2).</td></tr>
     <tr><td>« Sandbox »</td><td>Dessiner un plan seul ou à plusieurs, hors partie (fin du chapitre 3).</td></tr>
     <tr><td>« Console orga »</td><td>Créer et piloter une partie. Demande un compte organisateur (chapitre 20).</td></tr>
@@ -266,8 +267,16 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h2>Reprendre, quitter</h2>
   <ul>
     <li>Fermer l'app ou perdre le réseau ne vous fait pas sortir : la session ne s'arrête jamais d'elle-même. À la réouverture, <span class="ui">« Reprendre la partie »</span> vous ramène dedans.</li>
-    <li>Pour sortir pour de bon : menu <span class="key">☰</span> → <span class="ui">« Quitter la partie »</span>. Vous disparaissez de l'ORBAT et de la carte, tout ce que le téléphone avait gardé est effacé, et il faudra un nouveau QR pour revenir.</li>
+    <li>Menu <span class="key">☰</span> → <span class="ui">« Quitter la partie »</span> → <span class="ui">« Aller à l'accueil »</span> : vous restez dans la partie, mais votre position n'est plus envoyée tant que vous n'y revenez pas.</li>
+    <li>Pour sortir pour de bon : même menu, puis <span class="ui">« Quitter la partie »</span>. Vous disparaissez de l'ORBAT et de la carte, tout ce que le téléphone avait gardé est effacé, et il faudra un nouveau QR pour revenir.</li>
     <li>Si l'orga vous retire, un bandeau l'indique : <span class="ui">« Vous n'êtes plus dans la partie »</span>.</li>
+  </ul>
+  <h2>Mes parties</h2>
+  <ul>
+    <li>Deux parties à la fois au plus : si vous en rejoignez une troisième, l'app vous prévient que vous serez déconnecté de la plus ancienne.</li>
+    <li>Partie finie : <span class="ui">« Replay »</span> la rejoue avec les deux équipes et les marqueurs des joueurs, sans les messages de l'orga ni ceux des adversaires. Les filtres sont ceux du chapitre 32.</li>
+    <li>Un compte à rebours indique quand elle sera effacée (réglage de l'orga). <span class="ui">« Enregistrer »</span> garde le replay sur l'appareil ; sinon il ne reste que le nom de la partie et vos informations de joueur.</li>
+    <li>Sur ordinateur : <span class="ui">« Exporter mes parties »</span>, envoyez-vous le fichier, puis <span class="ui">« Ouvrir un fichier »</span> dans « Mes parties » du site.</li>
   </ul>
   <h2>Devenir co-organisateur</h2>
   <p>Un QR de grade <span class="ui">« Orga (co-organisateur) »</span> ne fait pas de vous un joueur mais un orga de la partie. Connectez-vous d'abord à la console orga, scannez, puis touchez <span class="ui">« Devenir orga de cette partie »</span>.</p>
@@ -308,7 +317,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   </table>
   <ul>
     <li>Aucune position n'est partagée et rien ne va dans un replay.</li>
-    <li>Votre partie en cours vous attend : <span class="ui">« Reprendre la partie »</span> à l'accueil. Votre position n'y est plus envoyée.</li>
+    <li>Votre partie en cours vous attend à l'accueil (<span class="ui">« Reprendre la partie »</span>) ; votre position n'y est plus envoyée. Deux sandbox à la fois au plus.</li>
     <li>Le sandbox s'efface après 7 jours, ou quelques minutes après <span class="ui">« Fermer le sandbox »</span> (menu <span class="key">☰</span>).</li>
   </ul>
   <h2>Depuis une partie, avec son équipe</h2>
@@ -401,7 +410,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« ORBAT de l'équipe »</td><td>L'arbre de votre équipe (chapitre 12).</td></tr>
     <tr><td>« Drones »</td><td>Les drones de l'équipe (chapitre 17).</td></tr>
     <tr><td>« Meshtastic »</td><td>Le relais radio (chapitre 18). Affiche « relié » quand un module est connecté.</td></tr>
-    <tr><td>« Quitter la partie »</td><td>Sortir pour de bon (chapitre 2). En sortie rapide : <span class="ui">« Terminer la sortie »</span>.</td></tr>
+    <tr><td>« Quitter la partie »</td><td>Aller à l'accueil en restant connecté, ou sortir pour de bon (chapitre 2). En sortie rapide : <span class="ui">« Terminer la sortie »</span>.</td></tr>
   </table>
 </section>
 

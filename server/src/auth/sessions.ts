@@ -81,6 +81,37 @@ export async function resolveToken(db: Db, token: string): Promise<Principal | n
   return null;
 }
 
+/** Un joueur, présent ou parti de lui-même : seulement pour ses parties terminées (D128). */
+export interface FormerPlayer {
+  membershipId: string;
+  gameId: string;
+  teamId: string | null;
+  unitId: string | null;
+  level: number;
+  removedAt: Date | null;
+}
+
+/**
+ * Comme `resolveToken`, mais garde qui a quitté la partie de lui-même : sa session ne lui ouvre plus
+ * rien d'autre que le replay. Un joueur retiré par l'orga a sa session révoquée.
+ */
+export async function resolveFormer(db: Db, token: string): Promise<FormerPlayer | null> {
+  const [row] = await db
+    .select({
+      membershipId: memberships.id,
+      gameId: memberships.gameId,
+      teamId: memberships.teamId,
+      unitId: memberships.unitId,
+      level: memberships.level,
+      removedAt: memberships.removedAt,
+    })
+    .from(sessions)
+    .innerJoin(memberships, eq(memberships.id, sessions.membershipId))
+    .where(and(eq(sessions.tokenHash, hashToken(token)), isNull(sessions.revokedAt)))
+    .limit(1);
+  return row ?? null;
+}
+
 /** Dernière utilisation d'une clé : écrite au plus une fois par minute. */
 const lastTouched = new Map<string, number>();
 

@@ -116,6 +116,19 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
     if (side === 'report' || side === 'pdf' || layers.heat) ensureAll();
   }, [side, layers.heat, ensureAll]);
 
+  // Partie sans emprise (sortie rapide…) : la carte s'ouvre sur les premiers déplacements chargés.
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!map || meta.game.bounds || placed.current) return;
+    const pts = [...tracks.values()].flat();
+    if (!pts.length) return;
+    placed.current = true;
+    let [w, s, e, n] = [180, 90, -180, -90];
+    for (const [, lon, lat] of pts) [w, s, e, n] = [Math.min(w, lon), Math.min(s, lat), Math.max(e, lon), Math.max(n, lat)];
+    map.fitBounds([[w, s], [e, n]], { padding: 40, maxZoom: 17, animate: false });
+    // `version` : des positions viennent d'arriver.
+  }, [map, meta.game.bounds, tracks, version]);
+
   // Lecture : le curseur avance de FRAME_MS × vitesse à chaque image.
   useEffect(() => {
     if (!playing) return;

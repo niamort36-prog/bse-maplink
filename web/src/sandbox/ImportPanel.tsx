@@ -11,7 +11,8 @@ const SCOPES = ['team', 'unit', 'self'] as const;
 /** Retour à la partie (D126) : on coche ce qui passe du sandbox dans la partie. */
 export function ImportPanel({ objects, game, onShow, onClose }: { objects: readonly ShownObject[]; game: WaitingGame; onShow: (o: ShownObject) => void; onClose: () => void }) {
   const { t } = useTranslation();
-  const show = usePlayerSession((s) => s.show);
+  const open = usePlayerSession((s) => s.open);
+  const back = () => open(game.slot?.profile.game.id ?? null);
   const inGame = game.objects.objects;
   const items = useMemo(() => importable(objects, inGame), [objects, inGame]);
   const [picked, setPicked] = useState<string[]>([]);
@@ -27,7 +28,7 @@ export function ImportPanel({ objects, game, onShow, onClose }: { objects: reado
     for (const { object: o } of chosen) {
       game.objects.create({ kind: o.kind, geometry: o.geometry, style: o.style, label: o.label, comment: o.comment, shareScope: scope });
     }
-    show(false);
+    back();
   };
 
   return (
@@ -63,7 +64,7 @@ export function ImportPanel({ objects, game, onShow, onClose }: { objects: reado
       )}
       <div className="row-actions import-go">
         {chosen.length > 0 && <button className="btn btn-primary" onClick={go}>{t('sandbox.importGo', { count: chosen.length })}</button>}
-        <button className={`btn${chosen.length ? '' : ' btn-primary'}`} onClick={() => show(false)}>{t(items.length && !refused ? 'sandbox.returnOnly' : 'sandbox.return')}</button>
+        <button className={`btn${chosen.length ? '' : ' btn-primary'}`} onClick={() => back()}>{t(items.length && !refused ? 'sandbox.returnOnly' : 'sandbox.return')}</button>
       </div>
     </div>
   );

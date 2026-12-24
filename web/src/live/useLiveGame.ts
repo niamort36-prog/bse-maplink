@@ -3,7 +3,7 @@ import { io, type Socket } from 'socket.io-client';
 import type { ClientEvents, LiveSnapshot, PlayerStatus, PositionBacklog, PositionInput, ServerEvents } from '@bse/shared';
 import { readCache, writeCache } from '../offline/localCache';
 import { api, apiBase, ApiRequestError } from '../api/client';
-import { usePlayerSession } from '../state/playerSession';
+import { usePlayerSession, waitingSlot } from '../state/playerSession';
 import { applyLiveEvent, type LiveEvent } from './reducer';
 
 export type LiveSocket = Socket<ServerEvents, ClientEvents>;
@@ -81,7 +81,10 @@ export function useLiveGame({ token, watchGameId, cacheId, waiting = false }: Op
       setConnection('offline');
       // Session révoquée (joueur retiré par l'orga) : on l'oublie. Une simple coupure, jamais.
       if (err.message !== 'UNAUTHENTICATED' || watchGameId) return;
-      if (waiting) usePlayerSession.getState().dropOther();
+      if (waiting) {
+        const game = waitingSlot(usePlayerSession.getState())?.profile.game;
+        if (game) usePlayerSession.getState().close(game.id, { token: null });
+      }
       else usePlayerSession.getState().leave('revoked');
     });
     socket.on('hello', ({ serverTime }) => setClockSkew(Date.parse(serverTime) - Date.now()));

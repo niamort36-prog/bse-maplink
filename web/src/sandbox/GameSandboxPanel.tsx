@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { type GameSandbox, type LiveSnapshot, type PlayerProfile } from '@bse/shared';
 import { api, ApiRequestError, type Identity } from '../api/client';
 import { buildTree, type OrbatMemberView, type TreeNode } from '../orbat/tree';
+import { confirmOverflow, enter as enterSession } from '../games/sessions';
 import { usePlayerSession } from '../state/playerSession';
 import { errorMessage } from '../ui/errors';
 import { useAsync } from '../ui/useAsync';
@@ -74,7 +75,7 @@ export function OrbatInvite({ sandboxId, me, snapshot }: { sandboxId: string; me
 /** Menu du joueur → « Sandbox » (D126) : entrer dans ceux de la partie, ou en ouvrir un avec des membres de l'ORBAT. */
 export function GameSandboxPanel({ profile, snapshot, onClose }: { profile: PlayerProfile; snapshot: LiveSnapshot | null; onClose: () => void }) {
   const { t, i18n } = useTranslation();
-  const { other, join, show } = usePlayerSession();
+  const { others, open: openSession } = usePlayerSession();
   const list = useAsync(() => listSandboxes('player'), [profile.game.id]);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
@@ -82,19 +83,18 @@ export function GameSandboxPanel({ profile, snapshot, onClose }: { profile: Play
   const [error, setError] = useState<unknown>(null);
 
   const enter = async (path: string, body?: object) => {
-    // Un seul sandbox à la fois sur l'appareil ; celui d'une partie se rouvre d'ici, un autre serait perdu.
-    if (other && !other.profile.game.parentId && !confirm(t('sandbox.replaceOther', { name: other.profile.game.name }))) return;
+    if (!confirmOverflow(true, t)) return;
     setBusy(true);
     setError(null);
     try {
       const res = await api<{ token: string; profile: PlayerProfile }>(path, { as: 'player', method: 'POST', body });
-      join(res.token, res.profile);
+      enterSession(res);
     } catch (err) {
       setError(err);
       setBusy(false);
     }
   };
-  const open = (id: string) => (other?.profile.game.id === id ? show(true) : void enter(`/me/sandboxes/${id}/open`));
+  const open = (id: string) => (others.some((o) => o.profile.game.id === id) ? openSession(id) : void enter(`/me/sandboxes/${id}/open`));
   const shown = error ?? list.error;
 
   return (

@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ServerBadge } from '../ui/ServerBadge';
-import { usePlayerSession } from '../state/playerSession';
+import { slotsOf, usePlayerSession } from '../state/playerSession';
+import { refreshGames } from '../games/sessions';
 import { APP_VERSION } from '../platform/appUpdate';
 import { versionName } from '../../native.json';
 import { Icon } from '../ui/Icon';
@@ -13,18 +15,24 @@ const BSE_SITE = 'https://bravosierraevents.com/';
 
 export function HomePage() {
   const { t } = useTranslation();
-  const { profile: active, other, show } = usePlayerSession();
-  // Une partie et un sandbox peuvent être ouverts côte à côte (D125) : chacun a son entrée.
-  const sessions = [active, other?.profile];
-  const profile = sessions.find((p) => p && !p.game.sandbox);
-  const sandbox = sessions.find((p) => p?.game.sandbox);
+  const session = usePlayerSession();
+  const { open, past } = session;
+  // Partie finie depuis : elle passe dans « Mes parties » (D128).
+  useEffect(() => void refreshGames(), []);
+  // Parties et sandbox peuvent être ouverts côte à côte (D125, D128) : chacun a son entrée.
+  const profiles = slotsOf(session).map((s) => s.profile);
+  const games = profiles.filter((p) => !p.game.sandbox);
+  const sandboxes = profiles.filter((p) => p.game.sandbox);
+  const profile = games[0];
+  const names = (list: typeof profiles) => list.map((p) => p.game.name).join(' · ');
   const entries: { to: string; title: string; hint: string; onClick?: () => void }[] = [
     // Session persistante (§4.1) : on revient dans la partie sans rescanner.
     profile
-      ? { to: '/app', title: t('join.resume'), hint: profile.game.name, onClick: () => show(false) }
-      : { to: '/app', title: t('home.map'), hint: t('home.mapHint'), onClick: () => show(false) },
+      ? { to: '/app', title: t('join.resume'), hint: profile.game.name, onClick: () => open(profile.game.id) }
+      : { to: '/app', title: t('home.map'), hint: t('home.mapHint'), onClick: () => open(null) },
+    { to: '/games', title: t('games.title'), hint: names(games) || (past.length ? t('games.pastCount', { count: past.length }) : t('games.hint')) },
     { to: '/join', title: t('home.join'), hint: t('home.joinHint') },
-    { to: '/sandbox', title: t('home.sandbox'), hint: sandbox?.game.name ?? t('home.sandboxHint') },
+    { to: '/sandbox', title: t('home.sandbox'), hint: names(sandboxes) || t('home.sandboxHint') },
     { to: '/console', title: t('home.console'), hint: t('home.consoleHint') },
   ];
   return (

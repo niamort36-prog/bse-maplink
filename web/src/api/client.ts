@@ -1,6 +1,6 @@
 import type { ApiError, ErrorCode } from '@bse/shared';
 import { useSession } from '../state/session';
-import { usePlayerSession } from '../state/playerSession';
+import { usePlayerSession, waitingSlot } from '../state/playerSession';
 import { useSettings } from '../state/settings';
 import { saveFile } from '../platform/files';
 import { isNative } from '../platform/native';
@@ -28,8 +28,11 @@ export type Identity = 'orga' | 'player' | 'waiting' | 'none';
 /** Session de joueur visée : l'active, ou celle qui attend (la partie, pendant son sandbox ; D126). */
 function playerSlot(as: Identity) {
   const s = usePlayerSession.getState();
-  return as === 'player' ? s : as === 'waiting' ? s.other : null;
+  return as === 'player' ? s : as === 'waiting' ? waitingSlot(s) : null;
 }
+
+/** Jeton de cette session, pour les images chargées sans passer par `api`. */
+export const tokenOf = (as: Identity) => (as === 'orga' ? useSession.getState().token : (playerSlot(as)?.token ?? null));
 
 /** La session visée est-elle toujours celle de cette partie ? On a pu passer de la partie au sandbox pendant un envoi. */
 export const speaksFor = (as: Identity, gameId: string | null) => as === 'orga' || playerSlot(as)?.profile?.game.id === gameId;
@@ -38,6 +41,8 @@ interface RequestOptions {
   method?: string;
   body?: unknown;
   as?: Identity;
+  /** Jeton d'une partie qui n'est pas à l'écran (D128) : un refus ne ferme aucune session. */
+  token?: string;
 }
 
 /**
@@ -46,7 +51,7 @@ interface RequestOptions {
  */
 export async function api<T>(path: string, init: RequestOptions = {}): Promise<T> {
   const as = init.as ?? 'orga';
-  const token = as === 'orga' ? useSession.getState().token : (playerSlot(as)?.token ?? null);
+  const token = init.token ?? tokenOf(as);
   const headers: Record<string, string> = {};
   if (init.body !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
@@ -65,10 +70,11 @@ export async function api<T>(path: string, init: RequestOptions = {}): Promise<T
   if (!res.ok) {
     const err = (data as ApiError | null)?.error;
     // Session révoquée côté serveur : on l'oublie. Une coupure réseau, elle, ne déconnecte jamais.
-    if (res.status === 401 && token) {
+    if (res.status === 401 && token && !init.token) {
       if (as === 'orga') useSession.getState().signOut();
       // Une réponse tardive ne doit pas fermer la session prise entre-temps.
-      if (playerSlot(as)?.token === token) as === 'waiting' ? usePlayerSession.getState().dropOther() : usePlayerSession.getState().leave('revoked');
+      const slot = playerSlot(as);
+      if (slot?.token === token) as === 'waiting' ? usePlayerSession.getState().close(slot.profile!.game.id, { token: null }) : usePlayerSession.getState().leave('revoked');
     }
     throw new ApiRequestError(res.status, err?.code ?? 'INTERNAL', err?.message ?? `HTTP ${res.status}`);
   }
@@ -102,12 +108,7 @@ export function tokenFromText(text: string): string | null {
   return match?.[1] ?? null;
 }
 
-/**
- * Téléchargement d'un export (§10) : même route publique, mais le corps
- * (GeoJSON, GPX, KML, CoT) part en fichier au lieu d'être lu comme JSON.
- */
-export async function apiDownload(path: string, fallbackName: string): Promise<void> {
-  const token = useSession.getState().token;
+async function download(path: string, token: string | null): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${apiBase()}/api/v1${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
@@ -118,6 +119,18 @@ export async function apiDownload(path: string, fallbackName: string): Promise<v
     const err = ((await res.json().catch(() => null)) as ApiError | null)?.error;
     throw new ApiRequestError(res.status, err?.code ?? 'INTERNAL', err?.message ?? `HTTP ${res.status}`);
   }
+  return res;
+}
+
+/** Réponse entière, sans la lire comme JSON : un replay à garder sur l'appareil (D128). */
+export const apiBlob = async (path: string, token: string): Promise<Blob> => (await download(path, token)).blob();
+
+/**
+ * Téléchargement d'un export (§10) : même route publique, mais le corps
+ * (GeoJSON, GPX, KML, CoT) part en fichier au lieu d'être lu comme JSON.
+ */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+  const res = await download(path, useSession.getState().token);
   const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
   await saveFile(await res.blob(), name);
 }

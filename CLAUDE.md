@@ -139,7 +139,8 @@ server/src
   drones/             drones (D65) : service.ts (déclaration, code d'appairage, position, autorisation MediaMTX,
                       jetons vidéo), mqtt.ts (serveur MQTT DJI Cloud API intégré, aedes), routes.ts (+ relais HLS)
   replay/             replay (§3.8) : métadonnées (journal, versions d'objets et de zones, perks, chat),
-                      positions par tranches, export JSON écrit joueur par joueur, découpe début / fin (D124, `games.settings.replayTrim`)
+                      positions par tranches, export JSON écrit joueur par joueur, découpe début / fin (D124, `games.settings.replayTrim`) ;
+                      player-view.ts : replay d'un joueur, filtré (D128)
 server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil (photo aérienne embarquée, D112), réglages
@@ -163,6 +164,8 @@ web/src
   referee/            RefereePanel (fenêtre du Marshall : visibilité, noter un joueur ou une unité) + RefereeAlerts (joueur)
   drones/             useDrones, DronesPanel (fenêtre du menu ☰), DroneVideo (hls.js, écran scindé),
                       DronePilotPage (page /drone ouverte dans DJI Pilot 2) ; couche carte map/dronesLayer.ts
+  games/              « Mes parties » (D128) : GamesPage (connectées, terminées, export / lecture d'un fichier), MyReplayPage, sessions (rejoindre,
+                      quitter, avertir au-delà de deux, relire les statuts), saved (replays gardés, cache `bse-replays`)
   sandbox/            sandbox (D125) : SandboxPage (ouvrir), SandboxPanel (participants, autorisations, plans), plans (mémoire de l'appareil `bse.plans`,
                       lecture d'un fichier) ; depuis une partie (D126) : GameSandboxPanel (liste, ORBAT à cocher), useWaitingGame (partie reliée
                       derrière), ImportPanel (retour) ; couche carte map/ghostLayer.ts ; l'écran reste PlayerMapPage, cadre `.sandbox-frame`
@@ -415,8 +418,10 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
-- **Partie et sandbox côte à côte** (D125) : `playerSession` garde deux sessions (`other`) ; `show()` bascule, `leave()` n'efface que les
-  caches portant l'identifiant de la session quittée. Un cache de partie doit donc avoir l'identifiant de la partie ou du membre dans sa clé.
+- **Partie et sandbox côte à côte** (D125) : `playerSession` garde l'active et les `others` (deux parties et deux sandbox au plus, D128) ; `open(id)`
+  bascule, `close()` n'efface que les caches portant l'identifiant de la session fermée. Rejoindre passe par `enter` (games/sessions.ts). Un cache de partie doit donc avoir l'identifiant de la partie ou du membre dans sa clé.
+- **Replay du joueur** (D128) : tout nouvel événement ou champ du replay passe par `replayForPlayer` (server/src/replay/player-view.ts). Ce qui
+  vient de l'orga s'y retire (`ORGA_EVENT`, par préfixe du type). `resolveFormer` ne sert qu'à `/me/game` et `/me/replay*`.
 - **Sandbox** (D125) : `profile.game.quick` y est vrai aussi. Aucune position n'en part (client) ni n'y est acceptée (`LiveService.statusOf`).
   Une nouvelle option à bloquer s'ajoute à `SANDBOX_RIGHTS` ; si elle touche une donnée partagée, le serveur la refuse aussi.
 - **Sandbox d'une partie** (D126) : ce qu'on y voit de la partie vient de la session de partie du joueur (identité `'waiting'`), jamais du
@@ -465,4 +470,5 @@ sur un vrai téléphone.
 | 18. BravoSierraMortar | ✅ connecteur (D79) : session BSM liée depuis « Intégrations », mortier sur la carte de son équipe, trajectoire et obus en vol pour l'équipe qui tire, zone d'impact pour tous, alerte « touché » (et statut en option), journal, webhook ; vérifié contre une fausse base, jamais contre la vraie session Firebase |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
 | 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté ; depuis une partie (D126) : invités de l'ORBAT, partie en transparence et en pointillé, import des dessins choisis au retour ; carte imprimée ou en PDF (D127) : feuilles A4 / A3 à cocher, du 1:2 500 au 1:50 000, marqueurs au choix ; pas encore essayé sur de vrais téléphones |
+| 27. Mes parties | ✅ accueil sans quitter la partie, deux parties et deux sandbox à la fois, parties terminées avec compte à rebours, replay du joueur (deux équipes, rien de l'orga), enregistré sur l'appareil, export vers ordinateur (D128) ; pas encore essayé sur de vrais téléphones |
 | 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |

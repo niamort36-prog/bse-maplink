@@ -2007,3 +2007,23 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Pas d'heure de pose à côté des icônes et des dessins sur le papier (demande du propriétaire) ; l'écran la garde.
 - Pas de courbes de niveau annoncées : l'IGN ne publie pas leur pas pour ce fond. Commune la plus proche demandée à l'IGN, facultative.
 - Quadrillage retiré par l'orga (D95) : retiré aussi du papier, avec les coordonnées des bords et des coins.
+
+## D128 — Mes parties : accueil, deux parties, replay du joueur
+
+- Demande du propriétaire : « Quitter la partie » propose d'aller à l'accueil en y restant connecté ; deux parties et deux sandbox à la fois,
+  avec un avertissement avant de perdre la plus ancienne ; les parties terminées restent listées, à revoir, enregistrer ou supprimer.
+- « La plus ancienne » = la moins récemment ouverte. Elle est quittée côté serveur, après que la nouvelle a été rejointe.
+- Seule la partie à l'écran est reliée : à l'accueil ou dans l'autre partie, la position ne part plus (l'écran le dit).
+- **Replay du joueur** (choix du propriétaire) : une fois la partie finie, **toutes les équipes**, avec les marqueurs et dessins posés par
+  les joueurs. Rien de l'orga : ni ses messages et annonces, ni missions, notes du Marshall, alertes de zone, points, marqueurs, images ou
+  zones cachées. Messages : ceux de son équipe que le joueur pouvait lire. Les éléments privés des autres et leurs interceptions radio
+  restent privés. C'est la seule exception à « ne jamais recevoir les données adverses », et elle attend la fin de la partie (409 avant).
+  Le filtre est dans `replay/player-view.ts`. La découpe de l'orga (D124) s'applique.
+- Qui a quitté de lui-même garde sa session, qui n'ouvre plus que `/me/game` et `/me/replay*` (`resolveFormer`) ; qui a été retiré par
+  l'orga n'a rien.
+- La partie disparaît du serveur à la date de l'orga ; un compte à rebours l'annonce. Le replay enregistré reste sur l'appareil
+  (cache `bse-replays`), même après. Sinon il ne reste que le nom de la partie et la fiche du joueur (pseudo, indicatif, équipe, unité,
+  grade, rôle).
+- « Exporter mes parties » : un fichier avec les fiches et les replays enregistrés, relu sur ordinateur dans la même page, sans compte. Il ne
+  contient aucun jeton. « Supprimer » n'agit que sur l'appareil.
+- Photos et images superposées ne s'affichent pas dans ce replay : elles demandent une session dans la partie.

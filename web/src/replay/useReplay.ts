@@ -5,7 +5,7 @@ import { SLOT_MS, slotOf, slotRange, slotsToLoad } from './slots';
 
 const SLOTS_AT_ONCE = REPLAY_CHUNK_MAX_MS / SLOT_MS;
 
-export type ReplaySource = { kind: 'api'; gameId: string; /** Sans la découpe de l'orga (D124). */ full?: boolean } | { kind: 'file'; file: ReplayFile };
+export type ReplaySource = { kind: 'api'; gameId: string; /** Sans la découpe de l'orga (D124). */ full?: boolean } | { kind: 'mine'; /** Session de ma partie terminée (D128). */ token: string } | { kind: 'file'; file: ReplayFile };
 
 /**
  * Données d'un replay (§3.8) : métadonnées d'un coup, positions par
@@ -20,7 +20,8 @@ export function useReplay(source: ReplaySource) {
   const [loading, setLoading] = useState(false);
   /** Tranches demandées mais pas encore arrivées. */
   const pending = useRef(0);
-  const gameId = source.kind === 'api' ? source.gameId : null;
+  const base = source.kind === 'api' ? `/games/${source.gameId}/replay` : source.kind === 'mine' ? '/me/replay' : null;
+  const token = source.kind === 'mine' ? source.token : undefined;
   const full = source.kind === 'api' && !!source.full;
   const file = source.kind === 'file' ? source.file : null;
 
@@ -35,7 +36,7 @@ export function useReplay(source: ReplaySource) {
     }
     let alive = true;
     setMeta(null);
-    api<ReplayMeta>(`/games/${gameId}/replay${full ? '?full=1' : ''}`).then(
+    api<ReplayMeta>(`${base}${full ? '?full=1' : ''}`, { token }).then(
       (m) => alive && setMeta(m),
       (err) => alive && setError(err),
     );
@@ -44,12 +45,12 @@ export function useReplay(source: ReplaySource) {
       // Arrête un chargement complet en route.
       tracks.current = new Map();
     };
-  }, [gameId, file, full]);
+  }, [base, token, file, full]);
 
   /** Charge d'un coup les créneaux `first` à `last` (2 h au plus). */
   const load = useCallback(
     async (first: number, last = first) => {
-      if (!meta || !gameId) return;
+      if (!meta || !base) return;
       const start = Date.parse(meta.from);
       const slots = Array.from({ length: last - first + 1 }, (_, i) => first + i);
       for (const s of slots) loaded.current.add(s);
@@ -63,7 +64,7 @@ export function useReplay(source: ReplaySource) {
         pending.current--;
         if (pending.current === 0) setLoading(false);
       };
-      await api<ReplayChunk>(`/games/${gameId}/replay/positions?from=${new Date(from).toISOString()}&to=${new Date(to).toISOString()}`).then(
+      await api<ReplayChunk>(`${base}/positions?from=${new Date(from).toISOString()}&to=${new Date(to).toISOString()}`, { token }).then(
         (chunk) => {
           for (const [id, points] of Object.entries(chunk.tracks)) into.set(id, mergeTrack(into.get(id) ?? [], points));
           done();
@@ -77,23 +78,23 @@ export function useReplay(source: ReplaySource) {
         },
       );
     },
-    [meta, gameId],
+    [meta, base, token],
   );
 
   /** Charge ce qu'il faut pour lire à l'instant `t`. */
   const ensure = useCallback(
     (t: number) => {
-      if (!meta || !gameId) return;
+      if (!meta || !base) return;
       for (const slot of slotsToLoad(Date.parse(meta.from), Date.parse(meta.to), t, loaded.current)) void load(slot);
     },
-    [meta, gameId, load],
+    [meta, base, load],
   );
 
   /** Toute la partie (bilan, carte de chaleur, D85). */
   const filling = useRef<unknown>(null);
   const ensureAll = useCallback(async () => {
     const into = tracks.current;
-    if (!meta || !gameId || filling.current === into) return;
+    if (!meta || !base || filling.current === into) return;
     filling.current = into;
     const last = slotOf(Date.parse(meta.from), Date.parse(meta.to));
     // Par 2 h, l'une après l'autre : une partie de 72 h ferait sinon plus de 200 demandes d'un coup.
@@ -104,7 +105,7 @@ export function useReplay(source: ReplaySource) {
       if (missing) await load(s, end);
     }
     if (filling.current === into) filling.current = null;
-  }, [meta, gameId, load]);
+  }, [meta, base, load]);
   const lastSlot = meta ? slotOf(Date.parse(meta.from), Date.parse(meta.to)) : 0;
   const complete = !!file || (!!meta && !loading && loaded.current.size >= lastSlot + 1);
 

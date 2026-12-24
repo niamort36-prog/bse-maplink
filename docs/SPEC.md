@@ -121,6 +121,7 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Technique : le replay se construit à partir de l'historique horodaté (positions + `event_log` + historique des objets de carte). Interpolation des positions entre deux points pour une animation fluide. Chargement par tranches de temps pour ne pas tout charger d'un coup sur une longue partie.
 - **Découpe** : une fois la partie finie, l'orga place un début et une fin sur la timeline pour ne garder que le jeu ; réversible (D124).
 - Export possible du replay (fichier JSON de la partie) pour le réimporter ou l'archiver, y compris pour une partie de 72 h (D124).
+- **Joueur** : partie finie, il revoit toutes les équipes et les marqueurs des joueurs, sans rien de l'orga et avec les seuls messages de son équipe ; il peut garder ce replay sur l'appareil (D128).
 
 ---
 
@@ -197,6 +198,14 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
   et éléments à cocher, coordonnées au format choisi, cartouche BSE (échelle, coins, quadrillage, nords, déclinaison).
 
 ---
+
+### 4.11 Mes parties (D128)
+
+- « Quitter la partie » propose l'accueil (on reste connecté) ou la sortie définitive.
+- Deux parties et deux sandbox ouverts à la fois ; au-delà, on prévient avant de quitter la plus ancienne.
+- Parties terminées ou quittées : replay, enregistrement, suppression de l'appareil, temps restant avant l'effacement réglé par l'orga. Une
+  fois effacée, il reste le nom de la partie et la fiche du joueur.
+- Fiches et replays enregistrés s'exportent en un fichier, à rouvrir sur ordinateur.
 
 ## 5. Perks (système modulaire)
 

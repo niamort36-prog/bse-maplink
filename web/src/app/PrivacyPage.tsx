@@ -7,8 +7,8 @@ import { CONTACT_URL } from '../ui/SocialLinks';
  * le site (/confidentialite). Elle décrit ce que fait réellement l'app : toute
  * évolution des données collectées doit s'y refléter.
  */
-const UPDATED = '20 décembre 2026';
-const UPDATED_EN = 'December 20, 2026';
+const UPDATED = '24 décembre 2026';
+const UPDATED_EN = 'December 24, 2026';
 const CONTACT = CONTACT_URL;
 
 type Section = { title: string; body: string[] };
@@ -22,7 +22,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
       title: 'Joueurs',
       body: [
         "Pour rejoindre une partie, aucun compte n'est demandé : seulement un pseudo, choisi librement.",
-        "Pendant une partie, l'app envoie la position de l'appareil (et, si le téléphone la donne, sa direction) au serveur de la partie. Elle n'est montrée qu'à votre équipe et aux organisateurs ; les adversaires ne la reçoivent pas, sauf effet de jeu prévu par l'organisateur (drone de reconnaissance, par exemple).",
+        "Pendant une partie, l'app envoie la position de l'appareil (et, si le téléphone la donne, sa direction) au serveur de la partie. Pendant la partie, elle n'est montrée qu'à votre équipe et aux organisateurs ; les adversaires ne la reçoivent pas, sauf effet de jeu prévu par l'organisateur (drone de reconnaissance, par exemple). Une fois la partie terminée, tous ses joueurs peuvent la revoir en replay : pseudos, trajets, marqueurs et dessins partagés des deux équipes ; les messages restent réservés à votre équipe.",
         "Dans les apps Android et iPhone, la position continue d'être envoyée écran verrouillé ou app en arrière-plan tant que vous êtes dans une partie. Une notification permanente (Android) ou l'indicateur de position bleu (iPhone) le signale. Le suivi s'arrête quand vous quittez la partie ou fermez l'app. Hors partie, la position sert seulement à afficher votre point sur la carte de l'appareil et n'est envoyée nulle part.",
         "Ce que vous publiez dans la partie est enregistré : messages, ordres, marqueurs, dessins, photos posées sur la carte, comptes rendus de mission (texte, photos, position, vus des seuls organisateurs), statut (blessé, mort…). Les photos ne sont visibles que par les personnes avec qui vous les partagez. La photo d'une partie, choisie par l'organisateur, n'est visible que des organisateurs.",
         "Les drones déclarés transmettent leur position et leur vidéo à votre équipe et aux organisateurs. La vidéo est relayée en direct et n'est jamais enregistrée.",
@@ -49,7 +49,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
         "Les données d'une partie (positions, messages, objets, photos, journal) servent au replay. Elles sont effacées automatiquement à la fin de la durée de conservation choisie par l'organisateur (90 jours après la fin de la partie par défaut), ou plus tôt si l'organisateur supprime la partie. Une sortie rapide sans compte est effacée d'elle-même à son échéance (72 h au plus).",
         "Un sandbox (plan dessiné à plusieurs) ne reçoit aucune position et n'a pas de replay. Pseudos, messages, éléments et photos y sont effacés 7 jours après son ouverture, ou quelques minutes après sa fermeture. Ouvert depuis une partie, il dure autant qu'elle, puis 7 jours, et votre position continue d'aller à la partie, comme si vous y étiez. Les plans que vous gardez restent sur votre appareil, jusqu'à ce que vous les supprimiez ; un fichier exporté ne contient aucun nom d'auteur.",
         "Quand vous quittez une partie, votre accès est supprimé ; votre historique reste dans le replay de la partie.",
-        "Sur l'appareil, l'app garde une copie de la partie pour fonctionner sans réseau ; elle est effacée quand vous quittez la partie.",
+        "Sur l'appareil, l'app garde une copie de la partie pour fonctionner sans réseau ; elle est effacée quand vous quittez la partie. Y restent, jusqu'à ce que vous les supprimiez dans « Mes parties », le nom de vos parties et vos informations de joueur, et les replays que vous (ou un autre joueur, sur son appareil) avez choisi d'enregistrer : ces copies survivent à l'effacement de la partie par le serveur.",
       ],
     },
     {
@@ -95,7 +95,7 @@ const EN: typeof FR = {
       title: 'Players',
       body: [
         'No account is needed to join a game: only a freely chosen nickname.',
-        "During a game, the app sends the device's position (and its heading, when the phone provides it) to the game's server. It is only shown to your team and the organisers; opponents do not receive it, except for game effects set up by the organiser (a reconnaissance drone, for example).",
+        "During a game, the app sends the device's position (and its heading, when the phone provides it) to the game's server. During the game, it is only shown to your team and the organisers; opponents do not receive it, except for game effects set up by the organiser (a reconnaissance drone, for example). Once the game has ended, all its players can watch it as a replay: nicknames, tracks, shared markers and drawings of both teams; messages remain reserved for your team.",
         'In the Android and iPhone apps, the position keeps being sent with the screen locked or the app in the background while you are in a game. A permanent notification (Android) or the blue location indicator (iPhone) shows it. Tracking stops when you leave the game or close the app. Outside a game, the position is only used to show your dot on the map on the device and is sent nowhere.',
         'What you publish in a game is recorded: messages, orders, markers, drawings, photos placed on the map, mission reports (text, photos, position, seen by organisers only), status (wounded, dead…). Photos are only visible to the people you share them with. The photo of a game, chosen by the organiser, is only visible to organisers.',
         'A sandbox (a plan drawn together) receives no position and has no replay. Nicknames, messages, items and photos in it are erased 7 days after it is opened, or a few minutes after it is closed. Opened from a game, it lasts as long as the game, then 7 days, and your position keeps going to the game as if you were in it. Plans you keep stay on your device until you delete them; an exported file contains no author name.',
@@ -122,7 +122,7 @@ const EN: typeof FR = {
       body: [
         "A game's data (positions, messages, objects, photos, log) is used for the replay. It is deleted automatically at the end of the retention period chosen by the organiser (90 days after the game ends by default), or earlier if the organiser deletes the game. A quick game without an account deletes itself when it expires (72 hours at most).",
         "When you leave a game, your access is removed; your history stays in the game's replay.",
-        'On the device, the app keeps a copy of the game to work offline; it is deleted when you leave the game.',
+        'On the device, the app keeps a copy of the game to work offline; it is deleted when you leave the game. What stays, until you delete it in “My games”: the names of your games and your player details, and the replays that you (or another player, on their own device) chose to save; those copies outlive the deletion of the game by the server.',
       ],
     },
     {

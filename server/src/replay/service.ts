@@ -1,11 +1,15 @@
 import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Flag, Game, ReplayFlagVersion, MapObject, ReplayChunk, ReplayEvent, ReplayMember, ReplayMeta, ReplayObjectVersion, ReplayTrim, ReplayZoneVersion, TrackPoint, Zone } from '@bse/shared';
-import { canTrimReplay, objectStyleWithDefaults, REPLAY_HIDE_AFTER_MS, zoneStyleWithDefaults } from '@bse/shared';
+import { REPLAY_FILE_FORMAT, canTrimReplay, objectStyleWithDefaults, REPLAY_HIDE_AFTER_MS, zoneStyleWithDefaults } from '@bse/shared';
 
 const withObjectDefaults = (o: MapObject): MapObject => ({ ...o, style: objectStyleWithDefaults(o.style) });
 import { eventLog, games, mapObjectHistory, memberships, perkActivations, players, positionHistory, zones } from '../db/schema.js';
 import { buildSnapshot } from '../live/snapshot.js';
+import { loadGame } from '../access/games.js';
+import type { FormerPlayer } from '../auth/sessions.js';
+import { conflict } from '../errors.js';
+import { chatActorOf, replayForPlayer } from './player-view.js';
 import { toActivation } from '../perks/service.js';
 import { toZone, zoneColumns } from '../zones/service.js';
 
@@ -140,6 +144,45 @@ export class ReplayService {
       flagFront: game.modes.includes('flags') && game.flagRules.frontLine,
       messages: messages.filter((m) => inSpan(m.createdAt)),
     };
+  }
+
+  /** Partie terminée d'un joueur (D128) ; avant la fin, son replay montrerait où sont les autres. */
+  private async overGame(p: FormerPlayer): Promise<Game> {
+    const game = await loadGame(this.db, p.gameId);
+    if (!canTrimReplay(game.status)) throw conflict('Le replay s\'ouvre une fois la partie terminée.');
+    return game;
+  }
+
+  /** Replay vu par un joueur (D128) : toutes les équipes, sans rien de l'orga, ses messages seulement. */
+  async playerMeta(p: FormerPlayer): Promise<ReplayMeta> {
+    const meta = await this.meta(await this.overGame(p));
+    const until = Math.min(Date.parse(meta.to), p.removedAt?.getTime() ?? Infinity);
+    const messages = (await this.app.chat.list(p.gameId, chatActorOf(p), MESSAGES_MAX)).filter((m) => Date.parse(m.createdAt) >= Date.parse(meta.from) && Date.parse(m.createdAt) <= until);
+    return replayForPlayer(meta, p, messages);
+  }
+
+  /** Positions d'une tranche pour un joueur : toutes les équipes, dans la découpe de l'orga. */
+  async playerChunk(p: FormerPlayer, from: Date, to: Date): Promise<ReplayChunk> {
+    const game = await this.overGame(p);
+    const trim = await this.trimOf(game);
+    const a = trim ? new Date(Math.max(from.getTime(), Date.parse(trim.from))) : from;
+    const b = trim ? new Date(Math.min(to.getTime(), Date.parse(trim.to) + 1)) : to;
+    return b > a ? this.chunk(game.id, a, b) : { from: from.toISOString(), to: to.toISOString(), tracks: {} };
+  }
+
+  /** Fichier de replay, écrit joueur par joueur : une partie de 72 h ne tient pas d'un bloc en mémoire (D124). */
+  async *file(meta: ReplayMeta): AsyncGenerator<string> {
+    const from = new Date(meta.from);
+    const to = new Date(Date.parse(meta.to) + 1);
+    yield `${JSON.stringify({ format: REPLAY_FILE_FORMAT, version: 1, exportedAt: new Date().toISOString(), meta }).slice(0, -1)},"tracks":{`;
+    let first = true;
+    for (const m of meta.members) {
+      const track = (await this.chunk(meta.game.id, from, to, m.membershipId)).tracks[m.membershipId];
+      if (!track) continue;
+      yield `${first ? '' : ','}${JSON.stringify(m.membershipId)}:${JSON.stringify(track)}`;
+      first = false;
+    }
+    yield '}}';
   }
 
   /**

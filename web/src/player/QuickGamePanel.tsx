@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { INDIVIDUAL_ROLES, QUICK_GAME_HOURS, SANDBOX_DAYS, type AcceptInviteResponse, type PlayerProfile } from '@bse/shared';
 import { api, ApiRequestError } from '../api/client';
-import { usePlayerSession } from '../state/playerSession';
+import { confirmOverflow, enter } from '../games/sessions';
 import { errorMessage } from '../ui/errors';
 
 /**
@@ -12,12 +12,12 @@ import { errorMessage } from '../ui/errors';
  */
 export function QuickGamePanel({ onClose, onCreated, sandbox = false }: { onClose: () => void; onCreated?: () => void; sandbox?: boolean }) {
   const { t, i18n } = useTranslation();
-  const join = usePlayerSession((s) => s.join);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!confirmOverflow(sandbox, t)) return;
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
@@ -32,7 +32,7 @@ export function QuickGamePanel({ onClose, onCreated, sandbox = false }: { onClos
         },
       });
       if (res.kind === 'player') {
-        join(res.token, res.profile);
+        enter(res);
         onCreated?.();
       }
     } catch (err) {

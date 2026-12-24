@@ -127,3 +127,59 @@ describe('replay (§3.8)', () => {
     expect((await app.inject({ method: 'GET', url: `/api/v1/games/${g.gameId}/replay`, headers: other.headers })).statusCode).toBe(403);
   });
 });
+
+describe('replay du joueur (D128)', () => {
+  const get = (url: string, headers: Headers) => app.inject({ method: 'GET', url: `/api/v1${url}`, headers });
+  const say = (gameId: string, headers: Headers, body: string, channel = 'team') => app.inject({ method: 'POST', url: `/api/v1/games/${gameId}/messages`, headers, payload: { id: randomUUID(), channel, body } });
+  const mark = (gameId: string, headers: Headers, label: string, shareScope: string) =>
+    app.inject({ method: 'POST', url: `/api/v1/games/${gameId}/objects`, headers, payload: { id: randomUUID(), kind: 'marker', geometry: { type: 'Point', coordinates: [2.252, 47.282] }, style: { iconKey: 'infantry' }, label, shareScope } });
+
+  it('partie finie : les deux équipes, les marqueurs des joueurs, ses messages ; rien de l\'orga ni de privé', async () => {
+    const g = await playedGame();
+    const red = (await join(app, (await createInvite(app, orga, g.gameId, { teamId: g.redId, level: 5 })).json().token, 'Viper')).headers!;
+    const redId = (await get('/me', red)).json().membershipId as string;
+    await app.inject({ method: 'POST', url: '/api/v1/me/position', headers: red, payload: { lon: 2.26, lat: 47.29 } });
+    await say(g.gameId, g.player, 'Bleus au nord');
+    await say(g.gameId, red, 'Rouges au sud');
+    await say(g.gameId, g.player, 'Question', 'orga');
+    await say(g.gameId, orga, 'Annonce', 'orga');
+    await mark(g.gameId, red, 'Embuscade', 'team');
+    await mark(g.gameId, red, 'Perso', 'self');
+    await mark(g.gameId, orga, 'Depart', 'all');
+    await app.inject({ method: 'POST', url: `/api/v1/games/${g.gameId}/zones`, headers: orga, payload: { name: 'Secret', shape: 'circle', type: 'objective', visibility: { mode: 'orga', teamIds: [] }, geometry: { type: 'Point', coordinates: [2.25, 47.28] }, style: { radius: 80 } } });
+
+    expect((await get('/me/replay', g.player)).statusCode).toBe(409);
+    expect((await get('/me/replay/export', g.player)).statusCode).toBe(409);
+    await app.inject({ method: 'POST', url: `/api/v1/games/${g.gameId}/status`, headers: orga, payload: { status: 'ended' } });
+    expect((await get('/me/game', g.player)).json()).toMatchObject({ id: g.gameId, status: 'ended', purgeAt: expect.any(String) });
+
+    const res = await get('/me/replay/export', g.player);
+    const file = res.json();
+    expect(Object.keys(file.tracks).sort()).toEqual([g.membershipId, redId].sort());
+    expect(file.meta.members).toHaveLength(2);
+    const labels = file.meta.objects.map((v: { object: { label: string } }) => v.object.label);
+    expect(labels).toContain('Embuscade');
+    expect(file.meta.messages.map((m: { body: string }) => m.body)).toEqual(['Bleus au nord']);
+    for (const secret of ['Perso', 'Depart', 'Annonce', 'Question', 'Rouges au sud', 'Secret']) expect(res.body).not.toContain(secret);
+    expect(file.meta.events.map((e: { type: string }) => e.type).filter((x: string) => x.startsWith('zone_'))).toEqual([]);
+    // Par tranches : la même chose.
+    const chunk = (await get(`/me/replay/positions?from=${file.meta.from}&to=${new Date(Date.parse(file.meta.to) + 1).toISOString()}`, g.player)).json();
+    expect(chunk.tracks[redId]).toHaveLength(1);
+  });
+
+  it('parti de lui-même : plus rien pendant la partie, le replay une fois finie ; retiré par l\'orga : rien', async () => {
+    const g = await playedGame();
+    const out = (await join(app, (await createInvite(app, orga, g.gameId, { teamId: g.redId, level: 5 })).json().token, 'Viper')).headers!;
+    const outId = (await get('/me', out)).json().membershipId as string;
+    expect((await app.inject({ method: 'POST', url: '/api/v1/me/logout', headers: g.player })).statusCode).toBe(204);
+    await app.inject({ method: 'DELETE', url: `/api/v1/games/${g.gameId}/members/${outId}`, headers: orga });
+    expect((await get('/me', g.player)).statusCode).toBe(401);
+    expect((await get(`/games/${g.gameId}/objects`, g.player)).statusCode).toBe(401);
+    expect((await get('/me/game', g.player)).json().status).toBe('running');
+    expect((await get('/me/replay', g.player)).statusCode).toBe(409);
+    await app.inject({ method: 'POST', url: `/api/v1/games/${g.gameId}/status`, headers: orga, payload: { status: 'ended' } });
+    expect((await get('/me/replay', g.player)).statusCode).toBe(200);
+    expect((await get('/me/game', out)).statusCode).toBe(401);
+    expect((await get('/me/replay', out)).statusCode).toBe(401);
+  });
+});

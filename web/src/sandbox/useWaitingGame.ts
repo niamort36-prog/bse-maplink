@@ -5,7 +5,7 @@ import type { Viewer } from '../live/features';
 import { useMapObjects } from '../objects/useMapObjects';
 import type { ShownObject } from '../objects/outbox';
 import { usePerks } from '../perks/usePerks';
-import { usePlayerSession } from '../state/playerSession';
+import { usePlayerSession, waitingSlot } from '../state/playerSession';
 import { useZones } from '../zones/useZones';
 
 /** Ce que l'on voit de la partie en transparence dans son sandbox. */
@@ -25,8 +25,8 @@ const DRAWING = ['markers', 'photos'];
  * ce qu'on a déjà le droit d'y voir, brouillage de carte compris.
  */
 export function useWaitingGame(parentId: string | null) {
-  const other = usePlayerSession((s) => s.other);
-  const slot = parentId && other?.profile.game.id === parentId ? other : null;
+  const waiting = usePlayerSession(waitingSlot);
+  const slot = parentId ? waiting : null;
   const p = slot?.profile;
   const gameId = p?.game.id ?? null;
   const live = useLiveGame({ token: slot?.token ?? null, cacheId: p?.membershipId ?? null, waiting: true });

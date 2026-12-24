@@ -225,6 +225,11 @@ function PlayerMap() {
   useEffect(() => {
     if (me && profile && (me.unitId !== (profile.unit?.id ?? null) || me.level !== profile.level)) refreshProfile();
   }, [me?.unitId, me?.level, profile?.unit?.id, profile?.level, refreshProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Statut gardé avec le profil : « Mes parties » (D128) sait hors réseau que celle-ci est finie.
+  const seenStatus = live.snapshot?.gameStatus;
+  useEffect(() => {
+    if (seenStatus && profile && seenStatus !== profile.game.status) refreshProfile();
+  }, [seenStatus]); // eslint-disable-line react-hooks/exhaustive-deps
   // Filtre d'affichage des unités (local à l'appareil, affichage seulement).
   const [unitFilter, setUnitFilter] = useState<UnitFilter>(NO_FILTER);
   // Marshall (arbitre, D93) : vue omnisciente, comme l'orga, mais sans la console.

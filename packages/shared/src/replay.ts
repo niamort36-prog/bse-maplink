@@ -8,7 +8,7 @@ import { brRulesSchema, brGridSchema } from './br.js';
 import { overlaySchema } from './overlay.js';
 import { perkActivationSchema, perkAudienceTeams, type PerkActivation, type PerkId } from './perks.js';
 import { INDIVIDUAL_ROLES, polygonSchema } from './schemas.js';
-import { BASEMAP_IDS } from './game.js';
+import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
 import { messageSchema } from './chat.js';
 import { journalEntrySchema, canSeeZone, zoneSchema, type Zone } from './zones.js';
 
@@ -117,6 +117,10 @@ export const replayFileSchema = z.object({
   tracks: z.record(z.string(), z.array(trackPointSchema)),
 });
 export type ReplayFile = { format: typeof REPLAY_FILE_FORMAT; version: 1; exportedAt: string; meta: ReplayMeta; tracks: Record<string, TrackPoint[]> };
+
+/** La partie d'un joueur, même quittée (D128) : de quoi afficher sa fin et le temps restant avant effacement. */
+export const playerGameSchema = z.object({ id: z.uuid(), name: z.string(), status: z.enum(GAME_STATUSES), endedAt: z.string().nullable(), purgeAt: z.string().nullable() });
+export type PlayerGame = z.infer<typeof playerGameSchema>;
 
 /** Tranche maximale servie d'un coup. */
 export const REPLAY_CHUNK_MAX_MS = 2 * 3600_000;

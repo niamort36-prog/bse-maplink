@@ -55700,5 +55700,3947 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/me/game:
+    get:
+      summary: "Où en est la partie de la session, même quittée : statut, fin, date
+        d'effacement"
+      tags:
+        - joueur
+      security: *a30
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  name:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                      - draft
+                      - open
+                      - running
+                      - paused
+                      - ended
+                      - archived
+                  endedAt:
+                    nullable: true
+                    type: string
+                  purgeAt:
+                    nullable: true
+                    type: string
+                required:
+                  - id
+                  - name
+                  - status
+                  - endedAt
+                  - purgeAt
+                additionalProperties: false
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/me/replay:
+    get:
+      summary: "Replay de sa partie terminée : toutes les équipes, sans rien de l'orga
+        ; messages de son équipe seulement (même après l'avoir quittée)"
+      tags:
+        - joueur
+      security: *a30
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  game:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      name:
+                        type: string
+                      status:
+                        type: string
+                      bounds:
+                        nullable: true
+                        type: object
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                              - Polygon
+                          coordinates:
+                            minItems: 1
+                            type: array
+                            items:
+                              minItems: 4
+                              type: array
+                              items:
+                                type: array
+                                items:
+                                  anyOf:
+                                    - type: number
+                                      minimum: -180
+                                      maximum: 180
+                                    - type: number
+                                      minimum: -90
+                                      maximum: 90
+                                minItems: 2
+                                maxItems: 2
+                        required:
+                          - type
+                          - coordinates
+                        additionalProperties: false
+                      defaultBasemap:
+                        type: string
+                        enum:
+                          - ign-plan
+                          - ign-ortho
+                          - ign-relief
+                          - osm
+                      aggregationZoom:
+                        type: number
+                    required:
+                      - id
+                      - name
+                      - status
+                      - bounds
+                      - defaultBasemap
+                      - aggregationZoom
+                    additionalProperties: false
+                  from:
+                    type: string
+                  to:
+                    type: string
+                  trim:
+                    default: null
+                    nullable: true
+                    type: object
+                    properties:
+                      from:
+                        type: string
+                      to:
+                        type: string
+                    required:
+                      - from
+                      - to
+                    additionalProperties: false
+                  teams:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        name:
+                          type: string
+                        color:
+                          type: string
+                      required:
+                        - id
+                        - name
+                        - color
+                      additionalProperties: false
+                  units:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        parentId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        kind:
+                          type: string
+                        name:
+                          type: string
+                        radioFrequency:
+                          nullable: true
+                          type: string
+                        leaderMembershipId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        symbol:
+                          type: string
+                        color:
+                          nullable: true
+                          type: string
+                      required:
+                        - id
+                        - teamId
+                        - parentId
+                        - kind
+                        - name
+                        - radioFrequency
+                        - leaderMembershipId
+                        - symbol
+                        - color
+                      additionalProperties: false
+                  members:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        membershipId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        nickname:
+                          type: string
+                        callsign:
+                          nullable: true
+                          type: string
+                        individualRole:
+                          type: string
+                          enum:
+                            - rifleman
+                            - leader
+                            - medic
+                            - sniper
+                            - mg
+                            - radio
+                            - engineer
+                            - recon
+                            - drone
+                        level:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        unitId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        removedAt:
+                          nullable: true
+                          type: string
+                      required:
+                        - membershipId
+                        - nickname
+                        - callsign
+                        - individualRole
+                        - level
+                        - teamId
+                        - unitId
+                        - removedAt
+                      additionalProperties: false
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        type:
+                          type: string
+                        payload:
+                          type: object
+                          additionalProperties: {}
+                        occurredAt:
+                          type: string
+                        isKeyEvent:
+                          type: boolean
+                        visibleToTeamIds:
+                          nullable: true
+                          type: array
+                          items:
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      required:
+                        - id
+                        - type
+                        - payload
+                        - occurredAt
+                        - isKeyEvent
+                        - visibleToTeamIds
+                      additionalProperties: false
+                  objects:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        objectId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        action:
+                          type: string
+                          enum:
+                            - create
+                            - update
+                            - delete
+                        at:
+                          type: string
+                        object:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            gameId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            kind:
+                              type: string
+                              enum:
+                                - marker
+                                - line
+                                - arrow
+                                - polygon
+                                - rectangle
+                                - circle
+                                - photo
+                            geometry:
+                              oneOf:
+                                - type: object
+                                  properties:
+                                    type:
+                                      type: string
+                                      enum:
+                                        - Point
+                                    coordinates:
+                                      type: array
+                                      items:
+                                        anyOf:
+                                          - type: number
+                                            minimum: -180
+                                            maximum: 180
+                                          - type: number
+                                            minimum: -90
+                                            maximum: 90
+                                      minItems: 2
+                                      maxItems: 2
+                                  required:
+                                    - type
+                                    - coordinates
+                                  additionalProperties: false
+                                - type: object
+                                  properties:
+                                    type:
+                                      type: string
+                                      enum:
+                                        - LineString
+                                    coordinates:
+                                      minItems: 2
+                                      maxItems: 500
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          anyOf:
+                                            - type: number
+                                              minimum: -180
+                                              maximum: 180
+                                            - type: number
+                                              minimum: -90
+                                              maximum: 90
+                                        minItems: 2
+                                        maxItems: 2
+                                  required:
+                                    - type
+                                    - coordinates
+                                  additionalProperties: false
+                                - type: object
+                                  properties:
+                                    type:
+                                      type: string
+                                      enum:
+                                        - Polygon
+                                    coordinates:
+                                      minItems: 1
+                                      maxItems: 1
+                                      type: array
+                                      items:
+                                        minItems: 4
+                                        maxItems: 500
+                                        type: array
+                                        items:
+                                          type: array
+                                          items:
+                                            anyOf:
+                                              - type: number
+                                                minimum: -180
+                                                maximum: 180
+                                              - type: number
+                                                minimum: -90
+                                                maximum: 90
+                                          minItems: 2
+                                          maxItems: 2
+                                  required:
+                                    - type
+                                    - coordinates
+                                  additionalProperties: false
+                            style:
+                              type: object
+                              properties:
+                                iconKey:
+                                  default: null
+                                  nullable: true
+                                  type: string
+                                  maxLength: 80
+                                affiliation:
+                                  default: unknown
+                                  type: string
+                                  enum:
+                                    - friend
+                                    - hostile
+                                    - neutral
+                                    - unknown
+                                color:
+                                  default: "#FFD24D"
+                                  type: string
+                                  pattern: ^#[0-9a-fA-F]{6}$
+                                width:
+                                  default: 3
+                                  type: number
+                                  minimum: 1
+                                  maximum: 12
+                                dashed:
+                                  default: false
+                                  type: boolean
+                                pattern:
+                                  default: none
+                                  type: string
+                                  enum:
+                                    - none
+                                    - barbed
+                                    - fortified
+                                fill:
+                                  default: false
+                                  type: boolean
+                                fillPattern:
+                                  default: solid
+                                  type: string
+                                  enum:
+                                    - solid
+                                    - grid
+                                    - hatch
+                                arrowStyle:
+                                  default: line
+                                  type: string
+                                  enum:
+                                    - line
+                                    - axis
+                                fillOpacity:
+                                  default: 0.2
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                                radius:
+                                  default: null
+                                  nullable: true
+                                  type: number
+                                  minimum: 1
+                                  maximum: 50000
+                                photoId:
+                                  default: null
+                                  nullable: true
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                showTime:
+                                  default: true
+                                  type: boolean
+                              required:
+                                - iconKey
+                                - affiliation
+                                - color
+                                - width
+                                - dashed
+                                - pattern
+                                - fill
+                                - fillPattern
+                                - arrowStyle
+                                - fillOpacity
+                                - radius
+                                - photoId
+                                - showTime
+                              additionalProperties: false
+                            label:
+                              type: string
+                            comment:
+                              type: string
+                            shareScope:
+                              type: string
+                              enum:
+                                - self
+                                - unit
+                                - team
+                                - player
+                                - all
+                            teamId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            unitId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            recipientMembershipId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            ownerMembershipId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            ownerName:
+                              type: string
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - gameId
+                            - kind
+                            - geometry
+                            - style
+                            - label
+                            - comment
+                            - shareScope
+                            - teamId
+                            - unitId
+                            - recipientMembershipId
+                            - ownerMembershipId
+                            - ownerName
+                            - createdAt
+                            - updatedAt
+                          additionalProperties: false
+                      required:
+                        - objectId
+                        - action
+                        - at
+                        - object
+                      additionalProperties: false
+                  zones:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zoneId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        at:
+                          type: string
+                        zone:
+                          nullable: true
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            gameId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            name:
+                              type: string
+                            shape:
+                              type: string
+                              enum:
+                                - polygon
+                                - rectangle
+                                - circle
+                                - line
+                            type:
+                              type: string
+                              enum:
+                                - visual
+                                - playArea
+                                - forbidden
+                                - respawn
+                                - objective
+                                - safe
+                                - grid
+                            geometry:
+                              oneOf:
+                                - type: object
+                                  properties:
+                                    type:
+                                      type: string
+                                      enum:
+                                        - Point
+                                    coordinates:
+                                      type: array
+                                      items:
+                                        anyOf:
+                                          - type: number
+                                            minimum: -180
+                                            maximum: 180
+                                          - type: number
+                                            minimum: -90
+                                            maximum: 90
+                                      minItems: 2
+                                      maxItems: 2
+                                  required:
+                                    - type
+                                    - coordinates
+                                  additionalProperties: false
+                                - type: object
+                                  properties:
+                                    type:
+                                      type: string
+                                      enum:
+                                        - LineString
+                                    coordinates:
+                                      minItems: 2
+                                      maxItems: 500
+                                      type: array
+                                      items:
+                                        type: array
+                                        items:
+                                          anyOf:
+                                            - type: number
+                                              minimum: -180
+                                              maximum: 180
+                                            - type: number
+                                              minimum: -90
+                                              maximum: 90
+                                        minItems: 2
+                                        maxItems: 2
+                                  required:
+                                    - type
+                                    - coordinates
+                                  additionalProperties: false
+                                - type: object
+                                  properties:
+                                    type:
+                                      type: string
+                                      enum:
+                                        - Polygon
+                                    coordinates:
+                                      minItems: 1
+                                      maxItems: 1
+                                      type: array
+                                      items:
+                                        minItems: 4
+                                        maxItems: 500
+                                        type: array
+                                        items:
+                                          type: array
+                                          items:
+                                            anyOf:
+                                              - type: number
+                                                minimum: -180
+                                                maximum: 180
+                                              - type: number
+                                                minimum: -90
+                                                maximum: 90
+                                          minItems: 2
+                                          maxItems: 2
+                                  required:
+                                    - type
+                                    - coordinates
+                                  additionalProperties: false
+                            style:
+                              type: object
+                              properties:
+                                color:
+                                  default: "#FFD24D"
+                                  type: string
+                                  pattern: ^#[0-9a-fA-F]{6}$
+                                fillOpacity:
+                                  default: 0.15
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                                width:
+                                  default: 2
+                                  type: number
+                                  minimum: 1
+                                  maximum: 12
+                                dashed:
+                                  default: false
+                                  type: boolean
+                                pattern:
+                                  default: none
+                                  type: string
+                                  enum:
+                                    - none
+                                    - barbed
+                                    - fortified
+                                fillPattern:
+                                  default: solid
+                                  type: string
+                                  enum:
+                                    - solid
+                                    - grid
+                                    - hatch
+                                iconKey:
+                                  default: null
+                                  nullable: true
+                                  type: string
+                                  maxLength: 80
+                                radius:
+                                  default: null
+                                  nullable: true
+                                  type: number
+                                  minimum: 1
+                                  maximum: 50000
+                                gridSize:
+                                  default: null
+                                  nullable: true
+                                  type: integer
+                                  minimum: 1
+                                  maximum: 50000
+                                hideName:
+                                  default: false
+                                  type: boolean
+                              required:
+                                - color
+                                - fillOpacity
+                                - width
+                                - dashed
+                                - pattern
+                                - fillPattern
+                                - iconKey
+                                - radius
+                                - gridSize
+                                - hideName
+                              additionalProperties: false
+                            visibility:
+                              type: object
+                              properties:
+                                mode:
+                                  default: all
+                                  type: string
+                                  enum:
+                                    - all
+                                    - teams
+                                    - orga
+                                teamIds:
+                                  default: []
+                                  maxItems: 20
+                                  type: array
+                                  items:
+                                    type: string
+                                    format: uuid
+                                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              required:
+                                - mode
+                                - teamIds
+                              additionalProperties: false
+                            triggers:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                    format: uuid
+                                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                  on:
+                                    type: string
+                                    enum:
+                                      - enter
+                                      - exit
+                                  who:
+                                    default:
+                                      mode: anyone
+                                      teamIds: []
+                                      levels: []
+                                    type: object
+                                    properties:
+                                      mode:
+                                        default: anyone
+                                        type: string
+                                        enum:
+                                          - anyone
+                                          - teams
+                                          - levels
+                                      teamIds:
+                                        default: []
+                                        maxItems: 20
+                                        type: array
+                                        items:
+                                          type: string
+                                          format: uuid
+                                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                      levels:
+                                        default: []
+                                        maxItems: 5
+                                        type: array
+                                        items:
+                                          type: integer
+                                          minimum: 2
+                                          maximum: 5
+                                    required:
+                                      - mode
+                                      - teamIds
+                                      - levels
+                                    additionalProperties: false
+                                  alert:
+                                    default:
+                                      orga: true
+                                      self: false
+                                      ownTeam: false
+                                      ownCommand: false
+                                      enemyTeams: false
+                                      enemyCommand: false
+                                      membershipIds: []
+                                    type: object
+                                    properties:
+                                      orga:
+                                        default: true
+                                        type: boolean
+                                      self:
+                                        default: false
+                                        type: boolean
+                                      ownTeam:
+                                        default: false
+                                        type: boolean
+                                      ownCommand:
+                                        default: false
+                                        type: boolean
+                                      enemyTeams:
+                                        default: false
+                                        type: boolean
+                                      enemyCommand:
+                                        default: false
+                                        type: boolean
+                                      membershipIds:
+                                        default: []
+                                        maxItems: 20
+                                        type: array
+                                        items:
+                                          type: string
+                                          format: uuid
+                                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                    required:
+                                      - orga
+                                      - self
+                                      - ownTeam
+                                      - ownCommand
+                                      - enemyTeams
+                                      - enemyCommand
+                                      - membershipIds
+                                    additionalProperties: false
+                                  message:
+                                    default: "{joueur} ({equipe}) : {zone} à {heure}"
+                                    type: string
+                                    maxLength: 200
+                                  dwellSeconds:
+                                    default: 0
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 600
+                                  cooldownSeconds:
+                                    default: 60
+                                    type: integer
+                                    minimum: 0
+                                    maximum: 3600
+                                required:
+                                  - id
+                                  - on
+                                  - who
+                                  - alert
+                                  - message
+                                  - dwellSeconds
+                                  - cooldownSeconds
+                                additionalProperties: false
+                            createdAt:
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - gameId
+                            - name
+                            - shape
+                            - type
+                            - geometry
+                            - style
+                            - visibility
+                            - triggers
+                            - createdAt
+                            - updatedAt
+                          additionalProperties: false
+                      required:
+                        - zoneId
+                        - at
+                        - zone
+                      additionalProperties: false
+                  perks:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        gameId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        perkId:
+                          type: string
+                          enum:
+                            - drone
+                            - jammer
+                            - satellite
+                            - flagLock
+                            - flagAlarm
+                            - radioIntercept
+                        teamId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        launchedBy:
+                          nullable: true
+                          type: string
+                        center:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -90
+                                maximum: 90
+                          minItems: 2
+                          maxItems: 2
+                        radius:
+                          type: number
+                        params:
+                          type: object
+                          additionalProperties: {}
+                        createdAt:
+                          type: string
+                        flagId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        startsAt:
+                          type: string
+                        endsAt:
+                          type: string
+                        neutralizedAt:
+                          nullable: true
+                          type: string
+                        cancelledAt:
+                          nullable: true
+                          type: string
+                      required:
+                        - id
+                        - gameId
+                        - perkId
+                        - teamId
+                        - launchedBy
+                        - center
+                        - radius
+                        - params
+                        - createdAt
+                        - flagId
+                        - startsAt
+                        - endsAt
+                        - neutralizedAt
+                        - cancelledAt
+                      additionalProperties: false
+                  flags:
+                    default: []
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        flagId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        at:
+                          type: string
+                        flag:
+                          nullable: true
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            gameId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            name:
+                              type: string
+                            position:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                    minimum: -180
+                                    maximum: 180
+                                  - type: number
+                                    minimum: -90
+                                    maximum: 90
+                              minItems: 2
+                              maxItems: 2
+                            ownerTeamId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            orgaLocked:
+                              type: boolean
+                            prerequisites:
+                              type: object
+                              properties:
+                                flagIds:
+                                  default: []
+                                  maxItems: 20
+                                  type: array
+                                  items:
+                                    type: string
+                                    format: uuid
+                                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                mode:
+                                  default: all
+                                  type: string
+                                  enum:
+                                    - all
+                                    - any
+                                byTeam:
+                                  default: {}
+                                  type: object
+                                  additionalProperties:
+                                    type: object
+                                    properties:
+                                      flagIds:
+                                        default: []
+                                        maxItems: 20
+                                        type: array
+                                        items:
+                                          type: string
+                                          format: uuid
+                                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                      mode:
+                                        default: all
+                                        type: string
+                                        enum:
+                                          - all
+                                          - any
+                                    required:
+                                      - flagIds
+                                      - mode
+                                    additionalProperties: false
+                              required:
+                                - flagIds
+                                - mode
+                                - byTeam
+                              additionalProperties: false
+                            tagId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            hasQr:
+                              type: boolean
+                            value:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            capturedAt:
+                              nullable: true
+                              type: string
+                            updatedAt:
+                              type: string
+                          required:
+                            - id
+                            - gameId
+                            - name
+                            - position
+                            - ownerTeamId
+                            - orgaLocked
+                            - prerequisites
+                            - tagId
+                            - hasQr
+                            - value
+                            - capturedAt
+                            - updatedAt
+                          additionalProperties: false
+                      required:
+                        - flagId
+                        - at
+                        - flag
+                      additionalProperties: false
+                  rush:
+                    default: null
+                    nullable: true
+                    type: object
+                    properties:
+                      rules:
+                        type: object
+                        properties:
+                          attackerTeamId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          baseZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          sectors:
+                            default: []
+                            maxItems: 15
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                zoneId:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                withPrevious:
+                                  default: false
+                                  type: boolean
+                              required:
+                                - zoneId
+                                - withPrevious
+                              additionalProperties: false
+                          captureSec:
+                            default: 60
+                            type: integer
+                            minimum: 5
+                            maximum: 1800
+                          maxMultiplier:
+                            default: 3
+                            type: integer
+                            minimum: 1
+                            maximum: 10
+                          defendersDrain:
+                            default: true
+                            type: boolean
+                          timeLimitMin:
+                            default: null
+                            nullable: true
+                            type: integer
+                            minimum: 1
+                            maximum: 1440
+                          onVictory:
+                            default: notify
+                            type: string
+                            enum:
+                              - notify
+                              - end
+                        required:
+                          - attackerTeamId
+                          - baseZoneId
+                          - sectors
+                          - captureSec
+                          - maxMultiplier
+                          - defendersDrain
+                          - timeLimitMin
+                          - onVictory
+                        additionalProperties: false
+                    required:
+                      - rules
+                    additionalProperties: false
+                  br:
+                    default: null
+                    nullable: true
+                    type: object
+                    properties:
+                      rules:
+                        type: object
+                        properties:
+                          solo:
+                            default: false
+                            type: boolean
+                          shape:
+                            default: circle
+                            type: string
+                            enum:
+                              - circle
+                              - grid
+                          startDelayMin:
+                            default: 5
+                            type: number
+                            minimum: 0
+                            maximum: 240
+                          center:
+                            default: null
+                            nullable: true
+                            type: array
+                            items:
+                              anyOf:
+                                - type: number
+                                  minimum: -180
+                                  maximum: 180
+                                - type: number
+                                  minimum: -90
+                                  maximum: 90
+                            minItems: 2
+                            maxItems: 2
+                          startRadiusM:
+                            default: 600
+                            type: integer
+                            minimum: 20
+                            maximum: 20000
+                          endRadiusM:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 10000
+                          phases:
+                            default: 4
+                            type: integer
+                            minimum: 1
+                            maximum: 10
+                          shrinkMin:
+                            default: 3
+                            type: number
+                            minimum: 0.5
+                            maximum: 120
+                          holdMin:
+                            default: 5
+                            type: number
+                            minimum: 0
+                            maximum: 120
+                          drift:
+                            default: true
+                            type: boolean
+                          gridZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          lockEveryMin:
+                            default: 5
+                            type: number
+                            minimum: 0.5
+                            maximum: 120
+                          cellsPerLock:
+                            default: 2
+                            type: integer
+                            minimum: 1
+                            maximum: 50
+                          lockOrder:
+                            default: edges
+                            type: string
+                            enum:
+                              - edges
+                              - random
+                          keepCells:
+                            default: 1
+                            type: integer
+                            minimum: 1
+                            maximum: 50
+                          warnSec:
+                            default: 60
+                            type: integer
+                            minimum: 0
+                            maximum: 900
+                          graceSec:
+                            default: 30
+                            type: integer
+                            minimum: 0
+                            maximum: 900
+                          onVictory:
+                            default: end
+                            type: string
+                            enum:
+                              - end
+                              - notify
+                          showAlive:
+                            default: true
+                            type: boolean
+                          announceEliminations:
+                            default: true
+                            type: boolean
+                        required:
+                          - solo
+                          - shape
+                          - startDelayMin
+                          - center
+                          - startRadiusM
+                          - endRadiusM
+                          - phases
+                          - shrinkMin
+                          - holdMin
+                          - drift
+                          - gridZoneId
+                          - lockEveryMin
+                          - cellsPerLock
+                          - lockOrder
+                          - keepCells
+                          - warnSec
+                          - graceSec
+                          - onVictory
+                          - showAlive
+                          - announceEliminations
+                        additionalProperties: false
+                      defaultCenter:
+                        nullable: true
+                        type: array
+                        items:
+                          anyOf:
+                            - type: number
+                            - type: number
+                        minItems: 2
+                        maxItems: 2
+                      grid:
+                        nullable: true
+                        type: object
+                        properties:
+                          ring:
+                            minItems: 4
+                            type: array
+                            items:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                    minimum: -180
+                                    maximum: 180
+                                  - type: number
+                                    minimum: -90
+                                    maximum: 90
+                              minItems: 2
+                              maxItems: 2
+                          size:
+                            type: number
+                        required:
+                          - ring
+                          - size
+                        additionalProperties: false
+                    required:
+                      - rules
+                      - defaultCenter
+                      - grid
+                    additionalProperties: false
+                  overlays:
+                    default: []
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        center:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                                minimum: -180
+                                maximum: 180
+                              - type: number
+                                minimum: -85
+                                maximum: 85
+                          minItems: 2
+                          maxItems: 2
+                        widthM:
+                          type: number
+                          minimum: 1
+                          maximum: 50000
+                        rotation:
+                          type: number
+                          minimum: -360
+                          maximum: 360
+                        crop:
+                          type: object
+                          properties:
+                            x:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            y:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            w:
+                              type: number
+                              minimum: 0.01
+                              maximum: 1
+                            h:
+                              type: number
+                              minimum: 0.01
+                              maximum: 1
+                          required:
+                            - x
+                            - y
+                            - w
+                            - h
+                          additionalProperties: false
+                        opacity:
+                          type: number
+                          minimum: 0
+                          maximum: 1
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        name:
+                          type: string
+                        mime:
+                          type: string
+                        imageWidth:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        imageHeight:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        visibility:
+                          type: string
+                          enum:
+                            - all
+                            - team
+                            - orga
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        order:
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
+                        updatedAt:
+                          type: string
+                      required:
+                        - center
+                        - widthM
+                        - rotation
+                        - crop
+                        - opacity
+                        - id
+                        - name
+                        - mime
+                        - imageWidth
+                        - imageHeight
+                        - visibility
+                        - teamId
+                        - order
+                        - updatedAt
+                      additionalProperties: false
+                  flagFront:
+                    default: false
+                    type: boolean
+                  messages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        gameId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        channel:
+                          type: string
+                          enum:
+                            - team
+                            - unit
+                            - command
+                            - orga
+                            - dm
+                            - staff
+                        teamId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        unitId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        recipientMembershipId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        senderMembershipId:
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        senderName:
+                          type: string
+                        body:
+                          type: string
+                        position:
+                          nullable: true
+                          type: object
+                          properties:
+                            lon:
+                              type: number
+                              minimum: -180
+                              maximum: 180
+                            lat:
+                              type: number
+                              minimum: -90
+                              maximum: 90
+                          required:
+                            - lon
+                            - lat
+                          additionalProperties: false
+                        createdAt:
+                          type: string
+                        readBy:
+                          type: array
+                          items:
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      required:
+                        - id
+                        - gameId
+                        - channel
+                        - teamId
+                        - unitId
+                        - recipientMembershipId
+                        - senderMembershipId
+                        - senderName
+                        - body
+                        - position
+                        - createdAt
+                        - readBy
+                      additionalProperties: false
+                required:
+                  - game
+                  - from
+                  - to
+                  - trim
+                  - teams
+                  - units
+                  - members
+                  - events
+                  - objects
+                  - zones
+                  - perks
+                  - flags
+                  - rush
+                  - br
+                  - overlays
+                  - flagFront
+                  - messages
+                additionalProperties: false
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/me/replay/positions:
+    get:
+      summary: Positions de sa partie terminée pour une tranche de temps (2 h au plus)
+      tags:
+        - joueur
+      parameters:
+        - schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          in: query
+          name: from
+          required: true
+        - schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+          in: query
+          name: to
+          required: true
+      security: *a30
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from:
+                    type: string
+                  to:
+                    type: string
+                  tracks:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        minItems: 3
+                        maxItems: 4
+                        type: array
+                        items:
+                          nullable: true
+                          type: number
+                required:
+                  - from
+                  - to
+                  - tracks
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/me/replay/export:
+    get:
+      summary: Son replay complet, à garder sur l'appareil
+      tags:
+        - joueur
+      security: *a30
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  format:
+                    type: string
+                    enum:
+                      - bse-replay
+                  version:
+                    type: number
+                    enum:
+                      - 1
+                  exportedAt:
+                    type: string
+                  meta:
+                    type: object
+                    properties:
+                      game:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          name:
+                            type: string
+                          status:
+                            type: string
+                          bounds:
+                            nullable: true
+                            type: object
+                            properties:
+                              type:
+                                type: string
+                                enum:
+                                  - Polygon
+                              coordinates:
+                                minItems: 1
+                                type: array
+                                items:
+                                  minItems: 4
+                                  type: array
+                                  items:
+                                    type: array
+                                    items:
+                                      anyOf:
+                                        - type: number
+                                          minimum: -180
+                                          maximum: 180
+                                        - type: number
+                                          minimum: -90
+                                          maximum: 90
+                                    minItems: 2
+                                    maxItems: 2
+                            required:
+                              - type
+                              - coordinates
+                            additionalProperties: false
+                          defaultBasemap:
+                            type: string
+                            enum:
+                              - ign-plan
+                              - ign-ortho
+                              - ign-relief
+                              - osm
+                          aggregationZoom:
+                            type: number
+                        required:
+                          - id
+                          - name
+                          - status
+                          - bounds
+                          - defaultBasemap
+                          - aggregationZoom
+                        additionalProperties: false
+                      from:
+                        type: string
+                      to:
+                        type: string
+                      trim:
+                        default: null
+                        nullable: true
+                        type: object
+                        properties:
+                          from:
+                            type: string
+                          to:
+                            type: string
+                        required:
+                          - from
+                          - to
+                        additionalProperties: false
+                      teams:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            name:
+                              type: string
+                            color:
+                              type: string
+                          required:
+                            - id
+                            - name
+                            - color
+                          additionalProperties: false
+                      units:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            teamId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            parentId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            kind:
+                              type: string
+                            name:
+                              type: string
+                            radioFrequency:
+                              nullable: true
+                              type: string
+                            leaderMembershipId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            symbol:
+                              type: string
+                            color:
+                              nullable: true
+                              type: string
+                          required:
+                            - id
+                            - teamId
+                            - parentId
+                            - kind
+                            - name
+                            - radioFrequency
+                            - leaderMembershipId
+                            - symbol
+                            - color
+                          additionalProperties: false
+                      members:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            membershipId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            nickname:
+                              type: string
+                            callsign:
+                              nullable: true
+                              type: string
+                            individualRole:
+                              type: string
+                              enum:
+                                - rifleman
+                                - leader
+                                - medic
+                                - sniper
+                                - mg
+                                - radio
+                                - engineer
+                                - recon
+                                - drone
+                            level:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            teamId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            unitId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            removedAt:
+                              nullable: true
+                              type: string
+                          required:
+                            - membershipId
+                            - nickname
+                            - callsign
+                            - individualRole
+                            - level
+                            - teamId
+                            - unitId
+                            - removedAt
+                          additionalProperties: false
+                      events:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            type:
+                              type: string
+                            payload:
+                              type: object
+                              additionalProperties: {}
+                            occurredAt:
+                              type: string
+                            isKeyEvent:
+                              type: boolean
+                            visibleToTeamIds:
+                              nullable: true
+                              type: array
+                              items:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          required:
+                            - id
+                            - type
+                            - payload
+                            - occurredAt
+                            - isKeyEvent
+                            - visibleToTeamIds
+                          additionalProperties: false
+                      objects:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            objectId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            action:
+                              type: string
+                              enum:
+                                - create
+                                - update
+                                - delete
+                            at:
+                              type: string
+                            object:
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                gameId:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                kind:
+                                  type: string
+                                  enum:
+                                    - marker
+                                    - line
+                                    - arrow
+                                    - polygon
+                                    - rectangle
+                                    - circle
+                                    - photo
+                                geometry:
+                                  oneOf:
+                                    - type: object
+                                      properties:
+                                        type:
+                                          type: string
+                                          enum:
+                                            - Point
+                                        coordinates:
+                                          type: array
+                                          items:
+                                            anyOf:
+                                              - type: number
+                                                minimum: -180
+                                                maximum: 180
+                                              - type: number
+                                                minimum: -90
+                                                maximum: 90
+                                          minItems: 2
+                                          maxItems: 2
+                                      required:
+                                        - type
+                                        - coordinates
+                                      additionalProperties: false
+                                    - type: object
+                                      properties:
+                                        type:
+                                          type: string
+                                          enum:
+                                            - LineString
+                                        coordinates:
+                                          minItems: 2
+                                          maxItems: 500
+                                          type: array
+                                          items:
+                                            type: array
+                                            items:
+                                              anyOf:
+                                                - type: number
+                                                  minimum: -180
+                                                  maximum: 180
+                                                - type: number
+                                                  minimum: -90
+                                                  maximum: 90
+                                            minItems: 2
+                                            maxItems: 2
+                                      required:
+                                        - type
+                                        - coordinates
+                                      additionalProperties: false
+                                    - type: object
+                                      properties:
+                                        type:
+                                          type: string
+                                          enum:
+                                            - Polygon
+                                        coordinates:
+                                          minItems: 1
+                                          maxItems: 1
+                                          type: array
+                                          items:
+                                            minItems: 4
+                                            maxItems: 500
+                                            type: array
+                                            items:
+                                              type: array
+                                              items:
+                                                anyOf:
+                                                  - type: number
+                                                    minimum: -180
+                                                    maximum: 180
+                                                  - type: number
+                                                    minimum: -90
+                                                    maximum: 90
+                                              minItems: 2
+                                              maxItems: 2
+                                      required:
+                                        - type
+                                        - coordinates
+                                      additionalProperties: false
+                                style:
+                                  type: object
+                                  properties:
+                                    iconKey:
+                                      default: null
+                                      nullable: true
+                                      type: string
+                                      maxLength: 80
+                                    affiliation:
+                                      default: unknown
+                                      type: string
+                                      enum:
+                                        - friend
+                                        - hostile
+                                        - neutral
+                                        - unknown
+                                    color:
+                                      default: "#FFD24D"
+                                      type: string
+                                      pattern: ^#[0-9a-fA-F]{6}$
+                                    width:
+                                      default: 3
+                                      type: number
+                                      minimum: 1
+                                      maximum: 12
+                                    dashed:
+                                      default: false
+                                      type: boolean
+                                    pattern:
+                                      default: none
+                                      type: string
+                                      enum:
+                                        - none
+                                        - barbed
+                                        - fortified
+                                    fill:
+                                      default: false
+                                      type: boolean
+                                    fillPattern:
+                                      default: solid
+                                      type: string
+                                      enum:
+                                        - solid
+                                        - grid
+                                        - hatch
+                                    arrowStyle:
+                                      default: line
+                                      type: string
+                                      enum:
+                                        - line
+                                        - axis
+                                    fillOpacity:
+                                      default: 0.2
+                                      type: number
+                                      minimum: 0
+                                      maximum: 1
+                                    radius:
+                                      default: null
+                                      nullable: true
+                                      type: number
+                                      minimum: 1
+                                      maximum: 50000
+                                    photoId:
+                                      default: null
+                                      nullable: true
+                                      type: string
+                                      format: uuid
+                                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                    showTime:
+                                      default: true
+                                      type: boolean
+                                  required:
+                                    - iconKey
+                                    - affiliation
+                                    - color
+                                    - width
+                                    - dashed
+                                    - pattern
+                                    - fill
+                                    - fillPattern
+                                    - arrowStyle
+                                    - fillOpacity
+                                    - radius
+                                    - photoId
+                                    - showTime
+                                  additionalProperties: false
+                                label:
+                                  type: string
+                                comment:
+                                  type: string
+                                shareScope:
+                                  type: string
+                                  enum:
+                                    - self
+                                    - unit
+                                    - team
+                                    - player
+                                    - all
+                                teamId:
+                                  nullable: true
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                unitId:
+                                  nullable: true
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                recipientMembershipId:
+                                  nullable: true
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                ownerMembershipId:
+                                  nullable: true
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                ownerName:
+                                  type: string
+                                createdAt:
+                                  type: string
+                                updatedAt:
+                                  type: string
+                              required:
+                                - id
+                                - gameId
+                                - kind
+                                - geometry
+                                - style
+                                - label
+                                - comment
+                                - shareScope
+                                - teamId
+                                - unitId
+                                - recipientMembershipId
+                                - ownerMembershipId
+                                - ownerName
+                                - createdAt
+                                - updatedAt
+                              additionalProperties: false
+                          required:
+                            - objectId
+                            - action
+                            - at
+                            - object
+                          additionalProperties: false
+                      zones:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            zoneId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            at:
+                              type: string
+                            zone:
+                              nullable: true
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                gameId:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                name:
+                                  type: string
+                                shape:
+                                  type: string
+                                  enum:
+                                    - polygon
+                                    - rectangle
+                                    - circle
+                                    - line
+                                type:
+                                  type: string
+                                  enum:
+                                    - visual
+                                    - playArea
+                                    - forbidden
+                                    - respawn
+                                    - objective
+                                    - safe
+                                    - grid
+                                geometry:
+                                  oneOf:
+                                    - type: object
+                                      properties:
+                                        type:
+                                          type: string
+                                          enum:
+                                            - Point
+                                        coordinates:
+                                          type: array
+                                          items:
+                                            anyOf:
+                                              - type: number
+                                                minimum: -180
+                                                maximum: 180
+                                              - type: number
+                                                minimum: -90
+                                                maximum: 90
+                                          minItems: 2
+                                          maxItems: 2
+                                      required:
+                                        - type
+                                        - coordinates
+                                      additionalProperties: false
+                                    - type: object
+                                      properties:
+                                        type:
+                                          type: string
+                                          enum:
+                                            - LineString
+                                        coordinates:
+                                          minItems: 2
+                                          maxItems: 500
+                                          type: array
+                                          items:
+                                            type: array
+                                            items:
+                                              anyOf:
+                                                - type: number
+                                                  minimum: -180
+                                                  maximum: 180
+                                                - type: number
+                                                  minimum: -90
+                                                  maximum: 90
+                                            minItems: 2
+                                            maxItems: 2
+                                      required:
+                                        - type
+                                        - coordinates
+                                      additionalProperties: false
+                                    - type: object
+                                      properties:
+                                        type:
+                                          type: string
+                                          enum:
+                                            - Polygon
+                                        coordinates:
+                                          minItems: 1
+                                          maxItems: 1
+                                          type: array
+                                          items:
+                                            minItems: 4
+                                            maxItems: 500
+                                            type: array
+                                            items:
+                                              type: array
+                                              items:
+                                                anyOf:
+                                                  - type: number
+                                                    minimum: -180
+                                                    maximum: 180
+                                                  - type: number
+                                                    minimum: -90
+                                                    maximum: 90
+                                              minItems: 2
+                                              maxItems: 2
+                                      required:
+                                        - type
+                                        - coordinates
+                                      additionalProperties: false
+                                style:
+                                  type: object
+                                  properties:
+                                    color:
+                                      default: "#FFD24D"
+                                      type: string
+                                      pattern: ^#[0-9a-fA-F]{6}$
+                                    fillOpacity:
+                                      default: 0.15
+                                      type: number
+                                      minimum: 0
+                                      maximum: 1
+                                    width:
+                                      default: 2
+                                      type: number
+                                      minimum: 1
+                                      maximum: 12
+                                    dashed:
+                                      default: false
+                                      type: boolean
+                                    pattern:
+                                      default: none
+                                      type: string
+                                      enum:
+                                        - none
+                                        - barbed
+                                        - fortified
+                                    fillPattern:
+                                      default: solid
+                                      type: string
+                                      enum:
+                                        - solid
+                                        - grid
+                                        - hatch
+                                    iconKey:
+                                      default: null
+                                      nullable: true
+                                      type: string
+                                      maxLength: 80
+                                    radius:
+                                      default: null
+                                      nullable: true
+                                      type: number
+                                      minimum: 1
+                                      maximum: 50000
+                                    gridSize:
+                                      default: null
+                                      nullable: true
+                                      type: integer
+                                      minimum: 1
+                                      maximum: 50000
+                                    hideName:
+                                      default: false
+                                      type: boolean
+                                  required:
+                                    - color
+                                    - fillOpacity
+                                    - width
+                                    - dashed
+                                    - pattern
+                                    - fillPattern
+                                    - iconKey
+                                    - radius
+                                    - gridSize
+                                    - hideName
+                                  additionalProperties: false
+                                visibility:
+                                  type: object
+                                  properties:
+                                    mode:
+                                      default: all
+                                      type: string
+                                      enum:
+                                        - all
+                                        - teams
+                                        - orga
+                                    teamIds:
+                                      default: []
+                                      maxItems: 20
+                                      type: array
+                                      items:
+                                        type: string
+                                        format: uuid
+                                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                  required:
+                                    - mode
+                                    - teamIds
+                                  additionalProperties: false
+                                triggers:
+                                  type: array
+                                  items:
+                                    type: object
+                                    properties:
+                                      id:
+                                        type: string
+                                        format: uuid
+                                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                      on:
+                                        type: string
+                                        enum:
+                                          - enter
+                                          - exit
+                                      who:
+                                        default:
+                                          mode: anyone
+                                          teamIds: []
+                                          levels: []
+                                        type: object
+                                        properties:
+                                          mode:
+                                            default: anyone
+                                            type: string
+                                            enum:
+                                              - anyone
+                                              - teams
+                                              - levels
+                                          teamIds:
+                                            default: []
+                                            maxItems: 20
+                                            type: array
+                                            items:
+                                              type: string
+                                              format: uuid
+                                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                          levels:
+                                            default: []
+                                            maxItems: 5
+                                            type: array
+                                            items:
+                                              type: integer
+                                              minimum: 2
+                                              maximum: 5
+                                        required:
+                                          - mode
+                                          - teamIds
+                                          - levels
+                                        additionalProperties: false
+                                      alert:
+                                        default:
+                                          orga: true
+                                          self: false
+                                          ownTeam: false
+                                          ownCommand: false
+                                          enemyTeams: false
+                                          enemyCommand: false
+                                          membershipIds: []
+                                        type: object
+                                        properties:
+                                          orga:
+                                            default: true
+                                            type: boolean
+                                          self:
+                                            default: false
+                                            type: boolean
+                                          ownTeam:
+                                            default: false
+                                            type: boolean
+                                          ownCommand:
+                                            default: false
+                                            type: boolean
+                                          enemyTeams:
+                                            default: false
+                                            type: boolean
+                                          enemyCommand:
+                                            default: false
+                                            type: boolean
+                                          membershipIds:
+                                            default: []
+                                            maxItems: 20
+                                            type: array
+                                            items:
+                                              type: string
+                                              format: uuid
+                                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                        required:
+                                          - orga
+                                          - self
+                                          - ownTeam
+                                          - ownCommand
+                                          - enemyTeams
+                                          - enemyCommand
+                                          - membershipIds
+                                        additionalProperties: false
+                                      message:
+                                        default: "{joueur} ({equipe}) : {zone} à {heure}"
+                                        type: string
+                                        maxLength: 200
+                                      dwellSeconds:
+                                        default: 0
+                                        type: integer
+                                        minimum: 0
+                                        maximum: 600
+                                      cooldownSeconds:
+                                        default: 60
+                                        type: integer
+                                        minimum: 0
+                                        maximum: 3600
+                                    required:
+                                      - id
+                                      - on
+                                      - who
+                                      - alert
+                                      - message
+                                      - dwellSeconds
+                                      - cooldownSeconds
+                                    additionalProperties: false
+                                createdAt:
+                                  type: string
+                                updatedAt:
+                                  type: string
+                              required:
+                                - id
+                                - gameId
+                                - name
+                                - shape
+                                - type
+                                - geometry
+                                - style
+                                - visibility
+                                - triggers
+                                - createdAt
+                                - updatedAt
+                              additionalProperties: false
+                          required:
+                            - zoneId
+                            - at
+                            - zone
+                          additionalProperties: false
+                      perks:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            gameId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            perkId:
+                              type: string
+                              enum:
+                                - drone
+                                - jammer
+                                - satellite
+                                - flagLock
+                                - flagAlarm
+                                - radioIntercept
+                            teamId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            launchedBy:
+                              nullable: true
+                              type: string
+                            center:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                    minimum: -180
+                                    maximum: 180
+                                  - type: number
+                                    minimum: -90
+                                    maximum: 90
+                              minItems: 2
+                              maxItems: 2
+                            radius:
+                              type: number
+                            params:
+                              type: object
+                              additionalProperties: {}
+                            createdAt:
+                              type: string
+                            flagId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            startsAt:
+                              type: string
+                            endsAt:
+                              type: string
+                            neutralizedAt:
+                              nullable: true
+                              type: string
+                            cancelledAt:
+                              nullable: true
+                              type: string
+                          required:
+                            - id
+                            - gameId
+                            - perkId
+                            - teamId
+                            - launchedBy
+                            - center
+                            - radius
+                            - params
+                            - createdAt
+                            - flagId
+                            - startsAt
+                            - endsAt
+                            - neutralizedAt
+                            - cancelledAt
+                          additionalProperties: false
+                      flags:
+                        default: []
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            flagId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            at:
+                              type: string
+                            flag:
+                              nullable: true
+                              type: object
+                              properties:
+                                id:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                gameId:
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                name:
+                                  type: string
+                                position:
+                                  type: array
+                                  items:
+                                    anyOf:
+                                      - type: number
+                                        minimum: -180
+                                        maximum: 180
+                                      - type: number
+                                        minimum: -90
+                                        maximum: 90
+                                  minItems: 2
+                                  maxItems: 2
+                                ownerTeamId:
+                                  nullable: true
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                orgaLocked:
+                                  type: boolean
+                                prerequisites:
+                                  type: object
+                                  properties:
+                                    flagIds:
+                                      default: []
+                                      maxItems: 20
+                                      type: array
+                                      items:
+                                        type: string
+                                        format: uuid
+                                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                    mode:
+                                      default: all
+                                      type: string
+                                      enum:
+                                        - all
+                                        - any
+                                    byTeam:
+                                      default: {}
+                                      type: object
+                                      additionalProperties:
+                                        type: object
+                                        properties:
+                                          flagIds:
+                                            default: []
+                                            maxItems: 20
+                                            type: array
+                                            items:
+                                              type: string
+                                              format: uuid
+                                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                          mode:
+                                            default: all
+                                            type: string
+                                            enum:
+                                              - all
+                                              - any
+                                        required:
+                                          - flagIds
+                                          - mode
+                                        additionalProperties: false
+                                  required:
+                                    - flagIds
+                                    - mode
+                                    - byTeam
+                                  additionalProperties: false
+                                tagId:
+                                  nullable: true
+                                  type: string
+                                  format: uuid
+                                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                hasQr:
+                                  type: boolean
+                                value:
+                                  type: integer
+                                  minimum: -9007199254740991
+                                  maximum: 9007199254740991
+                                capturedAt:
+                                  nullable: true
+                                  type: string
+                                updatedAt:
+                                  type: string
+                              required:
+                                - id
+                                - gameId
+                                - name
+                                - position
+                                - ownerTeamId
+                                - orgaLocked
+                                - prerequisites
+                                - tagId
+                                - hasQr
+                                - value
+                                - capturedAt
+                                - updatedAt
+                              additionalProperties: false
+                          required:
+                            - flagId
+                            - at
+                            - flag
+                          additionalProperties: false
+                      rush:
+                        default: null
+                        nullable: true
+                        type: object
+                        properties:
+                          rules:
+                            type: object
+                            properties:
+                              attackerTeamId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              baseZoneId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              sectors:
+                                default: []
+                                maxItems: 15
+                                type: array
+                                items:
+                                  type: object
+                                  properties:
+                                    zoneId:
+                                      type: string
+                                      format: uuid
+                                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                                    withPrevious:
+                                      default: false
+                                      type: boolean
+                                  required:
+                                    - zoneId
+                                    - withPrevious
+                                  additionalProperties: false
+                              captureSec:
+                                default: 60
+                                type: integer
+                                minimum: 5
+                                maximum: 1800
+                              maxMultiplier:
+                                default: 3
+                                type: integer
+                                minimum: 1
+                                maximum: 10
+                              defendersDrain:
+                                default: true
+                                type: boolean
+                              timeLimitMin:
+                                default: null
+                                nullable: true
+                                type: integer
+                                minimum: 1
+                                maximum: 1440
+                              onVictory:
+                                default: notify
+                                type: string
+                                enum:
+                                  - notify
+                                  - end
+                            required:
+                              - attackerTeamId
+                              - baseZoneId
+                              - sectors
+                              - captureSec
+                              - maxMultiplier
+                              - defendersDrain
+                              - timeLimitMin
+                              - onVictory
+                            additionalProperties: false
+                        required:
+                          - rules
+                        additionalProperties: false
+                      br:
+                        default: null
+                        nullable: true
+                        type: object
+                        properties:
+                          rules:
+                            type: object
+                            properties:
+                              solo:
+                                default: false
+                                type: boolean
+                              shape:
+                                default: circle
+                                type: string
+                                enum:
+                                  - circle
+                                  - grid
+                              startDelayMin:
+                                default: 5
+                                type: number
+                                minimum: 0
+                                maximum: 240
+                              center:
+                                default: null
+                                nullable: true
+                                type: array
+                                items:
+                                  anyOf:
+                                    - type: number
+                                      minimum: -180
+                                      maximum: 180
+                                    - type: number
+                                      minimum: -90
+                                      maximum: 90
+                                minItems: 2
+                                maxItems: 2
+                              startRadiusM:
+                                default: 600
+                                type: integer
+                                minimum: 20
+                                maximum: 20000
+                              endRadiusM:
+                                default: 30
+                                type: integer
+                                minimum: 0
+                                maximum: 10000
+                              phases:
+                                default: 4
+                                type: integer
+                                minimum: 1
+                                maximum: 10
+                              shrinkMin:
+                                default: 3
+                                type: number
+                                minimum: 0.5
+                                maximum: 120
+                              holdMin:
+                                default: 5
+                                type: number
+                                minimum: 0
+                                maximum: 120
+                              drift:
+                                default: true
+                                type: boolean
+                              gridZoneId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              lockEveryMin:
+                                default: 5
+                                type: number
+                                minimum: 0.5
+                                maximum: 120
+                              cellsPerLock:
+                                default: 2
+                                type: integer
+                                minimum: 1
+                                maximum: 50
+                              lockOrder:
+                                default: edges
+                                type: string
+                                enum:
+                                  - edges
+                                  - random
+                              keepCells:
+                                default: 1
+                                type: integer
+                                minimum: 1
+                                maximum: 50
+                              warnSec:
+                                default: 60
+                                type: integer
+                                minimum: 0
+                                maximum: 900
+                              graceSec:
+                                default: 30
+                                type: integer
+                                minimum: 0
+                                maximum: 900
+                              onVictory:
+                                default: end
+                                type: string
+                                enum:
+                                  - end
+                                  - notify
+                              showAlive:
+                                default: true
+                                type: boolean
+                              announceEliminations:
+                                default: true
+                                type: boolean
+                            required:
+                              - solo
+                              - shape
+                              - startDelayMin
+                              - center
+                              - startRadiusM
+                              - endRadiusM
+                              - phases
+                              - shrinkMin
+                              - holdMin
+                              - drift
+                              - gridZoneId
+                              - lockEveryMin
+                              - cellsPerLock
+                              - lockOrder
+                              - keepCells
+                              - warnSec
+                              - graceSec
+                              - onVictory
+                              - showAlive
+                              - announceEliminations
+                            additionalProperties: false
+                          defaultCenter:
+                            nullable: true
+                            type: array
+                            items:
+                              anyOf:
+                                - type: number
+                                - type: number
+                            minItems: 2
+                            maxItems: 2
+                          grid:
+                            nullable: true
+                            type: object
+                            properties:
+                              ring:
+                                minItems: 4
+                                type: array
+                                items:
+                                  type: array
+                                  items:
+                                    anyOf:
+                                      - type: number
+                                        minimum: -180
+                                        maximum: 180
+                                      - type: number
+                                        minimum: -90
+                                        maximum: 90
+                                  minItems: 2
+                                  maxItems: 2
+                              size:
+                                type: number
+                            required:
+                              - ring
+                              - size
+                            additionalProperties: false
+                        required:
+                          - rules
+                          - defaultCenter
+                          - grid
+                        additionalProperties: false
+                      overlays:
+                        default: []
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            center:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                    minimum: -180
+                                    maximum: 180
+                                  - type: number
+                                    minimum: -85
+                                    maximum: 85
+                              minItems: 2
+                              maxItems: 2
+                            widthM:
+                              type: number
+                              minimum: 1
+                              maximum: 50000
+                            rotation:
+                              type: number
+                              minimum: -360
+                              maximum: 360
+                            crop:
+                              type: object
+                              properties:
+                                x:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                                y:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                                w:
+                                  type: number
+                                  minimum: 0.01
+                                  maximum: 1
+                                h:
+                                  type: number
+                                  minimum: 0.01
+                                  maximum: 1
+                              required:
+                                - x
+                                - y
+                                - w
+                                - h
+                              additionalProperties: false
+                            opacity:
+                              type: number
+                              minimum: 0
+                              maximum: 1
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            name:
+                              type: string
+                            mime:
+                              type: string
+                            imageWidth:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            imageHeight:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            visibility:
+                              type: string
+                              enum:
+                                - all
+                                - team
+                                - orga
+                            teamId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            order:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                            updatedAt:
+                              type: string
+                          required:
+                            - center
+                            - widthM
+                            - rotation
+                            - crop
+                            - opacity
+                            - id
+                            - name
+                            - mime
+                            - imageWidth
+                            - imageHeight
+                            - visibility
+                            - teamId
+                            - order
+                            - updatedAt
+                          additionalProperties: false
+                      flagFront:
+                        default: false
+                        type: boolean
+                      messages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            gameId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            channel:
+                              type: string
+                              enum:
+                                - team
+                                - unit
+                                - command
+                                - orga
+                                - dm
+                                - staff
+                            teamId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            unitId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            recipientMembershipId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            senderMembershipId:
+                              nullable: true
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            senderName:
+                              type: string
+                            body:
+                              type: string
+                            position:
+                              nullable: true
+                              type: object
+                              properties:
+                                lon:
+                                  type: number
+                                  minimum: -180
+                                  maximum: 180
+                                lat:
+                                  type: number
+                                  minimum: -90
+                                  maximum: 90
+                              required:
+                                - lon
+                                - lat
+                              additionalProperties: false
+                            createdAt:
+                              type: string
+                            readBy:
+                              type: array
+                              items:
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          required:
+                            - id
+                            - gameId
+                            - channel
+                            - teamId
+                            - unitId
+                            - recipientMembershipId
+                            - senderMembershipId
+                            - senderName
+                            - body
+                            - position
+                            - createdAt
+                            - readBy
+                          additionalProperties: false
+                    required:
+                      - game
+                      - from
+                      - to
+                      - trim
+                      - teams
+                      - units
+                      - members
+                      - events
+                      - objects
+                      - zones
+                      - perks
+                      - flags
+                      - rush
+                      - br
+                      - overlays
+                      - flagFront
+                      - messages
+                    additionalProperties: false
+                  tracks:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        minItems: 3
+                        maxItems: 4
+                        type: array
+                        items:
+                          nullable: true
+                          type: number
+                required:
+                  - format
+                  - version
+                  - exportedAt
+                  - meta
+                  - tracks
+                additionalProperties: false
+        "401":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
 servers:
   - url: /

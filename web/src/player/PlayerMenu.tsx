@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { INDIVIDUAL_ROLES, LEVEL, type PlayerProfile, type Rank, type Team, type Unit } from '@bse/shared';
 import { api } from '../api/client';
+import { logout } from '../games/sessions';
 import { usePlayerSession } from '../state/playerSession';
 import { InvitePanel } from '../invites/InvitePanel';
 import { useAsync } from '../ui/useAsync';
@@ -51,6 +52,8 @@ export function PlayerMenu({
       setRoleError(errorMessage(err, t, i18n.language));
     }
   };
+  /** « Quitter » : aller à l'accueil en restant dans la partie, ou en sortir pour de bon (D128). */
+  const [quitting, setQuitting] = useState(false);
   const [inviting, setInviting] = useState(startInviting);
   // Dans le sandbox d'une partie, on invite depuis l'ORBAT (SandboxPanel).
   const linked = !!profile.game.parentId;
@@ -73,8 +76,7 @@ export function PlayerMenu({
   };
 
   const quit = async () => {
-    if (!confirm(t(linked ? 'sandbox.leaveLinkedConfirm' : sandbox ? 'sandbox.leaveConfirm' : 'join.leaveConfirm'))) return;
-    await api('/me/logout', { as: 'player', method: 'POST' }).catch(() => {});
+    await logout(profile, usePlayerSession.getState().token);
     leave();
     navigate('/', { replace: true });
   };
@@ -102,6 +104,20 @@ export function PlayerMenu({
         ) : (
           <p className="dim">{t('common.loading')}</p>
         )}
+      </div>
+    );
+  }
+
+  if (quitting) {
+    const leaveLabel = t(sandbox ? 'sandbox.leave' : 'join.leave');
+    return (
+      <div className="player-panel stack" role="dialog" aria-label={leaveLabel}>
+        <h2 style={{ margin: 0, color: 'var(--gold)' }}>{leaveLabel}</h2>
+        <button className="btn btn-primary btn-block" onClick={() => navigate('/')}><Icon name="home" /> {t('games.goHome')}</button>
+        <p className="hint" style={{ margin: 0 }}>{t(sandbox ? 'games.goHomeSandboxHint' : 'games.goHomeHint')}</p>
+        <button className="btn btn-danger btn-block" onClick={() => void quit()}>{leaveLabel}</button>
+        <p className="hint" style={{ margin: 0 }}>{t(linked ? 'sandbox.leaveLinkedConfirm' : sandbox ? 'sandbox.leaveConfirm' : 'join.leaveConfirm')}</p>
+        <button className="btn btn-block" onClick={() => setQuitting(false)}>{t('common.cancel')}</button>
       </div>
     );
   }
@@ -147,7 +163,7 @@ export function PlayerMenu({
           </button>
         )}
         {canInvite && <button className="btn btn-primary" onClick={() => setInviting(true)}>{t('player.invite')}</button>}
-        <button className="btn" onClick={() => void quit()}>{t(sandbox ? 'sandbox.leave' : 'join.leave')}</button>
+        <button className="btn" onClick={() => setQuitting(true)}>{t(sandbox ? 'sandbox.leave' : 'join.leave')}</button>
         {quickHost && <button className="btn btn-danger" onClick={() => void endQuick()}>{t(sandbox ? 'sandbox.end' : 'quick.end')}</button>}
       </div>
     </div>

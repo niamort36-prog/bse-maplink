@@ -1,8 +1,7 @@
 import { PHOTO_MAX_BYTES } from '@bse/shared';
 import { safeFileName, saveFile } from '../platform/files';
-import { api, apiBase, ApiRequestError, type Identity } from '../api/client';
-import { useSession } from '../state/session';
-import { usePlayerSession } from '../state/playerSession';
+import { api, apiBase, ApiRequestError, tokenOf, type Identity } from '../api/client';
+import { usePlayerSession, waitingSlot } from '../state/playerSession';
 
 /*
  * Photos posées sur la carte (D64). L'appareil réduit l'image et fabrique la
@@ -15,8 +14,8 @@ const THUMB_SIDE = 160;
 
 /** Qui demande : le joueur si c'est sa partie, sinon l'orga (console, replay). */
 export function identityFor(gameId: string): Identity {
-  const { profile, other } = usePlayerSession.getState();
-  return profile?.game.id === gameId ? 'player' : other?.profile.game.id === gameId ? 'waiting' : 'orga';
+  const s = usePlayerSession.getState();
+  return s.profile?.game.id === gameId ? 'player' : waitingSlot(s)?.profile.game.id === gameId ? 'waiting' : 'orga';
 }
 
 /** Taille réduite pour tenir dans un carré `max` de côté, sans agrandir. Pur. */
@@ -93,7 +92,7 @@ export function photoUrl(gameId: string, photoId: string, size: 'full' | 'thumb'
   let p = urls.get(k);
   if (!p) {
     const as = identityFor(gameId);
-    const token = as === 'orga' ? useSession.getState().token : usePlayerSession.getState().token;
+    const token = tokenOf(as);
     p = fetch(`${apiBase()}/api/v1/games/${gameId}/photos/${photoId}?size=${size}`, { headers: token ? { authorization: `Bearer ${token}` } : {} })
       .then(async (res) => {
         if (!res.ok) throw new ApiRequestError(res.status, 'NOT_FOUND', `HTTP ${res.status}`);

@@ -10,7 +10,7 @@ import { useReplay, type ReplaySource } from './useReplay';
 import { ReplayView } from './ReplayView';
 
 /** Charge la source puis affiche le lecteur. */
-function Player({ source, trim }: { source: ReplaySource; trim?: { editing: boolean; busy: boolean; onEdit: (editing: boolean) => void; onSave: (trim: ReplayTrim | null) => void } }) {
+export function Player({ source, trim }: { source: ReplaySource; trim?: { editing: boolean; busy: boolean; onEdit: (editing: boolean) => void; onSave: (trim: ReplayTrim | null) => void } }) {
   const { t, i18n } = useTranslation();
   const replay = useReplay(source);
   if (replay.error && !replay.meta) return <p className="error">{errorMessage(replay.error, t, i18n.language)}</p>;

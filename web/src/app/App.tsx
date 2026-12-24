@@ -11,6 +11,8 @@ const JoinPage = lazy(() => import('../player/JoinPage').then((m) => ({ default:
 const ConsoleHome = lazy(() => import('../console/ConsoleHome').then((m) => ({ default: m.ConsoleHome })));
 const GamePage = lazy(() => import('../console/GamePage').then((m) => ({ default: m.GamePage })));
 const ReplayPage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayPage })));
+const GamesPage = lazy(() => import('../games/GamesPage').then((m) => ({ default: m.GamesPage })));
+const MyReplayPage = lazy(() => import('../games/MyReplayPage').then((m) => ({ default: m.MyReplayPage })));
 const ReplayFilePage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayFilePage })));
 const ApiKeysPage = lazy(() => import('../console/ApiKeysPage').then((m) => ({ default: m.ApiKeysPage })));
 const SandboxPage = lazy(() => import('../sandbox/SandboxPage').then((m) => ({ default: m.SandboxPage })));
@@ -33,6 +35,8 @@ export function App() {
             <Route path="/confidentialite" element={<PrivacyPage />} />
             <Route path="/app" element={<PlayerMapPage />} />
             <Route path="/sandbox" element={<SandboxPage />} />
+            <Route path="/games" element={<GamesPage />} />
+            <Route path="/games/:gameId" element={<MyReplayPage />} />
             <Route path="/join" element={<JoinPage />} />
             <Route path="/join/:token" element={<JoinPage />} />
             <Route path="/f/:code" element={<FlagCodePage />} />

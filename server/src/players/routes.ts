@@ -1,8 +1,8 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
-import { apiErrorSchema, cleanText, playerProfileSchema, updateMeSchema } from '@bse/shared';
-import { memberships, players } from '../db/schema.js';
+import { apiErrorSchema, canTrimReplay, cleanText, playerProfileSchema, updateMeSchema } from '@bse/shared';
+import { games, memberships, players } from '../db/schema.js';
 import { memberAudience, visibleMarshal } from '../live/rooms.js';
 import { loadLiveMember } from '../live/snapshot.js';
 import { requireSession } from '../auth/guard.js';
@@ -58,8 +58,10 @@ export const playerRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req, reply) => {
       const p = req.principal!;
-      await revokeSession(app.db, p.sessionId);
-      if (p.kind === 'player') await removeMember(app, p.gameId, p.membershipId, 'player_left');
+      const [game] = p.kind === 'player' ? await app.db.select({ status: games.status }).from(games).where(eq(games.id, p.gameId)) : [];
+      // Partie finie : personne n'en sort plus, le replay garde qui a joué. Seule la session s'arrête.
+      if (p.kind === 'player' && game && !canTrimReplay(game.status)) await removeMember(app, p.gameId, p.membershipId, 'player_left');
+      else await revokeSession(app.db, p.sessionId);
       return reply.code(204).send(null);
     },
   );

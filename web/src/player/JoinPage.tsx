@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { INDIVIDUAL_ROLES, LEVEL, type AcceptInviteResponse, type InvitePreview } from '@bse/shared';
 import { api, ApiRequestError, tokenFromText } from '../api/client';
 import { startQrScan } from '../platform/qrScanner';
-import { usePlayerSession } from '../state/playerSession';
+import { confirmOverflow, enter, refreshGames } from '../games/sessions';
 import { useSession } from '../state/session';
 import { errorMessage } from '../ui/errors';
 
@@ -84,7 +84,6 @@ function Scanner() {
 function JoinForm({ token }: { token: string }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const joinGame = usePlayerSession((s) => s.join);
   const orgaToken = useSession((s) => s.token);
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,13 +95,17 @@ function JoinForm({ token }: { token: string }) {
       .catch((err: unknown) => setError(errorMessage(err, t, i18n.language)));
   }, [token, t, i18n.language]);
 
+  // Une partie finie depuis ne compte plus parmi celles où l'on est connecté.
+  useEffect(() => void refreshGames(), []);
+
   const accept = async (body: object, as: 'none' | 'orga') => {
+    if (as === 'none' && !confirmOverflow(false, t)) return;
     setBusy(true);
     setError(null);
     try {
       const res = await api<AcceptInviteResponse>(`/invites/${token}/accept`, { as, method: 'POST', body });
       if (res.kind === 'player') {
-        joinGame(res.token, res.profile);
+        enter(res);
         navigate('/app', { replace: true });
       } else {
         navigate(`/console/games/${res.gameId}`, { replace: true });
