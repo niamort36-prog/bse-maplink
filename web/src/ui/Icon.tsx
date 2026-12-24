@@ -158,6 +158,7 @@ const PATHS = {
     </>
   ),
   /** Capture de drapeaux (D71). */
+  chevrons: <path d="M5 10l7-5 7 5M5 15l7-5 7 5M5 20l7-5 7 5" />,
   flag: (
     <>
       <path d="M6 21V3.5" />

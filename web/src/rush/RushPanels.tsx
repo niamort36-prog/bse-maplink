@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { sectorLines, type RushRules, type RushState, type Team, type Zone, type ZoneShape } from '@bse/shared';
 import { mmss } from '../perks/PerkBar';
+import { Choice, ModePanel, moveItem, useReorder } from '../console/mode-ui';
 import { Icon } from '../ui/Icon';
 
 const MAX_SECTORS = 15;
@@ -18,6 +20,7 @@ export function RushEditor({
   drawing,
   onChange,
   onDraw,
+  children,
 }: {
   rules: RushRules;
   teams: readonly Team[];
@@ -26,14 +29,13 @@ export function RushEditor({
   drawing: boolean;
   onChange: (r: RushRules) => void;
   onDraw: (shape: ZoneShape) => void;
+  /** Avancement, sous les réglages de la dernière colonne. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const set = (patch: Partial<RushRules>) => onChange({ ...rules, ...patch });
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...rules.sectors];
-    [next[i], next[i + d]] = [next[i + d]!, next[i]!];
-    set({ sectors: next });
-  };
+  const order = useReorder(rules.sectors, disabled, (sectors) => set({ sectors }));
+  const move = (i: number, d: -1 | 1) => set({ sectors: moveItem(rules.sectors, i, i + d) });
   const usable = zones.filter((z) => z.shape !== 'line' && z.type !== 'grid');
   const lines = sectorLines(rules.sectors);
   const free = usable.filter((z) => !rules.sectors.some((s) => s.zoneId === z.id) && z.id !== rules.baseZoneId);
@@ -58,93 +60,113 @@ export function RushEditor({
   );
 
   return (
-    <div className="stack">
-      <label className="field-row">
-        {t('rush.attackers')}{' '}
-        <select value={rules.attackerTeamId ?? ''} disabled={disabled} onChange={(e) => set({ attackerTeamId: e.target.value || null })}>
-          <option value="">{t('rush.noAttacker')}</option>
-          {teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name}</option>)}
-        </select>
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t('rush.attackersHint')}</p>
-      <label className="field-row">
-        {t('rush.base')}{' '}
-        <select value={rules.baseZoneId ?? ''} disabled={disabled} onChange={(e) => set({ baseZoneId: e.target.value || null })}>
-          <option value="">{t('rush.noBase')}</option>
-          {usable.filter((z) => !rules.sectors.some((s) => s.zoneId === z.id)).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-        </select>
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t('rush.baseHint')}</p>
-
-      <h4 style={{ margin: 0 }}>{t('rush.sectors')}</h4>
-      <p className="hint" style={{ margin: 0 }}>{t('rush.sectorsHint')}</p>
-      <p className="hint" style={{ margin: 0 }}>{t('rush.linesHint')}</p>
-      {rules.sectors.length === 0 && <p className="hint">{t('rush.noSectors')}</p>}
-      <ol className="rows escort-steps">
-        {rules.sectors.map((s, i) => {
-          const z = zones.find((x) => x.id === s.zoneId);
-          return (
-            <li key={s.zoneId} className="field-row" style={i > 0 && lines[i] === lines[i - 1] ? { marginLeft: '1.5rem' } : undefined}>
-              <span className="data dim">{t('rush.lineShort', { n: lines[i]! + 1 })}</span>
-              <strong style={{ color: z?.style.color }}>{z?.name ?? t('escort.missingZone')}</strong>
-              <button className="btn" disabled={disabled || i === 0} onClick={() => move(i, -1)} aria-label={t('escort.up')}>▲</button>
-              <button className="btn" disabled={disabled || i === rules.sectors.length - 1} onClick={() => move(i, 1)} aria-label={t('escort.down')}>▼</button>
-              <button className="btn btn-danger" disabled={disabled} onClick={() => set({ sectors: rules.sectors.filter((_, j) => j !== i) })} aria-label={t('common.delete')}>✕</button>
-              {i > 0 && (
-                <label className="small">
-                  <input
-                    type="checkbox"
-                    checked={s.withPrevious}
-                    disabled={disabled}
-                    onChange={(e) => set({ sectors: rules.sectors.map((x, j) => (j === i ? { ...x, withPrevious: e.target.checked } : x)) })}
-                  />{' '}
-                  {t('rush.withPrevious')}
-                </label>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      <div className="field-row">
-        <select
-          value=""
-          disabled={disabled || free.length === 0 || rules.sectors.length >= MAX_SECTORS}
-          onChange={(e) => e.target.value && set({ sectors: [...rules.sectors, { zoneId: e.target.value, withPrevious: false }] })}
-          aria-label={t('rush.addSector')}
-        >
-          <option value="">{t('rush.addSector')}</option>
-          {free.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-        </select>
-        <span className="dim">{t('escort.orDraw')}</span>
-        {(['polygon', 'rectangle', 'circle'] as const).map((shape) => (
-          <button key={shape} className="btn" disabled={disabled || drawing || rules.sectors.length >= MAX_SECTORS} onClick={() => onDraw(shape)}>
-            {t(`zones.shape.${shape}`)}
-          </button>
-        ))}
+    <div className="mode-cols">
+      <div className="stack">
+        <ModePanel icon="pin" title={t('rush.sectorsShort')}>
+          <Choice
+            label={t('rush.attackers')}
+            value={rules.attackerTeamId}
+            disabled={disabled}
+            options={teams.map((tm) => ({ value: tm.id, text: tm.name, color: tm.color }))}
+            onChange={(attackerTeamId) => set({ attackerTeamId })}
+          />
+          <p className="hint">{t('rush.attackersHint')}</p>
+          <label className="field" title={t('rush.baseHint')}>
+            <span>{t('rush.base')}</span>
+            <select value={rules.baseZoneId ?? ''} disabled={disabled} onChange={(e) => set({ baseZoneId: e.target.value || null })}>
+              <option value="">{t('rush.noBase')}</option>
+              {usable.filter((z) => !rules.sectors.some((s) => s.zoneId === z.id)).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            </select>
+          </label>
+          <span className="field-title">{t('rush.sectors')}</span>
+          <p className="hint">{t(rules.sectors.length ? 'rush.linesHint' : 'rush.sectorsHint')}</p>
+          <ol className="mode-steps">
+            {rules.sectors.map((s, i) => {
+              const z = zones.find((x) => x.id === s.zoneId);
+              return (
+                <li key={s.zoneId} data-joined={(i > 0 && lines[i] === lines[i - 1]) || undefined} {...order.target(i)}>
+                  <span className="step-no" title={t('escort.drag')} {...order.handle(i)}>{t('rush.lineShort', { n: lines[i]! + 1 })}</span>
+                  <div className="step-head">
+                    <strong style={{ color: z?.style.color }}>{z?.name ?? t('escort.missingZone')}</strong>
+                    <span className="step-actions">
+                      <button className="btn" disabled={disabled || i === 0} onClick={() => move(i, -1)} aria-label={t('escort.up')}>▲</button>
+                      <button className="btn" disabled={disabled || i === rules.sectors.length - 1} onClick={() => move(i, 1)} aria-label={t('escort.down')}>▼</button>
+                      <button className="btn btn-danger" disabled={disabled} onClick={() => set({ sectors: rules.sectors.filter((_, j) => j !== i) })} aria-label={t('common.delete')}>✕</button>
+                    </span>
+                  </div>
+                  {i > 0 && (
+                    <label className="small">
+                      <input
+                        type="checkbox"
+                        checked={s.withPrevious}
+                        disabled={disabled}
+                        onChange={(e) => set({ sectors: rules.sectors.map((x, j) => (j === i ? { ...x, withPrevious: e.target.checked } : x)) })}
+                      />{' '}
+                      {t('rush.withPrevious')}
+                    </label>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="field-row">
+            <select
+              value=""
+              disabled={disabled || free.length === 0 || rules.sectors.length >= MAX_SECTORS}
+              onChange={(e) => e.target.value && set({ sectors: [...rules.sectors, { zoneId: e.target.value, withPrevious: false }] })}
+              aria-label={t('rush.addSector')}
+            >
+              <option value="">{t('rush.addSector')}</option>
+              {free.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            </select>
+            <span className="dim">{t('escort.orDraw')}</span>
+            {(['polygon', 'rectangle', 'circle'] as const).map((shape) => (
+              <button key={shape} className="btn" disabled={disabled || drawing || rules.sectors.length >= MAX_SECTORS} onClick={() => onDraw(shape)}>
+                {t(`zones.shape.${shape}`)}
+              </button>
+            ))}
+          </div>
+        </ModePanel>
       </div>
-
-      <h4 style={{ margin: 0 }}>{t('rush.captureTitle')}</h4>
-      <label className="field-row">
-        {t('rush.captureSec')} {num(rules.captureSec, 5, 1800, (v) => set({ captureSec: v ?? 60 }), false, t('rush.captureSec'))} s
-      </label>
-      <label className="field-row">
-        {t('rush.maxMultiplier')} × {num(rules.maxMultiplier, 1, 10, (v) => set({ maxMultiplier: v ?? 3 }), false, t('rush.maxMultiplier'))}
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t('rush.captureHint', { s: rules.captureSec, x: rules.maxMultiplier })}</p>
-      <label className="field-row">
-        <input type="checkbox" checked={rules.defendersDrain} disabled={disabled} onChange={(e) => set({ defendersDrain: e.target.checked })} /> {t('rush.defendersDrain')}
-      </label>
-      <label className="field-row">
-        {t('escort.timeLimit')} {num(rules.timeLimitMin, 1, 1440, (v) => set({ timeLimitMin: v }), true, t('escort.timeLimit'))}
-      </label>
-      <label className="field-row">
-        {t('escort.onVictory')}{' '}
-        <select value={rules.onVictory} disabled={disabled} onChange={(e) => set({ onVictory: e.target.value as 'notify' | 'end' })}>
-          <option value="notify">{t('flags.scoring.notify')}</option>
-          <option value="end">{t('flags.scoring.end')}</option>
-        </select>
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t('rush.endHint')}</p>
+      <div className="stack">
+        <ModePanel icon="gear" title={t('rush.captureTitle')}>
+          <label className="rule">
+            {t('rush.captureSec')} <span>{num(rules.captureSec, 5, 1800, (v) => set({ captureSec: v ?? 60 }), false, t('rush.captureSec'))} s</span>
+          </label>
+          <label className="rule">
+            {t('rush.maxMultiplier')} <span>× {num(rules.maxMultiplier, 1, 10, (v) => set({ maxMultiplier: v ?? 3 }), false, t('rush.maxMultiplier'))}</span>
+          </label>
+          <div className="rush-speed">
+            {Array.from({ length: rules.maxMultiplier }, (_, i) => (
+              <div key={i}>
+                <strong>+{i + 1}</strong>
+                <progress max={rules.captureSec} value={rules.captureSec / (i + 1)} aria-label={t('rush.speed', { n: i + 1 })} />
+                <span className="data dim">{Math.round(rules.captureSec / (i + 1))} s</span>
+              </div>
+            ))}
+          </div>
+          <p className="hint">{t('rush.captureHint')}</p>
+          <label className="rule-switch">
+            <input type="checkbox" className="switch" checked={rules.defendersDrain} disabled={disabled} onChange={(e) => set({ defendersDrain: e.target.checked })} /> {t('rush.defendersDrain')}
+          </label>
+        </ModePanel>
+      </div>
+      <div className="stack">
+        <ModePanel icon="flag" title={t('flags.modesVictory')}>
+          <label className="rule">
+            {t('escort.timeLimit')} <span>{num(rules.timeLimitMin, 1, 1440, (v) => set({ timeLimitMin: v }), true, t('escort.timeLimit'))}</span>
+          </label>
+          <Choice
+            label={t('escort.onVictory')}
+            value={rules.onVictory}
+            disabled={disabled}
+            options={[{ value: 'notify', text: t('br.victoryNotify') }, { value: 'end', text: t('br.victoryEnd') }]}
+            onChange={(onVictory) => set({ onVictory })}
+          />
+          <p className="hint">{t('rush.endHint')}</p>
+        </ModePanel>
+        {children}
+      </div>
     </div>
   );
 }
@@ -175,7 +197,7 @@ export function RushStatus({
   const defenseName = defense.length === 1 ? defense[0]!.name : t('rush.defenseSide');
   return (
     <div className="stack">
-      <ol className="rows escort-steps">
+      <ol className="rows mode-progress">
         {state.sectors.map((s, i) => {
           const here = state.active.includes(s.zoneId);
           const first = i === 0 || state.sectors[i - 1]!.line !== s.line;

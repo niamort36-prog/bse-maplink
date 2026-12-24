@@ -401,8 +401,8 @@ try {
   await go(`/console${G}#perks`);
   await shot('perks', {}, '.perk-list');
   await go(`/console${G}#modes`);
-  await shot('modes', { mode: '~Capture de drapeaux' }, '.console-main');
-  await shot('flags', { place: '=Poser un drapeau' }, '.live-map');
+  await shot('modes', { mode: '.mode-card[data-current]' }, '.console-main');
+  await shot('flags', { place: '=+ Poser un drapeau' }, '.mode-map');
   await go(`/console${G}#missions`);
   await shot('missions', { create: '.live-side .topbar .btn', list: '.live-side .rows' }, '.live-map');
 

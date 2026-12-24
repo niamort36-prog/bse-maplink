@@ -1097,9 +1097,6 @@
   "flags": {
     "title": "Drapeaux",
     "modesTitle": "Modes de jeu",
-    "modeFlags": "Capture de drapeaux",
-    "modeHint": "Les joueurs voient les drapeaux sur leur carte et les prennent en scannant leur QR sur place. Vous pouvez préparer les drapeaux avant d'activer le mode.",
-    "modeOffHint": "Mode désactivé : les joueurs ne voient pas encore ces drapeaux.",
     "place": "Poser un drapeau",
     "placeHint": "Cliquez sur la carte pour poser le drapeau.",
     "moveHint": "Cliquez sur la nouvelle position du drapeau.",
@@ -1115,7 +1112,7 @@
     "theirs": "Tenu par l'adversaire",
     "lock": "Capture bloquée",
     "conditions": "Conditions de capture",
-    "conditionsHint": "Cochez les drapeaux qu'il faut tenir avant de pouvoir prendre celui-ci (une flèche les relie sur la carte). Si les camps partent face à face (chacun son QG), choisissez « Une logique par camp » : chaque équipe a alors son propre chemin.",
+    "conditionsHint": "Choisissez les drapeaux à tenir avant de pouvoir prendre celui-ci (une flèche les relie sur la carte). Camps face à face, chacun son QG : « Une logique par camp » donne à chaque équipe son propre chemin.",
     "modeAll": "Tous ces drapeaux",
     "modeAny": "Au moins un de ces drapeaux",
     "qr": "QR",
@@ -1196,15 +1193,16 @@
       "captureBonus": "Bonus à chaque prise (0 = aucun)",
       "useFlagValues": "Valeur par drapeau (multiplie ses points et son bonus)",
       "value": "Valeur",
-      "endTitle": "Fin de partie (combinables) :",
+      "endTitle": "Fin de partie (combinables)",
       "target": "Score à atteindre",
       "timeLimitMin": "Durée de jeu (min)",
       "none": "aucun",
       "allFlagsWin": "Victoire immédiate de l'équipe qui tient tous les drapeaux",
-      "onVictory": "À la victoire :",
+      "onVictory": "À la victoire",
       "notify": "prévenir tout le monde, la partie continue",
       "end": "terminer la partie",
-      "endHint": "Sans victoire avant, l'équipe en tête gagne quand vous terminez la partie."
+      "endHint": "Sans victoire avant, l'équipe en tête gagne quand vous terminez la partie.",
+      "title": "Points et victoire"
     },
     "score": {
       "title": "Score",
@@ -1239,7 +1237,7 @@
     "logicCommonConfirm": "Les camps ont des conditions différentes. Garder celles de {{team}} pour tout le monde ?",
     "teamTakesAfter": "{{team}} : à tenir avant la prise",
     "heldAtStart": "{{team}} tient ce drapeau au départ : ces conditions servent à le reprendre s'il est perdu.",
-    "noCondition": "Aucun drapeau coché : prise libre.",
+    "noCondition": "Aucun drapeau choisi : prise libre.",
     "free": "libre",
     "modeTab": {
       "flags": "Capture de drapeaux",
@@ -1247,8 +1245,30 @@
       "rush": "Ruée",
       "br": "Battle Royale"
     },
-    "modeActive": "Mode activé pour cette partie",
-    "modeActiveShort": "actif"
+    "modesVictory": "Victoire",
+    "modeSwitch": "Activer : {{mode}}",
+    "qrOk": "QR associé",
+    "after": "après {{names}}",
+    "and": "et",
+    "or": "ou",
+    "card": {
+      "off": "Désactivé",
+      "ready": "Prêt",
+      "noFlag": "Aucun drapeau posé",
+      "noQr_one": "{{count}} drapeau sans QR",
+      "noQr_other": "{{count}} drapeaux sans QR",
+      "escort": "Escorté ou zones à choisir",
+      "rush": "Équipe ou secteurs à choisir",
+      "br": "Quadrillage à choisir",
+      "prepare": "Mode désactivé : préparez vos drapeaux, les joueurs ne les voient pas encore. Les règles apparaissent une fois le mode activé.",
+      "turnOn": "Mode désactivé : activez-le en haut pour le régler.",
+      "about": {
+        "flags": "Prendre les drapeaux en scannant leur QR sur place.",
+        "escort": "Amener un joueur désigné jusqu'à la zone d'arrivée.",
+        "rush": "Prendre les secteurs dans l'ordre, en y étant plus nombreux.",
+        "br": "Rester le dernier en jeu dans une zone qui se réduit."
+      }
+    }
   },
   "mesh": {
     "title": "Meshtastic",
@@ -1296,9 +1316,7 @@
   },
   "escort": {
     "title": "Escorte",
-    "mode": "Escorte",
-    "modeHint": "Un joueur désigné doit être amené dans une zone d'arrivée, en passant éventuellement par des zones d'étape. Les zones se tracent avec l'outil de zones.",
-    "vip": "Escorté :",
+    "vip": "Escorté",
     "noVip": "— choisir un joueur —",
     "vipHint": "Son équipe ({{team}}) escorte ; les autres défendent.",
     "steps": "Zones",
@@ -1324,7 +1342,7 @@
     "vipOutLoses": "Escorté « hors jeu » : la défense gagne",
     "timeLimit": "Temps de jeu pour la défense (min)",
     "none": "aucun",
-    "onVictory": "À la victoire :",
+    "onVictory": "À la victoire",
     "endHint": "Sans arrivée, la défense gagne quand vous terminez la partie. Sortir d'une zone met son temps en pause ; il reprend au retour.",
     "progress": "Avancement",
     "notReady": "Choisissez un escorté et au moins une zone.",
@@ -1349,7 +1367,9 @@
     "next": "Prochaine zone : {{zone}}",
     "stepsDone": "{{done}} / {{total}} zones",
     "defend": "Empêchez l'escorte d'arriver",
-    "youAreVip": "Vous êtes escorté"
+    "youAreVip": "Vous êtes escorté",
+    "route": "Trajet",
+    "drag": "Tirez pour changer l'ordre"
   },
   "mortar": {
     "hint": "Reliez une session BravoSierraMortar : chaque mortier apparaît sur la carte de l'équipe associée, la trajectoire des tirs sur celle de l'équipe qui tire, la zone d'impact chez tous, et chaque joueur dans la zone est prévenu qu'il est touché.",
@@ -1394,8 +1414,6 @@
   },
   "rush": {
     "title": "Ruée",
-    "mode": "Ruée (capture de zones par présence)",
-    "modeHint": "L'équipe qui attaque prend des secteurs un par un, dans l'ordre. La barre du secteur avance selon l'écart entre attaquants et défenseurs présents dans la zone (joueurs touchés exclus). Un secteur pris l'est pour de bon : la défense ne peut pas le reprendre et se replie sur le suivant. Une ligne de front se dessine sur la carte et avance avec les prises.",
     "attackers": "Équipe qui attaque",
     "noAttacker": "— choisir —",
     "attackersHint": "Toutes les autres équipes défendent.",
@@ -1410,7 +1428,7 @@
     "captureTitle": "Capture",
     "captureSec": "Temps de capture avec 1 attaquant de plus",
     "maxMultiplier": "Accélération plafonnée à",
-    "captureHint": "Avec un attaquant de plus que les défenseurs, la barre se remplit en {{s}} s ; avec deux de plus, deux fois plus vite, jusqu'à ×{{x}}. À égalité, elle ne bouge pas (secteur contesté).",
+    "captureHint": "À égalité, la barre ne bouge pas (secteur contesté). Joueurs touchés exclus.",
     "defendersDrain": "Des défenseurs plus nombreux font redescendre la barre",
     "endHint": "Victoire des attaquants quand le dernier secteur tombe ; de la défense à la fin du temps ou de la partie.",
     "notReady": "Choisissez l'équipe qui attaque et au moins un secteur.",
@@ -1436,7 +1454,9 @@
     "giveConfirm": "Donner « {{zone}} » à {{team}} ? Le secteur est pris tout de suite (sans points de commandement) et tout le monde est prévenu.",
     "returnConfirm": "Rendre « {{zone}} » à {{team}} ? Il redevient à prendre, barre à zéro ; le front recule si besoin. Tout le monde est prévenu.",
     "attackSide": "l'attaque",
-    "defenseSide": "la défense"
+    "defenseSide": "la défense",
+    "sectorsShort": "Secteurs",
+    "speed": "Avec {{n}} attaquant(s) de plus"
   },
   "command": {
     "title": "Points de commandement",
@@ -1776,8 +1796,6 @@
   },
   "br": {
     "title": "Battle Royale",
-    "mode": "Battle Royale",
-    "modeHint": "Le dernier joueur (solo) ou la dernière équipe encore en jeu gagne. La zone de jeu se réduit avec le temps ; qui reste dehors au-delà de la tolérance est éliminé. Un joueur qui se met « hors jeu » est éliminé aussi. Le serveur décide de tout et la partie se termine seule à la victoire.",
     "solo": "Chacun pour soi (solo)",
     "soloHint": "Chaque joueur compte seul : les joueurs d'une même équipe ne voient plus leurs positions. Les joueurs sont reconnectés quand vous changez ce réglage.",
     "teamsHint": "Par équipes : une équipe reste en jeu tant qu'un de ses joueurs l'est.",
@@ -1853,7 +1871,13 @@
     "playersSee": "Ce que voient les joueurs",
     "showAlive": "Nombre de joueurs encore en jeu",
     "announce": "Annoncer chaque élimination (« Wolf est éliminé »)",
-    "playersSeeHint": "Décochés, les joueurs ne savent pas combien d'adversaires restent ni qui tombe. Vous voyez tout de toute façon."
+    "playersSeeHint": "Décochés, les joueurs ne savent pas combien d'adversaires restent ni qui tombe. Vous voyez tout de toute façon.",
+    "shape": "Forme",
+    "plan": "Déroulé : {{n}} min de jeu",
+    "planHint": "En rouge, la zone se resserre.",
+    "who": "Qui joue contre qui",
+    "byTeams": "Par équipes",
+    "playersVictory": "Joueurs et victoire"
   },
   "overlays": {
     "title": "Images",

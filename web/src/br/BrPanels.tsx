@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { brPlayedNow, brZoneAt, type BrRules, type BrState, type BrWarning, type Zone } from '@bse/shared';
 import { mmss } from '../perks/PerkBar';
+import { Choice, ModePanel } from '../console/mode-ui';
 import { Icon } from '../ui/Icon';
 import { beep } from '../platform/sound';
 import { notify, vibrate } from '../platform/notify';
@@ -42,6 +43,7 @@ export function BrEditor({
   onChange,
   onPlaceCenter,
   onDrawGrid,
+  children,
 }: {
   rules: BrRules;
   zones: readonly Zone[];
@@ -50,104 +52,130 @@ export function BrEditor({
   onChange: (r: BrRules) => void;
   onPlaceCenter: () => void;
   onDrawGrid: (size: number) => void;
+  /** Avancement, sous les réglages de la dernière colonne. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const set = (patch: Partial<BrRules>) => onChange({ ...rules, ...patch });
   const grids = zones.filter((z) => z.type === 'grid');
   const [gridSize, setGridSize] = useState(100);
-  const row = (label: string, input: React.ReactNode, unit?: string) => (
-    <label className="field-row">
-      {label} {input} {unit && <span className="dim">{unit}</span>}
+  const row = (label: string, input: ReactNode, unit?: string) => (
+    <label className="rule">
+      {label} <span>{input} {unit}</span>
     </label>
   );
+  // Déroulé du cercle : attente, resserrement, pause, resserrement… (minutes de jeu)
+  const plan = Array.from({ length: rules.phases }, (_, i) => [{ min: i ? rules.holdMin : rules.startDelayMin, moving: false }, { min: rules.shrinkMin, moving: true }]).flat().filter((s) => s.min > 0);
   return (
-    <div className="stack">
-      <label className="field-row">
-        <input type="checkbox" checked={rules.solo} disabled={disabled} onChange={(e) => set({ solo: e.target.checked })} /> {t('br.solo')}
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t(rules.solo ? 'br.soloHint' : 'br.teamsHint')}</p>
-
-      <h4 style={{ margin: 0 }}>{t('br.zone')}</h4>
-      <div className="field-row" role="radiogroup" aria-label={t('br.zone')}>
-        {(['circle', 'grid'] as const).map((s) => (
-          <label key={s} className="field-row">
-            <input type="radio" name="br-shape" checked={rules.shape === s} disabled={disabled} onChange={() => set({ shape: s })} /> {t(`br.shapes.${s}`)}
-          </label>
-        ))}
+    <div className="mode-cols">
+      <div className="stack">
+        <ModePanel icon="ring" title={t('br.zone')}>
+          <Choice
+            label={t('br.shape')}
+            value={rules.shape}
+            disabled={disabled}
+            options={(['circle', 'grid'] as const).map((s) => ({ value: s, text: t(`br.shapes.${s}`) }))}
+            onChange={(shape) => set({ shape })}
+          />
+          {rules.shape === 'circle' && (
+            <div>
+              <span className="field-title">{t('br.plan', { n: Math.round(plan.reduce((a, s) => a + s.min, 0) * 10) / 10 })}</span>
+              <div className="br-plan" aria-hidden="true">
+                {plan.map((s, i) => <span key={i} style={{ flexGrow: s.min }} data-moving={s.moving || undefined}>{s.min}</span>)}
+              </div>
+              <p className="hint">{t('br.planHint')}</p>
+            </div>
+          )}
+          {row(t('br.startDelay'), <Num value={rules.startDelayMin} min={0} max={240} step={0.5} disabled={disabled} label={t('br.startDelay')} onSet={(v) => set({ startDelayMin: v })} />, 'min')}
+          {rules.shape === 'circle' ? (
+            <>
+              {row(t('br.phases'), <Num value={rules.phases} min={1} max={10} disabled={disabled} label={t('br.phases')} onSet={(v) => set({ phases: v })} />)}
+              {row(t('br.shrink'), <Num value={rules.shrinkMin} min={0.5} max={120} step={0.5} disabled={disabled} label={t('br.shrink')} onSet={(v) => set({ shrinkMin: v })} />, 'min')}
+              {row(t('br.hold'), <Num value={rules.holdMin} min={0} max={120} step={0.5} disabled={disabled} label={t('br.hold')} onSet={(v) => set({ holdMin: v })} />, 'min')}
+              {row(t('br.startRadius'), <Num value={rules.startRadiusM} min={20} max={20000} disabled={disabled} label={t('br.startRadius')} onSet={(v) => set({ startRadiusM: v, endRadiusM: Math.min(rules.endRadiusM, v) })} />, 'm')}
+              {row(t('br.endRadius'), <Num value={rules.endRadiusM} min={0} max={Math.min(10000, rules.startRadiusM)} disabled={disabled} label={t('br.endRadius')} onSet={(v) => set({ endRadiusM: v })} />, 'm')}
+              <div className="field-row">
+                <span>{t('br.center')}</span>{' '}
+                <span className="dim small">{rules.center ? `${rules.center[1].toFixed(5)}, ${rules.center[0].toFixed(5)}` : t('br.centerDefault')}</span>
+                <button className="btn" disabled={disabled} aria-pressed={placingCenter} onClick={onPlaceCenter}>
+                  <Icon name="pin" /> {t('br.placeCenter')}
+                </button>
+                {rules.center && (
+                  <button className="btn" disabled={disabled} onClick={() => set({ center: null })}>
+                    {t('br.centerReset')}
+                  </button>
+                )}
+              </div>
+              <label className="rule-switch">
+                <input type="checkbox" className="switch" checked={rules.drift} disabled={disabled} onChange={(e) => set({ drift: e.target.checked })} /> {t('br.drift')}
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="rule">
+                {t('br.grid')}{' '}
+                <select value={rules.gridZoneId ?? ''} disabled={disabled} onChange={(e) => set({ gridZoneId: e.target.value || null })}>
+                  <option value="">{t('br.noGrid')}</option>
+                  {grids.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+                </select>
+              </label>
+              <div className="field-row">
+                {t('br.cellSize')} <Num value={gridSize} min={10} max={5000} disabled={disabled} label={t('br.cellSize')} onSet={setGridSize} /> <span className="dim">m</span>
+                <button className="btn" disabled={disabled} onClick={() => onDrawGrid(gridSize)}>
+                  {t('br.drawGrid')}
+                </button>
+              </div>
+              <p className="hint">{t('br.gridHint')}</p>
+              {row(t('br.lockEvery'), <Num value={rules.lockEveryMin} min={0.5} max={120} step={0.5} disabled={disabled} label={t('br.lockEvery')} onSet={(v) => set({ lockEveryMin: v })} />, 'min')}
+              {row(t('br.cellsPerLock'), <Num value={rules.cellsPerLock} min={1} max={50} disabled={disabled} label={t('br.cellsPerLock')} onSet={(v) => set({ cellsPerLock: v })} />)}
+              {row(t('br.keepCells'), <Num value={rules.keepCells} min={1} max={50} disabled={disabled} label={t('br.keepCells')} onSet={(v) => set({ keepCells: v })} />)}
+              <Choice
+                label={t('br.lockOrder')}
+                value={rules.lockOrder}
+                disabled={disabled}
+                options={(['edges', 'random'] as const).map((o) => ({ value: o, text: t(`br.orders.${o}`) }))}
+                onChange={(lockOrder) => set({ lockOrder })}
+              />
+            </>
+          )}
+        </ModePanel>
       </div>
-      {row(t('br.startDelay'), <Num value={rules.startDelayMin} min={0} max={240} step={0.5} disabled={disabled} label={t('br.startDelay')} onSet={(v) => set({ startDelayMin: v })} />, 'min')}
-
-      {rules.shape === 'circle' ? (
-        <>
-          <div className="field-row">
-            <span>{t('br.center')}</span>{' '}
-            <span className="dim small">{rules.center ? `${rules.center[1].toFixed(5)}, ${rules.center[0].toFixed(5)}` : t('br.centerDefault')}</span>
-            <button className="btn" disabled={disabled} aria-pressed={placingCenter} onClick={onPlaceCenter}>
-              <Icon name="pin" /> {t('br.placeCenter')}
-            </button>
-            {rules.center && (
-              <button className="btn" disabled={disabled} onClick={() => set({ center: null })}>
-                {t('br.centerReset')}
-              </button>
-            )}
-          </div>
-          {row(t('br.startRadius'), <Num value={rules.startRadiusM} min={20} max={20000} disabled={disabled} label={t('br.startRadius')} onSet={(v) => set({ startRadiusM: v, endRadiusM: Math.min(rules.endRadiusM, v) })} />, 'm')}
-          {row(t('br.endRadius'), <Num value={rules.endRadiusM} min={0} max={Math.min(10000, rules.startRadiusM)} disabled={disabled} label={t('br.endRadius')} onSet={(v) => set({ endRadiusM: v })} />, 'm')}
-          {row(t('br.phases'), <Num value={rules.phases} min={1} max={10} disabled={disabled} label={t('br.phases')} onSet={(v) => set({ phases: v })} />)}
-          {row(t('br.shrink'), <Num value={rules.shrinkMin} min={0.5} max={120} step={0.5} disabled={disabled} label={t('br.shrink')} onSet={(v) => set({ shrinkMin: v })} />, 'min')}
-          {row(t('br.hold'), <Num value={rules.holdMin} min={0} max={120} step={0.5} disabled={disabled} label={t('br.hold')} onSet={(v) => set({ holdMin: v })} />, 'min')}
-          <label className="field-row">
-            <input type="checkbox" checked={rules.drift} disabled={disabled} onChange={(e) => set({ drift: e.target.checked })} /> {t('br.drift')}
+      <div className="stack">
+        <ModePanel icon="alarm" title={t('br.outsideTitle')}>
+          {row(t('br.grace'), <Num value={rules.graceSec} min={0} max={900} disabled={disabled} label={t('br.grace')} onSet={(v) => set({ graceSec: v })} />, 's')}
+          <p className="hint">{t('br.graceHint')}</p>
+          {row(t('br.warn'), <Num value={rules.warnSec} min={0} max={900} disabled={disabled} label={t('br.warn')} onSet={(v) => set({ warnSec: v })} />, 's')}
+        </ModePanel>
+        <ModePanel icon="eye" title={t('br.playersSee')}>
+          <label className="rule-switch">
+            <input type="checkbox" className="switch" checked={rules.showAlive} disabled={disabled} onChange={(e) => set({ showAlive: e.target.checked })} /> {t('br.showAlive')}
           </label>
-        </>
-      ) : (
-        <>
-          <label className="field-row">
-            {t('br.grid')}{' '}
-            <select value={rules.gridZoneId ?? ''} disabled={disabled} onChange={(e) => set({ gridZoneId: e.target.value || null })}>
-              <option value="">{t('br.noGrid')}</option>
-              {grids.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-            </select>
+          <label className="rule-switch">
+            <input type="checkbox" className="switch" checked={rules.announceEliminations} disabled={disabled} onChange={(e) => set({ announceEliminations: e.target.checked })} /> {t('br.announce')}
           </label>
-          <div className="field-row">
-            {t('br.cellSize')} <Num value={gridSize} min={10} max={5000} disabled={disabled} label={t('br.cellSize')} onSet={setGridSize} /> <span className="dim">m</span>
-            <button className="btn" disabled={disabled} onClick={() => onDrawGrid(gridSize)}>
-              {t('br.drawGrid')}
-            </button>
-          </div>
-          <p className="hint" style={{ margin: 0 }}>{t('br.gridHint')}</p>
-          {row(t('br.lockEvery'), <Num value={rules.lockEveryMin} min={0.5} max={120} step={0.5} disabled={disabled} label={t('br.lockEvery')} onSet={(v) => set({ lockEveryMin: v })} />, 'min')}
-          {row(t('br.cellsPerLock'), <Num value={rules.cellsPerLock} min={1} max={50} disabled={disabled} label={t('br.cellsPerLock')} onSet={(v) => set({ cellsPerLock: v })} />)}
-          <label className="field-row">
-            {t('br.lockOrder')}{' '}
-            <select value={rules.lockOrder} disabled={disabled} onChange={(e) => set({ lockOrder: e.target.value as BrRules['lockOrder'] })}>
-              <option value="edges">{t('br.orders.edges')}</option>
-              <option value="random">{t('br.orders.random')}</option>
-            </select>
-          </label>
-          {row(t('br.keepCells'), <Num value={rules.keepCells} min={1} max={50} disabled={disabled} label={t('br.keepCells')} onSet={(v) => set({ keepCells: v })} />)}
-        </>
-      )}
-
-      <h4 style={{ margin: 0 }}>{t('br.outsideTitle')}</h4>
-      {row(t('br.grace'), <Num value={rules.graceSec} min={0} max={900} disabled={disabled} label={t('br.grace')} onSet={(v) => set({ graceSec: v })} />, 's')}
-      <p className="hint" style={{ margin: 0 }}>{t('br.graceHint')}</p>
-      {row(t('br.warn'), <Num value={rules.warnSec} min={0} max={900} disabled={disabled} label={t('br.warn')} onSet={(v) => set({ warnSec: v })} />, 's')}
-      <h4 style={{ margin: 0 }}>{t('br.playersSee')}</h4>
-      <label className="field-row">
-        <input type="checkbox" checked={rules.showAlive} disabled={disabled} onChange={(e) => set({ showAlive: e.target.checked })} /> {t('br.showAlive')}
-      </label>
-      <label className="field-row">
-        <input type="checkbox" checked={rules.announceEliminations} disabled={disabled} onChange={(e) => set({ announceEliminations: e.target.checked })} /> {t('br.announce')}
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t('br.playersSeeHint')}</p>
-      <label className="field-row">
-        {t('br.onVictory')}{' '}
-        <select value={rules.onVictory} disabled={disabled} onChange={(e) => set({ onVictory: e.target.value as BrRules['onVictory'] })}>
-          <option value="end">{t('br.victoryEnd')}</option>
-          <option value="notify">{t('br.victoryNotify')}</option>
-        </select>
-      </label>
+          <p className="hint">{t('br.playersSeeHint')}</p>
+        </ModePanel>
+      </div>
+      <div className="stack">
+        <ModePanel icon="group" title={t('br.playersVictory')}>
+          <Choice
+            label={t('br.who')}
+            value={rules.solo ? 'solo' : 'teams'}
+            disabled={disabled}
+            options={[{ value: 'teams', text: t('br.byTeams') }, { value: 'solo', text: t('br.solo') }]}
+            onChange={(v) => set({ solo: v === 'solo' })}
+          />
+          <p className="hint">{t(rules.solo ? 'br.soloHint' : 'br.teamsHint')}</p>
+          <Choice
+            label={t('br.onVictory')}
+            value={rules.onVictory}
+            disabled={disabled}
+            options={[{ value: 'notify', text: t('br.victoryNotify') }, { value: 'end', text: t('br.victoryEnd') }]}
+            onChange={(onVictory) => set({ onVictory })}
+          />
+        </ModePanel>
+        {children}
+      </div>
     </div>
   );
 }

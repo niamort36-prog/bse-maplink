@@ -77,23 +77,20 @@ export function FlagConditions({
   );
 }
 
-/** Drapeaux à tenir avant (cases) et « tous / l'un d'eux ». Aucune case : capture libre. */
+/** Drapeaux à tenir avant (étiquettes) et « tous / l'un d'eux ». Aucune allumée : capture libre. */
 function ConditionEditor({ value, others, frozen, onChange }: { value: FlagCondition; others: readonly Flag[]; frozen: boolean; onChange: (c: FlagCondition) => void }) {
   const { t } = useTranslation();
   return (
     <>
-      <div className="field-row">
-        {others.map((o) => (
-          <label key={o.id}>
-            <input
-              type="checkbox"
-              disabled={frozen}
-              checked={value.flagIds.includes(o.id)}
-              onChange={(e) => onChange({ mode: value.mode, flagIds: e.target.checked ? [...value.flagIds, o.id] : value.flagIds.filter((x) => x !== o.id) })}
-            />{' '}
-            {o.name}
-          </label>
-        ))}
+      <div className="tokens">
+        {others.map((o) => {
+          const on = value.flagIds.includes(o.id);
+          return (
+            <button key={o.id} type="button" className="token" aria-pressed={on} disabled={frozen} onClick={() => onChange({ mode: value.mode, flagIds: on ? value.flagIds.filter((x) => x !== o.id) : [...value.flagIds, o.id] })}>
+              {o.name}
+            </button>
+          );
+        })}
       </div>
       {value.flagIds.length === 0 && <p className="hint" style={{ margin: 0 }}>{t('flags.noCondition')}</p>}
       {value.flagIds.length > 1 && (
@@ -106,15 +103,40 @@ function ConditionEditor({ value, others, frozen, onChange }: { value: FlagCondi
   );
 }
 
-/** Résumé des conditions pour le titre repliable : « Un, Deux » ou « Bleu : Un, Deux · Rouge : Quatre ». */
-export function conditionsSummary(flag: Flag, flags: readonly Flag[], teams: readonly Team[], free = '—'): string {
-  const name = (id: string) => flags.find((x) => x.id === id)?.name;
-  const list = (ids: readonly string[]) => ids.map(name).filter(Boolean).join(', ');
-  const parts: string[] = [];
-  if (flag.prerequisites.flagIds.length > 0) parts.push(list(flag.prerequisites.flagIds));
-  for (const tm of teams) {
-    const c = flag.prerequisites.byTeam?.[tm.id];
-    if (c) parts.push(`${tm.name} : ${c.flagIds.length ? list(c.flagIds) : free}`);
-  }
-  return parts.join(' · ');
+export interface OrderPart {
+  /** null : condition commune à toutes les équipes. */
+  team: Team | null;
+  names: string[];
+  any: boolean;
+}
+
+/** Ordre de capture d'un drapeau, camp par camp : ce qu'il faut tenir avant de le prendre (vide = prise libre). */
+export function captureOrder(flag: Flag, flags: readonly Flag[], teams: readonly Team[]): OrderPart[] {
+  const part = (team: Team | null, c: FlagCondition): OrderPart => ({
+    team,
+    names: c.flagIds.map((id) => flags.find((x) => x.id === id)?.name).filter((n) => n !== undefined),
+    any: c.mode === 'any',
+  });
+  const { byTeam, ...common } = flag.prerequisites;
+  return [
+    ...(common.flagIds.length > 0 ? [part(null, common)] : []),
+    ...teams.flatMap((tm) => (byTeam?.[tm.id] ? [part(tm, byTeam[tm.id]!)] : [])),
+  ];
+}
+
+/** L'ordre sur la ligne du drapeau : « ■ Bleus : après Moulin et Pont », « ■ Rouges : libre ». */
+export function CaptureOrder({ flag, flags, teams }: { flag: Flag; flags: readonly Flag[]; teams: readonly Team[] }) {
+  const { t } = useTranslation();
+  const parts = captureOrder(flag, flags, teams);
+  if (parts.length === 0) return null;
+  return (
+    <span className="flag-order">
+      {parts.map((p) => (
+        <span key={p.team?.id ?? 'all'}>
+          {p.team && <span className="swatch" style={{ background: p.team.color }} />}
+          {p.team?.name ?? t('flags.arrowAll')} : {p.names.length ? t('flags.after', { names: p.names.join(` ${t(p.any ? 'flags.or' : 'flags.and')} `) }) : t('flags.free')}
+        </span>
+      ))}
+    </span>
+  );
 }

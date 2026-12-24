@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { EscortRules, EscortStep, Member, Team, Zone, ZoneShape } from '@bse/shared';
 import { mmss } from '../perks/PerkBar';
+import { Choice, ModePanel, moveItem, useReorder } from '../console/mode-ui';
 import { stepProgress, type LiveEscort } from './useEscort';
 
 /**
@@ -18,6 +20,7 @@ export function EscortEditor({
   drawing,
   onChange,
   onDraw,
+  children,
 }: {
   rules: EscortRules;
   members: readonly Member[];
@@ -28,15 +31,14 @@ export function EscortEditor({
   onChange: (r: EscortRules) => void;
   /** Tracer une nouvelle zone sur la carte ; elle s'ajoute en étape. */
   onDraw: (shape: ZoneShape) => void;
+  /** Avancement, sous les réglages de la dernière colonne. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const set = (patch: Partial<EscortRules>) => onChange({ ...rules, ...patch });
   const setStep = (i: number, patch: Partial<EscortStep>) => set({ steps: rules.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) });
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...rules.steps];
-    [next[i], next[i + d]] = [next[i + d]!, next[i]!];
-    set({ steps: next });
-  };
+  const order = useReorder(rules.steps, disabled, (steps) => set({ steps }));
+  const move = (i: number, d: -1 | 1) => set({ steps: moveItem(rules.steps, i, i + d) });
   const usable = zones.filter((z) => z.shape !== 'line' && z.type !== 'grid');
   const free = usable.filter((z) => !rules.steps.some((s) => s.zoneId === z.id));
   const teamName = (id: string | null) => teams.find((tm) => tm.id === id)?.name ?? '—';
@@ -62,91 +64,106 @@ export function EscortEditor({
   );
 
   return (
-    <div className="stack">
-      <label className="field-row">
-        {t('escort.vip')}{' '}
-        <select value={rules.vipMembershipId ?? ''} disabled={disabled} onChange={(e) => set({ vipMembershipId: e.target.value || null })}>
-          <option value="">{t('escort.noVip')}</option>
-          {members
-            .filter((m) => m.teamId)
-            .map((m) => (
-              <option key={m.membershipId} value={m.membershipId}>
-                {m.callsign || m.nickname} · {teamName(m.teamId)}
-              </option>
+    <div className="mode-cols">
+      <div className="stack">
+        <ModePanel icon="pin" title={t('escort.route')}>
+          <label className="field">
+            <span>{t('escort.vip')}</span>
+            <select value={rules.vipMembershipId ?? ''} disabled={disabled} onChange={(e) => set({ vipMembershipId: e.target.value || null })}>
+              <option value="">{t('escort.noVip')}</option>
+              {members
+                .filter((m) => m.teamId)
+                .map((m) => (
+                  <option key={m.membershipId} value={m.membershipId}>
+                    {m.callsign || m.nickname} · {teamName(m.teamId)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {vip && <p className="hint">{t('escort.vipHint', { team: teamName(vip.teamId) })}</p>}
+          <p className="hint">{t(rules.steps.length ? 'escort.stepsHint' : 'escort.noSteps')}</p>
+          <ol className="mode-steps">
+            {rules.steps.map((s, i) => {
+              const z = zones.find((x) => x.id === s.zoneId);
+              const final = i === rules.steps.length - 1;
+              return (
+                <li key={s.zoneId} {...order.target(i)}>
+                  <span className="step-no" title={t('escort.drag')} {...order.handle(i)}>{i + 1}</span>
+                  <div className="step-head">
+                    <strong style={{ color: z?.style.color }}>{z?.name ?? t('escort.missingZone')}</strong>
+                    {final && <span className="badge">{t('escort.final')}</span>}
+                    <span className="step-actions">
+                      <button className="btn" disabled={disabled || i === 0} onClick={() => move(i, -1)} aria-label={t('escort.up')}>▲</button>
+                      <button className="btn" disabled={disabled || final} onClick={() => move(i, 1)} aria-label={t('escort.down')}>▼</button>
+                      <button className="btn btn-danger" disabled={disabled} onClick={() => set({ steps: rules.steps.filter((_, j) => j !== i) })} aria-label={t('common.delete')}>✕</button>
+                    </span>
+                  </div>
+                  <div className="field-row">
+                    <label>
+                      {t('escort.hold')} {num(s.holdSec, 0, 3600, (v) => setStep(i, { holdSec: v ?? 0 }), false, t('escort.hold'))} s
+                    </label>
+                    <label title={t('escort.alertHint')}>
+                      <input type="checkbox" checked={s.alertEnemies} disabled={disabled} onChange={(e) => setStep(i, { alertEnemies: e.target.checked })} /> {t('escort.alert')}
+                    </label>
+                    {s.holdSec > 0 && !final && (
+                      <label title={t('escort.alertDoneHint')}>
+                        <input type="checkbox" checked={s.alertDone} disabled={disabled} onChange={(e) => setStep(i, { alertDone: e.target.checked })} /> {t('escort.alertDone')}
+                      </label>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="field-row">
+            <select
+              value=""
+              disabled={disabled || free.length === 0 || rules.steps.length >= 10}
+              onChange={(e) => e.target.value && set({ steps: [...rules.steps, { zoneId: e.target.value, holdSec: 0, alertEnemies: true, alertDone: false }] })}
+              aria-label={t('escort.addZone')}
+            >
+              <option value="">{t('escort.addZone')}</option>
+              {free.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            </select>
+            <span className="dim">{t('escort.orDraw')}</span>
+            {(['polygon', 'rectangle', 'circle'] as const).map((shape) => (
+              <button key={shape} className="btn" disabled={disabled || drawing || rules.steps.length >= 10} onClick={() => onDraw(shape)}>
+                {t(`zones.shape.${shape}`)}
+              </button>
             ))}
-        </select>
-      </label>
-      {vip && <p className="hint" style={{ margin: 0 }}>{t('escort.vipHint', { team: teamName(vip.teamId) })}</p>}
-
-      <h4 style={{ margin: 0 }}>{t('escort.steps')}</h4>
-      <p className="hint" style={{ margin: 0 }}>{t('escort.stepsHint')}</p>
-      {rules.steps.length === 0 && <p className="hint">{t('escort.noSteps')}</p>}
-      <ol className="rows escort-steps">
-        {rules.steps.map((s, i) => {
-          const z = zones.find((x) => x.id === s.zoneId);
-          const final = i === rules.steps.length - 1;
-          return (
-            <li key={s.zoneId} className="field-row">
-              <strong style={{ color: z?.style.color }}>{z?.name ?? t('escort.missingZone')}</strong>
-              {final && <span className="badge">{t('escort.final')}</span>}
-              <label>
-                {t('escort.hold')} {num(s.holdSec, 0, 3600, (v) => setStep(i, { holdSec: v ?? 0 }), false, t('escort.hold'))} s
-              </label>
-              <label title={t('escort.alertHint')}>
-                <input type="checkbox" checked={s.alertEnemies} disabled={disabled} onChange={(e) => setStep(i, { alertEnemies: e.target.checked })} /> {t('escort.alert')}
-              </label>
-              {s.holdSec > 0 && !final && (
-                <label title={t('escort.alertDoneHint')}>
-                  <input type="checkbox" checked={s.alertDone} disabled={disabled} onChange={(e) => setStep(i, { alertDone: e.target.checked })} /> {t('escort.alertDone')}
-                </label>
-              )}
-              <button className="btn" disabled={disabled || i === 0} onClick={() => move(i, -1)} aria-label={t('escort.up')}>▲</button>
-              <button className="btn" disabled={disabled || final} onClick={() => move(i, 1)} aria-label={t('escort.down')}>▼</button>
-              <button className="btn btn-danger" disabled={disabled} onClick={() => set({ steps: rules.steps.filter((_, j) => j !== i) })} aria-label={t('common.delete')}>✕</button>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="field-row">
-        <select
-          value=""
-          disabled={disabled || free.length === 0 || rules.steps.length >= 10}
-          onChange={(e) => e.target.value && set({ steps: [...rules.steps, { zoneId: e.target.value, holdSec: 0, alertEnemies: true, alertDone: false }] })}
-          aria-label={t('escort.addZone')}
-        >
-          <option value="">{t('escort.addZone')}</option>
-          {free.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-        </select>
-        <span className="dim">{t('escort.orDraw')}</span>
-        {(['polygon', 'rectangle', 'circle'] as const).map((shape) => (
-          <button key={shape} className="btn" disabled={disabled || drawing || rules.steps.length >= 10} onClick={() => onDraw(shape)}>
-            {t(`zones.shape.${shape}`)}
-          </button>
-        ))}
+          </div>
+        </ModePanel>
       </div>
-      <label className="field-row">
-        <input type="checkbox" checked={rules.ordered} disabled={disabled} onChange={(e) => set({ ordered: e.target.checked })} /> {t('escort.ordered')}
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t(rules.ordered ? 'escort.orderedHint' : 'escort.freeHint')}</p>
-
-      <h4 style={{ margin: 0 }}>{t('escort.rulesTitle')}</h4>
-      <label className="field-row">
-        <input type="checkbox" checked={rules.pauseWhenHit} disabled={disabled} onChange={(e) => set({ pauseWhenHit: e.target.checked })} /> {t('escort.pauseWhenHit')}
-      </label>
-      <label className="field-row">
-        <input type="checkbox" checked={rules.vipOutLoses} disabled={disabled} onChange={(e) => set({ vipOutLoses: e.target.checked })} /> {t('escort.vipOutLoses')}
-      </label>
-      <label className="field-row">
-        {t('escort.timeLimit')} {num(rules.timeLimitMin, 1, 1440, (v) => set({ timeLimitMin: v }), true, t('escort.timeLimit'))}
-      </label>
-      <label className="field-row">
-        {t('escort.onVictory')}{' '}
-        <select value={rules.onVictory} disabled={disabled} onChange={(e) => set({ onVictory: e.target.value as 'notify' | 'end' })}>
-          <option value="notify">{t('flags.scoring.notify')}</option>
-          <option value="end">{t('flags.scoring.end')}</option>
-        </select>
-      </label>
-      <p className="hint" style={{ margin: 0 }}>{t('escort.endHint')}</p>
+      <div className="stack">
+        <ModePanel icon="gear" title={t('escort.rulesTitle')}>
+          <label className="rule-switch">
+            <input type="checkbox" className="switch" checked={rules.ordered} disabled={disabled} onChange={(e) => set({ ordered: e.target.checked })} /> {t('escort.ordered')}
+          </label>
+          <p className="hint">{t(rules.ordered ? 'escort.orderedHint' : 'escort.freeHint')}</p>
+          <label className="rule-switch">
+            <input type="checkbox" className="switch" checked={rules.pauseWhenHit} disabled={disabled} onChange={(e) => set({ pauseWhenHit: e.target.checked })} /> {t('escort.pauseWhenHit')}
+          </label>
+          <label className="rule-switch">
+            <input type="checkbox" className="switch" checked={rules.vipOutLoses} disabled={disabled} onChange={(e) => set({ vipOutLoses: e.target.checked })} /> {t('escort.vipOutLoses')}
+          </label>
+        </ModePanel>
+      </div>
+      <div className="stack">
+        <ModePanel icon="flag" title={t('flags.modesVictory')}>
+          <label className="rule">
+            {t('escort.timeLimit')} <span>{num(rules.timeLimitMin, 1, 1440, (v) => set({ timeLimitMin: v }), true, t('escort.timeLimit'))}</span>
+          </label>
+          <Choice
+            label={t('escort.onVictory')}
+            value={rules.onVictory}
+            disabled={disabled}
+            options={[{ value: 'notify', text: t('br.victoryNotify') }, { value: 'end', text: t('br.victoryEnd') }]}
+            onChange={(onVictory) => set({ onVictory })}
+          />
+          <p className="hint">{t('escort.endHint')}</p>
+        </ModePanel>
+        {children}
+      </div>
     </div>
   );
 }
@@ -179,7 +196,7 @@ export function EscortStatus({
       <p style={{ margin: 0 }}>
         {state.vip ? t('escort.vipIs', { name: state.vip.name, team: teams.find((tm) => tm.id === state.attackerTeamId)?.name ?? '—' }) : null}
       </p>
-      <ol className="rows escort-steps">
+      <ol className="rows mode-progress">
         {state.steps.map((s, i) => {
           const p = stepProgress(state, s.zoneId, running, now);
           const here = state.current === s.zoneId;

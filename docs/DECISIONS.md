@@ -1879,3 +1879,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Photo de partie (`game_covers`, 1 Mo au plus, réduite sur l'appareil) : vue des seuls orgas, sinon le terrain du fond.
 - Correction : depuis zod 4, `.partial()` remettait les valeurs par défaut des champs non envoyés (renommer une équipe lui rendait
   sa couleur d'origine ; déplacer un marqueur effaçait son étiquette et son partage). Tout schéma de modification passe par `patchOf`.
+
+## D119 — Modes de jeu : cartes à activer, réglages en colonnes
+
+- Choix du propriétaire, sur maquettes : les quatre modes en cases à interrupteur (modèle 1), les réglages en colonnes sous la carte
+  (modèle 3). La case dit « Prêt » ou ce qui manque. La carte reste collée en haut pendant qu'on descend dans les réglages.
+- Drapeaux : la fiche s'ouvre sur place ; l'ordre de capture par camp (D92) y est toujours visible, et résumé sous chaque drapeau de la
+  liste (« Bleus : après Nord et Sud », « Rouges : libre »).
+- Escorte et Ruée : étapes numérotées, réordonnées en tirant le numéro à la souris ; ▲ ▼ restent pour le doigt et le clavier.
+- Pièces communes aux quatre éditeurs dans `console/mode-ui.tsx`. Aucun changement côté serveur.

@@ -370,8 +370,6 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 /* Escorte (D77) : réglages et avancement côte à côte sur grand écran. */
 .escort-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 1000px) { .escort-grid { grid-template-columns: 3fr 2fr; } }
-.escort-steps { padding-left: 0; list-style: none; }
-.escort-steps li { padding: 0.35rem 0; }
 
 /* Outils des joueurs (profils d'options, D95) */
 .feature-list { list-style: none; margin: 0; padding: 0; }

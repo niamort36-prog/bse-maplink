@@ -1097,9 +1097,6 @@
   "flags": {
     "title": "Flags",
     "modesTitle": "Game modes",
-    "modeFlags": "Capture the flag",
-    "modeHint": "Players see the flags on their map and take them by scanning their QR code on site. You can prepare the flags before turning the mode on.",
-    "modeOffHint": "Mode off: players cannot see these flags yet.",
     "place": "Place a flag",
     "placeHint": "Click the map to place the flag.",
     "moveHint": "Click the flag's new position.",
@@ -1115,7 +1112,7 @@
     "theirs": "Held by the enemy",
     "lock": "Capture blocked",
     "conditions": "Capture conditions",
-    "conditionsHint": "Tick the flags that must be held before this one can be taken (an arrow links them on the map). If the sides start face to face (each with its HQ), choose “One logic per side”: each team then has its own path.",
+    "conditionsHint": "Pick the flags to hold before this one can be taken (an arrow links them on the map). Sides facing each other, each with its HQ: “One logic per side” gives each team its own path.",
     "modeAll": "All these flags",
     "modeAny": "At least one of these flags",
     "qr": "QR",
@@ -1196,15 +1193,16 @@
       "captureBonus": "Bonus per capture (0 = none)",
       "useFlagValues": "Per-flag value (multiplies its points and bonus)",
       "value": "Value",
-      "endTitle": "Game end (can be combined):",
+      "endTitle": "Game end (can be combined)",
       "target": "Score to reach",
       "timeLimitMin": "Play time (min)",
       "none": "none",
       "allFlagsWin": "Instant win for the team holding every flag",
-      "onVictory": "On victory:",
+      "onVictory": "On victory",
       "notify": "tell everyone, the game goes on",
       "end": "end the game",
-      "endHint": "If nobody has won before, the leading team wins when you end the game."
+      "endHint": "If nobody has won before, the leading team wins when you end the game.",
+      "title": "Points and victory"
     },
     "score": {
       "title": "Score",
@@ -1239,7 +1237,7 @@
     "logicCommonConfirm": "The sides have different conditions. Keep {{team}}'s for everyone?",
     "teamTakesAfter": "{{team}}: to hold before taking it",
     "heldAtStart": "{{team}} holds this flag at start: these conditions apply to retaking it if lost.",
-    "noCondition": "No flag ticked: free capture.",
+    "noCondition": "No flag chosen: free capture.",
     "free": "free",
     "modeTab": {
       "flags": "Flag capture",
@@ -1247,8 +1245,30 @@
       "rush": "Rush",
       "br": "Battle Royale"
     },
-    "modeActive": "Mode on for this game",
-    "modeActiveShort": "on"
+    "modesVictory": "Victory",
+    "modeSwitch": "Turn on: {{mode}}",
+    "qrOk": "QR linked",
+    "after": "after {{names}}",
+    "and": "and",
+    "or": "or",
+    "card": {
+      "off": "Off",
+      "ready": "Ready",
+      "noFlag": "No flag placed",
+      "noQr_one": "{{count}} flag without QR",
+      "noQr_other": "{{count}} flags without QR",
+      "escort": "VIP or zones to choose",
+      "rush": "Team or sectors to choose",
+      "br": "Grid to choose",
+      "prepare": "Mode off: prepare your flags, players do not see them yet. The rules appear once the mode is on.",
+      "turnOn": "Mode off: turn it on above to set it up.",
+      "about": {
+        "flags": "Take flags by scanning their QR on site.",
+        "escort": "Bring a chosen player to the arrival zone.",
+        "rush": "Take the sectors in order by outnumbering the defence.",
+        "br": "Be the last one in play in a shrinking zone."
+      }
+    }
   },
   "mesh": {
     "title": "Meshtastic",
@@ -1296,9 +1316,7 @@
   },
   "escort": {
     "title": "Escort",
-    "mode": "Escort",
-    "modeHint": "A designated player must be brought into a finish zone, possibly through waypoint zones. Zones are drawn with the zone tool.",
-    "vip": "Escorted player:",
+    "vip": "Escorted player",
     "noVip": "— pick a player —",
     "vipHint": "Their team ({{team}}) escorts; the others defend.",
     "steps": "Zones",
@@ -1324,7 +1342,7 @@
     "vipOutLoses": "Escorted player “out”: the defence wins",
     "timeLimit": "Play time for the defence (min)",
     "none": "none",
-    "onVictory": "On victory:",
+    "onVictory": "On victory",
     "endHint": "Without arrival, the defence wins when you end the game. Leaving a zone pauses its timer; it resumes on return.",
     "progress": "Progress",
     "notReady": "Pick an escorted player and at least one zone.",
@@ -1349,7 +1367,9 @@
     "next": "Next zone: {{zone}}",
     "stepsDone": "{{done}} / {{total}} zones",
     "defend": "Stop the escort from arriving",
-    "youAreVip": "You are escorted"
+    "youAreVip": "You are escorted",
+    "route": "Route",
+    "drag": "Drag to change the order"
   },
   "mortar": {
     "hint": "Link a BravoSierraMortar session: each mortar shows on its team's map, shot trajectories on the firing team's map, impact zones for everyone, and every player inside the zone is told they are hit.",
@@ -1394,8 +1414,6 @@
   },
   "rush": {
     "title": "Rush",
-    "mode": "Rush (zone capture by presence)",
-    "modeHint": "The attacking team takes sectors one by one, in order. A sector's bar moves with the difference between attackers and defenders inside the zone (hit players don't count). A captured sector stays captured: defenders can't retake it and fall back to the next one. A front line is drawn on the map and moves forward with each capture.",
     "attackers": "Attacking team",
     "noAttacker": "— choose —",
     "attackersHint": "All other teams defend.",
@@ -1410,7 +1428,7 @@
     "captureTitle": "Capture",
     "captureSec": "Capture time with 1 extra attacker",
     "maxMultiplier": "Speed-up capped at",
-    "captureHint": "With one more attacker than defenders, the bar fills in {{s}} s; with two more, twice as fast, up to ×{{x}}. When even, it doesn't move (contested).",
+    "captureHint": "When even, the bar does not move (contested sector). Hit players do not count.",
     "defendersDrain": "Outnumbering defenders push the bar back",
     "endHint": "Attackers win when the last sector falls; defenders when time runs out or the game ends.",
     "notReady": "Choose the attacking team and at least one sector.",
@@ -1436,7 +1454,9 @@
     "giveConfirm": "Give “{{zone}}” to {{team}}? The sector is taken at once (no command points) and everyone is told.",
     "returnConfirm": "Return “{{zone}}” to {{team}}? It must be taken again, bar reset; the front moves back if needed. Everyone is told.",
     "attackSide": "the attack",
-    "defenseSide": "the defense"
+    "defenseSide": "the defense",
+    "sectorsShort": "Sectors",
+    "speed": "With {{n}} more attacker(s)"
   },
   "command": {
     "title": "Command points",
@@ -1776,8 +1796,6 @@
   },
   "br": {
     "title": "Battle Royale",
-    "mode": "Battle Royale",
-    "modeHint": "The last player (solo) or the last team still in play wins. The play area shrinks over time; anyone outside beyond the tolerance is eliminated. A player who sets themselves “out” is eliminated too. The server decides everything and the game ends by itself on victory.",
     "solo": "Every player for themselves (solo)",
     "soloHint": "Each player counts alone: players of the same team no longer see each other's positions. Players are reconnected when you change this setting.",
     "teamsHint": "By teams: a team stays in play as long as one of its players does.",
@@ -1853,7 +1871,13 @@
     "playersSee": "What players see",
     "showAlive": "Number of players still in play",
     "announce": "Announce each elimination (“Wolf is eliminated”)",
-    "playersSeeHint": "Unticked, players don't know how many opponents are left or who falls. You always see everything."
+    "playersSeeHint": "Unticked, players don't know how many opponents are left or who falls. You always see everything.",
+    "shape": "Shape",
+    "plan": "Timeline: {{n}} min of play",
+    "planHint": "In red, the zone shrinks.",
+    "who": "Who plays against whom",
+    "byTeams": "By teams",
+    "playersVictory": "Players and victory"
   },
   "overlays": {
     "title": "Images",

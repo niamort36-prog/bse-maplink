@@ -139,7 +139,7 @@ server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil (photo aérienne embarquée, D112), réglages
   console/            Console orga (§3, D118) : ConsoleLayout (cadre), GameNav (menu), GameHead (avancement), cover (photo de partie),
-                      GeneralTab, LiveTab… ; styles dans console.css
+                      GeneralTab, LiveTab… ; mode-ui (pièces communes des réglages de modes, D119) ; styles dans console.css
   invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)
   player/             App joueur (§4)
   map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx, liveLayer.ts
@@ -179,7 +179,7 @@ web/src
   perks/              usePerks (synchro, révélations), PerksTab (dotations console), PerkBar (comptes à rebours) ;
                       couche carte dans map/perksLayer.ts (cercles, drone UAV en orbite)
   flags/              useFlags (synchro + cache), model (couleurs, flèches des conditions ; pur, testé),
-                      FlagsTab (onglet « Modes de jeu »), FlagsLivePanel (vue live), FlagPanel + CaptureScanner
+                      FlagsTab (onglet « Modes de jeu » : cases des modes, carte, réglages en colonnes, D119), FlagsLivePanel (vue live), FlagPanel + CaptureScanner
                       (joueur), FlagCodePage (/f/CODE) ; couche carte map/flagsLayer.ts
   escort/             useEscort (synchro + cache), model (flèches de l'ordre ; pur, testé), EscortEditor + EscortStatus
                       (console), EscortChip (joueur) ; couche carte map/escortLayer.ts

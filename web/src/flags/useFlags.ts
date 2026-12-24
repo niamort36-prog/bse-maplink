@@ -140,7 +140,11 @@ export function useFlags({
 
   const apply = useCallback((f: Flag) => setFlags((list) => (list.some((x) => x.id === f.id) ? list.map((x) => (x.id === f.id ? f : x)) : [...list, f])), []);
 
-  const create = useCallback(async (input: FlagInput) => apply(await api<Flag>(`/games/${gameId}/flags`, { as, method: 'POST', body: input })), [gameId, as, apply]);
+  const create = useCallback(async (input: FlagInput) => {
+    const flag = await api<Flag>(`/games/${gameId}/flags`, { as, method: 'POST', body: input });
+    apply(flag);
+    return flag;
+  }, [gameId, as, apply]);
   const update = useCallback(
     async (id: string, patch: FlagPatch) => apply(await api<Flag>(`/games/${gameId}/flags/${id}`, { as, method: 'PATCH', body: patch })),
     [gameId, as, apply],
