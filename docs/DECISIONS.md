@@ -1902,3 +1902,21 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - `objectives` reste dans l'API (textes des phases visibles) pour les apps déjà installées. Les anciennes missions gardent toutes
   leurs phases visibles.
 - Non fait : icônes de mission au replay, missions dans les terrains enregistrés.
+
+## D121 — Roue d'un joueur, secteurs et formations
+
+- Demande du propriétaire : toucher un allié ouvre une roue (ligne de vue, distance, détails) au lieu de le suivre aussitôt ; se
+  toucher ouvre la sienne, avec « Secteur » et « Formation » pour un chef qui a au moins un équipier en jeu. La fiche « Détails » permet au
+  chef de changer fonction, unité et chef, avec les droits de l'ORBAT (`PATCH …/members/{id}` pour la fonction).
+- Le **serveur** place les hommes (`shared/stance.ts`, pur, testé) : le chef reçoit tout, un homme sa seule place. Il est prévenu
+  (vibration, notification, bandeau) quand le chef choisit, pas quand il tourne le dispositif.
+- Groupe = unité du chef et ses équipes de feu ; section : son noyau seulement. Un homme n'a qu'une place, la dernière demandée.
+- Places : éclaireur en pointe, mitrailleur sur l'avant ou aux ailes, radio et médic près du chef, un homme vers l'arrière dès que
+  l'effectif suffit ; aucun secteur ne couvre un équipier (test sur toutes les formes, 1 à 12 hommes). Secteurs : 360° partagés ; à deux ou trois, le
+  chef garde le front.
+- Écarts 5, 10, 15, 20, 30 m : en dessous, le GPS d'un téléphone n'est pas assez précis.
+- La formation suit la **route** du chef, jamais le cap de son téléphone : il faut deux tronçons de 12 m dans la même nouvelle direction pour
+  engager un virage, puis 5° par seconde. Les secteurs restent où ils ont été demandés. Deux boutons tournent le tout de 45°.
+- Un fantôme s'efface à 4 à 8 m de la place (selon l'écart) et ne revient qu'à 1,8 fois cette distance.
+- Gardé en mémoire du serveur : un redémarrage de l'API lève les dispositifs. Non fait : replay, vue de l'orga, relais radio. Refusé en
+  Battle Royale solo (pas de coéquipiers).

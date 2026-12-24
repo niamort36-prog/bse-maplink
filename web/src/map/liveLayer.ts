@@ -9,6 +9,21 @@ import { visibleInterval } from './power';
 const SOURCE = 'live-members';
 const LAYER = 'live-members-symbols';
 
+/** Joueur sous un point de l'écran : le plus proche, soi-même compris (`self`, dessiné à part) ; null s'il n'y en a pas. */
+export function memberAt(map: maplibregl.Map, point: { x: number; y: number }, self: { id: string; at: [number, number] } | null): string | null {
+  const away = (at: [number, number]) => {
+    const p = map.project(at);
+    return Math.hypot(p.x - point.x, p.y - point.y);
+  };
+  let best = self && away(self.at) <= 24 ? { id: self.id, d: away(self.at) } : null;
+  for (const f of map.getLayer(LAYER) ? map.queryRenderedFeatures([point.x, point.y], { layers: [LAYER] }) : []) {
+    if (f.properties?.unit || f.geometry.type !== 'Point') continue;
+    const d = away(f.geometry.coordinates as [number, number]);
+    if (!best || d < best.d) best = { id: String(f.properties?.id), d };
+  }
+  return best?.id ?? null;
+}
+
 /**
  * Couche des membres en direct. Comme toute couche métier, elle est retracée
  * à chaque changement de fond (`style.load`, voir CLAUDE.md).

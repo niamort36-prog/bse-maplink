@@ -245,6 +245,21 @@
   white-space: nowrap; max-width: calc(100vw - 24px);
 }
 .bloodhound > .dim { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Dispositif du groupe (D121) : bandeau du chef, au-dessus du choix de statut et du suivi. */
+.stance-bar {
+  position: absolute; z-index: 12; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 24px);
+  display: flex; align-items: center; gap: 6px; background: var(--bg-panel); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius); padding: 4px 4px 4px 10px;
+}
+.map-pane:has(.bloodhound) .stance-bar { bottom: calc(168px + env(safe-area-inset-bottom)); }
+/* Téléphone en paysage : à droite du choix de statut, la carte garde son centre. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .stance-bar { left: calc(168px + env(safe-area-inset-left)); transform: none; bottom: max(8px, env(safe-area-inset-bottom)); }
+  .map-pane:has(.bloodhound) .stance-bar { bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+.stance-text { display: grid; line-height: 1.25; min-width: 0; }
+.stance-text .dim { font-size: 0.85rem; }
+.perk-chip.stance-chip { border-color: var(--gold); }
+.perk-chip.stance-chip.in-place { border-color: #4CAF6E; }
 .layer-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .coords-button { color: inherit; text-align: left; padding: 0; }
 .player-panel.measure-panel { right: auto; width: min(420px, calc(100vw - 24px)); max-height: 50vh; padding: 0.6rem 0.8rem; }

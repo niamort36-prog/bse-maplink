@@ -267,6 +267,8 @@
     "FLAG_BUSY": "A capture is already in progress on this flag.",
     "MESH_STALE": "Radio data too old.",
     "PERK_POINTS": "Not enough command points for this perk.",
+    "NO_POSITION": "Your GPS position is not known yet.",
+    "NO_TEAMMATE": "You need at least one teammate in play in your group.",
     "UPSTREAM": "The linked app is not responding."
   },
   "privacy": "Minimal data: nickname and game positions, kept for the game's replay.",
@@ -2104,5 +2106,40 @@
     "body": "The display hit an error. Your game and data stay on the device: reload to carry on.",
     "reload": "Reload",
     "home": "Home"
+  },
+  "stance": {
+    "sector": "Sectors",
+    "formation": "Formation",
+    "shape": {
+      "line": "Line",
+      "column": "Column",
+      "wedge": "Wedge",
+      "vee": "Vee",
+      "ell": "L-shape"
+    },
+    "details": "Details",
+    "alertTitle": "Your leader is placing you",
+    "alertSector": "Firing sectors, {{d}} apart: move to your spot.",
+    "alertFormation": "{{shape}} formation, {{d}} apart: move to your spot.",
+    "inPlace": "In place",
+    "cover": "cover {{b}}",
+    "youCover": "you cover {{b}}",
+    "myPlace": "Your spot: {{d}} · {{b}}",
+    "placed": "{{n}}/{{total}} in place",
+    "front": "Front {{b}}",
+    "turnLeft": "Turn the group 45° left",
+    "turnRight": "Turn the group 45° right",
+    "quit": "Quit",
+    "needTeammate": "You need at least one teammate in play in your group.",
+    "function": "Role",
+    "unit": "Unit",
+    "noUnit": "No unit",
+    "rank": "Rank",
+    "status": "Status",
+    "distance": "Distance",
+    "name": "Make leader of {{unit}}",
+    "isLeader": "Leader of {{unit}}",
+    "reconnect": "Changing unit or naming a leader reconnects the player for a few seconds.",
+    "unsupported": "The server must be updated for this feature."
   }
 }

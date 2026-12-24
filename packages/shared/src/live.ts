@@ -15,6 +15,7 @@ import type { Message, Order } from './chat.js';
 import type { JournalEntry, Zone, ZoneAlert } from './zones.js';
 import type { PerkActivation, RevealedMember } from './perks.js';
 import type { Drone } from './drones.js';
+import type { Stance, StanceState } from './stance.js';
 
 /* Temps réel (§7) : ce qui circule entre le serveur et les clients. */
 
@@ -200,6 +201,10 @@ export interface ServerEvents {
   'mission:upserted': (mission: Mission) => void;
   'mission:removed': (r: { id: string }) => void;
   /** À faire vibrer chez un destinataire (D120) : mission reçue, phase suivante, relance, verdict. */
+  /** Dispositif du groupe (D121) : à chaque joueur, le sien (entier pour le chef, sa seule place pour un homme). */
+  'stance:update': (s: StanceState) => void;
+  /** Mon chef vient de me donner une place : à faire vibrer. */
+  'stance:alert': (a: Pick<Stance, 'kind' | 'shape' | 'spacing'>) => void;
   'mission:alert': (a: { id: string; title: string; kind: MissionAlertKind }) => void;
   /** Signalement nouveau ou traité (D108) : orgas seulement, jamais le Marshall. */
   'report:new': (r: ContentReport) => void;

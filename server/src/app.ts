@@ -35,6 +35,8 @@ import { objectRoutes } from './objects/routes.js';
 import { ChatService } from './chat/service.js';
 import { chatRoutes } from './chat/routes.js';
 import { OrbatService } from './orbat/service.js';
+import { stanceRoutes } from './stance/routes.js';
+import { StanceService } from './stance/service.js';
 import { orbatRoutes } from './orbat/routes.js';
 import { ZoneService } from './zones/service.js';
 import { zoneRoutes } from './zones/routes.js';
@@ -85,6 +87,7 @@ declare module 'fastify' {
     moderation: ModerationService;
     chat: ChatService;
     orbat: OrbatService;
+    stances: StanceService;
     zones: ZoneService;
     flags: FlagService;
     scores: ScoreService;
@@ -202,6 +205,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
       await v1.register(chatRoutes);
       await v1.register(moderationRoutes);
       await v1.register(orbatRoutes);
+      await v1.register(stanceRoutes);
       await v1.register(zoneRoutes);
       await v1.register(flagRoutes);
       await v1.register(escortRoutes);
@@ -238,6 +242,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   app.decorate('terrains', new TerrainService(app));
   app.decorate('overlays', new OverlayService(app));
   app.decorate('orbat', new OrbatService(app));
+  app.decorate('stances', new StanceService(app));
   app.decorate('zones', new ZoneService(app));
   const flagsSvc = new FlagService(app);
   app.decorate('flags', flagsSvc);

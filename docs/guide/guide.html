@@ -336,7 +336,8 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>Tourner à deux doigts</td><td>Tourner la carte.</td></tr>
     <tr><td>Deux doigts vers le haut ou le bas</td><td>Incliner la carte (utile en relief 3D). À la souris : clic droit glissé.</td></tr>
     <tr><td>Appui long</td><td>Ouvre la roue (chapitre 9). Sur un drapeau, il ouvre le drapeau, comme un simple toucher.</td></tr>
-    <tr><td>Toucher un équipier</td><td>Le suivre : distance et azimut en direct (chapitre 13).</td></tr>
+    <tr><td>Toucher un équipier</td><td>Sa roue : <span class="ui">« Ligne de vue »</span>, <span class="ui">« Distance »</span>, <span class="ui">« Détails »</span> (chapitre 13).</td></tr>
+    <tr><td>Vous toucher (point doré)</td><td>Votre roue ; pour un chef, <span class="ui">« Secteur »</span> et <span class="ui">« Formation »</span> (chapitre 13).</td></tr>
     <tr><td>Toucher un objet</td><td>Sa roue d'édition (chapitre 9).</td></tr>
   </table>
   <h2>Les bandeaux</h2>
@@ -579,7 +580,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
       </ol>
       <h2>Suivre un équipier ou un objet</h2>
       <ol class="steps">
-        <li>Touchez un équipier sur la carte, ou un objet → <span class="ui">« Suivre »</span>.</li>
+        <li>Touchez un équipier sur la carte → <span class="ui">« Distance »</span>, ou un objet → <span class="ui">« Suivre »</span>.</li>
         <li>Une ligne vous relie à lui, avec distance et azimut mis à jour pendant que vous marchez.</li>
         <li><span class="ui">« Arrêter le suivi »</span> pour finir. S'il disparaît : <span class="ui">« cible perdue »</span>.</li>
       </ol>
@@ -594,6 +595,17 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <li>Listes <span class="ui">« Rayon »</span> (300 à 1 500 m) et <span class="ui">« Œil »</span> (hauteur de l'œil : 1,7 m debout, jusqu'à 12 m perché) ; le bouton épingle (« Depuis ma position ») recentre le calcul sur vous. La fenêtre reste petite en bas de l'écran pour laisser la carte visible, en portrait comme en paysage.</li>
   </ol>
   <p>Relief seul : les arbres et les bâtiments ne sont pas pris en compte. Sans réseau, il faut avoir téléchargé la carte avec le relief.</p>
+  <h2>Placer son groupe : secteurs et formations <span class="tag">chefs</span></h2>
+  <p>Il faut au moins un équipier en jeu dans votre groupe.</p>
+  <ol class="steps">
+    <li>Touchez votre point → <span class="ui">« Secteur »</span> (défense tout autour de vous) ou <span class="ui">« Formation »</span> : <span class="ui">« En ligne »</span>, <span class="ui">« En colonne »</span>, <span class="ui">« V inversé »</span>, <span class="ui">« En V »</span>, <span class="ui">« En L »</span>.</li>
+    <li>Choisissez l'écart entre deux hommes. Chacun est prévenu et voit son fantôme et la direction à couvrir, selon sa fonction.</li>
+    <li>Un fantôme s'efface quand l'homme est à sa place, et revient s'il s'écarte trop.</li>
+    <li>Le bandeau compte les hommes en place, tourne le dispositif de 45° à gauche ou à droite, et <span class="ui">« Quitter »</span> lève les fantômes.</li>
+  </ol>
+  <p>La formation suit votre marche. Un pas de côté ne la fait pas tourner : elle tourne doucement quand vous prenez vraiment une autre direction. Les secteurs restent sur place.</p>
+  <p>Dans <span class="ui">« Détails »</span>, un chef change la fonction ou l'unité d'un subordonné, ou le nomme chef, selon son grade.</p>
+
   <h2>Boussole, grille, coordonnées</h2>
   <p>Activées depuis <span class="key">▦</span> (chapitre 7) et <span class="key">⚙</span> (chapitre 8). La boussole donne le cap en degrés et en millièmes.</p>
 

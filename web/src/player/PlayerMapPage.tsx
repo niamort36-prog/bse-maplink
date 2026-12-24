@@ -15,14 +15,14 @@ import { QuickGamePanel } from './QuickGamePanel';
 import { usePlayerSession } from '../state/playerSession';
 import { useLiveGame } from '../live/useLiveGame';
 import { usePositionSender } from '../live/usePositionSender';
-import { useLiveLayer } from '../map/liveLayer';
+import { memberAt, useLiveLayer } from '../map/liveLayer';
 import { LiveBadge } from '../live/LiveBadge';
 import { useBattery } from '../platform/battery';
 import { setLowPower } from '../map/power';
 import { useClock } from '../ui/useClock';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES } from '@bse/shared';
+import { BLUFOR_COLOR, canEditObject, canLeadStance, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES, stanceUnits, type StanceInput } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
 import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
@@ -41,7 +41,7 @@ import { LineOfSight } from '../tools/LineOfSight';
 import { Bloodhound } from '../tools/Bloodhound';
 import { useTrackLayer } from '../map/trackLayer';
 import { COORD_FORMATS, formatCoords } from '../tools/coords';
-import { anchorOf, formatDistance, type LonLat } from '../objects/geometry';
+import { anchorOf, bearing, formatDistance, type LonLat } from '../objects/geometry';
 import { useZones } from '../zones/useZones';
 import { useZonesLayer } from '../map/zonesLayer';
 import { useZoneAlerts } from '../zones/useZoneAlerts';
@@ -55,7 +55,7 @@ import { useDrones } from '../drones/useDrones';
 import { LocationNotice, useLocationNotice } from './LocationNotice';
 import { isNative } from '../platform/native';
 import { nativePost } from '../platform/nativeHttp';
-import { apiBase } from '../api/client';
+import { ApiRequestError, apiBase } from '../api/client';
 import { useDronesLayer } from '../map/dronesLayer';
 import { DronesPanel } from '../drones/DronesPanel';
 import { useMesh } from '../mesh/useMesh';
@@ -93,12 +93,19 @@ import { RefereeAlerts, RefereePanel } from '../referee/RefereePanel';
 import { missionsToAck, useMissions } from '../missions/useMissions';
 import { useMissionIcons, useMissionMarkers } from '../missions/missionMarkers';
 import { pointsOf, useCommand } from '../command/useCommand';
+import { useStance } from '../stance/useStance';
+import { placeSlots } from '../stance/ghosts';
+import { PlayerWheel } from '../stance/PlayerWheel';
+import { MemberCard } from '../stance/MemberCard';
+import { StanceBar, StanceChip } from '../stance/StanceBar';
+import { useStanceLayer, type Ghost } from '../map/stanceLayer';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
 
 /** Carte brouillée : aucun marqueur ni dessin affiché (référence stable). */
 const NO_OBJECTS: ShownObject[] = [];
+const NO_GHOSTS: Ghost[] = [];
 
 /** Cible du suivi « bloodhound » : un allié (position live) ou un objet de la carte. */
 type Track = { kind: 'member' | 'object'; id: string; name: string };
@@ -121,7 +128,7 @@ export function PlayerMapPage() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orders' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -264,12 +271,28 @@ export function PlayerMapPage() {
   }, [live.snapshot, perks.revealed, jammed, profile?.membershipId]);
   useMissionMarkers(map, openMissions);
   useMissionIcons(map, shownMissionIcons);
-  useLiveLayer(map, mapSnapshot, viewer, live.clockSkew, (sym) => {
-    // Toucher un allié → suivi en direct (pas soi-même, pas pendant une mesure).
-    if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom || off.has('bloodhound')) return;
-    const m = live.snapshot?.members.find((x) => x.membershipId === sym.id);
-    setTrack({ kind: 'member', id: sym.id, name: m?.callsign || m?.nickname || '?' });
-  });
+  useLiveLayer(map, mapSnapshot, viewer, live.clockSkew);
+  // Toucher un joueur, ou soi-même → sa roue (D121). Un drapeau garde la priorité ; pas pendant un tracé ou une mesure.
+  const [wheel, setWheel] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [card, setCard] = useState<string | null>(null);
+  const toolsBusy = useRef(false);
+  const onToolsBusy = useCallback((busy: boolean) => void (toolsBusy.current = busy), []);
+  const pickMember = (p: { x: number; y: number }) =>
+    map && profile && !flagAt(map, p) ? memberAt(map, p, fix ? { id: profile.membershipId, at: [fix.lon, fix.lat] } : null) : null;
+  const tapRef = useRef<(p: { x: number; y: number }) => void>(() => {});
+  tapRef.current = (p) => {
+    const id = toolsBusy.current || measureFrom || routePlanning ? null : pickMember(p);
+    const rect = map?.getContainer().getBoundingClientRect();
+    if (id && rect) setWheel({ id, x: p.x + rect.left, y: p.y + rect.top });
+  };
+  useEffect(() => {
+    if (!map) return;
+    const click = (e: { point: { x: number; y: number } }) => tapRef.current(e.point);
+    map.on('click', click);
+    return () => {
+      map.off('click', click);
+    };
+  }, [map]);
 
   const owner = useMemo(
     () => ({
@@ -470,7 +493,8 @@ export function PlayerMapPage() {
   const myPosition: LonLat | null = fix ? [fix.lon, fix.lat] : null;
   let trackTarget: LonLat | null = null;
   if (track?.kind === 'member') {
-    const m = members.find((x) => x.membershipId === track.id);
+    // Dans la photo affichée : un ennemi révélé par un drone s'y trouve aussi.
+    const m = mapSnapshot?.members.find((x) => x.membershipId === track.id);
     trackTarget = m?.position ? [m.position.lon, m.position.lat] : null;
   } else if (track) {
     const o = objects.objects.find((x) => x.id === track.id);
@@ -480,6 +504,43 @@ export function PlayerMapPage() {
   // Suivi : trait pointillé et distance / azimut sur la carte (masqué pendant une mesure).
   const showTrack = !!track && !measureFrom && !jammed;
   useTrackLayer(map, showTrack ? myPosition : null, showTrack ? trackTarget : null);
+  // Dispositif du groupe (D121) : fantômes de mes hommes si je commande, ma place sinon.
+  const stance = useStance({
+    socket: live.socket,
+    gameId: profile?.game.id ?? null,
+    onAlert: (a) => {
+      const d = formatDistance(a.spacing, settings.distanceUnit);
+      zoneAlerts.push({ zoneId: 'stance', zoneName: t('stance.alertTitle'), event: 'enter', message: a.shape ? t('stance.alertFormation', { shape: t(`stance.shape.${a.shape}`).toLowerCase(), d }) : t('stance.alertSector', { d }), at: new Date().toISOString() });
+    },
+  });
+  const ghostMemory = useRef(new Map<string, boolean>());
+  const { lead, mine } = stance.state;
+  const spotOf = (id: string): LonLat | null => {
+    if (id === profile?.membershipId) return myPosition;
+    const p = members.find((m) => m.membershipId === id)?.position;
+    return p ? [p.lon, p.lat] : null;
+  };
+  const leadSlots = lead ? placeSlots(lead, spotOf, ghostMemory.current) : [];
+  const mySlot = mine ? (placeSlots(mine, spotOf, ghostMemory.current)[0] ?? null) : null;
+  const ghosts: Ghost[] = [...leadSlots, ...(mySlot ? [mySlot] : [])].filter((s) => s.shown).map((s) => {
+    const m = members.find((x) => x.membershipId === s.membershipId);
+    return { id: s.membershipId, symbol: { role: m?.individualRole ?? 'rifleman', name: m?.callsign || m?.nickname || '' }, at: s.position, facing: s.facing, arc: s.arc };
+  });
+  if (lead?.leader && myPosition) ghosts.push({ id: 'me', symbol: null, at: myPosition, ...lead.leader });
+  // Même contenu, même référence : la couche ne se redessine que si un fantôme bouge.
+  const ghostKey = JSON.stringify(ghosts);
+  const shownGhosts = useMemo<Ghost[]>(() => JSON.parse(ghostKey), [ghostKey]);
+  useStanceLayer(map, jammed ? NO_GHOSTS : shownGhosts, Math.max(10, (lead ?? mine)?.spacing ?? 10), !jammed && mySlot?.shown && myPosition ? [myPosition, mySlot.position] : null);
+  const startStance = (body: StanceInput) => {
+    setPanel(null);
+    setMenuOpen(false);
+    void stance.start(body).catch((err: unknown) => flash(err instanceof ApiRequestError && err.status === 404 ? t('stance.unsupported') : errorMessage(err, t, i18n.language)));
+  };
+  const myUnits = profile?.unit ? stanceUnits(units, profile.unit.id) : [];
+  const leadsGroup = !!profile?.unit && !marshal && !(br.state?.enabled && br.state.rules.solo) && (gameStatus === 'open' || gameStatus === 'running' || gameStatus === 'paused') && canLeadStance(profile, units.find((u) => u.id === profile.unit!.id));
+  const hasTeammate = members.some((m) => m.membershipId !== profile?.membershipId && m.status !== 'out' && m.unitId !== null && myUnits.includes(m.unitId));
+  const wheelMember = wheel ? mapSnapshot?.members.find((m) => m.membershipId === wheel.id) : undefined;
+  const cardMember = panel === 'member' ? members.find((m) => m.membershipId === card) : undefined;
   // Drones de l'équipe (D65) : cachés aussi quand la carte est brouillée.
   const drones = useDrones(live.socket, profile?.game.id ?? null, 'player');
   // Relais Meshtastic (D73) : positions et statuts de l'équipe par radio quand le réseau manque.
@@ -557,6 +618,8 @@ export function PlayerMapPage() {
             if (id) selectFlag(id);
             return id !== null;
           }}
+          memberAt={(p) => pickMember(p) !== null}
+          onBusy={onToolsBusy}
           hidden={[...off]}
           onMeasure={(at) => {
             setPanel(null);
@@ -593,6 +656,53 @@ export function PlayerMapPage() {
           }}
         />
       )}
+      {profile && wheel && wheelMember && (() => {
+        const self = wheel.id === profile.membershipId;
+        const name = wheelMember.callsign || wheelMember.nickname || '?';
+        const at: LonLat | null = self ? myPosition : wheelMember.position ? [wheelMember.position.lon, wheelMember.position.lat] : null;
+        const known = members.some((m) => m.membershipId === wheel.id);
+        return (
+          <PlayerWheel
+            key={`${wheel.id}-${wheel.x}-${wheel.y}`}
+            x={wheel.x}
+            y={wheel.y}
+            onClose={() => setWheel(null)}
+            onSight={off.has('lineOfSight') || !at ? undefined : () => {
+              setPanel(null);
+              setSight({ at, name });
+            }}
+            onDistance={self || off.has('bloodhound') ? undefined : () => setTrack({ kind: 'member', id: wheel.id, name })}
+            onDetails={!known ? undefined : () => {
+              setMenuOpen(false);
+              setCard(wheel.id);
+              setPanel('member');
+            }}
+            stance={self && leadsGroup ? { ready: hasTeammate, start: startStance } : undefined}
+          />
+        );
+      })()}
+      {profile && cardMember && (
+        <MemberCard
+          key={cardMember.membershipId}
+          gameId={profile.game.id}
+          member={cardMember}
+          units={units}
+          actor={actor}
+          self={cardMember.membershipId === profile.membershipId}
+          readOnly={gameStatus === 'ended' || gameStatus === 'archived'}
+          myPosition={myPosition}
+          onProfile={setProfile}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {lead && !panel && !menuOpen && (
+        <StanceBar
+          stance={lead}
+          placed={leadSlots}
+          onTurn={(axis) => startStance({ kind: lead.kind, shape: lead.shape, spacing: lead.spacing, axis })}
+          onQuit={() => void stance.stop().catch((err: unknown) => flash(errorMessage(err, t, i18n.language)))}
+        />
+      )}
       {settings.compass && <Compass map={map} />}
       {map && profile && route && !measureFrom && (
         <RouteTool
@@ -626,6 +736,7 @@ export function PlayerMapPage() {
       {map && sight && <LineOfSight key={`${sight.at.join()}-${sight.name}`} map={map} at={sight.at} name={sight.name} myPosition={myPosition} onClose={() => setSight(null)} />}
       {profile && (
         <PerkBar activations={perks.activations} teamId={profile.team?.id ?? null} now={now} onLocate={(a) => locate(a.center[0], a.center[1])}>
+          {mySlot && <StanceChip slot={mySlot} bearingTo={myPosition ? bearing(myPosition, mySlot.position) : null} onLocate={() => locate(...mySlot.position)} />}
           {myPoints !== null && (
             <span className="perk-chip score-chip" role="status" title={t('command.title')}>
               <Icon name="perks" /> <strong className="data">{myPoints} {t('command.short')}</strong>

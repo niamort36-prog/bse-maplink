@@ -209,6 +209,9 @@ const PATHS = {
   ranks: <path d="M5 10l7-5 7 5M5 15l7-5 7 5M5 20l7-5 7 5" />,
   pencil: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  sector: <path d="M12 20L4.5 7.5a14.6 14.6 0 0115 0zM12 20V5.5" />,
+  turnLeft: <path d="M5 5v5h5M5.6 10a7.5 7.5 0 11-.8 5" />,
+  turnRight: <path d="M19 5v5h-5M18.4 10a7.5 7.5 0 10.8 5" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   logout: <path d="M14 4H5v16h9M10 12h10M16.5 8.5L20 12l-3.5 3.5" />,
   key: (

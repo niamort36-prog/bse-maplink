@@ -157,6 +157,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -275,6 +277,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -367,6 +371,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -458,6 +464,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -2732,6 +2740,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -4105,6 +4115,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -4904,6 +4916,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -4982,6 +4996,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -5078,6 +5094,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -5136,6 +5154,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -5217,6 +5237,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -5759,6 +5781,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -6031,6 +6055,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -6089,6 +6115,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -6371,6 +6399,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -6429,6 +6459,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -6487,6 +6519,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -6704,6 +6738,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -6942,6 +6978,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -7238,6 +7276,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -7314,6 +7354,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -7590,6 +7632,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -7703,6 +7747,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -7761,6 +7807,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -7904,6 +7952,298 @@ paths:
                 nullable: true
                 enum:
                   - null
+    patch:
+      summary: Changer la fonction (et donc le symbole) d'un joueur sous mes ordres
+      tags:
+        - orbat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                individualRole:
+                  type: string
+                  enum:
+                    - rifleman
+                    - leader
+                    - medic
+                    - sniper
+                    - mg
+                    - radio
+                    - engineer
+                    - recon
+                    - drone
+              required:
+                - individualRole
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: membershipId
+          required: true
+      security: &a10
+        - bearer: []
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/objects:
     get:
       summary: Marqueurs et dessins visibles par l'appelant
@@ -8215,6 +8555,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -8738,6 +9080,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -8796,6 +9140,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -8854,6 +9200,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -8912,6 +9260,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9021,6 +9371,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9079,6 +9431,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9137,6 +9491,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9195,6 +9551,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9687,6 +10045,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9745,6 +10105,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9803,6 +10165,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9861,6 +10225,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -9949,6 +10315,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10007,6 +10375,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10065,6 +10435,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10123,6 +10495,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10234,6 +10608,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10292,6 +10668,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10350,6 +10728,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10408,6 +10788,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10503,6 +10885,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10693,6 +11077,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -10970,6 +11356,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11028,6 +11416,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11086,6 +11476,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11144,6 +11536,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11228,6 +11622,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11487,6 +11883,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11545,6 +11943,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11603,6 +12003,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11661,6 +12063,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11748,6 +12152,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11806,6 +12212,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11864,6 +12272,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -11922,6 +12332,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12084,6 +12496,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12298,6 +12712,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12356,6 +12772,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12414,6 +12832,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12472,6 +12892,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12570,6 +12992,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12628,6 +13052,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12686,6 +13112,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12744,6 +13172,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -12905,6 +13335,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13110,6 +13542,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13168,6 +13602,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13226,6 +13662,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13284,6 +13722,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13373,6 +13813,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13431,6 +13873,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13489,6 +13933,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13547,6 +13993,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13728,6 +14176,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13786,6 +14236,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13844,6 +14296,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -13992,6 +14446,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14050,6 +14506,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14108,6 +14566,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14278,6 +14738,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14336,6 +14798,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14394,6 +14858,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14418,8 +14884,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a10
-        - bearer: []
+      security: *a10
       responses:
         "200":
           description: Default Response
@@ -14518,6 +14983,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14692,6 +15159,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14750,6 +15219,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14808,6 +15279,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -14866,6 +15339,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15044,6 +15519,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15102,6 +15579,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15160,6 +15639,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15218,6 +15699,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15307,6 +15790,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15365,6 +15850,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15423,6 +15910,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15481,6 +15970,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15584,6 +16075,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15642,6 +16135,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15700,6 +16195,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15758,6 +16255,776 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/stance:
+    get:
+      summary: "Mon dispositif : celui que je commande, et ma place dans celui de mon
+        chef"
+      tags:
+        - orbat
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: &a11
+        - bearer: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lead:
+                    nullable: true
+                    type: object
+                    properties:
+                      leaderId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      kind:
+                        type: string
+                        enum:
+                          - sector
+                          - formation
+                      shape:
+                        nullable: true
+                        type: string
+                        enum:
+                          - line
+                          - column
+                          - wedge
+                          - vee
+                          - ell
+                      spacing:
+                        type: number
+                      axis:
+                        type: number
+                      leader:
+                        nullable: true
+                        type: object
+                        properties:
+                          facing:
+                            type: number
+                          arc:
+                            type: number
+                        required:
+                          - facing
+                          - arc
+                        additionalProperties: false
+                      slots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            membershipId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            position:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                  - type: number
+                              minItems: 2
+                              maxItems: 2
+                            facing:
+                              type: number
+                            arc:
+                              type: number
+                          required:
+                            - membershipId
+                            - position
+                            - facing
+                            - arc
+                          additionalProperties: false
+                    required:
+                      - leaderId
+                      - kind
+                      - shape
+                      - spacing
+                      - axis
+                      - leader
+                      - slots
+                    additionalProperties: false
+                  mine:
+                    nullable: true
+                    type: object
+                    properties:
+                      leaderId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      kind:
+                        type: string
+                        enum:
+                          - sector
+                          - formation
+                      shape:
+                        nullable: true
+                        type: string
+                        enum:
+                          - line
+                          - column
+                          - wedge
+                          - vee
+                          - ell
+                      spacing:
+                        type: number
+                      axis:
+                        type: number
+                      leader:
+                        nullable: true
+                        type: object
+                        properties:
+                          facing:
+                            type: number
+                          arc:
+                            type: number
+                        required:
+                          - facing
+                          - arc
+                        additionalProperties: false
+                      slots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            membershipId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            position:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                  - type: number
+                              minItems: 2
+                              maxItems: 2
+                            facing:
+                              type: number
+                            arc:
+                              type: number
+                          required:
+                            - membershipId
+                            - position
+                            - facing
+                            - arc
+                          additionalProperties: false
+                    required:
+                      - leaderId
+                      - kind
+                      - shape
+                      - spacing
+                      - axis
+                      - leader
+                      - slots
+                    additionalProperties: false
+                required:
+                  - lead
+                  - mine
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    put:
+      summary: Placer mon groupe en secteurs ou en formation (chef de groupe ou
+        d'équipe de feu)
+      tags:
+        - orbat
+      description: Chaque homme est prévenu et reçoit sa place. Renvoyer le même
+        dispositif avec un autre `axis` l'oriente sans changer les places.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - sector
+                    - formation
+                shape:
+                  default: null
+                  nullable: true
+                  type: string
+                  enum:
+                    - line
+                    - column
+                    - wedge
+                    - vee
+                    - ell
+                spacing:
+                  type: number
+                axis:
+                  default: null
+                  nullable: true
+                  type: number
+                  minimum: 0
+                  maximum: 360
+              required:
+                - kind
+                - spacing
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a11
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lead:
+                    nullable: true
+                    type: object
+                    properties:
+                      leaderId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      kind:
+                        type: string
+                        enum:
+                          - sector
+                          - formation
+                      shape:
+                        nullable: true
+                        type: string
+                        enum:
+                          - line
+                          - column
+                          - wedge
+                          - vee
+                          - ell
+                      spacing:
+                        type: number
+                      axis:
+                        type: number
+                      leader:
+                        nullable: true
+                        type: object
+                        properties:
+                          facing:
+                            type: number
+                          arc:
+                            type: number
+                        required:
+                          - facing
+                          - arc
+                        additionalProperties: false
+                      slots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            membershipId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            position:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                  - type: number
+                              minItems: 2
+                              maxItems: 2
+                            facing:
+                              type: number
+                            arc:
+                              type: number
+                          required:
+                            - membershipId
+                            - position
+                            - facing
+                            - arc
+                          additionalProperties: false
+                    required:
+                      - leaderId
+                      - kind
+                      - shape
+                      - spacing
+                      - axis
+                      - leader
+                      - slots
+                    additionalProperties: false
+                  mine:
+                    nullable: true
+                    type: object
+                    properties:
+                      leaderId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      kind:
+                        type: string
+                        enum:
+                          - sector
+                          - formation
+                      shape:
+                        nullable: true
+                        type: string
+                        enum:
+                          - line
+                          - column
+                          - wedge
+                          - vee
+                          - ell
+                      spacing:
+                        type: number
+                      axis:
+                        type: number
+                      leader:
+                        nullable: true
+                        type: object
+                        properties:
+                          facing:
+                            type: number
+                          arc:
+                            type: number
+                        required:
+                          - facing
+                          - arc
+                        additionalProperties: false
+                      slots:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            membershipId:
+                              type: string
+                              format: uuid
+                              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                            position:
+                              type: array
+                              items:
+                                anyOf:
+                                  - type: number
+                                  - type: number
+                              minItems: 2
+                              maxItems: 2
+                            facing:
+                              type: number
+                            arc:
+                              type: number
+                          required:
+                            - membershipId
+                            - position
+                            - facing
+                            - arc
+                          additionalProperties: false
+                    required:
+                      - leaderId
+                      - kind
+                      - shape
+                      - spacing
+                      - axis
+                      - leader
+                      - slots
+                    additionalProperties: false
+                required:
+                  - lead
+                  - mine
+                additionalProperties: false
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "403":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    delete:
+      summary: Lever le dispositif de mon groupe
+      tags:
+        - orbat
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a11
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -15784,7 +17051,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a11
+      security: &a12
         - bearer: []
       responses:
         "200":
@@ -16173,6 +17440,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -16492,7 +17761,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "201":
           description: Default Response
@@ -16878,6 +18147,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -16936,6 +18207,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -16994,6 +18267,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -17052,6 +18327,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -17116,7 +18393,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -17184,6 +18461,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -17242,6 +18521,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -17300,6 +18581,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -17358,6 +18641,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -17649,7 +18934,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -18035,6 +19320,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18093,6 +19380,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18151,6 +19440,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18209,6 +19500,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18239,7 +19532,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "204":
           description: Default Response
@@ -18297,6 +19590,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18355,6 +19650,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18413,6 +19710,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18471,6 +19770,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18512,7 +19813,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a11
+      security: *a12
       responses:
         "200":
           description: Default Response
@@ -18590,6 +19891,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18616,7 +19919,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a12
+      security: &a13
         - bearer: []
       responses:
         "200":
@@ -18780,6 +20083,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -18890,7 +20195,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "201":
           description: Default Response
@@ -19051,6 +20356,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19109,6 +20416,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19167,6 +20476,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19225,6 +20536,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19333,7 +20646,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -19494,6 +20807,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19552,6 +20867,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19610,6 +20927,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19668,6 +20987,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19698,7 +21019,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "204":
           description: Default Response
@@ -19756,6 +21077,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19814,6 +21137,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19872,6 +21197,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19930,6 +21257,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -19982,7 +21311,7 @@ paths:
           in: path
           name: flagId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -20206,6 +21535,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -20264,6 +21595,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -20322,6 +21655,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -20380,6 +21715,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -20407,7 +21744,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -20704,6 +22041,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -20755,7 +22094,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -20864,6 +22203,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -20922,6 +22263,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -20980,6 +22323,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21038,6 +22383,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21062,7 +22409,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -21171,6 +22518,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21229,6 +22578,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21287,6 +22638,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21345,6 +22698,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21371,7 +22726,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "200":
           description: Default Response
@@ -21445,6 +22800,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21481,7 +22838,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "201":
           description: Default Response
@@ -21553,6 +22910,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21611,6 +22970,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21669,6 +23030,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21727,6 +23090,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21771,7 +23136,7 @@ paths:
           in: path
           name: tagId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "204":
           description: Default Response
@@ -21829,6 +23194,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21887,6 +23254,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -21945,6 +23314,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22003,6 +23374,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22034,7 +23407,7 @@ paths:
           in: path
           name: tagId
           required: true
-      security: *a12
+      security: *a13
       responses:
         "204":
           description: Default Response
@@ -22092,6 +23465,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22150,6 +23525,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22208,6 +23585,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22266,6 +23645,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22293,7 +23674,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a13
+      security: &a14
         - bearer: []
       responses:
         "200":
@@ -22469,6 +23850,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22493,7 +23876,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a13
+      security: *a14
       responses:
         "200":
           description: Default Response
@@ -22668,6 +24051,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22726,6 +24111,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22784,6 +24171,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -22811,7 +24200,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a14
+      security: &a15
         - bearer: []
       responses:
         "200":
@@ -22991,6 +24380,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -23016,7 +24407,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -23195,6 +24586,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -23253,6 +24646,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -23311,6 +24706,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -23360,7 +24757,7 @@ paths:
           in: path
           name: zoneId
           required: true
-      security: *a14
+      security: *a15
       responses:
         "200":
           description: Default Response
@@ -23539,6 +24936,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -23597,6 +24996,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -23655,6 +25056,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -23683,7 +25086,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a15
+      security: &a16
         - bearer: []
       responses:
         "200":
@@ -24034,6 +25437,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -24071,7 +25476,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -24421,6 +25826,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -24479,6 +25886,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -24537,6 +25946,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -24574,7 +25985,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -24924,6 +26335,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -24982,6 +26395,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25040,6 +26455,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25065,7 +26482,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a15
+      security: *a16
       responses:
         "200":
           description: Default Response
@@ -25415,6 +26832,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25473,6 +26892,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25531,6 +26952,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25557,7 +26980,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a16
+      security: &a17
         - bearer: []
       responses:
         "200":
@@ -25690,6 +27113,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25736,7 +27161,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a16
+      security: *a17
       responses:
         "200":
           description: Default Response
@@ -25868,6 +27293,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25926,6 +27353,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -25984,6 +27413,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26042,6 +27473,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26069,7 +27502,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a17
+      security: &a18
         - bearer: []
       responses:
         "200":
@@ -26242,6 +27675,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26267,7 +27702,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a17
+      security: *a18
       responses:
         "200":
           description: Default Response
@@ -26439,6 +27874,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26497,6 +27934,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26529,7 +27968,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a18
+      security: &a19
         - bearer: []
       responses:
         "200":
@@ -26614,6 +28053,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26672,6 +28113,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26730,6 +28173,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26788,6 +28233,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26815,7 +28262,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -26896,6 +28343,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -26935,7 +28384,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "204":
           description: Default Response
@@ -26993,6 +28442,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27051,6 +28502,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27109,6 +28562,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27167,6 +28622,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27219,7 +28676,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a18
+      security: *a19
       responses:
         "200":
           description: Default Response
@@ -27280,6 +28737,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27338,6 +28797,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27396,6 +28857,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27454,6 +28917,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27481,7 +28946,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a19
+      security: &a20
         - bearer: []
       responses:
         "200":
@@ -27688,6 +29153,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27765,7 +29232,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "204":
           description: Default Response
@@ -27823,6 +29290,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27881,6 +29350,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27939,6 +29410,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -27997,6 +29470,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28039,7 +29514,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "204":
           description: Default Response
@@ -28097,6 +29572,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28155,6 +29632,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28213,6 +29692,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28271,6 +29752,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28334,7 +29817,7 @@ paths:
           in: path
           name: perkId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "201":
           description: Default Response
@@ -28464,6 +29947,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28522,6 +30007,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28580,6 +30067,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28638,6 +30127,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28669,7 +30160,7 @@ paths:
           in: path
           name: activationId
           required: true
-      security: *a19
+      security: *a20
       responses:
         "204":
           description: Default Response
@@ -28727,6 +30218,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28785,6 +30278,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28843,6 +30338,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28901,6 +30398,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -28925,7 +30424,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a20
+      security: &a21
         - bearer: []
       responses:
         "200":
@@ -29054,6 +30553,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29097,7 +30598,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -29223,6 +30724,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29281,6 +30784,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29339,6 +30844,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29397,6 +30904,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29431,7 +30940,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -29577,6 +31086,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29635,6 +31146,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29693,6 +31206,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29751,6 +31266,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29782,7 +31299,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -29846,6 +31363,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29904,6 +31423,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -29962,6 +31483,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30020,6 +31543,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30051,7 +31576,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "204":
           description: Default Response
@@ -30109,6 +31634,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30167,6 +31694,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30225,6 +31754,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30283,6 +31814,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30314,7 +31847,7 @@ paths:
           in: path
           name: droneId
           required: true
-      security: *a20
+      security: *a21
       responses:
         "200":
           description: Default Response
@@ -30378,6 +31911,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30436,6 +31971,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30494,6 +32031,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30552,6 +32091,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30686,6 +32227,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30744,6 +32287,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30802,6 +32347,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30860,6 +32407,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -30953,6 +32502,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31011,6 +32562,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31035,7 +32588,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a21
+      security: &a22
         - bearer: []
       responses:
         "200":
@@ -31143,6 +32696,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31201,6 +32756,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31259,6 +32816,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31317,6 +32876,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31371,7 +32932,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "201":
           description: Default Response
@@ -31476,6 +33037,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31534,6 +33097,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31592,6 +33157,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31650,6 +33217,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31685,7 +33254,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a21
+      security: *a22
       responses:
         "200":
           description: Default Response
@@ -31885,6 +33454,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -31943,6 +33514,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -32001,6 +33574,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -32059,6 +33634,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -32083,7 +33660,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a22
+      security: &a23
         - bearer: []
       responses:
         "200":
@@ -32922,6 +34499,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -33224,7 +34803,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "201":
           description: Default Response
@@ -34060,6 +35639,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -34118,6 +35699,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -34176,6 +35759,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -34234,6 +35819,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -34543,7 +36130,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -35379,6 +36966,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35437,6 +37026,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35495,6 +37086,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35553,6 +37146,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35583,7 +37178,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "204":
           description: Default Response
@@ -35641,6 +37236,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35699,6 +37296,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35757,6 +37356,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35815,6 +37416,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -35880,7 +37483,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -36716,6 +38319,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -36774,6 +38379,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -36832,6 +38439,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -36890,6 +38499,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -36921,7 +38532,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -37757,6 +39368,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -37815,6 +39428,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -37873,6 +39488,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -37931,6 +39548,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -37981,7 +39600,7 @@ paths:
           in: path
           name: phaseId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -38817,6 +40436,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -38875,6 +40496,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -38933,6 +40556,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -38991,6 +40616,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -39055,7 +40682,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -39891,6 +41518,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -39949,6 +41578,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -40007,6 +41638,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -40065,6 +41698,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -40096,7 +41731,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "204":
           description: Default Response
@@ -40154,6 +41789,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -40212,6 +41849,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -40270,6 +41909,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -40328,6 +41969,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -40384,7 +42027,7 @@ paths:
           in: path
           name: missionId
           required: true
-      security: *a22
+      security: *a23
       responses:
         "200":
           description: Default Response
@@ -41220,6 +42863,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -41278,6 +42923,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -41336,6 +42983,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -41394,6 +43043,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -41410,7 +43061,7 @@ paths:
       summary: Mes terrains enregistrés
       tags:
         - terrains
-      security: &a23
+      security: &a24
         - bearer: []
       responses:
         "200":
@@ -41849,7 +43500,7 @@ paths:
               required:
                 - name
                 - data
-      security: *a23
+      security: *a24
       responses:
         "201":
           description: Default Response
@@ -41957,6 +43608,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42015,6 +43668,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42073,6 +43728,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42131,6 +43788,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42155,7 +43814,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -42636,6 +44295,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42694,6 +44355,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42752,6 +44415,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42810,6 +44475,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42833,7 +44500,7 @@ paths:
           in: path
           name: terrainId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "204":
           description: Default Response
@@ -42891,6 +44558,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -42949,6 +44618,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43007,6 +44678,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43065,6 +44738,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43109,7 +44784,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "201":
           description: Default Response
@@ -43217,6 +44892,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43275,6 +44952,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43333,6 +45012,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43391,6 +45072,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43428,7 +45111,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a23
+      security: *a24
       responses:
         "200":
           description: Default Response
@@ -43522,6 +45205,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43580,6 +45265,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43638,6 +45325,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43696,6 +45385,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43712,7 +45403,7 @@ paths:
       summary: Lister les clés API (super-admin)
       tags:
         - administration
-      security: &a24
+      security: &a25
         - bearer: []
       responses:
         "200":
@@ -43824,6 +45515,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -43890,7 +45583,7 @@ paths:
               required:
                 - name
                 - scopes
-      security: *a24
+      security: *a25
       responses:
         "201":
           description: Default Response
@@ -44008,6 +45701,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44066,6 +45761,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44090,7 +45787,7 @@ paths:
           in: path
           name: keyId
           required: true
-      security: *a24
+      security: *a25
       responses:
         "204":
           description: Default Response
@@ -44148,6 +45845,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44206,6 +45905,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44230,7 +45931,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a25
+      security: &a26
         - bearer: []
       responses:
         "200":
@@ -44358,6 +46059,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44416,6 +46119,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44474,6 +46179,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44532,6 +46239,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44604,7 +46313,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "201":
           description: Default Response
@@ -44738,6 +46447,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44796,6 +46507,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44854,6 +46567,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44912,6 +46627,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -44986,7 +46703,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -45111,6 +46828,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45169,6 +46888,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45227,6 +46948,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45285,6 +47008,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45315,7 +47040,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "204":
           description: Default Response
@@ -45373,6 +47098,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45431,6 +47158,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45489,6 +47218,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45547,6 +47278,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45578,7 +47311,7 @@ paths:
           in: path
           name: webhookId
           required: true
-      security: *a25
+      security: *a26
       responses:
         "200":
           description: Default Response
@@ -45646,6 +47379,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45704,6 +47439,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45762,6 +47499,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45820,6 +47559,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -45881,7 +47622,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a26
+      security: &a27
         - bearer: []
       responses:
         "200":
@@ -45949,6 +47690,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46007,6 +47750,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46065,6 +47810,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46117,7 +47864,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a26
+      security: *a27
       responses:
         "200":
           description: Default Response
@@ -46172,6 +47919,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46230,6 +47979,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46288,6 +48039,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46322,7 +48075,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a26
+      security: *a27
       responses:
         "200":
           description: Default Response
@@ -46376,6 +48129,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46434,6 +48189,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46492,6 +48249,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46544,7 +48303,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a26
+      security: *a27
       responses:
         "200":
           description: Default Response
@@ -46599,6 +48358,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46657,6 +48418,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46715,6 +48478,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46756,7 +48521,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a26
+      security: *a27
       responses:
         "200":
           description: Default Response
@@ -46811,6 +48576,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46869,6 +48636,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46927,6 +48696,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -46951,7 +48722,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a27
+      security: &a28
         - bearer: []
       responses:
         "200":
@@ -47031,6 +48802,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47089,6 +48862,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47147,6 +48922,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47205,6 +48982,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47256,7 +49035,7 @@ paths:
           in: path
           name: id
           required: true
-      security: *a27
+      security: *a28
       responses:
         "200":
           description: Default Response
@@ -47333,6 +49112,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47391,6 +49172,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47449,6 +49232,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47507,6 +49292,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -47533,7 +49320,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: &a28
+      security: &a29
         - bearer: []
       responses:
         "200":
@@ -49081,6 +50868,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -49139,6 +50928,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -49197,6 +50988,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -49237,7 +51030,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a28
+      security: *a29
       responses:
         "200":
           description: Default Response
@@ -49313,6 +51106,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -49371,6 +51166,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -49429,6 +51226,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -49454,7 +51253,7 @@ paths:
           in: path
           name: gameId
           required: true
-      security: *a28
+      security: *a29
       responses:
         "200":
           description: Default Response
@@ -51032,6 +52831,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -51090,6 +52891,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:
@@ -51148,6 +52951,8 @@ paths:
                           - PERK_POINTS
                           - JAMMED
                           - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
                           - UPSTREAM
                           - INTERNAL
                       message:

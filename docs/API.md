@@ -395,6 +395,16 @@ Un destinataire accuse réception (`POST …/{missionId}/ack`). `GET /games/{gam
 celles reçues pour un joueur (jamais un brouillon). Photos : envoyées d'abord par `POST /games/{gameId}/photos`,
 puis leurs identifiants dans `photoIds` (8 au plus par bloc).
 
+## Dispositif du groupe (D121)
+
+Tag `orbat`, pour les joueurs (une clé API n'a pas de groupe). `PUT /games/{gameId}/stance`
+`{ kind: "sector" | "formation", shape, spacing, axis? }` place le groupe de l'appelant, chef de son unité :
+`shape` = `line`, `column`, `wedge` (V inversé), `vee` (V) ou `ell` (L), `null` pour les secteurs ; `spacing` = 5, 10, 15, 20 ou 30 m.
+Refus : `NO_POSITION` (position du chef inconnue), `NO_TEAMMATE`. `DELETE` lève le dispositif, `GET` rend
+`{ lead, mine }` : celui que je commande (toutes les places) et celui où j'ai une place (la mienne seule).
+Socket : `stance:update` (même contenu, à chaque changement) et `stance:alert` (mon chef vient de me placer).
+`PATCH /games/{gameId}/members/{membershipId}` `{ individualRole }` change la fonction d'un subordonné.
+
 ## Terrains enregistrés (D96)
 
 Tag `terrains` (droit `games`), comptes orga seulement. `POST /games/{gameId}/terrains` `{ name, terrainId? }`

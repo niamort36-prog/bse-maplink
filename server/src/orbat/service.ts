@@ -9,11 +9,12 @@ import {
   leaderLevelFor,
   wouldCreateCycle,
   type ChatActor,
+  type LiveMember,
   type LiveUnit,
   type OrbatActor,
   type UnitPatch,
 } from '@bse/shared';
-import { memberships, units } from '../db/schema.js';
+import { memberships, players, units } from '../db/schema.js';
 import { forbidden, HttpError, notFound } from '../errors.js';
 import { memberAudience, rooms } from '../live/rooms.js';
 import { loadLiveMember } from '../live/snapshot.js';
@@ -76,7 +77,10 @@ export class OrbatService {
 
   /** Après un changement de grade ou d'unité : diffusion, puis reconnexion forcée du joueur. */
   private async memberChanged(gameId: string, membershipIds: string[]) {
-    for (const id of membershipIds) this.app.zones.forgetMember(id);
+    for (const id of membershipIds) {
+      this.app.zones.forgetMember(id);
+      this.app.stances.forget(id);
+    }
     for (const id of new Set(membershipIds)) {
       const live = await loadLiveMember(this.db, this.app.live.presence, id);
       if (live) this.app.io.to(memberAudience(gameId, live.teamId, id)).emit('member:updated', live);
@@ -179,6 +183,19 @@ export class OrbatService {
     });
     await this.broadcastUnits(gameId, unit.teamId);
     await this.memberChanged(gameId, [...changed, ...members.map((m) => m.id)]);
+  }
+
+  /** Change la fonction d'un subordonné (D121) : mêmes droits que pour le placer là où il est. */
+  async setRole(gameId: string, actor: ChatActor, membershipId: string, individualRole: LiveMember['individualRole']): Promise<void> {
+    const [m] = await this.db
+      .select()
+      .from(memberships)
+      .where(and(eq(memberships.id, membershipId), eq(memberships.gameId, gameId), isNull(memberships.removedAt)));
+    if (!m || (actor.kind === 'member' && actor.teamId !== m.teamId)) throw notFound('Joueur introuvable.');
+    if (!canPlaceMember(orbatActor(actor), await this.gameUnits(gameId), m, m.unitId)) throw forbidden('Ce joueur n\'est pas sous vos ordres.');
+    await this.db.update(players).set({ individualRole }).where(eq(players.id, m.playerId));
+    const live = await loadLiveMember(this.db, this.app.live.presence, membershipId);
+    if (live) this.app.io.to(memberAudience(gameId, live.teamId, membershipId)).emit('member:updated', live);
   }
 
   /** Place un joueur dans une unité (ou le laisse sans unité). */

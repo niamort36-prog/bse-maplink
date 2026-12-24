@@ -26,6 +26,7 @@ export async function removeMember(
   await app.db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.membershipId, membershipId));
   await logEvent(app, { gameId, type, payload: { membershipId, nickname: pl?.nickname ?? null } });
   app.live.forget(membershipId);
+  app.stances.forget(membershipId);
   app.io.to(rooms.orga(gameId)).to(m.teamId ? rooms.team(m.teamId) : rooms.player(membershipId)).emit('member:removed', { membershipId });
   app.io.in(rooms.player(membershipId)).disconnectSockets(true);
   return true;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LEVEL } from './roles.js';
+import { INDIVIDUAL_ROLES, LEVEL } from './roles.js';
 import { ROLE_ENTITY } from './symbology.js';
 
 /**
@@ -72,6 +72,8 @@ export const unitPatchSchema = z
 export type UnitPatch = z.infer<typeof unitPatchSchema>;
 
 export const memberPlacementSchema = z.object({ unitId: z.uuid().nullable() });
+/** Fonction d'un joueur changée par son chef (D121). */
+export const memberPatchSchema = z.object({ individualRole: z.enum(INDIVIDUAL_ROLES) });
 
 export interface OrbatActor {
   kind: 'orga' | 'member';

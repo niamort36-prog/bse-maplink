@@ -267,6 +267,8 @@
     "FLAG_BUSY": "Une capture est déjà en cours sur ce drapeau.",
     "MESH_STALE": "Donnée radio trop ancienne.",
     "PERK_POINTS": "Pas assez de points de commandement pour ce perk.",
+    "NO_POSITION": "Votre position GPS n'est pas encore connue.",
+    "NO_TEAMMATE": "Il faut au moins un équipier en jeu dans votre groupe.",
     "UPSTREAM": "L'application reliée ne répond pas."
   },
   "privacy": "Données minimales : pseudo et positions de jeu, gardées pour le replay de la partie.",
@@ -2104,5 +2106,40 @@
     "body": "L'affichage a rencontré une erreur. Votre partie et vos données restent sur l'appareil : rechargez pour reprendre.",
     "reload": "Recharger",
     "home": "Accueil"
+  },
+  "stance": {
+    "sector": "Secteur",
+    "formation": "Formation",
+    "shape": {
+      "line": "En ligne",
+      "column": "En colonne",
+      "wedge": "V inversé",
+      "vee": "En V",
+      "ell": "En L"
+    },
+    "details": "Détails",
+    "alertTitle": "Votre chef vous place",
+    "alertSector": "Secteurs de tir, écart {{d}} : rejoignez votre place.",
+    "alertFormation": "Formation {{shape}}, écart {{d}} : rejoignez votre place.",
+    "inPlace": "En place",
+    "cover": "couvrez {{b}}",
+    "youCover": "vous couvrez {{b}}",
+    "myPlace": "Votre place : {{d}} · {{b}}",
+    "placed": "{{n}}/{{total}} en place",
+    "front": "Front {{b}}",
+    "turnLeft": "Tourner le dispositif de 45° à gauche",
+    "turnRight": "Tourner le dispositif de 45° à droite",
+    "quit": "Quitter",
+    "needTeammate": "Il faut au moins un équipier en jeu dans votre groupe.",
+    "function": "Fonction",
+    "unit": "Unité",
+    "noUnit": "Sans unité",
+    "rank": "Grade",
+    "status": "État",
+    "distance": "Distance",
+    "name": "Nommer chef de {{unit}}",
+    "isLeader": "Chef de {{unit}}",
+    "reconnect": "Changer d'unité ou nommer un chef reconnecte le joueur quelques secondes.",
+    "unsupported": "Le serveur doit être mis à jour pour cette fonction."
   }
 }

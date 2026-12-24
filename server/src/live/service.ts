@@ -138,6 +138,7 @@ export class LiveService {
       membershipId: sender.membershipId,
       position: { lon: input.lon, lat: input.lat, accuracy: input.accuracy ?? null, heading: input.heading ?? null, recordedAt: recordedAt.toISOString() },
     });
+    this.app.stances?.onPosition(sender.membershipId, input.lon, input.lat, input.accuracy ?? null, now);
     // Géofences (§3.3) : seulement en jeu. Une erreur ici ne doit pas faire perdre la position.
     if (status === 'running' && !sender.marshal) {
       await this.app.zones.evaluate(sender.gameId, sender.membershipId, input.lon, input.lat, now).catch((err: unknown) => this.app.log.error(err));

@@ -39,6 +39,8 @@ export const ERROR_CODES = [
   'PERK_POINTS',
   'JAMMED',
   'API_SCOPE',
+  'NO_POSITION',
+  'NO_TEAMMATE',
   'UPSTREAM',
   'INTERNAL',
 ] as const;

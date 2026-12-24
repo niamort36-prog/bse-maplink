@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, memberPlacementSchema, unitInputSchema, unitPatchSchema, unitSchema } from '@bse/shared';
+import { apiErrorSchema, memberPatchSchema, memberPlacementSchema, unitInputSchema, unitPatchSchema, unitSchema } from '@bse/shared';
 import { requireSession } from '../auth/guard.js';
 import { actorFor } from '../access/actor.js';
 import { loadGame } from '../access/games.js';
@@ -90,6 +90,19 @@ export const orbatRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req, reply) => {
       const actor = await writableActor(req.principal!, req.params.gameId);
       await app.orbat.placeMember(req.params.gameId, actor, req.params.membershipId, req.body.unitId);
+      return reply.code(204).send(null);
+    },
+  );
+
+  app.patch(
+    '/games/:gameId/members/:membershipId',
+    {
+      preHandler: requireSession,
+      schema: { tags: ['orbat'], summary: 'Changer la fonction (et donc le symbole) d\'un joueur sous mes ordres', security, params: gameParams.extend({ membershipId: z.uuid() }), body: memberPatchSchema, response: { 204: z.null(), ...errors } },
+    },
+    async (req, reply) => {
+      const actor = await writableActor(req.principal!, req.params.gameId);
+      await app.orbat.setRole(req.params.gameId, actor, req.params.membershipId, req.body.individualRole);
       return reply.code(204).send(null);
     },
   );

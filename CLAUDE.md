@@ -99,6 +99,8 @@ server/src
   chat/               messages (canaux, privés, accusés de lecture) et ordres (destinataires figés, accusés)
   moderation/         signalements (D108) : service.ts (signaler ce qu'on voit, traiter : retirer le contenu ou le joueur), routes.ts
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
+  stance/             dispositif du groupe (D121) : service.ts (places calculées par shared/stance.ts, en mémoire, suivent le chef à chaque
+                      position ; un homme ne reçoit que sa place), routes.ts
   access/actor.ts     l'appelant vu par les règles de jeu (orga ou membre)
   flags/              mode « capture de drapeaux » (D71) : service.ts (drapeaux, QR réutilisables au compte,
                       capture contrôlée, verrous), score.ts (points, victoire, D76), routes.ts ; perks verrou/alarme dans perks/service.ts
@@ -154,6 +156,8 @@ web/src
                       Bluetooth dans platform/meshRadio.ts
   missions/           useMissions (synchro + cache), model (brouillon ↔ mission ; pur, testé), MissionCard (épinglée dans le chat : phases,
                       compte rendu), MissionsTab + MissionSheet (console), missionMarkers (point et icônes sur la carte)
+  stance/             roue d'un joueur touché (D121) : PlayerWheel, MemberCard (détails, droits du chef), useStance, ghosts (hystérésis ;
+                      pur, testé), StanceBar (chef) + StanceChip (homme placé) ; couche carte map/stanceLayer.ts
   referee/            RefereePanel (fenêtre du Marshall : visibilité, noter un joueur ou une unité) + RefereeAlerts (joueur)
   drones/             useDrones, DronesPanel (fenêtre du menu ☰), DroneVideo (hls.js, écran scindé),
                       DronePilotPage (page /drone ouverte dans DJI Pilot 2) ; couche carte map/dronesLayer.ts
@@ -394,6 +398,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   puis `npm run demo:shots` (un test vérifie que chaque étape a son écran et son bouton, pas que l'image est à jour).
 - **Missions** (D120) : rien d'une mission ne part à un joueur sans passer par `missionForPlayer` (shared/missions.ts), qui retire les
   phases non atteintes, le départ prévu et le contenu du compte rendu. Un nouveau champ réservé à l'orga s'y retire.
+- **Dispositif du groupe** (D121) : une nouvelle formation s'ajoute à `FORMATIONS` et à `stanceLayout` (shared/stance.ts ; le test vérifie
+  qu'aucun secteur ne couvre un équipier), avec son dessin dans `FormationIcon`. La rotation se règle dans `followLeader`, jamais sur l'appareil.
 - **Batterie** (D105) : une minuterie de couche carte passe par `visibleInterval` (map/power.ts), un clignotement
   décoratif par `pulse` (fixe en économie). L'écran joueur ne doit pas se recalculer chaque seconde sans raison :
   horloge par `useClock(actif)`, jamais de `setInterval` qui fait un `setState` permanent.
@@ -440,3 +446,4 @@ sur un vrai téléphone.
 | 24. BSE Médical | ✅ connecteur (D103) : partie BSE Médical liée depuis « Intégrations », équipes rattachées, bouton médical qui ouvre BSE Médical sur la bonne partie et revient seul après la carte tirée, journal (joueur, heure, position), webhook, croix au replay (filtre, durée) ; essayé de bout en bout contre une partie d'essai Firebase, pas encore dans les apps natives |
 | 18. BravoSierraMortar | ✅ connecteur (D79) : session BSM liée depuis « Intégrations », mortier sur la carte de son équipe, trajectoire et obus en vol pour l'équipe qui tire, zone d'impact pour tous, alerte « touché » (et statut en option), journal, webhook ; vérifié contre une fausse base, jamais contre la vraie session Firebase |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
+| 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |

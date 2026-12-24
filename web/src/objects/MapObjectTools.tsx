@@ -76,6 +76,10 @@ interface Props {
    * l'ouvre donc au lieu de proposer d'ajouter un élément.
    */
   onPressFeature?: (point: { x: number; y: number }) => boolean;
+  /** Joueur sous le doigt (D121) : sa roue passe avant celle d'un objet au même endroit. */
+  memberAt?: (point: { x: number; y: number }) => boolean;
+  /** Un tracé, un déplacement ou une roue est en cours : les touches sur la carte lui reviennent. */
+  onBusy?: (busy: boolean) => void;
 }
 
 const LONG_PRESS_MS = 550;
@@ -110,6 +114,11 @@ export function MapObjectTools(props: Props) {
   pausedRef.current = props.paused;
   const pressFeatureRef = useRef(props.onPressFeature);
   pressFeatureRef.current = props.onPressFeature;
+  const memberAtRef = useRef(props.memberAt);
+  memberAtRef.current = props.memberAt;
+  const { onBusy } = props;
+  const busy = mode.kind !== 'idle';
+  useEffect(() => onBusy?.(busy), [onBusy, busy]);
   const [toast, setToast] = useState<string | null>(null);
   // Tracé à main levée (D116) : le choix reste d'un tracé à l'autre.
   const [free, setFree] = useState(false);
@@ -133,6 +142,7 @@ export function MapObjectTools(props: Props) {
     const m = modeRef.current.kind;
     if (pausedRef.current) return;
     if (m === 'draw' || m === 'move' || m === 'wheel') return;
+    if (id && memberAtRef.current?.(at)) return;
     // Toucher une photo l'agrandit ; ses actions sont dans la visionneuse.
     const o = id ? objectsRef.current.find((x) => x.id === id) : undefined;
     if (o?.kind === 'photo') return setMode({ kind: 'photo', id: o.id });
