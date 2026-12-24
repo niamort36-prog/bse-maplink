@@ -50,6 +50,14 @@ export type ReplayObjectVersion = z.infer<typeof replayObjectVersionSchema>;
 export const replayZoneVersionSchema = z.object({ zoneId: z.uuid(), at: z.string(), zone: zoneSchema.nullable() });
 export type ReplayZoneVersion = z.infer<typeof replayZoneVersionSchema>;
 
+/** Début et fin gardés par l'orga (D124). */
+export const replayTrimSchema = z
+  .object({ from: z.iso.datetime({ offset: true }), to: z.iso.datetime({ offset: true }) })
+  .refine((r) => Date.parse(r.from) < Date.parse(r.to), { message: 'La fin doit venir après le début.', path: ['to'] });
+export type ReplayTrim = z.infer<typeof replayTrimSchema>;
+/** Une partie finie seulement : avant, la découpe cacherait la suite. */
+export const canTrimReplay = (status: string) => status === 'ended' || status === 'archived';
+
 export const replayMetaSchema = z.object({
   game: z.object({
     id: z.uuid(),
@@ -59,9 +67,11 @@ export const replayMetaSchema = z.object({
     defaultBasemap: z.enum(BASEMAP_IDS),
     aggregationZoom: z.number(),
   }),
-  /** Début et fin de ce qui a été enregistré. */
+  /** Début et fin à rejouer : tout l'enregistrement, ou la découpe de l'orga. Le journal d'avant `from` sert à l'état de départ. */
   from: z.string(),
   to: z.string(),
+  /** Découpe enregistrée (D124), même quand on demande tout l'enregistrement. */
+  trim: z.object({ from: z.string(), to: z.string() }).nullable().default(null),
   teams: z.array(liveTeamSchema),
   /** ORBAT final : l'arbre n'est pas historisé (D52). */
   units: z.array(liveUnitSchema),
@@ -121,8 +131,21 @@ export const REPLAY_HIDE_AFTER_MS = 10 * 60_000;
 /** Moins frais que ça : affiché estompé, comme en direct. */
 export const REPLAY_STALE_AFTER_MS = 90_000;
 
+/** Le jeu lui-même : du premier « en cours » au dernier « terminée » du journal, dans les bornes de l'enregistrement. Pur. */
+export function playedSpan(events: readonly ReplayEvent[], from: number, to: number): { from: number; to: number } {
+  const at = (status: string) => events.filter((e) => e.type === 'game_status' && e.payload.status === status).map((e) => Date.parse(e.occurredAt));
+  const start = Math.max(from, at('running')[0] ?? from);
+  const end = Math.min(to, at('ended').at(-1) ?? to);
+  return start < end ? { from: start, to: end } : { from, to };
+}
+
 /** Fusionne des points (déjà triés ou non) dans une piste triée, sans doublon d'instant. Pur. */
 export function mergeTrack(track: readonly TrackPoint[], points: readonly TrackPoint[]): TrackPoint[] {
+  // Chargement dans l'ordre (longues parties) : on ajoute à la suite, sans tout retrier. Le premier point peut répéter le dernier.
+  const last = track.at(-1);
+  if (last && points.length > 0 && points[0]![0] >= last[0] && points.every((p, i) => i === 0 || p[0] > points[i - 1]![0])) {
+    return [...track, ...(points[0]![0] === last[0] ? points.slice(1) : points)];
+  }
   const byTime = new Map<number, TrackPoint>();
   for (const p of track) byTime.set(p[0], p);
   for (const p of points) byTime.set(p[0], p);

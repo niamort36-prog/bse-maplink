@@ -7,6 +7,7 @@ import {
   mergeTrack,
   objectsAt,
   perksAt,
+  playedSpan,
   positionAt,
   replayTeamColors,
   REPLAY_HIDE_AFTER_MS,
@@ -45,6 +46,8 @@ describe('replay : positions (§3.8)', () => {
   it('fusion des tranches : triée et sans doublon', () => {
     const merged = mergeTrack(track.slice(2), [track[0]!, track[1]!, track[2]!]);
     expect(merged.map((p) => p[0])).toEqual(track.map((p) => p[0]));
+    // Tranche suivante, qui commence par le dernier point déjà connu.
+    expect(mergeTrack(track.slice(0, 2), track.slice(1))).toEqual(track);
   });
   it('traînée des dernières secondes, terminée à la position courante', () => {
     const trail = trailAt(track, T0 + 15_000, 12_000);
@@ -83,6 +86,12 @@ describe('replay : état de la carte à l\'instant t', () => {
     expect(perksAt([drone], T0 + 150_000)[0]!.neutralizedAt).toBe(iso(100_000));
     expect(perksAt([drone], T0 + 300_000)).toEqual([]);
     expect(perksAt([cancelled], T0 + 60_000)).toEqual([]);
+  });
+  it('le jeu : du premier « en cours » au dernier « terminée » (D124)', () => {
+    const ev = (ms: number, status: string) => ({ type: 'game_status', occurredAt: iso(ms), payload: { status } }) as unknown as ReplayEvent;
+    const events = [ev(1_000, 'open'), ev(5_000, 'running'), ev(6_000, 'paused'), ev(7_000, 'running'), ev(9_000, 'ended')];
+    expect(playedSpan(events, T0, T0 + 20_000)).toEqual({ from: T0 + 5_000, to: T0 + 9_000 });
+    expect(playedSpan([], T0, T0 + 20_000)).toEqual({ from: T0, to: T0 + 20_000 });
   });
   it('statuts rejoués dans l\'ordre', () => {
     const ev = (ms: number, status: string) => ({ type: 'player_status', occurredAt: iso(ms), payload: { membershipId: 'm1', status } }) as unknown as ReplayEvent;

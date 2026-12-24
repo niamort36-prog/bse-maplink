@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { mergeTrack, type ReplayChunk, type ReplayFile, type ReplayMeta, type TrackPoint } from '@bse/shared';
+import { mergeTrack, REPLAY_CHUNK_MAX_MS, type ReplayChunk, type ReplayFile, type ReplayMeta, type TrackPoint } from '@bse/shared';
 import { api } from '../api/client';
-import { slotOf, slotRange, slotsToLoad } from './slots';
+import { SLOT_MS, slotOf, slotRange, slotsToLoad } from './slots';
 
-export type ReplaySource = { kind: 'api'; gameId: string } | { kind: 'file'; file: ReplayFile };
+const SLOTS_AT_ONCE = REPLAY_CHUNK_MAX_MS / SLOT_MS;
+
+export type ReplaySource = { kind: 'api'; gameId: string; /** Sans la découpe de l'orga (D124). */ full?: boolean } | { kind: 'file'; file: ReplayFile };
 
 /**
  * Données d'un replay (§3.8) : métadonnées d'un coup, positions par
@@ -19,6 +21,7 @@ export function useReplay(source: ReplaySource) {
   /** Tranches demandées mais pas encore arrivées. */
   const pending = useRef(0);
   const gameId = source.kind === 'api' ? source.gameId : null;
+  const full = source.kind === 'api' && !!source.full;
   const file = source.kind === 'file' ? source.file : null;
 
   useEffect(() => {
@@ -32,36 +35,43 @@ export function useReplay(source: ReplaySource) {
     }
     let alive = true;
     setMeta(null);
-    api<ReplayMeta>(`/games/${gameId}/replay`).then(
+    api<ReplayMeta>(`/games/${gameId}/replay${full ? '?full=1' : ''}`).then(
       (m) => alive && setMeta(m),
       (err) => alive && setError(err),
     );
     return () => {
       alive = false;
+      // Arrête un chargement complet en route.
+      tracks.current = new Map();
     };
-  }, [gameId, file]);
+  }, [gameId, file, full]);
 
+  /** Charge d'un coup les créneaux `first` à `last` (2 h au plus). */
   const load = useCallback(
-    (slot: number) => {
-      if (!meta || !gameId || loaded.current.has(slot)) return;
+    async (first: number, last = first) => {
+      if (!meta || !gameId) return;
       const start = Date.parse(meta.from);
-      loaded.current.add(slot);
-      const [from, to] = slotRange(start, slot);
+      const slots = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+      for (const s of slots) loaded.current.add(s);
+      const from = slotRange(start, first)[0];
+      // Pas au-delà de la fin : une découpe (D124) ne compte pas les pas d'après.
+      const to = Math.min(slotRange(start, last)[1], Date.parse(meta.to) + 1);
+      const into = tracks.current;
       pending.current++;
       setLoading(true);
       const done = () => {
         pending.current--;
         if (pending.current === 0) setLoading(false);
       };
-      api<ReplayChunk>(`/games/${gameId}/replay/positions?from=${new Date(from).toISOString()}&to=${new Date(to).toISOString()}`).then(
+      await api<ReplayChunk>(`/games/${gameId}/replay/positions?from=${new Date(from).toISOString()}&to=${new Date(to).toISOString()}`).then(
         (chunk) => {
-          for (const [id, points] of Object.entries(chunk.tracks)) tracks.current.set(id, mergeTrack(tracks.current.get(id) ?? [], points));
+          for (const [id, points] of Object.entries(chunk.tracks)) into.set(id, mergeTrack(into.get(id) ?? [], points));
           done();
           setVersion((v) => v + 1);
         },
         (err) => {
           // Créneau à réessayer au prochain passage du curseur.
-          loaded.current.delete(slot);
+          for (const s of slots) loaded.current.delete(s);
           done();
           setError(err);
         },
@@ -74,16 +84,26 @@ export function useReplay(source: ReplaySource) {
   const ensure = useCallback(
     (t: number) => {
       if (!meta || !gameId) return;
-      for (const slot of slotsToLoad(Date.parse(meta.from), Date.parse(meta.to), t, loaded.current)) load(slot);
+      for (const slot of slotsToLoad(Date.parse(meta.from), Date.parse(meta.to), t, loaded.current)) void load(slot);
     },
     [meta, gameId, load],
   );
 
   /** Toute la partie (bilan, carte de chaleur, D85). */
-  const ensureAll = useCallback(() => {
-    if (!meta || !gameId) return;
+  const filling = useRef<unknown>(null);
+  const ensureAll = useCallback(async () => {
+    const into = tracks.current;
+    if (!meta || !gameId || filling.current === into) return;
+    filling.current = into;
     const last = slotOf(Date.parse(meta.from), Date.parse(meta.to));
-    for (let s = 0; s <= last; s++) load(s);
+    // Par 2 h, l'une après l'autre : une partie de 72 h ferait sinon plus de 200 demandes d'un coup.
+    for (let s = 0; s <= last && tracks.current === into; s += SLOTS_AT_ONCE) {
+      const end = Math.min(last, s + SLOTS_AT_ONCE - 1);
+      let missing = false;
+      for (let i = s; i <= end; i++) missing ||= !loaded.current.has(i);
+      if (missing) await load(s, end);
+    }
+    if (filling.current === into) filling.current = null;
   }, [meta, gameId, load]);
   const lastSlot = meta ? slotOf(Date.parse(meta.from), Date.parse(meta.to)) : 0;
   const complete = !!file || (!!meta && !loading && loaded.current.size >= lastSlot + 1);

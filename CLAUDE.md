@@ -137,7 +137,7 @@ server/src
   drones/             drones (D65) : service.ts (déclaration, code d'appairage, position, autorisation MediaMTX,
                       jetons vidéo), mqtt.ts (serveur MQTT DJI Cloud API intégré, aedes), routes.ts (+ relais HLS)
   replay/             replay (§3.8) : métadonnées (journal, versions d'objets et de zones, perks, chat),
-                      positions par tranches, export JSON
+                      positions par tranches, export JSON écrit joueur par joueur, découpe début / fin (D124, `games.settings.replayTrim`)
 server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil (photo aérienne embarquée, D112), réglages

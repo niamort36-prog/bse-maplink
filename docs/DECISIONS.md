@@ -1945,3 +1945,16 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - `unitIds` de `POST …/channel-orders` : unités exactes, sans leurs sous-unités ; le serveur les recoupe toujours avec la branche.
 - Un ordre n'est plus visible que de l'émetteur, des destinataires et de l'orga : ni les autres groupes, ni les supérieurs présents dans
   la discussion (D122 le leur montrait).
+
+## D124 — Replay : export des longues parties et découpe
+
+- Demande du propriétaire : pouvoir exporter le replay d'une partie de 72 h. L'enregistrement n'avait pas de limite ; l'export s'arrêtait à
+  24 h (D52), comptées depuis la première préparation au journal. Plus de limite : le fichier est écrit joueur par joueur, sans tenir toute
+  la partie en mémoire.
+- Autour : 20 000 messages au replay (2 000 avant), bilan et carte de chaleur chargés par 2 h l'une après l'autre (plus de 200 demandes
+  d'un coup sinon), trace hors réseau acceptée jusqu'à 72 h (6 h avant ; toujours 1 200 points au plus par téléphone, ≈ 1 h de marche).
+- Découpe : l'orga d'une partie terminée ou archivée pose un début et une fin (`games.settings.replayTrim`), proposés sur le premier
+  « en cours » et le dernier « terminée ». Replay, bilans et export les suivent. **Réversible** : rien n'est effacé, la purge (D68) s'en charge.
+- Le journal d'avant le début reste envoyé (et dans le fichier exporté) : il donne l'état de la carte au départ (zones, drapeaux,
+  statuts). Il n'est ni affiché ni compté. Les messages hors découpe ne sont pas envoyés.
+- Pas concernés : les exports GPX / KML / GeoJSON, qui ont leurs propres bornes.

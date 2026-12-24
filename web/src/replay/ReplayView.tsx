@@ -23,6 +23,8 @@ import {
   type ReplayEvent,
   type ReplayMarkerKind,
   type ReplayMeta,
+  type ReplayTrim,
+  playedSpan,
   type TrackPoint, overlayVisibleTo } from '@bse/shared';
 import { TacticalMap } from '../map/TacticalMap';
 import { Terrain3dToggle } from '../map/Terrain3dToggle';
@@ -45,7 +47,7 @@ import { describeEntry } from '../zones/JournalPanel';
 import type { UnitDisplay, Viewer } from '../live/features';
 import { arrowNames } from '../flags/model';
 import { UnitFilterPanel } from '../live/UnitFilterPanel';
-import { MARKER_COLORS, Timeline, type TimelineMarker } from './Timeline';
+import { elapsed, MARKER_COLORS, Timeline, type TimelineMarker } from './Timeline';
 
 /** Cadence d'affichage pendant la lecture (≈ 10 images/s : assez fluide, léger pour la carte). */
 const FRAME_MS = 100;
@@ -62,6 +64,10 @@ interface Props {
   /** Charger toute la partie (bilan, carte de chaleur). */
   ensureAll: () => void;
   complete: boolean;
+  /** Réglage de la découpe (D124), sur tout l'enregistrement. */
+  trimming?: { onSave: (trim: ReplayTrim | null) => void; onCancel: () => void; busy: boolean };
+  /** Ouvrir ce réglage (partie finie, vue par un orga). */
+  onTrim?: () => void;
 }
 
 /**
@@ -69,12 +75,26 @@ interface Props {
  * avec les mêmes couches que la vue live. Tout est calculé ici à partir de
  * l'historique : rien n'est rejoué côté serveur.
  */
-export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, complete }: Props) {
+export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, complete, trimming, onTrim }: Props) {
   const { t: tr, i18n } = useTranslation();
   const hms = (iso: string) => new Date(iso).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const basemap = useSettings((s) => s.basemap);
   const from = Date.parse(meta.from);
   const to = Date.parse(meta.to);
+  // Ce que la découpe garde (D124). Le journal d'avant le début ne sert plus qu'à l'état de la carte.
+  const kept = useMemo<ReplayMeta>(() => {
+    const inSpan = (at: string) => Date.parse(at) >= from && Date.parse(at) <= to;
+    return { ...meta, events: meta.events.filter((e) => inSpan(e.occurredAt)), perks: meta.perks.filter((p) => inSpan(p.createdAt)) };
+  }, [meta, from, to]);
+  // Proposé d'emblée : la découpe déjà enregistrée, sinon le jeu lui-même (« en cours » → « terminée »).
+  const [cut, setCut] = useState(() => (meta.trim ? { from: Math.max(from, Date.parse(meta.trim.from)), to: Math.min(to, Date.parse(meta.trim.to)) } : playedSpan(meta.events, from, to)));
+  const moveCut = (edge: 'from' | 'to', at: number) => {
+    // Au moins une seconde entre les deux.
+    const next = edge === 'from' ? Math.min(at, cut.to - 1000) : Math.max(at, cut.from + 1000);
+    setCut({ ...cut, [edge]: next });
+    setT(next);
+  };
+  const dayTime = (ms: number) => new Date(ms).toLocaleString(i18n.language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const [map, setMap] = useState<MlMap | null>(null);
   const [t, setT] = useState(from);
   const [playing, setPlaying] = useState(false);
@@ -215,7 +235,7 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
   );
 
   // Événements visibles dans cette vue, et repères de la frise.
-  const events = useMemo(() => meta.events.filter((e) => eventVisibleTo(view, e)), [meta.events, view]);
+  const events = useMemo(() => kept.events.filter((e) => eventVisibleTo(view, e)), [kept.events, view]);
   const markers = useMemo<TimelineMarker[]>(
     () =>
       events.flatMap((e) => {
@@ -361,13 +381,15 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
             </span>
           ))}
         </span>
-        {loading && <span className="dim small">{tr('replay.loading')}</span>}
+        {onTrim && <button className="btn" onClick={onTrim}>{tr('replay.trim.open')}</button>}
+        {onTrim && meta.trim && <span className="dim small">{tr('replay.trim.active')}</span>}
       </div>
 
       <div className="live-console">
         <div className="panel live-map">
           <TacticalMap basemap={basemap} bounds={meta.game.bounds} fitToBounds onReady={setMap} />
           <Terrain3dToggle />
+          {loading && <span className="replay-loading small">{tr('replay.loading')}</span>}
         </div>
         <div className="live-side">
           <div className="tabs" role="tablist">
@@ -407,11 +429,11 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
             </ul>
           )}
           {side === 'report' && (
-            <ReportPanel meta={meta} tracks={tracks} version={version} complete={complete} colors={colors} nameOf={nameOf} teamNameOf={teamNameOf} onSeek={seek} />
+            <ReportPanel meta={kept} tracks={tracks} version={version} complete={complete} colors={colors} nameOf={nameOf} teamNameOf={teamNameOf} onSeek={seek} />
           )}
           {side === 'pdf' && (
             <AarPanel
-              meta={meta}
+              meta={kept}
               tracks={tracks}
               version={version}
               complete={complete}
@@ -461,7 +483,26 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
         </div>
       </div>
 
+      {trimming && (
+        <div className="panel replay-trim">
+          <p>
+            {tr('replay.trim.keep')} <strong className="data">{dayTime(cut.from)}</strong> → <strong className="data">{dayTime(cut.to)}</strong>{' '}
+            <span className="dim data">({elapsed(cut.to - cut.from)})</span>
+          </p>
+          <div className="row-actions">
+            <button className="btn" onClick={() => moveCut('from', t)}>{tr('replay.trim.startHere')}</button>
+            <button className="btn" onClick={() => moveCut('to', t)}>{tr('replay.trim.endHere')}</button>
+            <button className="btn btn-primary" disabled={trimming.busy} onClick={() => trimming.onSave({ from: new Date(cut.from).toISOString(), to: new Date(cut.to).toISOString() })}>
+              {tr('replay.trim.save')}
+            </button>
+            {meta.trim && <button className="btn" disabled={trimming.busy} onClick={() => trimming.onSave(null)}>{tr('replay.trim.keepAll')}</button>}
+            <button className="btn" onClick={trimming.onCancel}>{tr('common.cancel')}</button>
+          </div>
+          <p className="dim small">{tr('replay.trim.hint')}</p>
+        </div>
+      )}
       <Timeline
+        trim={trimming && { ...cut, onMove: moveCut }}
         from={from}
         to={to}
         t={t}

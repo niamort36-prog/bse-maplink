@@ -90,6 +90,8 @@ export class ChatService {
       .select({ messageId: messageReads.messageId, membershipId: messageReads.membershipId })
       .from(messageReads)
       .where(inArray(messageReads.messageId, rows.map((r) => r.id)));
+    const readBy = new Map<string, string[]>();
+    for (const r of reads) readBy.set(r.messageId, [...(readBy.get(r.messageId) ?? []), r.membershipId]);
     return rows.reverse().map((r) => ({
       id: r.id,
       gameId: r.gameId,
@@ -102,7 +104,7 @@ export class ChatService {
       body: r.body,
       position: lonLat(r.lon, r.lat),
       createdAt: r.createdAt.toISOString(),
-      readBy: reads.filter((x) => x.messageId === r.id).map((x) => x.membershipId),
+      readBy: readBy.get(r.id) ?? [],
     }));
   }
 
@@ -125,7 +127,7 @@ export class ChatService {
 
   /** Derniers messages visibles par l'appelant, du plus ancien au plus récent. */
   async list(gameId: string, actor: ChatActor, limit = 300): Promise<Message[]> {
-    const all = await this.loadMessages(eq(messages.gameId, gameId), 2000);
+    const all = await this.loadMessages(eq(messages.gameId, gameId), Math.max(limit, 2000));
     const unitList = await loadUnits(this.db, gameId);
     return all.filter((m) => canReadMessage(actor, m, unitList)).slice(-limit);
   }

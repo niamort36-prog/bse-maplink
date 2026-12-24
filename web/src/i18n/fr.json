@@ -965,7 +965,19 @@
     "homeNone": "Aucune partie jouée pour l'instant.",
     "medicFor": "Visibles",
     "medicMin": "{{count}} min",
-    "medicAll": "jusqu'à la fin"
+    "medicAll": "jusqu'à la fin",
+    "trim": {
+      "open": "Recouper",
+      "active": "Replay recoupé : seul le jeu est montré.",
+      "from": "Début",
+      "to": "Fin",
+      "keep": "Garder de",
+      "startHere": "Début au curseur",
+      "endHere": "Fin au curseur",
+      "save": "Enregistrer la découpe",
+      "keepAll": "Tout garder",
+      "hint": "Tirez les marqueurs « Début » et « Fin » sur la frise. Le replay, le bilan et l'export ne gardent que cette partie ; rien n'est effacé, vous pouvez revenir en arrière."
+    }
   },
   "quick": {
     "open": "Inviter des amis (sortie rapide)",

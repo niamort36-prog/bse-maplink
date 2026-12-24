@@ -228,7 +228,8 @@ ignorés et comptés : `{ "created": 3, "skipped": 1 }`.
 
 | Route | Contenu |
 |---|---|
-| `GET /games/{id}/replay` | métadonnées : joueurs, équipes, unités, journal (avec `visibleToTeamIds`), versions des objets et des zones, perks, chat, bornes `from` / `to` |
+| `GET /games/{id}/replay` | métadonnées : joueurs, équipes, unités, journal (avec `visibleToTeamIds`), versions des objets et des zones, perks, chat, bornes `from` / `to` (celles de la découpe `trim` si l'orga en a fait une ; `?full=1` : tout l'enregistrement) |
+| `PUT /games/{id}/replay/trim` | partie finie : `{ trim: { from, to } }` recoupe le replay et son export, `{ trim: null }` rend tout (droit `live:write`) |
 | `GET /games/{id}/replay/positions?from=…&to=…` | positions d'une tranche (2 h au plus) : par joueur, `[instant ms, lon, lat, cap]`, précédées du dernier point d'avant |
 | `GET /games/{id}/replay/export` | fichier complet `{ format: "bse-replay", version: 1, meta, tracks }` |
 

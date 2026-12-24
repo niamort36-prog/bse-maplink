@@ -59,7 +59,7 @@ export const STALE_AFTER_MS = 60_000;
 /** Points gardés au plus pendant une coupure (≈ 1 h en cadence normale, moins si immobile). */
 export const BACKLOG_MAX_POINTS = 1_200;
 /** Un point plus vieux que cela n'est plus accepté. */
-export const BACKLOG_MAX_AGE_MS = 6 * 3600_000;
+export const BACKLOG_MAX_AGE_MS = 72 * 3600_000;
 
 export interface BacklogPoint extends Fixed {
   accuracy: number | null;

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { sql } from 'drizzle-orm';
 import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
 import { apiKey, superadmin } from './helpers-admin.js';
 
@@ -72,6 +73,47 @@ describe('replay (§3.8)', () => {
     expect(file).toMatchObject({ format: 'bse-replay', version: 1 });
     expect(file.tracks[g.membershipId]).toHaveLength(2);
     expect(file.meta.game.id).toBe(g.gameId);
+  });
+
+  it('découpe (D124) : une fois la partie finie, bornes, messages et export suivent ; rien n\'est perdu', async () => {
+    const g = await playedGame();
+    const url = `/api/v1/games/${g.gameId}/replay`;
+    const meta = async (q = '') => (await app.inject({ method: 'GET', url: `${url}${q}`, headers: orga })).json();
+    const cut = (trim: unknown, headers = orga) => app.inject({ method: 'PUT', url: `${url}/trim`, headers, payload: { trim } });
+    await app.inject({ method: 'POST', url: `/api/v1/games/${g.gameId}/messages`, headers: g.player, payload: { id: randomUUID(), channel: 'team', body: 'Avant la fin' } });
+    const all = await meta();
+    const points = (await app.inject({ method: 'GET', url: `${url}/export`, headers: orga })).json().tracks[g.membershipId];
+    // Du second point (après la pose de la zone) à la fin du même instant.
+    const trim = { from: new Date(points[1][0]).toISOString(), to: new Date(points[1][0] + 1).toISOString() };
+    expect((await cut(trim)).statusCode).toBe(409);
+    await app.inject({ method: 'POST', url: `/api/v1/games/${g.gameId}/status`, headers: orga, payload: { status: 'ended' } });
+    expect((await cut(trim, g.player)).statusCode).toBe(404);
+    expect((await cut({ from: trim.to, to: trim.from })).statusCode).toBe(400);
+    expect((await cut(trim)).statusCode).toBe(204);
+
+    const kept = await meta();
+    expect(kept).toMatchObject({ from: trim.from, to: trim.to, trim, messages: [] });
+    // La zone créée avant le début reste sur la carte.
+    expect(kept.zones).toHaveLength(2);
+    const file = (await app.inject({ method: 'GET', url: `${url}/export`, headers: orga })).json();
+    expect(file.meta).toMatchObject({ from: trim.from, to: trim.to });
+    expect(file.tracks[g.membershipId].map((p: number[]) => p[0])).toEqual(points.map((p: number[]) => p[0]));
+
+    const full = await meta('?full=1');
+    expect(full).toMatchObject({ from: all.from, trim });
+    expect(full.messages).toHaveLength(1);
+    // Encore possible une fois archivée ; null rend tout.
+    await app.inject({ method: 'POST', url: `/api/v1/games/${g.gameId}/status`, headers: orga, payload: { status: 'archived' } });
+    expect((await cut(null)).statusCode).toBe(204);
+    expect(await meta()).toMatchObject({ from: all.from, trim: null });
+  });
+
+  it('export d\'une partie de plusieurs jours (D124)', async () => {
+    const g = await playedGame();
+    await app.db.execute(sql`insert into position_history (game_id, membership_id, lon, lat, recorded_at) values (${g.gameId}, ${g.membershipId}, 2.25, 47.28, now() - interval '72 hours')`);
+    const res = await app.inject({ method: 'GET', url: `/api/v1/games/${g.gameId}/replay/export`, headers: orga });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().tracks[g.membershipId]).toHaveLength(3);
   });
 
   it('réservé aux orgas ; une clé API a besoin de « live:read »', async () => {

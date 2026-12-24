@@ -1,3 +1,4 @@
+import type { PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { REPLAY_MARKER_KINDS, REPLAY_SPEEDS, type ReplayMarkerKind } from '@bse/shared';
 
@@ -30,6 +31,8 @@ interface Props {
   onPlay: (playing: boolean) => void;
   onSpeed: (speed: number) => void;
   onToggleKind: (kind: ReplayMarkerKind) => void;
+  /** Découpe en cours de réglage (D124) : deux poignées à tirer, ce qui sera écarté est grisé. */
+  trim?: { from: number; to: number; onMove: (edge: 'from' | 'to', at: number) => void };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -40,11 +43,17 @@ export function elapsed(ms: number): string {
 }
 
 /** Piste de temps du replay (§3.8) : curseur, lecture, pas, vitesse, repères filtrables, horloge. */
-export function Timeline({ from, to, t, playing, speed, markers, hiddenKinds, onSeek, onPlay, onSpeed, onToggleKind }: Props) {
+export function Timeline({ from, to, t, playing, speed, markers, hiddenKinds, onSeek, onPlay, onSpeed, onToggleKind, trim }: Props) {
   const { t: tr, i18n } = useTranslation();
   const span = Math.max(1, to - from);
   const step = (ms: number) => onSeek(Math.min(to, Math.max(from, t + ms)));
   const clock = new Date(t);
+  const pct = (at: number) => ((at - from) / span) * 100;
+  const drag = (edge: 'from' | 'to') => (e: PointerEvent<HTMLButtonElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const box = e.currentTarget.parentElement!.getBoundingClientRect();
+    trim?.onMove(edge, from + Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * span);
+  };
 
   return (
     <div className="panel replay-timeline">
@@ -91,6 +100,25 @@ export function Timeline({ from, to, t, playing, speed, markers, hiddenKinds, on
           aria-label={tr('replay.cursor')}
           onChange={(e) => onSeek(Number(e.target.value))}
         />
+        {trim && (
+          <>
+            <span className="replay-cut" style={{ left: 0, width: `${pct(trim.from)}%` }} />
+            <span className="replay-cut" style={{ left: `${pct(trim.to)}%`, right: 0 }} />
+            {(['from', 'to'] as const).map((edge) => (
+              <button
+                key={edge}
+                type="button"
+                className={`replay-trim-handle ${edge}`}
+                style={{ left: `${pct(trim[edge])}%` }}
+                onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+                onPointerMove={drag(edge)}
+                onClick={() => onSeek(trim[edge])}
+              >
+                {tr(`replay.trim.${edge}`)}
+              </button>
+            ))}
+          </>
+        )}
       </div>
 
       <div className="replay-kinds">

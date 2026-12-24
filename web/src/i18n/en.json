@@ -965,7 +965,19 @@
     "homeNone": "No game played yet.",
     "medicFor": "Shown",
     "medicMin": "{{count}} min",
-    "medicAll": "until the end"
+    "medicAll": "until the end",
+    "trim": {
+      "open": "Trim",
+      "active": "Trimmed replay: only the game is shown.",
+      "from": "Start",
+      "to": "End",
+      "keep": "Keep from",
+      "startHere": "Start at cursor",
+      "endHere": "End at cursor",
+      "save": "Save the trim",
+      "keepAll": "Keep everything",
+      "hint": "Drag the “Start” and “End” markers on the timeline. The replay, report and export keep only this part; nothing is deleted, you can undo it."
+    }
   },
   "quick": {
     "open": "Invite friends (quick outing)",

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
-import { REPLAY_FILE_FORMAT, type ReplayFile } from '@bse/shared';
-import { apiDownload } from '../api/client';
+import { canTrimReplay, REPLAY_FILE_FORMAT, type ReplayFile, type ReplayTrim } from '@bse/shared';
+import { api, apiDownload, ApiRequestError } from '../api/client';
 import { GameNav } from '../console/GameNav';
 import { ConsoleLayout } from '../console/ConsoleLayout';
 import { errorMessage } from '../ui/errors';
@@ -10,13 +10,25 @@ import { useReplay, type ReplaySource } from './useReplay';
 import { ReplayView } from './ReplayView';
 
 /** Charge la source puis affiche le lecteur. */
-function Player({ source }: { source: ReplaySource }) {
+function Player({ source, trim }: { source: ReplaySource; trim?: { editing: boolean; busy: boolean; onEdit: (editing: boolean) => void; onSave: (trim: ReplayTrim | null) => void } }) {
   const { t, i18n } = useTranslation();
   const replay = useReplay(source);
   if (replay.error && !replay.meta) return <p className="error">{errorMessage(replay.error, t, i18n.language)}</p>;
   if (!replay.meta) return <p className="dim">{t('common.loading')}</p>;
   if (replay.meta.members.length === 0 && replay.meta.events.length === 0) return <p className="notice">{t('replay.empty')}</p>;
-  return <ReplayView meta={replay.meta} tracks={replay.tracks} version={replay.version} loading={replay.loading} ensure={replay.ensure} ensureAll={replay.ensureAll} complete={replay.complete} />;
+  return (
+    <ReplayView
+      meta={replay.meta}
+      tracks={replay.tracks}
+      version={replay.version}
+      loading={replay.loading}
+      ensure={replay.ensure}
+      ensureAll={replay.ensureAll}
+      complete={replay.complete}
+      trimming={trim?.editing ? { onSave: trim.onSave, onCancel: () => trim.onEdit(false), busy: trim.busy } : undefined}
+      onTrim={trim && !trim.editing && canTrimReplay(replay.meta.game.status) ? () => trim.onEdit(true) : undefined}
+    />
+  );
 }
 
 /** Replay d'une partie depuis le serveur (§3.8). */
@@ -26,6 +38,22 @@ export function ReplayPage() {
   // Partie en cours : « actualiser » recharge l'historique jusqu'à maintenant.
   const [generation, setGeneration] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  /** Réglage de la découpe (D124) : on relit alors tout l'enregistrement. */
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const saveTrim = async (trim: ReplayTrim | null) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await api(`/games/${gameId}/replay/trim`, { method: 'PUT', body: { trim } });
+      setEditing(false);
+    } catch (err) {
+      // Serveur pas encore à jour : la route n'existe pas.
+      setError(err instanceof ApiRequestError && err.status === 404 ? t('stance.unsupported') : errorMessage(err, t, i18n.language));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const download = () => {
     setError(null);
@@ -47,7 +75,7 @@ export function ReplayPage() {
       }
     >
       {error && <p className="error" role="alert">{error}</p>}
-      <Player key={generation} source={{ kind: 'api', gameId }} />
+      <Player key={`${generation}-${editing}`} source={{ kind: 'api', gameId, full: editing }} trim={{ editing, busy, onEdit: setEditing, onSave: (x) => void saveTrim(x) }} />
     </ConsoleLayout>
   );
 }

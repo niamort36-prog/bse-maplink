@@ -119,7 +119,8 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - **Point de vue** : vue globale (toutes équipes) ou vue « comme l'équipe X la voyait » (seulement ce que cette équipe pouvait voir à cet instant).
 - **Journal synchronisé** : panneau latéral avec les événements (et en option le chat) qui défile avec la timeline ; cliquer un événement y positionne le curseur.
 - Technique : le replay se construit à partir de l'historique horodaté (positions + `event_log` + historique des objets de carte). Interpolation des positions entre deux points pour une animation fluide. Chargement par tranches de temps pour ne pas tout charger d'un coup sur une longue partie.
-- Export possible du replay (fichier JSON de la partie) pour le réimporter ou l'archiver.
+- **Découpe** : une fois la partie finie, l'orga place un début et une fin sur la timeline pour ne garder que le jeu ; réversible (D124).
+- Export possible du replay (fichier JSON de la partie) pour le réimporter ou l'archiver, y compris pour une partie de 72 h (D124).
 
 ---
 
