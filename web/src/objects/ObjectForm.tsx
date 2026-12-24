@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ARROW_STYLES, FILL_PATTERNS, MARKER_AFFILIATIONS, type ArrowStyle, type FillPattern, type LinePattern, type MapObjectKind, type MapObjectStyle, type ShareScope } from '@bse/shared';
+import { IconPicker } from './IconPicker';
 import { iconEntry, iconFile } from './render';
 import { iconLabel, iconUrl, isColorable } from '../icons';
 
@@ -47,12 +48,27 @@ interface Props {
 export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true, orgaTeams, submitLabel, preview, onSubmit, onCancel }: Props) {
   const { t } = useTranslation();
   const [v, setV] = useState<FormValue>(initial);
+  const [picking, setPicking] = useState(false);
   const set = (patch: Partial<FormValue>) => setV((cur) => ({ ...cur, ...patch }));
   const setStyle = (patch: Partial<MapObjectStyle>) => setV((cur) => ({ ...cur, style: { ...cur.style, ...patch } }));
   const entry = kind === 'marker' ? iconEntry(v.style.iconKey ?? null) : undefined;
   const variants = entry ? MARKER_AFFILIATIONS.filter((a) => (entry.files as Record<string, string | undefined>)[a]) : [];
   const isShape = kind !== 'marker' && kind !== 'photo';
   const isZone = kind === 'polygon' || kind === 'rectangle' || kind === 'circle';
+
+  // Changer d'icône (D133) : la liste remplace le formulaire, qui garde ses réglages.
+  if (picking) {
+    return (
+      <IconPicker
+        start={entry?.category ?? undefined}
+        onCancel={() => setPicking(false)}
+        onPick={(iconKey) => {
+          setStyle({ iconKey });
+          setPicking(false);
+        }}
+      />
+    );
+  }
 
   return (
     <form
@@ -68,7 +84,8 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
       {entry && (
         <div className="object-form-head">
           <img src={iconUrl(iconFile(entry, v.style.affiliation ?? 'friend') ?? '')} alt="" />
-          <strong>{iconLabel(entry, t)}</strong>
+          <strong style={{ flex: 1 }}>{iconLabel(entry, t)}</strong>
+          <button type="button" className="btn" onClick={() => setPicking(true)}>{t('objects.changeIcon')}</button>
         </div>
       )}
 

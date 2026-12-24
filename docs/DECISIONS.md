@@ -2075,3 +2075,8 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   « Choix d'un marqueur » : « Liste directe » rend l'ancien menu.
 - Réglage « Grille » : MGRS ou degrés décimaux. En degrés, le pas (1, 2 ou 5) suit le zoom ; en MGRS il reste à 1 km puis 10 km.
 - Réglages de l'appareil, comme les unités (D74). La carte imprimée garde son propre choix de coordonnées (D127).
+
+## D133 — Changer l'icône d'un marqueur
+
+- Demande du propriétaire : « Modifier » (et la fenêtre de pose) propose « Changer l'icône », pour tout marqueur, y compris l'ennemi posé d'un
+  geste. Le reste (faction, étiquette, commentaire, partage) est gardé. Mêmes droits que les autres modifications.

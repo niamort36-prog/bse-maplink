@@ -518,6 +518,7 @@
       "points": "Points",
       "missions": "Missions"
     },
+    "changeIcon": "Change icon",
     "noRecent": "The symbols you place will show up here.",
     "results": "Results",
     "coordsCenter": "Coordinates (center)",
