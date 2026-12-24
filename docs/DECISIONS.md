@@ -1990,3 +1990,19 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   Refusé si l'orga a retiré les marqueurs.
 - À la fin de la partie, le sandbox passe en lecture seule et reste 7 jours, le temps de garder le plan. Supprimé avec la partie ; un joueur
   retiré de la partie l'est aussi de ses sandbox.
+
+## D127 — Imprimer la carte depuis le sandbox
+
+- Demande du propriétaire, d'après une carte topographique en exemple : imprimer (ordinateur) ou télécharger en PDF (partout) ce qui est à
+  l'écran ; A4 ou A3, portrait ou paysage ; coordonnées dans le format choisi ; feuilles à cocher selon l'échelle ; marqueurs au choix ;
+  style BSE, sans QR code.
+- Échelles du 1:10 000 au 1:50 000 comme demandé, plus 1:2 500 et 1:5 000 : un terrain d'airsoft fait souvent moins d'un kilomètre. Au
+  départ, la plus précise qui met l'écran sur une feuille. 6 feuilles × 6 au plus.
+- Les feuilles d'un tirage partagent une projection (échelle exacte au milieu de l'écran) : elles se raccordent bord à bord.
+- Nord géographique en haut, comme à l'écran ; les lignes MGRS / UTM sont donc un peu inclinées, et leur écart est écrit avec la
+  déclinaison (modèle WMM2025, bibliothèque `geomagnetism`, Apache 2.0).
+- Page = une image à 300 points par pouce en A4 (212 en A3, limite de mémoire des iPhone). Le PDF est écrit à la main : une image par
+  page ne justifie pas une bibliothèque.
+- Cartouche sur fond blanc (demande du propriétaire : pas de bloc noir) : le logo BSE y a ses lettres blanches à l'encre, l'or est gardé.
+- Pas de courbes de niveau annoncées : l'IGN ne publie pas leur pas pour ce fond. Commune la plus proche demandée à l'IGN, facultative.
+- Quadrillage retiré par l'orga (D95) : retiré aussi du papier, avec les coordonnées des bords et des coins.

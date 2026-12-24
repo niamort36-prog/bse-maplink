@@ -166,6 +166,8 @@ web/src
   sandbox/            sandbox (D125) : SandboxPage (ouvrir), SandboxPanel (participants, autorisations, plans), plans (mémoire de l'appareil `bse.plans`,
                       lecture d'un fichier) ; depuis une partie (D126) : GameSandboxPanel (liste, ORBAT à cocher), useWaitingGame (partie reliée
                       derrière), ImportPanel (retour) ; couche carte map/ghostLayer.ts ; l'écran reste PlayerMapPage, cadre `.sandbox-frame`
+  print/              carte imprimée depuis le sandbox (D127) : sheet (feuilles, échelle, quadrillage en mm ; pur, testé), pdf (PDF d'images
+                      JPEG, sans bibliothèque), render (carte redessinée hors écran, cartouche BSE, déclinaison WMM), PrintPanel
   demo/               démos de l'accueil (D110) : tours.ts (visites, textes fr / en), DemoPage, shots.json + public/demo
                       (écrans et place des boutons, écrits par scripts/demo-shots.mjs ; jamais à la main)
   moderation/         signalements et blocage (D108) : ReportForm (joueur), blocks (joueurs bloqués sur l'appareil), useReports +
@@ -420,6 +422,9 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **Sandbox d'une partie** (D126) : ce qu'on y voit de la partie vient de la session de partie du joueur (identité `'waiting'`), jamais du
   sandbox. Un hook qui sert aux deux prend `as` ; une file d'envoi vérifie `speaksFor(as, gameId)` avant chaque envoi, sinon elle part avec le
   jeton de l'autre session. Un nouvel effet qui cache la carte aux joueurs doit aussi cacher les fantômes (`useWaitingGame`).
+- **Carte imprimée** (D127) : `print/render.ts` copie le style, les sources et les images de la carte affichée ; une nouvelle couche métier
+  s'imprime donc toute seule. Une aide d'écran (sélection, brouillon de tracé) s'ajoute à `SCREEN_ONLY` ; pour être décochable, un élément
+  porte un `id` dans une source de `FILTERED`. Le modèle magnétique WMM2025 vaut jusqu'à fin 2029 : mettre `geomagnetism` à jour ensuite.
 
 ## Vérification
 
@@ -459,5 +464,5 @@ sur un vrai téléphone.
 | 24. BSE Médical | ✅ connecteur (D103) : partie BSE Médical liée depuis « Intégrations », équipes rattachées, bouton médical qui ouvre BSE Médical sur la bonne partie et revient seul après la carte tirée, journal (joueur, heure, position), webhook, croix au replay (filtre, durée) ; essayé de bout en bout contre une partie d'essai Firebase, pas encore dans les apps natives |
 | 18. BravoSierraMortar | ✅ connecteur (D79) : session BSM liée depuis « Intégrations », mortier sur la carte de son équipe, trajectoire et obus en vol pour l'équipe qui tire, zone d'impact pour tous, alerte « touché » (et statut en option), journal, webhook ; vérifié contre une fausse base, jamais contre la vraie session Firebase |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
-| 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté ; depuis une partie (D126) : invités de l'ORBAT, partie en transparence et en pointillé, import des dessins choisis au retour ; pas encore essayé sur de vrais téléphones |
+| 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté ; depuis une partie (D126) : invités de l'ORBAT, partie en transparence et en pointillé, import des dessins choisis au retour ; carte imprimée ou en PDF (D127) : feuilles A4 / A3 à cocher, du 1:2 500 au 1:50 000, marqueurs au choix ; pas encore essayé sur de vrais téléphones |
 | 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |

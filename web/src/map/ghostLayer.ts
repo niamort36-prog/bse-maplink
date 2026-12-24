@@ -9,6 +9,9 @@ import { visibleInterval } from './power';
 import { whenStyleReady } from './whenReady';
 import { zoneShape } from './zonesLayer';
 
+/** Identifiants communs à toutes les zones, à tous les alliés : on les masque d'un bloc à l'impression (D127). */
+export const GHOST_ZONES = 'zones';
+export const GHOST_ALLIES = 'allies';
 const SHAPES = 'ghost-shapes';
 const POINTS = 'ghost-points';
 /** Sous les créations du sandbox, qui passent toujours devant. */
@@ -59,7 +62,7 @@ export function useGhostLayer(map: maplibregl.Map | null, ghosts: Ghosts | null,
       }
       const drawn = toFeatures(g.objects.filter((o) => map.hasImage(objectImageKey(o))), null) as unknown as Record<'shapes' | 'points', { features: Feature[] }>;
       const shapes: Feature[] = [
-        ...g.zones.map((z) => ({ type: 'Feature' as const, properties: { color: z.style.color, width: 2, fill: false }, geometry: zoneShape(z).geometry })),
+        ...g.zones.map((z) => ({ type: 'Feature' as const, properties: { id: GHOST_ZONES, color: z.style.color, width: 2, fill: false }, geometry: zoneShape(z).geometry })),
         ...drawn.shapes.features,
       ];
       const symbols = g.snapshot ? buildMapSymbols(g.snapshot, map.getZoom(), g.viewer, Date.now() + skew) : [];
@@ -70,8 +73,8 @@ export function useGhostLayer(map: maplibregl.Map | null, ghosts: Ghosts | null,
         map.addImage(key, image, { pixelRatio });
       }
       const points: Feature[] = [
-        ...drawn.points.features.map((f) => ({ ...f, properties: { icon: f.properties.icon, ring: !!f.properties.raise } })),
-        ...symbols.map((s) => ({ type: 'Feature' as const, properties: { icon: specKey(s.spec), ring: true }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } })),
+        ...drawn.points.features.map((f) => ({ ...f, properties: { id: f.properties.id, icon: f.properties.icon, ring: !!f.properties.raise } })),
+        ...symbols.map((s) => ({ type: 'Feature' as const, properties: { id: GHOST_ALLIES, icon: specKey(s.spec), ring: true }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } })),
       ];
       const source = map.getSource(SHAPES) as maplibregl.GeoJSONSource | undefined;
       if (source) {

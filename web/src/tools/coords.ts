@@ -126,6 +126,8 @@ export interface GridLine {
   /** Kilomètres affichés (2 chiffres : « 12 » pour 512 000 m), à l'extrémité de la ligne. */
   label: string;
   axis: 'easting' | 'northing';
+  /** Abscisse ou ordonnée UTM de la ligne, en mètres. */
+  value: number;
 }
 
 /** Pas de la grille selon le zoom : 1 km de près, 10 km de loin, rien au-delà. */
@@ -163,13 +165,13 @@ export function mgrsGrid(bounds: { west: number; south: number; east: number; no
       const pts: Array<[number, number]> = [];
       for (let i = 0; i <= steps; i++) pts.push(fromUtm({ zone, north: hemisphereNorth, easting: e, northing: nMin + ((nMax - nMin) * i) / steps }));
       const kept = pts.filter(inside);
-      if (kept.length >= 2) lines.push({ coordinates: kept, label: label(e), axis: 'easting' });
+      if (kept.length >= 2) lines.push({ coordinates: kept, label: label(e), axis: 'easting', value: e });
     }
     for (let n = nMin; n <= nMax; n += spacing) {
       const pts: Array<[number, number]> = [];
       for (let i = 0; i <= steps; i++) pts.push(fromUtm({ zone, north: hemisphereNorth, easting: eMin + ((eMax - eMin) * i) / steps, northing: n }));
       const kept = pts.filter(inside);
-      if (kept.length >= 2) lines.push({ coordinates: kept, label: label(n), axis: 'northing' });
+      if (kept.length >= 2) lines.push({ coordinates: kept, label: label(n), axis: 'northing', value: n });
     }
   }
   return lines;

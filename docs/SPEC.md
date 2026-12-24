@@ -193,6 +193,8 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Plans gardés en petit nombre sur l'appareil, exportés en fichier pour les partager, et rechargés.
 - Depuis une partie ouverte, en cours ou en pause (menu ☰, D126) : invités choisis dans l'ORBAT de son équipe ; alliés, marqueurs et zones
   de la partie visibles en transparence et en pointillé ; au retour, le joueur choisit les dessins à importer dans la partie.
+- Carte imprimée (ordinateur) ou téléchargée en PDF (partout, D127) : A4 / A3, portrait / paysage, échelle du 1:2 500 au 1:50 000, feuilles
+  et éléments à cocher, coordonnées au format choisi, cartouche BSE (échelle, coins, quadrillage, nords, déclinaison).
 
 ---
 

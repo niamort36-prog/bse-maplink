@@ -49,6 +49,7 @@ version d'essai (règle 2.2).
 
 Sandbox (D125) : dire dans les notes que l'entrée ouvre un plan partagé, sans position ni replay, et comment l'ouvrir (aucun compte).
 Sandbox d'une partie (D126) : menu ☰ → « Sandbox » dans une partie ouverte ; la position continue d'aller à la partie (déjà annoncée).
+Carte en PDF (D127) : crayon du sandbox → « Imprimer la carte » → « Télécharger le PDF » (menu de partage).
 
 Notes de vérification : signaler le filtre, le signalement (drapeau à côté d'un message) et la suppression du compte
 (console, en bas) au vérificateur.

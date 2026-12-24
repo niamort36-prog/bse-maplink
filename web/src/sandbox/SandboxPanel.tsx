@@ -18,12 +18,14 @@ interface Props {
   onInvite?: () => void;
   picker?: ReactNode;
   onReturn?: () => void;
+  /** Absent tant que la carte n'est pas chargée. */
+  onPrint?: () => void;
   onShow: (plan: Pick<Plan, 'objects'>) => void;
   onClose: () => void;
 }
 
 /** Fenêtre du sandbox (D125) : participants, autorisations, plans gardés, exportés et chargés. */
-export function SandboxPanel({ name, host, blocked, members, objects, onInvite, picker, onReturn, onShow, onClose }: Props) {
+export function SandboxPanel({ name, host, blocked, members, objects, onInvite, picker, onReturn, onPrint, onShow, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const file = useRef<HTMLInputElement>(null);
   const [plans, setPlans] = useState(readPlans);
@@ -133,6 +135,7 @@ export function SandboxPanel({ name, host, blocked, members, objects, onInvite, 
         {onReturn && <button className="btn btn-primary" onClick={onReturn}>{t('sandbox.return')}</button>}
         {host && onInvite && <button className="btn btn-primary" onClick={onInvite}><Icon name="qr" /> {t('player.invite')}</button>}
         <button className="btn" disabled={plan.objects.length === 0} onClick={() => onShow(plan)}><Icon name="eye" /> {t('sandbox.see')}</button>
+        <button className="btn" disabled={!onPrint} onClick={onPrint}><Icon name="grid" /> {t('print.open')}</button>
       </div>
       {host && picker && (
         <details className="fold">

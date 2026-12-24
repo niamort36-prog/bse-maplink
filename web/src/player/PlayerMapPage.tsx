@@ -15,6 +15,7 @@ import { QuickGamePanel } from './QuickGamePanel';
 import { SandboxPanel } from '../sandbox/SandboxPanel';
 import { GameSandboxPanel, OrbatInvite } from '../sandbox/GameSandboxPanel';
 import { ImportPanel } from '../sandbox/ImportPanel';
+import { PrintPanel } from '../print/PrintPanel';
 import { useWaitingGame } from '../sandbox/useWaitingGame';
 import { useGhostLayer } from '../map/ghostLayer';
 import { usePlayerSession } from '../state/playerSession';
@@ -154,7 +155,7 @@ function PlayerMap() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | 'sandbox' | 'import' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | 'sandbox' | 'import' | 'print' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -1046,6 +1047,7 @@ function PlayerMap() {
           }}
           picker={waiting.slot && gameStatus === 'running' ? <OrbatInvite sandboxId={profile.game.id} me={waiting.slot.profile} snapshot={waiting.live.snapshot} /> : undefined}
           onReturn={waiting.slot ? () => setPanel('import') : undefined}
+          onPrint={map ? () => setPanel('print') : undefined}
           onShow={(p) => {
             // Téléphone : la fenêtre couvre la carte.
             if (window.innerWidth < 760) setPanel(null);
@@ -1055,6 +1057,9 @@ function PlayerMap() {
         />
       )}
       {panel === 'sandbox' && profile && !sandbox && <GameSandboxPanel key={invited} profile={profile} snapshot={live.snapshot} onClose={() => setPanel(null)} />}
+      {panel === 'print' && profile && sandbox && map && (
+        <PrintPanel map={map} name={profile.game.name} objects={objects.objects} ghosts={waiting.ghosts} noGrid={off.has('grid')} onClose={() => setPanel(null)} />
+      )}
       {panel === 'import' && waiting.slot && (
         <ImportPanel
           objects={off.has('plans') ? NO_OBJECTS : objects.objects}
