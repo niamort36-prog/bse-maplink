@@ -528,7 +528,8 @@
 }
 /* À la souris, cibles un peu plus petites qu'au doigt, comme la console (D57). */
 @media (min-width: 1000px) and (pointer: fine) {
-  .player-split { --touch: 44px; }
+  /* La fenêtre s'étend davantage vers la gauche : la carte garde plus de la moitié de l'écran (D140). */
+  .player-split { --touch: 44px; --side-w: min(680px, 42vw); }
   .player-split .btn-icon { font-size: 1.2rem; }
 }
 /* Console, vue live : la fenêtre ouverte sur la carte se range sur son bord droit. */

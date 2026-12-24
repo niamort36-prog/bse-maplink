@@ -2131,3 +2131,8 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Demande du propriétaire : la colonne de droite laissait une soixantaine de pixels vides. L'iPhone annonce la même marge des deux côtés, encoche
   ou non. Côté sans encoche, les boutons vont à 12 px du bord ; côté encoche, ils s'en rapprochent de 10 px sans passer dessous.
 - Le bandeau du haut garde ses marges : ses extrémités seraient coupées par les coins arrondis de l'écran.
+
+## D140 — Fenêtres plus larges sur ordinateur
+
+- Demande du propriétaire : à la souris, la colonne de droite (messages, ORBAT, réglages…) s'étend davantage vers la gauche, 42 % de l'écran et
+  680 px au plus au lieu de 440. La carte et ses boutons se décalent d'autant. Tablettes et vue live de la console inchangées.
