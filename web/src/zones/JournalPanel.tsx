@@ -34,7 +34,14 @@ export function describeEntry(e: JournalEntry, nameOf: (id: string) => string, t
       return t('journal.player_left', { name: who });
     case 'mission_assigned':
       return t('journal.mission_assigned', { title: String(p.title ?? ''), name: String(p.targetName ?? '') });
+    case 'mission_phase':
+      return t(p.done ? 'journal.mission_phase' : 'journal.mission_phase_reopened', { title: String(p.title ?? ''), phase: String(p.phase ?? ''), name: String(p.name ?? '') || t('chat.channel.orga') });
+    case 'mission_report':
+      return t('journal.mission_report', { title: String(p.title ?? ''), name: String(p.name ?? ''), text: String(p.text ?? '') });
+    case 'mission_expired':
+      return t('journal.mission_expired', { title: String(p.title ?? ''), name: String(p.targetName ?? '') });
     case 'mission_resolved':
+      if (p.expired) return t('journal.mission_failed_time', { title: String(p.title ?? ''), name: String(p.targetName ?? '') });
       return t(p.result === 'success' ? 'journal.mission_resolved_success' : 'journal.mission_resolved_failure', { title: String(p.title ?? ''), name: String(p.targetName ?? '') });
     case 'referee_note':
       return t(p.kind === 'warning' ? 'journal.referee_warning' : 'journal.referee_good', {

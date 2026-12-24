@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COMMAND_MAX_LEVEL, missionOpen, missionThread, type Mission } from '@bse/shared';
-import { MissionCard } from '../missions/MissionCard';
+import { MissionCard, type MissionActions } from '../missions/MissionCard';
 import { hhmm } from '../objects/render';
 import { notificationPermission, requestNotifications } from '../platform/notify';
 import { isUnread, threadOf, type ShownMessage, type ThreadKey } from './model';
@@ -31,13 +31,15 @@ interface Props {
   embedded?: boolean;
   /** Missions reçues (D94), épinglées en haut de leur canal jusqu'au verdict de l'orga. */
   missions?: Mission[];
-  onAckMission?: (id: string) => void;
+  missionActions?: MissionActions;
+  /** Photos permises par l'orga (profils d'options, D95). */
+  canPhoto?: boolean;
   /** Partie du joueur : signaler un message, bloquer son auteur (D108). */
   gameId?: string | null;
 }
 
 /** Chat (§4.8) : canaux équipe, escouade, commandement, orga, messages privés. */
-export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], onAckMission, gameId = null }: Props) {
+export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], missionActions, canPhoto, gameId = null }: Props) {
   const { t } = useTranslation();
   const tabs: Tab[] =
     mode === 'orga'
@@ -158,7 +160,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
           {pinned.length > 0 && (
             <div className="mission-pins">
               {pinned.map((m) => (
-                <MissionCard key={m.id} mission={m} me={me.membershipId} onAck={onAckMission ? () => onAckMission(m.id) : undefined} onLocate={onLocate} />
+                <MissionCard key={m.id} mission={m} me={me.membershipId} actions={missionActions} onLocate={onLocate} myPosition={myPosition} canPhoto={canPhoto} />
               ))}
             </div>
           )}

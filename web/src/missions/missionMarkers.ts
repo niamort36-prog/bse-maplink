@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import type { Mission } from '@bse/shared';
+import type { Mission, MissionIcon } from '@bse/shared';
+import { renderObjectImage } from '../objects/render';
+import type { ShownObject } from '../objects/outbox';
 
 /**
  * Points des missions sur la carte (D94) : marqueurs HTML (pas de glyphes distants),
@@ -27,4 +29,30 @@ export function useMissionMarkers(map: maplibregl.Map | null, missions: readonly
       });
     return () => markers.forEach((mk) => mk.remove());
   }, [map, missions, onPick, selectedId]);
+}
+
+/** Dessin d'une icône de mission, le même que les marqueurs de la carte (D120). */
+function draw(canvas: HTMLCanvasElement, i: MissionIcon, ratio: number) {
+  const o = { kind: 'marker', label: i.label, updatedAt: '', style: { iconKey: i.iconKey, affiliation: 'friend', color: i.color, showTime: false } } as ShownObject;
+  const image = renderObjectImage(o, ratio, () => draw(canvas, i, ratio));
+  if (!image) return; // redessinée quand l'icône arrive
+  canvas.width = image.width;
+  canvas.height = image.height;
+  canvas.style.width = `${image.width / ratio}px`;
+  canvas.getContext('2d')!.putImageData(image, 0, 0);
+}
+
+/** Icônes des missions (départ et phases reçues), non cliquables. */
+export function useMissionIcons(map: maplibregl.Map | null, icons: readonly MissionIcon[]) {
+  useEffect(() => {
+    if (!map) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const markers = icons.map((i) => {
+      const el = document.createElement('canvas');
+      el.className = 'mission-icon';
+      draw(el, i, ratio);
+      return new maplibregl.Marker({ element: el }).setLngLat(i.position).addTo(map);
+    });
+    return () => markers.forEach((mk) => mk.remove());
+  }, [map, icons]);
 }

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Mission, MissionAssign, MissionInput, MissionResolve } from '@bse/shared';
+import type { Mission, MissionAssign, MissionInput, MissionReportInput, MissionResolve } from '@bse/shared';
 import { api, type Identity } from '../api/client';
 import { writeCache } from '../offline/localCache';
+import { withPhases } from './model';
 import type { LiveSocket } from '../live/useLiveGame';
 
 const cacheKey = (as: Identity, gameId: string) => `bse.missions.${as}.${gameId}`;
 
 function readCache(as: Identity, gameId: string): Mission[] {
   try {
-    return JSON.parse(localStorage.getItem(cacheKey(as, gameId)) ?? '[]') as Mission[];
+    return (JSON.parse(localStorage.getItem(cacheKey(as, gameId)) ?? '[]') as Mission[]).map(withPhases);
   } catch {
     return [];
   }
@@ -31,14 +32,17 @@ export function useMissions({ socket, gameId, as }: { socket: LiveSocket | null;
     [gameId, as],
   );
   const upsert = useCallback(
-    (m: Mission) => setMissions((list) => save(list.some((x) => x.id === m.id) ? list.map((x) => (x.id === m.id ? m : x)) : [...list, m])),
+    (raw: Mission) => {
+      const m = withPhases(raw);
+      setMissions((list) => save(list.some((x) => x.id === m.id) ? list.map((x) => (x.id === m.id ? m : x)) : [...list, m]));
+    },
     [save],
   );
 
   const refresh = useCallback(async () => {
     if (!gameId) return;
     const list = await api<Mission[]>(`/games/${gameId}/missions`, { as }).catch(() => null);
-    if (list) setMissions(save(list));
+    if (list) setMissions(save(list.map(withPhases)));
   }, [gameId, as, save]);
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function useMissions({ socket, gameId, as }: { socket: LiveSocket | null;
 
   const call = useCallback(
     async (path: string, method: string, body?: unknown) => {
-      const m = await api<Mission>(`/games/${gameId}/missions${path}`, { as, method, body });
+      const m = withPhases(await api<Mission>(`/games/${gameId}/missions${path}`, { as, method, body }));
       upsert(m);
       return m;
     },
@@ -82,6 +86,9 @@ export function useMissions({ socket, gameId, as }: { socket: LiveSocket | null;
     assign: (id: string, body: MissionAssign) => call(`/${id}/assign`, 'POST', body),
     resolve: (id: string, body: MissionResolve) => call(`/${id}/resolve`, 'POST', body),
     ack: (id: string) => call(`/${id}/ack`, 'POST'),
+    setPhase: (id: string, phaseId: string, done: boolean) => call(`/${id}/phases/${phaseId}`, 'POST', { done }),
+    report: (id: string, body: MissionReportInput) => call(`/${id}/report`, 'POST', body),
+    remind: (id: string) => api(`/games/${gameId}/missions/${id}/remind`, { as, method: 'POST' }),
   };
 }
 

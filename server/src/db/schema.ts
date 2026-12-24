@@ -17,7 +17,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import { GAME_STATUSES } from '@bse/shared';
+import { GAME_STATUSES, type MissionIcon, type MissionLaunch, type MissionPhase, type MissionReport } from '@bse/shared';
 import { geometry } from './geometry.js';
 
 /*
@@ -766,8 +766,21 @@ export const missions = pgTable(
     gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
-    objectives: jsonb('objectives').$type<string[]>().notNull().default([]),
+    /** Phases (D120) : texte, photos et icônes de chacune, heure à laquelle elle a été faite. */
+    phases: jsonb('phases').$type<MissionPhase[]>().notNull().default([]),
+    progressive: boolean('progressive').notNull().default(false),
     photoIds: jsonb('photo_ids').$type<string[]>().notNull().default([]),
+    icons: jsonb('icons').$type<MissionIcon[]>().notNull().default([]),
+    zoneId: uuid('zone_id').references(() => zones.id, { onDelete: 'set null' }),
+    durationMin: integer('duration_min'),
+    failOnTimeout: boolean('fail_on_timeout').notNull().default(true),
+    /** Décompte : échéance partie en cours, sinon temps restant. */
+    dueAt: timestamp('due_at', { withTimezone: true }),
+    remainingMs: integer('remaining_ms'),
+    rewardScore: integer('reward_score').notNull().default(0),
+    rewardCommand: integer('reward_command').notNull().default(0),
+    launch: jsonb('launch').$type<MissionLaunch>(),
+    report: jsonb('report').$type<MissionReport>(),
     lon: doublePrecision('lon'),
     lat: doublePrecision('lat'),
     status: text('status').notNull().default('draft'),

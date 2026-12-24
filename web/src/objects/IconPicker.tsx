@@ -5,7 +5,6 @@ import { iconFile } from './render';
 import { Icon } from '../ui/Icon';
 
 type Tab = IconCategory | 'recent';
-const TABS: readonly Tab[] = ['recent', ...ICON_CATEGORIES];
 /** Préférences de l'appareil (pas des données de partie) : derniers symboles posés, dernier onglet. */
 const RECENT_KEY = 'bse.recentIcons';
 const TAB_KEY = 'bse.iconTab';
@@ -37,13 +36,15 @@ const FIRST: Record<string, number> = { infantry: -2, 'infantry-motorized': -1 }
  * gauche à droite (et qu'on change en glissant sur la grille), symboles en
  * grille qui défile de haut en bas, onglet « Récents » et recherche.
  */
-export function IconPicker({ onPick, onCancel }: { onPick: (key: string) => void; onCancel: () => void }) {
+export function IconPicker({ onPick, onCancel, only = ICON_CATEGORIES }: { onPick: (key: string) => void; onCancel: () => void; /** Onglets proposés, le premier ouvert d'abord. */ only?: readonly IconCategory[] }) {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<Tab>(() => {
     const saved = localStorage.getItem(TAB_KEY) as Tab | null;
-    return saved && TABS.includes(saved) ? saved : 'units';
+    return saved && (saved === 'recent' || only.includes(saved)) ? saved : only[0]!;
   });
+  const TABS = useMemo<readonly Tab[]>(() => ['recent', ...only], [only]);
+  const offered = useMemo(() => ICON_CATALOG.filter((e) => e.category !== null && only.includes(e.category)), [only]);
   const recent = useMemo(readRecent, []);
   const tabsRef = useRef<HTMLDivElement>(null);
   const label = (e: IconEntry) => iconLabel(e, t);
@@ -56,13 +57,13 @@ export function IconPicker({ onPick, onCancel }: { onPick: (key: string) => void
         ICON_CATALOG.filter((e) => e.category === c).sort((a, b) => (FIRST[a.key] ?? 0) - (FIRST[b.key] ?? 0)),
       );
     }
-    out.set('recent', recent.map((k) => ICON_CATALOG.find((e) => e.key === k)).filter((e): e is IconEntry => !!e && e.category !== null));
+    out.set('recent', recent.map((k) => offered.find((e) => e.key === k)).filter((e): e is IconEntry => !!e));
     return out;
-  }, [recent]);
+  }, [recent, offered]);
 
   const needle = q.trim().toLowerCase();
   const items = needle
-    ? ICON_CATALOG.filter((e) => e.category !== null && (label(e).toLowerCase().includes(needle) || e.label.toLowerCase().includes(needle)))
+    ? offered.filter((e) => label(e).toLowerCase().includes(needle) || e.label.toLowerCase().includes(needle))
     : (byTab.get(tab) ?? []);
 
   const choose = (next: Tab) => {

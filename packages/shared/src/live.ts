@@ -8,7 +8,7 @@ import type { CommandEntry } from './command.js';
 import type { MortarShot } from './mortar.js';
 import { z } from 'zod';
 import type { RefereeNote } from './referee.js';
-import type { Mission } from './missions.js';
+import type { Mission, MissionAlertKind } from './missions.js';
 import { INDIVIDUAL_ROLES } from './schemas.js';
 import type { MapObject } from './map-objects.js';
 import type { Message, Order } from './chat.js';
@@ -199,6 +199,8 @@ export interface ServerEvents {
   /** Mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée. */
   'mission:upserted': (mission: Mission) => void;
   'mission:removed': (r: { id: string }) => void;
+  /** À faire vibrer chez un destinataire (D120) : mission reçue, phase suivante, relance, verdict. */
+  'mission:alert': (a: { id: string; title: string; kind: MissionAlertKind }) => void;
   /** Signalement nouveau ou traité (D108) : orgas seulement, jamais le Marshall. */
   'report:new': (r: ContentReport) => void;
 }

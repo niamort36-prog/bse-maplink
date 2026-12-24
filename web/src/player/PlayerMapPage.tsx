@@ -22,7 +22,7 @@ import { setLowPower } from '../map/power';
 import { useClock } from '../ui/useClock';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, missionOpen, REDFOR_SHADES } from '@bse/shared';
+import { BLUFOR_COLOR, canEditObject, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
 import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
@@ -64,7 +64,7 @@ import { MeshPanel } from '../mesh/MeshPanel';
 import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
-import type { LiveSnapshot, PositionInput, RefereeNote, ZoneAlert } from '@bse/shared';
+import type { LiveSnapshot, MissionAlertKind, PositionInput, RefereeNote, ZoneAlert } from '@bse/shared';
 import { vibrate } from '../platform/notify';
 import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
@@ -91,7 +91,7 @@ import { NO_FILTER, type UnitFilter } from '../live/features';
 import { loadRoute, RouteTool } from '../tools/RouteTool';
 import { RefereeAlerts, RefereePanel } from '../referee/RefereePanel';
 import { missionsToAck, useMissions } from '../missions/useMissions';
-import { useMissionMarkers } from '../missions/missionMarkers';
+import { useMissionIcons, useMissionMarkers } from '../missions/missionMarkers';
 import { pointsOf, useCommand } from '../command/useCommand';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
@@ -190,6 +190,7 @@ export function PlayerMapPage() {
   // Missions reçues (D94) : épinglées dans le chat, point sur la carte.
   const missions = useMissions({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player' });
   const openMissions = useMemo(() => missions.missions.filter(missionOpen), [missions.missions]);
+  const shownMissionIcons = useMemo(() => openMissions.flatMap(missionIcons), [openMissions]);
   const missionAcks = missionsToAck(missions.missions, profile?.membershipId ?? null).length;
   // Bons points et avertissements d'un Marshall, reçus par le joueur noté (ou son unité).
   const [refNotes, setRefNotes] = useState<Array<RefereeNote & { key: string }>>([]);
@@ -206,6 +207,17 @@ export function PlayerMapPage() {
     };
   }, [live.socket]);
   const zoneAlerts = useZoneAlerts();
+  // Mission reçue, phase suivante, relance ou verdict (D120) : vibration, notification et bandeau.
+  const pushAlert = zoneAlerts.push;
+  useEffect(() => {
+    const socket = live.socket;
+    if (!socket) return;
+    const onAlert = (a: { id: string; title: string; kind: MissionAlertKind }) => pushAlert({ zoneId: `mission-${a.id}`, zoneName: a.title, event: 'enter', message: t(`missions.alert.${a.kind}`), at: new Date().toISOString() });
+    socket.on('mission:alert', onAlert);
+    return () => {
+      socket.off('mission:alert', onAlert);
+    };
+  }, [live.socket, pushAlert, t]);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -251,6 +263,7 @@ export function PlayerMapPage() {
     return { ...snap, members: [...snap.members, ...extra] };
   }, [live.snapshot, perks.revealed, jammed, profile?.membershipId]);
   useMissionMarkers(map, openMissions);
+  useMissionIcons(map, shownMissionIcons);
   useLiveLayer(map, mapSnapshot, viewer, live.clockSkew, (sym) => {
     // Toucher un allié → suivi en direct (pas soi-même, pas pendant une mesure).
     if (sym.kind !== 'member' || sym.id === profile?.membershipId || measureFrom || off.has('bloodhound')) return;
@@ -286,7 +299,12 @@ export function PlayerMapPage() {
     [zoneAlerts],
   );
   const zones = useZones({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', onAlert: onZoneAlert });
-  useZonesLayer(map, profile ? zones.zones : [], null, undefined, flashing);
+  // Zone d'une mission reçue (D120) : montrée même si l'orga la cache d'habitude.
+  const shownZones = useMemo(() => {
+    const known = new Set(zones.zones.map((z) => z.id));
+    return [...zones.zones, ...new Map(openMissions.flatMap((m) => (m.area && !known.has(m.area.id) ? [[m.area.id, m.area] as const] : []))).values()];
+  }, [zones.zones, openMissions]);
+  useZonesLayer(map, profile ? shownZones : [], null, undefined, flashing);
   const showZone = (zoneId: string) => {
     const z = zones.zones.find((x) => x.id === zoneId);
     if (!z || !map) return;
@@ -869,7 +887,12 @@ export function PlayerMapPage() {
           onLocate={locate}
           onClose={() => setPanel(null)}
           missions={marshal ? [] : missions.missions}
-          onAckMission={(id) => void missions.ack(id).catch(() => setNotice(t('missions.ackFailed')))}
+          canPhoto={!off.has('photos')}
+          missionActions={{
+            ack: (id) => void missions.ack(id).catch(() => setNotice(t('missions.ackFailed'))),
+            phaseDone: (id, phaseId) => void missions.setPhase(id, phaseId, true).catch(() => setNotice(t('missions.sendFailed'))),
+            report: (id, body) => missions.report(id, body).then(() => true, () => false),
+          }}
         />
       )}
       {panel === 'orders' && profile && (

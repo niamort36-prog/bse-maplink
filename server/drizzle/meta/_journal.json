@@ -190,6 +190,20 @@
       "when": 1798069534500,
       "tag": "0026_smiling_black_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798074432172,
+      "tag": "0027_fantastic_hydra",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798074435637,
+      "tag": "0028_young_baron_strucker",
+      "breakpoints": true
     }
   ]
 }

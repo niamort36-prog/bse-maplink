@@ -507,10 +507,13 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h2>Missions</h2>
   <p>Une mission que l'orga vous confie s'épingle en haut du canal qui vous concerne (<span class="ui">« Équipe »</span>, <span class="ui">« Escouade »</span> ou <span class="ui">« Commandement »</span>) et compte dans la pastille du <span class="key">✉</span> tant que vous ne l'avez pas lue.</p>
   <table class="w3">
-    <tr><td>Toucher le titre</td><td>Ouvre la description, les objectifs et les photos ; une photo s'agrandit d'un toucher.</td></tr>
-    <tr><td>« Voir sur la carte »</td><td>Centre la carte sur le point de la mission, marqué d'un losange doré à son nom.</td></tr>
+    <tr><td>Toucher le titre</td><td>Ouvre la description, les phases et leurs photos ; une photo s'agrandit d'un toucher.</td></tr>
+    <tr><td>« Voir sur la carte »</td><td>Centre la carte sur le point de la mission, marqué d'un losange doré à son nom. Les icônes et la zone de la mission sont aussi sur la carte.</td></tr>
     <tr><td>« Bien reçu »</td><td>Accuse réception : l'orga voit qui l'a lue.</td></tr>
+    <tr><td>« Phase faite »</td><td>Pour le plus gradé des destinataires : valide la phase. Selon le choix de l'orga, la suivante (texte, photos, icônes) n'apparaît qu'à ce moment.</td></tr>
+    <tr><td>« Compte rendu à l'orga »</td><td>Pour le plus gradé aussi : un texte, des photos et votre position. Il faut du réseau ; sinon votre texte reste à l'écran.</td></tr>
   </table>
+  <p>Un temps limité s'affiche en compte à rebours ; il s'arrête quand la partie est en pause.</p>
   <p>Elle reste épinglée jusqu'à ce que l'orga la déclare réussie ou échouée.</p>
   <h2>Signaler, bloquer</h2>
   <p>Les insultes sont masquées d'office dans les messages, les marqueurs et les pseudos. Pour un message déplacé : touchez le petit drapeau <span class="key">⚑</span> à côté de l'heure, choisissez le <span class="ui">« Motif »</span> (et une <span class="ui">« Précision »</span> si besoin), puis <span class="ui">« Envoyer le signalement »</span> : l'organisation le reçoit aussitôt. Même chose pour un marqueur, un dessin ou une photo : sa fiche (<span class="ui">« Détails »</span> dans la roue) a un lien <span class="ui">« Signaler cet élément »</span>.</p>
@@ -1044,10 +1047,11 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h2>Missions</h2>
   <p>Onglet <span class="ui">« Missions »</span> : préparez vos missions à l'avance, les joueurs ne voient rien tant qu'elles ne sont pas attribuées.</p>
   <ol class="steps">
-    <li><span class="ui">« Nouvelle mission »</span> : <span class="ui">« Titre »</span>, <span class="ui">« Description »</span>, <span class="ui">« Objectifs »</span> (un par ligne), jusqu'à deux photos (<span class="ui">« Ajouter une photo »</span>), puis <span class="ui">« Placer le point »</span> et touchez la carte. <span class="ui">« Enregistrer »</span> : c'est un brouillon.</li>
-    <li>Sous <span class="ui">« Attribuer »</span>, choisissez le destinataire : <span class="ui">« Équipe »</span>, <span class="ui">« Commandement »</span> (commandant et capitaines), <span class="ui">« Unité »</span> (avec ses sous-unités) ou <span class="ui">« Joueur »</span>, puis <span class="ui">« Envoyer la mission »</span>. Les destinataires sont fixés à cet instant ; <span class="ui">« Réattribuer »</span> la retire aux anciens.</li>
-    <li>La liste montre qui l'a reçue (<span class="ui">« 3/5 reçu »</span>) ; le détail sous <span class="ui">« Destinataires »</span>.</li>
-    <li><span class="ui">« Verdict »</span> : indiquez des <span class="ui">« Points de score »</span> (mode drapeaux) ou des <span class="ui">« Points de commandement »</span> (économie de perks) à donner, ou à retirer en négatif, puis <span class="ui">« Victoire »</span> ou <span class="ui">« Échec »</span>. La mission se décroche du chat des joueurs ; le journal note l'attribution, le verdict et les points.</li>
+    <li><span class="ui">« Nouvelle »</span>, puis <span class="ui">« Briefing »</span> : titre, description, et ce qui est visible dès le départ : point sur la carte, zone, jusqu'à huit photos, et des icônes prises dans <span class="ui">« Missions »</span> et <span class="ui">« Points »</span> (nom et couleur libres).</li>
+    <li><span class="ui">« Ajouter une phase »</span> : chaque phase a son objectif, ses photos et ses icônes. <span class="ui">« Une par une »</span> : la suite n'apparaît chez les joueurs qu'une fois la phase en cours faite ; <span class="ui">« Toutes dès le début »</span> : tout est visible au départ. Tirez le numéro pour changer l'ordre.</li>
+    <li><span class="ui">« Attribuer »</span> : <span class="ui">« Équipe »</span>, <span class="ui">« Commandement »</span> (commandant et capitaines), <span class="ui">« Unité »</span> (avec ses sous-unités) ou <span class="ui">« Joueur »</span>. <span class="ui">« Départ »</span> : à la main, à une heure, après une autre mission, à la prise d'un drapeau ou à l'entrée dans une zone. <span class="ui">« Durée limitée »</span> et <span class="ui">« Récompense prévue »</span> au choix. Puis <span class="ui">« Envoyer la mission »</span>, ou <span class="ui">« Programmer le départ »</span>.</li>
+    <li><span class="ui">« Suivi »</span> : qui l'a reçue (<span class="ui">« Relancer »</span> prévient les autres), les phases faites, le compte rendu du chef. La liste range les missions : en cours, à juger, à venir, terminées.</li>
+    <li><span class="ui">« Verdict »</span> : les points prévus sont déjà remplis, puis <span class="ui">« Victoire »</span> ou <span class="ui">« Échec »</span>. La mission se décroche du chat des joueurs ; le journal garde tout.</li>
   </ol>
 
   <h2>Ruée</h2>

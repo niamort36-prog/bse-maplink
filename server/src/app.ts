@@ -230,7 +230,11 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   app.decorate('objects', new ObjectService(app));
   app.decorate('moderation', new ModerationService(app));
   app.decorate('chat', new ChatService(app));
-  app.decorate('missions', new MissionService(app));
+  // Missions (D120) : départs automatiques et durées limitées.
+  const missionsSvc = new MissionService(app);
+  app.decorate('missions', missionsSvc);
+  app.addHook('onReady', async () => missionsSvc.start());
+  app.addHook('onClose', async () => missionsSvc.stop());
   app.decorate('terrains', new TerrainService(app));
   app.decorate('overlays', new OverlayService(app));
   app.decorate('orbat', new OrbatService(app));

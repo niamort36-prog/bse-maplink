@@ -111,6 +111,7 @@ jamais ce qu'il n'a pas le droit de voir.
 | `flag:captureEnded` | `{ flagId, teamId, result: 'captured' \| 'cancelled', reason }` |
 | `orga:alert` | alerte pour les orgas (anomalie GPS…) |
 | `game:features` | outils retirés aux joueurs changés (D95) : `{ disabledFeatures }` |
+| `mission:alert` | aux destinataires : `{ id, title, kind: 'new' \| 'phase' \| 'remind' \| 'success' \| 'failure' }` (D120) |
 | `mission:upserted` / `mission:removed` | mission (D94) : à l'orga, et aux seuls destinataires une fois attribuée / `{ id }` |
 | `referee:note` | bon point ou avertissement d'un Marshall (D93), au joueur noté ou à toute l'unité |
 | `report:new` | signalement d'un contenu, nouveau ou traité (D108) : orgas seulement, jamais le Marshall |
@@ -385,9 +386,14 @@ les joueurs). Tag `arbitrage` :
 Tag `missions` (droit `games`). L'orga prépare (`POST /games/{gameId}/missions`, `PUT …/{missionId}`,
 `DELETE …/{missionId}`), attribue (`POST …/{missionId}/assign` `{ target: 'team' | 'command' | 'unit' | 'member', teamId, unitId?, membershipId? }`)
 et juge (`POST …/{missionId}/resolve` `{ result: 'success' | 'failure', scoreDelta, commandDelta }`).
+Phases (D120) : `phases[]` `{ id, text, photoIds, icons }`, `icons[]` et `photoIds[]` visibles dès le départ, `zoneId`, `durationMin`
++ `failOnTimeout`, `rewardScore` / `rewardCommand`, `launch` (départ automatique `{ to, when }`). Avec `progressive: true`, un
+destinataire ne reçoit que les phases faites et la phase en cours. `POST …/{missionId}/phases/{phaseId}` `{ done }` (orga, ou chef des
+destinataires pour la phase en cours), `POST …/{missionId}/report` `{ text, photoIds, position }` (chef), `POST …/{missionId}/remind`
+(orga : relance qui n'a pas accusé réception). `objectives` (textes seuls) reste accepté et renvoyé.
 Un destinataire accuse réception (`POST …/{missionId}/ack`). `GET /games/{gameId}/missions` : toutes pour l'orga,
 celles reçues pour un joueur (jamais un brouillon). Photos : envoyées d'abord par `POST /games/{gameId}/photos`,
-puis leurs identifiants dans `photoIds` (2 au plus).
+puis leurs identifiants dans `photoIds` (8 au plus par bloc).
 
 ## Terrains enregistrés (D96)
 

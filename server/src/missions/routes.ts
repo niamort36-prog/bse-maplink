@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { apiErrorSchema, missionAssignSchema, missionInputSchema, missionResolveSchema, missionSchema } from '@bse/shared';
+import { apiErrorSchema, missionAssignSchema, missionInputSchema, missionPhaseDoneSchema, missionReportInputSchema, missionResolveSchema, missionSchema } from '@bse/shared';
 import { requireSession } from '../auth/guard.js';
 import { actorFor } from '../access/actor.js';
 import { assertMutable, requireGameOrga } from '../access/games.js';
@@ -9,6 +9,7 @@ import { HttpError } from '../errors.js';
 const security = [{ bearer: [] }];
 const gameParams = z.object({ gameId: z.uuid() });
 const missionParams = z.object({ gameId: z.uuid(), missionId: z.uuid() });
+const phaseParams = missionParams.extend({ phaseId: z.uuid() });
 const errors = { 400: apiErrorSchema, 403: apiErrorSchema, 404: apiErrorSchema, 409: apiErrorSchema };
 
 /** Missions (D94) : l'orga les prépare, les attribue et les juge ; les destinataires en accusent réception. */
@@ -93,6 +94,46 @@ export const missionRoutes: FastifyPluginAsyncZod = async (app) => {
       const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
       if (actor.kind !== 'member') throw new HttpError(403, 'FORBIDDEN', 'Réservé aux destinataires.');
       return app.missions.ack(req.params.gameId, req.params.missionId, actor.membershipId);
+    },
+  );
+
+  app.post(
+    '/games/:gameId/missions/:missionId/phases/:phaseId',
+    {
+      preHandler: requireSession,
+      schema: { tags: ['missions'], summary: 'Marquer une phase faite (chef des destinataires ou orga), ou la rouvrir (orga)', security, params: phaseParams, body: missionPhaseDoneSchema, response: { 200: missionSchema, ...errors } },
+    },
+    async (req) => {
+      const { gameId, missionId, phaseId } = req.params;
+      const { actor } = await actorFor(app.db, req.principal!, gameId);
+      if (actor.kind === 'orga') await orga(req.principal, gameId);
+      return app.missions.setPhase(gameId, missionId, phaseId, req.body.done, actor);
+    },
+  );
+
+  app.post(
+    '/games/:gameId/missions/:missionId/report',
+    {
+      preHandler: requireSession,
+      schema: { tags: ['missions'], summary: 'Envoyer un compte rendu à l\'orga (chef des destinataires)', security, params: missionParams, body: missionReportInputSchema, response: { 200: missionSchema, ...errors } },
+    },
+    async (req) => {
+      const { actor } = await actorFor(app.db, req.principal!, req.params.gameId);
+      if (actor.kind !== 'member') throw new HttpError(403, 'FORBIDDEN', 'Réservé aux destinataires.');
+      return app.missions.report(req.params.gameId, req.params.missionId, req.body, actor.membershipId);
+    },
+  );
+
+  app.post(
+    '/games/:gameId/missions/:missionId/remind',
+    {
+      preHandler: requireSession,
+      schema: { tags: ['missions'], summary: 'Relancer les destinataires qui n\'ont pas accusé réception (orga)', security, params: missionParams, response: { 204: z.null(), ...errors } },
+    },
+    async (req, reply) => {
+      await orga(req.principal, req.params.gameId);
+      await app.missions.remind(req.params.gameId, req.params.missionId);
+      return reply.code(204).send(null);
     },
   );
 

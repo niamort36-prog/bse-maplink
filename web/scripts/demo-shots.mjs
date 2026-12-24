@@ -404,7 +404,7 @@ try {
   await shot('modes', { mode: '.mode-card[data-current]' }, '.console-main');
   await shot('flags', { place: '=+ Poser un drapeau' }, '.mode-map');
   await go(`/console${G}#missions`);
-  await shot('missions', { create: '.live-side .topbar .btn', list: '.live-side .rows' }, '.live-map');
+  await shot('missions', { create: '.missions-list .btn-primary', list: '.mission-lines' }, '.missions-list');
 
   // Replay
   await go(`/console${G}/replay`);

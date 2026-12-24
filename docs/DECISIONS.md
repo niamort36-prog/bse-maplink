@@ -1888,3 +1888,17 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   liste (« Bleus : après Nord et Sud », « Rouges : libre »).
 - Escorte et Ruée : étapes numérotées, réordonnées en tirant le numéro à la souris ; ▲ ▼ restent pour le doigt et le clavier.
 - Pièces communes aux quatre éditeurs dans `console/mode-ui.tsx`. Aucun changement côté serveur.
+
+## D120 — Missions : phases, icônes, compte rendu
+
+- Choix du propriétaire, sur maquettes : modèle 1 (liste par avancement, carte, fiche en volets Briefing / Attribuer / Suivi).
+- Une mission = ce qui est visible dès le départ (8 photos, 12 icônes, point, zone) + 10 phases au plus, chacune avec son texte, ses
+  photos et ses icônes (onglets « Missions » et « Points » du catalogue). `progressive` : une phase non atteinte n'est **pas envoyée**
+  aux joueurs, photos et icônes comprises (`missionForPlayer`) ; sinon tout est visible dès le départ, au choix de l'orga.
+- Le plus gradé des destinataires valide la phase en cours et envoie le compte rendu (texte, photos, position), lu des seuls orgas.
+  L'orga peut cocher ou rouvrir n'importe quelle phase. Le compte rendu met la mission « à juger » : le verdict reste à l'orga.
+- Durée limitée : le décompte ne court que partie en cours. Temps écoulé : échec sans points, ou à juger, au choix.
+- Départ automatique (heure, autre mission, drapeau, zone) vérifié par le serveur chaque seconde, partie en cours.
+- `objectives` reste dans l'API (textes des phases visibles) pour les apps déjà installées. Les anciennes missions gardent toutes
+  leurs phases visibles.
+- Non fait : icônes de mission au replay, missions dans les terrains enregistrés.
