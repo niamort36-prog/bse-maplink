@@ -14,7 +14,7 @@ const API = 'http://localhost:3000';
 const SITE = 'http://localhost:5173';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const outDir = join(root, 'public', 'demo');
-const [W, H] = [412, 800];
+let [W, H] = [412, 800];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function call(method, url, token, body) {
@@ -139,6 +139,13 @@ const look = async (at, zoom) => {
 const press = async (type, at, wait = 500) => {
   await js(`(() => { const m = window.__bseMap, ll = ${JSON.stringify(at)}; m.fire('${type}', { lngLat: { lng: ll[0], lat: ll[1] }, point: m.project(ll), originalEvent: new MouseEvent('${type}'), preventDefault() {} }); })()`);
   await sleep(wait);
+};
+
+/** Téléphone debout ou couché (écrans « …-wide », montrés en large par la démo). */
+const hold = async (wide) => {
+  [W, H] = wide ? [800, 412] : [412, 800];
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1.5, mobile: true, screenOrientation: wide ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 } });
+  await sleep(500);
 };
 
 /** Amène un élément en haut de sa fenêtre (la page, elle, défile par le `top` de `shot`). */
@@ -347,6 +354,22 @@ try {
   // Soldat
   await player('soldier');
   await shot('soldier', { ...BUTTONS, column: '.map-controls', hud: '.map-hud', status: '.status-picker' });
+  await hold(true);
+  await look(off(20, -40), 15.9);
+  // Ce que l'ordinateur n'a pas : une boussole et un réseau de téléphone.
+  await js(`(() => {
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: Object.assign(new EventTarget(), { type: 'wifi' }) });
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 45, beta: 0, gamma: 0, absolute: true }));
+  })()`);
+  await shot('soldier-wide', { strip: '.status-strip', lamps: '.strip-end' });
+  await hold(false);
+  await tap('=Réglages', 700);
+  await shot('settings', { groups: '.player-panel' });
+  await tap('=Bandeau du haut', 500);
+  await bring('.settings-group[open]');
+  await shot('settings-strip', { choice: '.settings-group[open]' });
+  await tap('=Fermer');
   await tap('.status-current');
   await shot('soldier-status', { menu: '.status-menu', hit: '.status-menu .status-hit', medic: '.status-menu .status-medic', out: '.status-menu .status-out' });
   await tap('.status-current');

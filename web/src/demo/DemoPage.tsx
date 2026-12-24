@@ -65,6 +65,8 @@ function TourPlayer({ tour }: { tour: (typeof TOURS)[number] }) {
   const step = tour.steps[index]!;
   const last = index === tour.steps.length - 1;
   const rect = rectOf(step);
+  // Écran pris téléphone couché.
+  const wide = step.shot.endsWith('-wide');
   const finish = () => navigate('/demo', { replace: true, state: { category: tour.category } });
   const back = () => (index === 0 ? finish() : setIndex(index - 1));
   const next = () => (last ? finish() : setIndex(index + 1));
@@ -86,8 +88,8 @@ function TourPlayer({ tour }: { tour: (typeof TOURS)[number] }) {
   return (
     <main className="demo-tour">
       <div className="demo-stage">
-        <div className="demo-screen">
-          <img src={srcOf(step.shot)} alt={t('demo.screen')} width={618} height={1200} draggable={false} />
+        <div className={`demo-screen${wide ? ' wide' : ''}`}>
+          <img src={srcOf(step.shot)} alt={t('demo.screen')} width={wide ? 1200 : 618} height={wide ? 618 : 1200} draggable={false} />
           {rect && <div className="demo-spot" style={{ left: `${rect[0]}%`, top: `${rect[1]}%`, width: `${rect[2]}%`, height: `${rect[3]}%` }} />}
         </div>
       </div>

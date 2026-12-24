@@ -30,3 +30,8 @@
 }
 @media (min-width: 760px) and (min-height: 501px) { .demo-text { min-height: 12rem; } }
 @media (prefers-reduced-motion: reduce) { .demo-spot { transition: none; } }
+.demo-screen.wide { width: min(100%, 800px); height: auto; max-height: 100%; aspect-ratio: 800 / 412; }
+@media (min-width: 760px), (orientation: landscape) and (max-height: 500px) {
+  .demo-stage:has(.wide) { flex: 0 1 800px; min-width: 0; }
+  .demo-stage:has(.wide) + .demo-card { flex: 0 0 36%; max-width: 460px; }
+}

@@ -2116,3 +2116,5 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Demande du propriétaire, pour la place et la lisibilité : une ligne par thème (unités, carte et marqueurs, bandeau, écran et batterie, langue et
   serveur), un seul ouvert à la fois. Mêmes menus dans la fenêtre de la carte et la page Réglages (`SettingsGroups`) ; la langue et les règles
   de confidentialité restent visibles sur la page.
+
+- Démos de l'accueil mises à jour : visite « Téléphone couché et réglages » (bandeau, pastilles, menus), toutes les captures refaites.

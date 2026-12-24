@@ -410,6 +410,7 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   de démonstration fictive seulement.
 - **Démos de l'accueil** (D110) : un écran ou un bouton expliqué dans `web/src/demo/tours.ts` qui change → adapter le texte,
   puis `npm run demo:shots` (un test vérifie que chaque étape a son écran et son bouton, pas que l'image est à jour).
+  Un écran nommé `…-wide` est pris téléphone couché (`hold(true)` dans le script) et s'affiche en large.
 - **Missions** (D120) : rien d'une mission ne part à un joueur sans passer par `missionForPlayer` (shared/missions.ts), qui retire les
   phases non atteintes, le départ prévu et le contenu du compte rendu. Un nouveau champ réservé à l'orga s'y retire.
 - **Dispositif du groupe** (D121) : une nouvelle formation s'ajoute à `FORMATIONS` et à `stanceLayout` (shared/stance.ts ; le test vérifie

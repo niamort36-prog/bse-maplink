@@ -58,6 +58,17 @@ export const CATEGORIES: Category[] = [
         ],
       },
       {
+        id: 'landscape',
+        title: x('Téléphone couché et réglages', 'Landscape and settings'),
+        steps: [
+          s('soldier-wide', undefined, x('Tournez le téléphone', 'Turn the phone'), x("Couché, le téléphone montre plus de carte : l'encadré du joueur laisse la place à un bandeau fin.", 'In landscape the phone shows more map: the player box gives way to a thin bar.')),
+          s('soldier-wide', 'strip', x("Le bandeau d'état", 'The status bar'), x("De gauche à droite : batterie, azimut avec le point cardinal, coordonnées, réseau, GPS, serveur et heure. Touchez les coordonnées pour changer de format.", 'Left to right: battery, azimuth with the cardinal point, coordinates, network, GPS, server and time. Tap the coordinates to change format.')),
+          s('soldier-wide', 'lamps', x('Les pastilles', 'The lights'), x("Le satellite est le GPS, la prise le serveur. Vert : tout va bien ; ambre : en cours ; rouge : coupé. Touchez une icône pour le détail. Le logo Meshtastic s'ajoute si un module radio est relié.", 'The satellite is the GPS, the plug is the server. Green: all good; amber: in progress; red: cut off. Tap an icon for details. The Meshtastic logo appears when a radio module is connected.')),
+          s('settings', 'groups', x('Les réglages de la carte', 'The map settings'), x("Le bouton ⚙ de la colonne. Tout est rangé en menus déroulants : unités, carte et marqueurs, bandeau, écran et batterie, langue. En ouvrir un referme l'autre.", 'The ⚙ button in the column. Everything is sorted into drop-down menus: units, map and markers, top bar, screen and battery, language. Opening one closes the other.')),
+          s('settings-strip', 'choice', x('Choisir le contenu du bandeau', 'Choose what the bar shows'), x('Décochez ce qui ne vous sert pas. Tout décoché : plus de bandeau du tout.', 'Untick what you do not need. Nothing ticked: no bar at all.')),
+        ],
+      },
+      {
         id: 'orbat',
         title: x("Comprendre l'ORBAT", 'Understanding the ORBAT'),
         steps: [
@@ -232,7 +243,7 @@ export const CATEGORIES: Category[] = [
           s('soldier-status', 'medic', x('Demander un médic', 'Ask for a medic'), x('« Médic demandé » : le médic sait où vous trouver. Revenez à « Vivant » une fois en jeu.', '“Medic needed”: the medic knows where to find you. Go back to “Alive” when you are in play again.')),
           s('wheel', 'enemy', x('Signaler un ennemi', 'Report an enemy'), x('Appui long à l\'endroit voulu, puis « Ennemi » : le marqueur est posé tout de suite pour l\'équipe.', 'Long press where you saw them, then “Enemy”: the marker is placed for the team at once.')),
           s('marker-wheel', 'units', x('Poser un autre marqueur', 'Place another marker'), x('Roue → « Marqueurs » : les catégories se déploient. Touchez celle du symbole voulu.', 'Wheel → “Markers”: the categories fan out. Tap the one you need.')),
-          s('markers', 'panel', x('Choisir le symbole', 'Pick the symbol'), x('Touchez un symbole (ou cherchez-le), réglez ses options, puis « Poser ». Réglages de la carte → « Choix d\'un marqueur » ouvre cette liste directement.', 'Tap a symbol (or search for it), set its options, then place it. Map settings → “Choosing a marker” opens this list directly.')),
+          s('markers', 'panel', x('Choisir le symbole', 'Pick the symbol'), x('Touchez un symbole (ou cherchez-le), réglez ses options, puis « Poser ». Réglages de la carte → « Carte et marqueurs » → « Choix d\'un marqueur » ouvre cette liste directement.', 'Tap a symbol (or search for it), set its options, then place it. Map settings → “Choosing a marker” opens this list directly.')),
           s('chat', 'channels', x('Les canaux', 'Channels'), x("Bouton enveloppe. Parlez à toute l'équipe, à votre escouade, à l'orga, ou en privé.", 'Envelope button. Talk to the whole team, your squad, the organiser, or privately.')),
           s('chat', 'composer', x('Écrire vite', 'Write quickly'), x("Touchez un message rapide pour l'envoyer d'un geste, ou écrivez. Le repère à gauche joint votre position.", 'Tap a quick message to send it in one go, or type. The pin on the left attaches your position.')),
           s('chat', 'mission', x('Votre mission', 'Your mission'), x("Une mission reçue s'épingle ici. Touchez son titre pour les détails, puis « Bien reçu ». Le chef valide chaque phase et envoie le compte rendu.", 'A mission you receive is pinned here. Tap its title for details, then acknowledge it. The leader ticks each phase and sends the report.')),
