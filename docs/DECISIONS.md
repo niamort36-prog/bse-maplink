@@ -2125,3 +2125,9 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Plein écran de l'app (CSS), pas du navigateur : l'iPhone ne l'admet que dans son propre lecteur, qui cacherait les alertes. Ordres, alertes de
   zone, notes du Marshall et « hors zone » restent affichés par-dessus.
 - Les boutons de la vidéo se décalent de l'encoche.
+
+## D139 — iPhone couché : boutons contre le bord libre
+
+- Demande du propriétaire : la colonne de droite laissait une soixantaine de pixels vides. L'iPhone annonce la même marge des deux côtés, encoche
+  ou non. Côté sans encoche, les boutons vont à 12 px du bord ; côté encoche, ils s'en rapprochent de 10 px sans passer dessous.
+- Le bandeau du haut garde ses marges : ses extrémités seraient coupées par les coins arrondis de l'écran.

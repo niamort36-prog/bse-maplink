@@ -17,8 +17,12 @@
 /* Contrôles flottants : grosses cibles, empilés sur le bord droit. Écran trop bas (téléphone en
    paysage) : les boutons qui ne tiennent pas passent dans une seconde colonne, à gauche de la
    première, au lieu de sortir de l'écran (grille remplie colonne par colonne, de droite à gauche). */
+/* Marge droite des boutons : iPhone couché, presque rien côté libre ; côté encoche, au ras de celle-ci (D139, platform/notch.ts). */
+:root { --edge-r: max(12px, env(safe-area-inset-right)); }
+:root[data-notch='left'] { --edge-r: 12px; }
+:root[data-notch='right'] { --edge-r: max(12px, env(safe-area-inset-right) - 10px); }
 .map-controls {
-  position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top));
+  position: absolute; right: var(--edge-r); top: max(12px, env(safe-area-inset-top));
   display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, var(--touch));
   direction: rtl; gap: 8px; z-index: 10;
   max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - 44px);
@@ -38,7 +42,7 @@
   max-width: calc(100% - var(--touch) - 48px);
 }
 .layer-menu {
-  position: absolute; right: calc(max(12px, env(safe-area-inset-right)) + var(--touch) + 8px); top: max(12px, env(safe-area-inset-top)); z-index: 11;
+  position: absolute; right: calc(var(--edge-r) + var(--touch) + 8px); top: max(12px, env(safe-area-inset-top)); z-index: 11;
   display: flex; flex-direction: column; gap: 6px; background: var(--bg-panel);
   border: 1px solid var(--line); border-radius: var(--radius); padding: 8px;
   /* Plus haut que l'écran : la liste défile. */
@@ -47,7 +51,7 @@
 .layer-menu > * { flex-shrink: 0; }
 /* Téléphone en paysage (D122) : deux colonnes, à gauche des deux colonnes de boutons. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .layer-menu { --touch: 44px; display: grid; grid-template-columns: 1fr 1fr; right: calc(max(12px, env(safe-area-inset-right)) + 2 * 56px + 16px); }
+  .layer-menu { --touch: 44px; display: grid; grid-template-columns: 1fr 1fr; right: calc(var(--edge-r) + 2 * 56px + 16px); }
   .layer-menu .btn { padding: 0 0.7rem; font-size: 0.9rem; }
   .layer-menu .layer-sep { grid-column: 1 / -1; width: 100%; margin: 0; }
 }
