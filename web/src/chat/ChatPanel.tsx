@@ -6,7 +6,7 @@ import { hhmm } from '../objects/render';
 import { notificationPermission, requestNotifications } from '../platform/notify';
 import { ApiRequestError } from '../api/client';
 import { errorMessage } from '../ui/errors';
-import { isUnread, ordersToAck, threadOf, threadOfOrder, type ShownMessage, type ThreadKey } from './model';
+import { isUnread, ordersToAck, threadOf, threadOfOrder, type OrderGroup, type ShownMessage, type ThreadKey } from './model';
 import { OrderAcks } from './OrderAcks';
 import type { ChatState } from './useChat';
 import { Icon } from '../ui/Icon';
@@ -37,14 +37,14 @@ interface Props {
   missionActions?: MissionActions;
   /** Photos permises par l'orga (profils d'options, D95). */
   canPhoto?: boolean;
-  /** Joueur : a-t-il quelqu'un sous ses ordres dans ce fil (D122) ? Affiche le bouton « Ordre ». */
-  canOrder?: (channel: OrderChannel, peer: string | null) => boolean;
+  /** Joueur : les groupes sous ses ordres dans ce fil (D123). Aucun : pas de bouton « Ordre » ; plusieurs : il choisit à l'envoi. */
+  orderGroupsIn?: (channel: OrderChannel, peer: string | null) => OrderGroup[];
   /** Partie du joueur : signaler un message, bloquer son auteur (D108). */
   gameId?: string | null;
 }
 
 /** Chat (§4.8) : canaux équipe, escouade, commandement, orga, messages privés. */
-export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], missionActions, canPhoto, canOrder, gameId = null }: Props) {
+export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], missionActions, canPhoto, orderGroupsIn, gameId = null }: Props) {
   const { t, i18n } = useTranslation();
   const tabs: Tab[] =
     mode === 'orga'
@@ -57,6 +57,8 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
   const [orgaTeam, setOrgaTeam] = useState<string>('');
   const [text, setText] = useState('');
   const [withPosition, setWithPosition] = useState(false);
+  /** Choix des groupes d'un ordre (D123) ; null : pas en train de choisir. */
+  const [picked, setPicked] = useState<Array<string | null> | null>(null);
   const [notif, setNotif] = useState(notificationPermission());
   const listRef = useRef<HTMLDivElement>(null);
   const blocked = useBlocked(mode === 'player' ? gameId : null);
@@ -111,15 +113,25 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
   };
 
   const orderHere = ORDER_CHANNELS.find((c) => c === tab);
-  const giveOrder = orderHere && canOrder?.(orderHere, peer) ? orderHere : null;
+  const groups = (orderHere && orderGroupsIn?.(orderHere, peer)) || [];
+  const giveOrder = orderHere && groups.length > 0 ? orderHere : null;
+  const chosen = groups.filter((g) => picked?.includes(g.id));
+  const pickGroup = (g: OrderGroup) => {
+    const ids = [g.id, ...g.below];
+    setPicked((l) => (l?.includes(g.id) ? l.filter((id) => !ids.includes(id)) : [...new Set([...(l ?? []), ...ids])]));
+  };
   const submitOrder = () => {
     if (!giveOrder || !text.trim()) return;
+    if (groups.length > 1 && !picked) return setPicked([]);
+    if (picked && chosen.length === 0) return;
     chat.sendOrder({
       channel: giveOrder,
       recipientMembershipId: giveOrder === 'dm' ? peer : null,
+      unitIds: picked && chosen.flatMap((g) => g.unitIds),
       body: text.trim(),
       position: withPosition && myPosition ? { lon: myPosition[0], lat: myPosition[1] } : null,
     });
+    setPicked(null);
     setText('');
     setWithPosition(false);
   };
@@ -151,7 +163,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
               ackCount((k) => (x === 'dm' ? k.startsWith('dm:') : k === x)) +
               (x === 'dm' ? [...chat.unread.byThread].filter(([k]) => k.startsWith('dm:')).reduce((s, [, v]) => s + v, 0) : x === 'listen' ? 0 : chat.unread.byThread.get(x) ?? 0);
             return (
-              <button key={x} role="tab" aria-selected={tab === x} className="btn" onClick={() => { setTab(x); setPeer(null); }}>
+              <button key={x} role="tab" aria-selected={tab === x} className="btn" onClick={() => { setTab(x); setPeer(null); setPicked(null); }}>
                 {t(`chat.channel.${x}`)}
                 {n > 0 && <span className="count-badge">{n}</span>}
               </button>
@@ -260,7 +272,33 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
         </>
       )}
 
-      {showComposer && (
+      {showComposer && picked && (
+        <div className="chat-composer" role="group" aria-label={t('orders.pickGroups')}>
+          <strong>{t('orders.pickGroups')}</strong>
+          <div className="order-groups">
+            <button
+              type="button"
+              className="btn"
+              aria-pressed={chosen.length === groups.length}
+              onClick={() => setPicked(chosen.length === groups.length ? [] : groups.map((g) => g.id))}
+            >
+              {t('orders.allGroups')}
+            </button>
+            {groups.map((g) => (
+              <button key={g.id ?? ''} type="button" className="btn" aria-pressed={picked.includes(g.id)} onClick={() => pickGroup(g)}>
+                {g.name ?? t('orbat.noUnit')} <span className="data dim">{g.count}</span>
+              </button>
+            ))}
+          </div>
+          <div className="chat-input-row">
+            <button type="button" className="btn" onClick={() => setPicked(null)}>{t('common.cancel')}</button>
+            <button type="button" className="btn btn-primary grow" disabled={chosen.length === 0} onClick={submitOrder}>
+              {t('orders.sendTo', { count: chosen.reduce((n, g) => n + g.count, 0) })}
+            </button>
+          </div>
+        </div>
+      )}
+      {showComposer && !picked && (
         <form
           className="chat-composer"
           onSubmit={(e) => {

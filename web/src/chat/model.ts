@@ -1,4 +1,4 @@
-import { canSendOrder, type ChatActor, type Message, type Order, type SendChannelOrder, type SendMessage, type SendOrder } from '@bse/shared';
+import { canSendOrder, isInSubtree, type ChatActor, type Message, type Order, type SendChannelOrder, type SendMessage, type SendOrder } from '@bse/shared';
 
 /*
  * Règles d'affichage du chat, pures et testées. Le serveur a déjà filtré ce
@@ -34,6 +34,46 @@ export function threadOfOrder(o: Order, me: string | null, tabs: readonly string
   if (o.channel === 'dm') return `dm:${o.senderMembershipId === me ? (o.recipients[0]?.membershipId ?? '?') : (o.senderMembershipId ?? '?')}`;
   const wanted = o.senderMembershipId === null ? 'orga' : (o.channel ?? (o.unitId ? 'unit' : 'team'));
   return tabs.includes(wanted) ? wanted : 'team';
+}
+
+export interface OrderGroup {
+  /** null : les joueurs sans unité. */
+  id: string | null;
+  name: string | null;
+  /** Unités visées en choisissant ce groupe : lui et ses équipes de feu. */
+  unitIds: Array<string | null>;
+  /** Groupes en dessous (une section et ses groupes) : cochés et décochés avec lui. */
+  below: string[];
+  count: number;
+}
+
+/** Groupes entre lesquels choisir à l'envoi d'un ordre (D123), dans l'ordre de l'arbre ; `recipients` : ceux qui peuvent le recevoir. */
+export function orderGroups(
+  recipients: ReadonlyArray<{ unitId: string | null }>,
+  units: ReadonlyArray<{ id: string; parentId: string | null; kind: string; name: string }>,
+): OrderGroup[] {
+  const byId = new Map(units.map((u) => [u.id, u]));
+  // Une équipe de feu compte dans son groupe.
+  const groupOf = (id: string): string => {
+    const u = byId.get(id);
+    const parent = u?.kind === 'team' && u.parentId ? byId.get(u.parentId) : undefined;
+    return parent && parent.kind !== 'section' ? groupOf(parent.id) : id;
+  };
+  const groups = new Map<string | null, OrderGroup>();
+  const add = (id: string | null) => {
+    const mine = recipients.filter((r) => (r.unitId && byId.has(r.unitId) ? groupOf(r.unitId) : null) === id);
+    if (mine.length > 0) groups.set(id, { id, name: id && byId.get(id)!.name, unitIds: [...new Set(mine.map((r) => r.unitId))], below: [], count: mine.length });
+  };
+  const walk = (parentId: string | null) => {
+    for (const u of units.filter((x) => (x.parentId && byId.has(x.parentId) ? x.parentId : null) === parentId)) {
+      if (groupOf(u.id) === u.id) add(u.id);
+      walk(u.id);
+    }
+  };
+  walk(null);
+  add(null);
+  for (const g of groups.values()) if (g.id) g.below = [...groups.keys()].filter((k): k is string => k !== null && k !== g.id && isInSubtree(units, g.id!, k));
+  return [...groups.values()];
 }
 
 /** Ordres du serveur + ceux donnés dans une discussion et pas encore partis. */

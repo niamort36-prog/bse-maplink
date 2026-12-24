@@ -81,6 +81,17 @@ describe('ordres dans une discussion (D122)', () => {
     expect(to(m('cdt', 2, null), 'command')).toEqual(['cpt']);
     expect(to(m('cpt', 3, 'S'), 'command')).toEqual([]);
   });
+  it('en équipe : sa branche seulement, tout le monde pour le commandant (D123)', () => {
+    expect(to(m('sl', 4, 'G1'), 'team')).toEqual(['a']);
+    expect(to(m('cpt', 3, null), 'team')).toEqual([]);
+    expect(to(m('cdt', 2, null), 'team')).toEqual(['cpt', 'sl', 'a', 'b']);
+  });
+  it('unités choisies à l\'envoi : elles seules, jamais hors de sa branche (D123)', () => {
+    const pick = (actor: ChatActor, unitIds: Array<string | null>) => channelOrderRecipients(actor, 'team', null, all, units, unitIds);
+    expect(pick(m('cdt', 2, null), ['G2'])).toEqual(['b']);
+    expect(pick(m('cdt', 2, null), ['S'])).toEqual(['cpt']);
+    expect(pick(m('sl', 4, 'G1'), ['G2', null])).toEqual([]);
+  });
   it('en privé : à un subordonné de son équipe seulement ; un joueur n\'ordonne jamais', () => {
     expect(to(m('cdt', 2, null), 'dm', 'sl')).toEqual(['sl']);
     expect(to(m('sl', 4, 'G1'), 'dm', 'cpt')).toEqual([]);

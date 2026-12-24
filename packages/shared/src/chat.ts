@@ -134,6 +134,8 @@ export const sendChannelOrderSchema = z
     channel: z.enum(ORDER_CHANNELS),
     /** Pour un ordre en privé. */
     recipientMembershipId: z.uuid().nullable().default(null),
+    /** Unités choisies à l'envoi (D123), sans leurs sous-unités ; un élément null = les joueurs sans unité. Absent : tous. */
+    unitIds: z.array(z.uuid().nullable()).min(1).max(200).nullable().default(null),
     body: z.string().trim().min(1).max(500),
     position: lonLat.nullable().default(null),
   })
@@ -177,21 +179,10 @@ export function canSendOrder(actor: ChatActor, target: { teamId: string; unitId:
   return { ok: true };
 }
 
-/** Un ordre donné dans une discussion se lit comme un message de ce fil ; null : ordre à un nœud de l'arbre. */
-export function orderFacts(o: Pick<Order, 'channel' | 'teamId' | 'unitId' | 'senderMembershipId' | 'recipients'>): MessageFacts | null {
-  if (!o.channel) return null;
-  return {
-    channel: o.channel,
-    teamId: o.teamId,
-    unitId: o.unitId,
-    recipientMembershipId: o.channel === 'dm' ? (o.recipients[0]?.membershipId ?? null) : null,
-    senderMembershipId: o.senderMembershipId,
-  };
-}
-
 /**
  * Qui reçoit un ordre donné dans une discussion (D122) : les membres de l'équipe qui lisent ce fil et sont
- * d'un grade inférieur à l'émetteur. Vide : l'ordre n'est pas permis ici.
+ * d'un grade inférieur à l'émetteur. Dans « Équipe », seulement sa branche de l'arbre, sauf le commandant (D123).
+ * `unitIds` : les unités choisies à l'envoi. Vide : l'ordre n'est pas permis ici.
  */
 export function channelOrderRecipients(
   actor: ChatActor,
@@ -199,6 +190,7 @@ export function channelOrderRecipients(
   recipientMembershipId: string | null,
   members: ReadonlyArray<{ membershipId: string; teamId: string | null; unitId: string | null; level: number }>,
   units: readonly UnitNode[],
+  unitIds: ReadonlyArray<string | null> | null = null,
 ): string[] {
   if (actor.kind === 'orga' || actor.marshal || actor.level >= LEVEL.player || !canSendMessage(actor, channel).ok) return [];
   const facts: MessageFacts = {
@@ -208,7 +200,10 @@ export function channelOrderRecipients(
     recipientMembershipId,
     senderMembershipId: actor.membershipId,
   };
+  const inBranch = (unitId: string | null) =>
+    channel !== 'team' || actor.level <= LEVEL.commander || (actor.unitId !== null && unitId !== null && isInSubtree(units, actor.unitId, unitId));
   return members
     .filter((m) => m.teamId === actor.teamId && m.level > actor.level && canReadMessage({ ...m, kind: 'member' }, facts, units))
+    .filter((m) => inBranch(m.unitId) && (!unitIds || unitIds.includes(m.unitId)))
     .map((m) => m.membershipId);
 }

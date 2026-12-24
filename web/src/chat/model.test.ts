@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message, Order } from '@bse/shared';
-import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, orderTargets, ordersToAck, threadOf, threadOfOrder } from './model';
+import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, orderGroups, orderTargets, ordersToAck, threadOf, threadOfOrder } from './model';
 
 const msg = (over: Partial<Message>): Message => ({
   id: 'm1', gameId: 'g', channel: 'team', teamId: 'A', unitId: null, recipientMembershipId: null,
@@ -53,6 +53,24 @@ describe('ordres', () => {
     const [p] = mergeOrders([], pending, 'g', me);
     expect([p!.pending, threadOfOrder(p!, 'me', [])]).toEqual([true, 'dm:x']);
     expect(mergeOrders([{ ...order, id: 'p' }], pending, 'g', me)).toHaveLength(1);
+  });
+  it('groupes au choix pour un ordre : équipes de feu dans leur groupe, section avec ses groupes (D123)', () => {
+    const units = [
+      { id: 'G2', parentId: 'S', kind: 'squad', name: 'Bravo' },
+      { id: 'S', parentId: null, kind: 'section', name: 'Section' },
+      { id: 'G1', parentId: 'S', kind: 'squad', name: 'Alpha' },
+      { id: 'F1', parentId: 'G1', kind: 'team', name: 'Feu 1' },
+      { id: 'G3', parentId: 'S', kind: 'squad', name: 'Vide' },
+    ];
+    const to = (...ids: Array<string | null>) => orderGroups(ids.map((unitId) => ({ unitId })), units);
+    expect(to('G1', 'F1', 'F1', 'G2', 'S', null)).toEqual([
+      { id: 'S', name: 'Section', unitIds: ['S'], below: ['G2', 'G1'], count: 1 },
+      { id: 'G2', name: 'Bravo', unitIds: ['G2'], below: [], count: 1 },
+      { id: 'G1', name: 'Alpha', unitIds: ['G1', 'F1'], below: [], count: 3 },
+      { id: null, name: null, unitIds: [null], below: [], count: 1 },
+    ]);
+    expect(to('G1', 'F1')).toHaveLength(1);
+    expect(to()).toEqual([]);
   });
   it('un chef de groupe ne peut viser que son groupe', () => {
     const units = [

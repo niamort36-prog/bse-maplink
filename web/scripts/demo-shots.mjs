@@ -366,7 +366,10 @@ try {
   await tap('=Fermer');
   await tap('=Ouvrir les messages', 700);
   await fill('.player-panel input.grow', 'Alpha et Bravo : assaut sur la ferme à 14 h 30.');
-  await tap('.chat-order-btn', 900);
+  await tap('.chat-order-btn');
+  await shot('command-groups', { groups: '.order-groups' });
+  await tap('=Tous');
+  await tap('.chat-composer .btn-primary', 900);
   await shot('command-orders', { channel: '=Équipe', give: '.chat-order-btn', acks: '.chat-order:last-child' });
   await tap('=Fermer');
   await press('contextmenu', off(100, -120));

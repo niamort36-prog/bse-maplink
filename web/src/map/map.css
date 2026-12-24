@@ -222,6 +222,9 @@
 .live-side > .chat-tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
 .chat-input-row .btn-primary, .chat-order-btn { padding: 0 12px; flex-shrink: 0; }
 .chat-order-btn { border-color: var(--gold); color: var(--gold); }
+/* Choix des groupes d'un ordre (D123). */
+.order-groups { display: flex; flex-wrap: wrap; gap: 6px; max-height: 30vh; overflow-y: auto; }
+.order-groups .btn { padding: 0 12px; }
 /* Le texte sur sa ligne, les boutons en dessous ; tout sur une ligne quand la hauteur manque (téléphone en paysage). */
 @media not all and (max-height: 500px) and (orientation: landscape) {
   .chat-input-row.with-order { flex-wrap: wrap; }

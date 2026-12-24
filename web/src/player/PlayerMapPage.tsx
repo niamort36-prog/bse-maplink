@@ -31,6 +31,7 @@ import { MapObjectTools } from '../objects/MapObjectTools';
 import type { ShownObject } from '../objects/outbox';
 import { useChat } from '../chat/useChat';
 import { ChatPanel } from '../chat/ChatPanel';
+import { orderGroups } from '../chat/model';
 import { OrderAlert } from '../chat/OrderAlert';
 import { OrbatPanel } from '../orbat/OrbatPanel';
 import { useGridLayer } from '../map/gridLayer';
@@ -993,7 +994,10 @@ export function PlayerMapPage() {
           onClose={() => setPanel(null)}
           missions={marshal ? [] : missions.missions}
           canPhoto={!off.has('photos')}
-          canOrder={(channel, peer) => channelOrderRecipients({ ...actor, marshal }, channel, peer, members, units).length > 0}
+          orderGroupsIn={(channel, peer) => {
+            const ids = channelOrderRecipients({ ...actor, marshal }, channel, peer, members, units);
+            return orderGroups(members.filter((m) => ids.includes(m.membershipId)), units);
+          }}
           missionActions={{
             ack: (id) => void missions.ack(id).catch(() => setNotice(t('missions.ackFailed'))),
             phaseDone: (id, phaseId) => void missions.setPhase(id, phaseId, true).catch(() => setNotice(t('missions.sendFailed'))),

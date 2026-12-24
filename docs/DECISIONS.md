@@ -1934,3 +1934,14 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   d'envoyer un ordre privé à toute l'équipe. Un envoi refusé par le serveur s'affiche désormais dans le chat.
 - Téléphone en paysage : barre de tracé sur une ligne en bas, consigne effacée dès le premier trait ; canaux du chat sur la ligne du titre,
   boutons de 44 px, mission épinglée à gauche des messages ; options de carte sur deux colonnes, et défilantes si l'écran est trop bas.
+
+## D123 — Ordres : sa branche seulement, et choix des groupes à l'envoi
+
+- Demande du propriétaire, qui corrige D122 : dans « Équipe », un ordre n'arrive qu'au groupe de celui qui le donne (son unité et celles
+  en dessous) ; le commandant garde toute l'équipe. Un capitaine sans unité n'a donc personne à commander dans « Équipe ».
+- Si les destinataires possibles sont dans plusieurs groupes, « Ordre » demande lesquels (`orderGroups`, chat/model.ts) avant de partir.
+  Rien n'est coché d'avance ; toucher une section coche ses groupes ; une équipe de feu compte dans son groupe. Un seul groupe, ou un
+  message privé : pas de question.
+- `unitIds` de `POST …/channel-orders` : unités exactes, sans leurs sous-unités ; le serveur les recoupe toujours avec la branche.
+- Un ordre n'est plus visible que de l'émetteur, des destinataires et de l'orga : ni les autres groupes, ni les supérieurs présents dans
+  la discussion (D122 le leur montrait).

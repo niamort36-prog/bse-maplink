@@ -7,7 +7,6 @@ import {
   channelOrderRecipients,
   isInSubtree,
   LEVEL,
-  orderFacts,
   REMOVED_MESSAGE_BODY,
   cleanText,
   type ChatActor,
@@ -245,12 +244,10 @@ export class ChatService {
     }));
   }
 
+  /** L'orga, l'émetteur et les destinataires : le reste de la discussion ne le voit pas (D123). */
   private orderAudience(o: Order): string[] {
-    const facts = orderFacts(o);
     return [
       rooms.orga(o.gameId),
-      // Donné dans une discussion (D122) : visible de tout le fil, y compris des supérieurs qui n'ont pas à accuser.
-      ...(facts ? messageAudience({ ...facts, gameId: o.gameId }) : []),
       ...(o.senderMembershipId ? [rooms.player(o.senderMembershipId)] : []),
       ...o.recipients.map((r) => rooms.player(r.membershipId)),
     ];
@@ -259,12 +256,7 @@ export class ChatService {
   async listOrders(gameId: string, actor: ChatActor): Promise<Order[]> {
     const all = await this.loadOrders(eq(orders.gameId, gameId));
     if (actor.kind === 'orga') return all;
-    const unitList = await loadUnits(this.db, gameId);
-    return all.filter((o) => {
-      if (o.senderMembershipId === actor.membershipId || o.recipients.some((r) => r.membershipId === actor.membershipId)) return true;
-      const facts = orderFacts(o);
-      return facts !== null && !actor.marshal && canReadMessage(actor, facts, unitList);
-    });
+    return all.filter((o) => o.senderMembershipId === actor.membershipId || o.recipients.some((r) => r.membershipId === actor.membershipId));
   }
 
   /** Renvoi depuis la file hors ligne : l'ordre déjà enregistré, s'il est bien de l'appelant. */
@@ -306,7 +298,7 @@ export class ChatService {
     return this.createOrder(gameId, actor, input, { teamId, unitId, channel: null }, recipients);
   }
 
-  /** Ordre donné dans une discussion (D122) : aux subordonnés qui lisent ce fil. */
+  /** Ordre donné dans une discussion (D122) : aux subordonnés qui lisent ce fil, dans les unités choisies (D123). */
   async sendChannelOrder(gameId: string, actor: ChatActor, input: SendChannelOrder & { id: string }): Promise<Order> {
     const existing = await this.sentOrder(gameId, actor, input.id);
     if (existing) return existing;
@@ -320,6 +312,7 @@ export class ChatService {
       input.recipientMembershipId ?? null,
       await this.teamMembers(gameId, actor.teamId),
       await loadUnits(this.db, gameId),
+      input.unitIds,
     );
     if (recipients.length === 0) throw new HttpError(400, 'VALIDATION', 'Personne sous vos ordres dans cette discussion.');
     const unitId = input.channel === 'unit' ? actor.unitId : null;

@@ -526,7 +526,11 @@
     "acks": "{{acked}}/{{total}} reçus",
     "empty": "Aucun ordre.",
     "incoming": "Ordre",
-    "channelHint": "Envoyer comme ordre : chacun doit en accuser réception."
+    "channelHint": "Envoyer comme ordre : chacun doit en accuser réception.",
+    "pickGroups": "À quels groupes ?",
+    "allGroups": "Tous",
+    "sendTo_one": "Envoyer l'ordre à {{count}} joueur",
+    "sendTo_other": "Envoyer l'ordre à {{count}} joueurs"
   },
   "orbat": {
     "title": "ORBAT",

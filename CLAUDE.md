@@ -96,7 +96,7 @@ server/src
   live/               temps réel : rooms.ts (QUI voit quoi), service.ts (positions,
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
-  chat/               messages (canaux, privés, accusés de lecture) et ordres (dans une discussion, D122, ou à un nœud de l'arbre ; destinataires figés, accusés)
+  chat/               messages (canaux, privés, accusés de lecture) et ordres (dans une discussion, D122, aux groupes choisis de sa branche, D123, ou à un nœud de l'arbre ; destinataires figés, accusés)
   moderation/         signalements (D108) : service.ts (signaler ce qu'on voit, traiter : retirer le contenu ou le joueur), routes.ts
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   stance/             dispositif du groupe (D121) : service.ts (places calculées par shared/stance.ts, en mémoire, suivent le chef à chaque

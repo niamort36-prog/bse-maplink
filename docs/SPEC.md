@@ -182,7 +182,7 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Écran « ORBAT » : arbre hiérarchique éditable (glisser-déposer) : Commandant → Capitaines/Sections → Escouades → Joueurs.
 - Assigner des joueurs à des escouades, nommer un SL, rattacher des escouades à un capitaine.
 - Par escouade : nom, symbole OTAN, fréquence radio, couleur.
-- Envoyer un **ordre** depuis une discussion, à ses subordonnés qui la lisent (D122), avec accusé de réception. L'orga vise un nœud de l'arbre (il descend à tous ceux en dessous).
+- Envoyer un **ordre** depuis une discussion, à ses subordonnés qui la lisent (D122) ; dans « Équipe », à sa seule branche, avec choix des groupes s'il y en a plusieurs (D123) ; avec accusé de réception. L'orga vise un nœud de l'arbre (il descend à tous ceux en dessous).
 - Génération de QR de grade inférieur directement depuis le téléphone.
 
 ---

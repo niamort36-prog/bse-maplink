@@ -526,7 +526,11 @@
     "acks": "{{acked}}/{{total}} acknowledged",
     "empty": "No orders.",
     "incoming": "Order",
-    "channelHint": "Send as an order: everyone must acknowledge it."
+    "channelHint": "Send as an order: everyone must acknowledge it.",
+    "pickGroups": "Which groups?",
+    "allGroups": "All",
+    "sendTo_one": "Send the order to {{count}} player",
+    "sendTo_other": "Send the order to {{count}} players"
   },
   "orbat": {
     "title": "ORBAT",
