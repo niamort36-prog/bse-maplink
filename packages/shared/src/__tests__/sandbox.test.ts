@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planOf, planSchema, sandboxBlockedOf, sandboxCanDraw, sandboxCanEdit, type MapObject } from '../index.js';
+import { importable, planOf, planSchema, sandboxBlockedOf, sandboxCanDraw, sandboxCanEdit, type MapObject } from '../index.js';
 
 const host = { membershipId: 'h', level: 2 };
 const guest = { membershipId: 'g', level: 5 };
@@ -27,5 +27,12 @@ describe('sandbox (D125)', () => {
     expect(plan.objects).toEqual([{ kind: 'marker', geometry: { type: 'Point', coordinates: [1, 2] }, style: {}, label: 'PC', comment: '' }]);
     expect(planSchema.parse(JSON.parse(JSON.stringify(plan)))).toEqual(plan);
     expect(planSchema.safeParse({ format: 'autre' }).success).toBe(false);
+  });
+
+  it('import dans la partie (D126) : ni photo ni élément privé, et ce qui y est déjà est signalé', () => {
+    const o = { id: 'x', kind: 'marker', geometry: { type: 'Point', coordinates: [1, 2] }, style: {}, label: 'PC', comment: '', shareScope: 'team' } as unknown as MapObject;
+    const moved = { ...o, id: 'y', geometry: { type: 'Point', coordinates: [1, 3] } } as MapObject;
+    const list = importable([o, moved, { ...o, kind: 'photo' }, { ...o, shareScope: 'self' }], [{ ...o, id: 'z' }]);
+    expect(list.map((i) => [i.object.id, i.already])).toEqual([['x', true], ['y', false]]);
   });
 });

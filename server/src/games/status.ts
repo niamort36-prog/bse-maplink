@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import type { GameStatus } from '@bse/shared';
 import { games } from '../db/schema.js';
+import { closeGameSandboxes } from '../quick/game-sandbox.js';
 import { logEvent } from '../live/journal.js';
 
 /**
@@ -23,4 +24,5 @@ export async function applyGameStatus(app: FastifyInstance, game: { id: string; 
   await app.br?.onStatus(game.id, to);
   await app.missions?.onStatus(game.id, to);
   app.stances?.onStatus(game.id, to);
+  if (to === 'ended' || to === 'archived') await closeGameSandboxes(app, game.id);
 }

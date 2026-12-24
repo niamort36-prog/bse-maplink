@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
@@ -8,15 +7,14 @@ import {
   apiErrorSchema,
   createMapObjectSchema,
   createQuickGameSchema,
-  DEFAULT_RANKS,
   LEVEL,
   loadPlanSchema,
-  QUICK_GAME_HOURS,
-  SANDBOX_DAYS,
   sandboxBlockedOf,
   sandboxRightsSchema,
 } from '@bse/shared';
-import { games, memberships, players, ranks, teams } from '../db/schema.js';
+import { games } from '../db/schema.js';
+import { closeGameSandboxes } from './game-sandbox.js';
+import { createGroup } from './create.js';
 import { requireSession } from '../auth/guard.js';
 import { createPlayerSession, type Principal } from '../auth/sessions.js';
 import { HttpError, notFound } from '../errors.js';
@@ -36,30 +34,6 @@ import { rooms } from '../live/rooms.js';
 
 /** Délai laissé aux amis pour voir « terminée » avant l'effacement. */
 const END_GRACE_MS = 10 * 60 * 1000;
-
-/** Une partie à une seule équipe, sans orga, dont l'appelant est commandant. Rend son appartenance. */
-async function createGroup(app: FastifyInstance, body: z.output<typeof createQuickGameSchema>, kind: 'quick' | 'sandbox'): Promise<string> {
-  const hours = kind === 'quick' ? QUICK_GAME_HOURS : SANDBOX_DAYS * 24;
-  const name = body.name?.trim() || `${kind === 'quick' ? 'Groupe' : 'Sandbox'} de ${body.nickname}`;
-  return app.db.transaction(async (tx) => {
-    const [game] = await tx
-      .insert(games)
-      .values({ name, status: 'running', kind, expiresAt: new Date(Date.now() + hours * 3600_000) })
-      .returning({ id: games.id });
-    const gameId = game!.id;
-    await tx.insert(ranks).values(DEFAULT_RANKS.map((r) => ({ gameId, level: r.level, label: r.label })));
-    const [team] = await tx.insert(teams).values({ gameId, name, color: '#4DA3FF' }).returning({ id: teams.id });
-    const [player] = await tx
-      .insert(players)
-      .values({ nickname: body.nickname, callsign: body.callsign, individualRole: body.individualRole })
-      .returning({ id: players.id });
-    const [m] = await tx
-      .insert(memberships)
-      .values({ gameId, playerId: player!.id, teamId: team!.id, level: LEVEL.commander })
-      .returning({ id: memberships.id });
-    return m!.id;
-  });
-}
 
 export const quickRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
@@ -188,6 +162,7 @@ export const quickRoutes: FastifyPluginAsyncZod = async (app) => {
           .set({ status: 'ended', expiresAt: new Date(Date.now() + END_GRACE_MS), updatedAt: new Date() })
           .where(eq(games.id, game.id));
         app.live.gameStatusChanged(game.id, 'ended');
+        await closeGameSandboxes(app, game.id);
         await logEvent(app, { gameId: game.id, type: 'game_status', payload: { from: game.status, status: 'ended' }, isKeyEvent: true });
       }
       return reply.code(204).send(null);

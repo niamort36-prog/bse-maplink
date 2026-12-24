@@ -15,7 +15,8 @@ const THUMB_SIDE = 160;
 
 /** Qui demande : le joueur si c'est sa partie, sinon l'orga (console, replay). */
 export function identityFor(gameId: string): Identity {
-  return usePlayerSession.getState().profile?.game.id === gameId ? 'player' : 'orga';
+  const { profile, other } = usePlayerSession.getState();
+  return profile?.game.id === gameId ? 'player' : other?.profile.game.id === gameId ? 'waiting' : 'orga';
 }
 
 /** Taille réduite pour tenir dans un carré `max` de côté, sans agrandir. Pur. */

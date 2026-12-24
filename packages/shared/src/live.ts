@@ -205,6 +205,8 @@ export interface ServerEvents {
   'stance:update': (s: StanceState) => void;
   /** Mon chef vient de me donner une place : à faire vibrer. */
   'stance:alert': (a: Pick<Stance, 'kind' | 'shape' | 'spacing'>) => void;
+  /** Invité dans un sandbox de sa partie (D126). */
+  'sandbox:invited': (s: { id: string; name: string; hostName: string }) => void;
   'mission:alert': (a: { id: string; title: string; kind: MissionAlertKind }) => void;
   /** Signalement nouveau ou traité (D108) : orgas seulement, jamais le Marshall. */
   'report:new': (r: ContentReport) => void;

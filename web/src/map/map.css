@@ -649,3 +649,9 @@
 
 /* Sandbox (D125) : gros pointillés jaunes tout autour de l'écran, on n'est pas en mission. */
 .sandbox-frame { position: fixed; inset: 0; z-index: 45; pointer-events: none; border: 7px dashed #ffd24d; }
+/* Sandbox d'une partie (D126) : membres à cocher par unité, bouton de retour toujours visible. */
+.pick-list { list-style: none; margin: 0 0 0.5rem; padding: 0; }
+.pick-list .pick-list { padding-left: 1.4rem; margin: 0; }
+.pick-list .check { min-height: 40px; }
+.import-list .row { flex-wrap: nowrap; }
+.import-go { position: sticky; bottom: -1px; padding-top: 0.5rem; background: var(--bg-panel); }

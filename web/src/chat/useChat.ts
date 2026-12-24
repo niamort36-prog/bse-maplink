@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Message, Order, SendChannelOrder, SendMessage, SendOrder } from '@bse/shared';
-import { api, ApiRequestError, type Identity } from '../api/client';
+import { api, ApiRequestError, speaksFor, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
 import { newId } from '../objects/outbox';
 import { readCache, writeCache } from '../offline/localCache';
@@ -76,7 +76,7 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
     try {
       for (;;) {
         const p = usePending.getState().list.find((x) => x.gameId === gameId);
-        if (!p) break;
+        if (!p || !speaksFor(as, gameId)) break;
         try {
           const path = p.type === 'message' ? 'messages' : 'channel' in p.body ? 'channel-orders' : 'orders';
           const saved = await api<Message | Order>(`/games/${p.gameId}/${path}`, { as, method: 'POST', body: p.body });

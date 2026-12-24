@@ -69,12 +69,14 @@ export const games = pgTable('games', {
   createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
   /** `standard` (console), `quick` (sortie rapide depuis la carte, D59) ou `sandbox` (D125). */
   kind: text('kind').notNull().default('standard'),
+  /** Sandbox ouvert depuis une partie (D126) : effacé avec elle. */
+  parentGameId: uuid('parent_game_id').references((): AnyPgColumn => games.id, { onDelete: 'cascade' }),
   /** Sortie rapide : effacée entièrement passé ce moment. */
   expiresAt: timestamp('expires_at', { withTimezone: true }),
   externalRefs: externalRefs(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}, (t) => [index('games_parent_idx').on(t.parentGameId)]);
 
 /** Orgas d'une partie : le créateur, plus ceux ajoutés par un QR « orga » (§3.6). */
 export const gameOrgas = pgTable(

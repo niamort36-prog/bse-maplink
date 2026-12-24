@@ -35,6 +35,33 @@ export function sandboxCanEdit(actor: { membershipId: string; level: number }, o
   return sandboxCanDraw(actor.level, obj.kind, blocked) && (obj.ownerMembershipId === actor.membershipId || !blocked.includes('editOthers'));
 }
 
+/* ---------- Sandbox d'une partie (D126) ---------- */
+
+/** Statuts d'une partie où l'on peut ouvrir ou rejoindre son sandbox : dès les inscriptions, jusqu'à la fin. */
+export const SANDBOX_GAME_STATUSES = ['open', 'running', 'paused'] as const;
+export const sandboxAllowedIn = (status: string | undefined): boolean => (SANDBOX_GAME_STATUSES as readonly string[]).includes(status ?? '');
+
+const memberIds = z.array(z.uuid()).max(300);
+export const createGameSandboxSchema = z.object({
+  name: z.string().trim().max(60).optional(),
+  /** Membres de son équipe dans la partie, invités dès l'ouverture. */
+  membershipIds: memberIds.default([]),
+});
+export const inviteToSandboxSchema = z.object({ membershipIds: memberIds.min(1) });
+
+/** Un sandbox de la partie auquel l'appelant a accès. */
+export const gameSandboxSchema = z.object({ id: z.uuid(), name: z.string(), hostName: z.string(), mine: z.boolean(), /** Participants, par leur identifiant dans la partie. */ membershipIds: z.array(z.uuid()) });
+export type GameSandbox = z.infer<typeof gameSandboxSchema>;
+
+type Comparable = Pick<MapObject, 'kind' | 'geometry' | 'label'>;
+const sameKey = (o: Comparable) => JSON.stringify([o.kind, o.geometry.coordinates, o.label]);
+
+/** Éléments du sandbox à proposer pour la partie : ni photos, ni éléments privés ; `already` s'il s'y trouve déjà. Pur. */
+export function importable<T extends Comparable & Pick<MapObject, 'shareScope'>>(objects: readonly T[], inGame: readonly Comparable[]): Array<{ object: T; already: boolean }> {
+  const known = new Set(inGame.map(sameKey));
+  return objects.filter((o) => o.kind !== 'photo' && o.shareScope === 'team').map((object) => ({ object, already: known.has(sameKey(object)) }));
+}
+
 /* ---------- Plans gardés ou partagés ---------- */
 
 export const PLAN_FORMAT = 'bse-maplink-plan';

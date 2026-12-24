@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PLAN_MAX_OBJECTS, planOf, SANDBOX_RIGHTS, type LiveMember, type MapObject, type Plan, type SandboxRight } from '@bse/shared';
 import { api, ApiRequestError } from '../api/client';
@@ -14,13 +14,16 @@ interface Props {
   blocked: readonly string[];
   members: readonly LiveMember[];
   objects: readonly MapObject[];
-  onInvite: () => void;
+  /** Invitation par lien ou QR ; absent dans le sandbox d'une partie (D126), où l'on choisit dans l'ORBAT. */
+  onInvite?: () => void;
+  picker?: ReactNode;
+  onReturn?: () => void;
   onShow: (plan: Pick<Plan, 'objects'>) => void;
   onClose: () => void;
 }
 
 /** Fenêtre du sandbox (D125) : participants, autorisations, plans gardés, exportés et chargés. */
-export function SandboxPanel({ name, host, blocked, members, objects, onInvite, onShow, onClose }: Props) {
+export function SandboxPanel({ name, host, blocked, members, objects, onInvite, picker, onReturn, onShow, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const file = useRef<HTMLInputElement>(null);
   const [plans, setPlans] = useState(readPlans);
@@ -127,9 +130,16 @@ export function SandboxPanel({ name, host, blocked, members, objects, onInvite, 
       {info && <p className={info.bad ? 'error' : 'hint'} role={info.bad ? 'alert' : 'status'}>{info.text}</p>}
 
       <div className="row-actions">
-        {host && <button className="btn btn-primary" onClick={onInvite}><Icon name="qr" /> {t('player.invite')}</button>}
+        {onReturn && <button className="btn btn-primary" onClick={onReturn}>{t('sandbox.return')}</button>}
+        {host && onInvite && <button className="btn btn-primary" onClick={onInvite}><Icon name="qr" /> {t('player.invite')}</button>}
         <button className="btn" disabled={plan.objects.length === 0} onClick={() => onShow(plan)}><Icon name="eye" /> {t('sandbox.see')}</button>
       </div>
+      {host && picker && (
+        <details className="fold">
+          <summary>{t('sandbox.inviteOrbat')}</summary>
+          {picker}
+        </details>
+      )}
       <details className="fold">
         <summary>{t('sandbox.people', { count: members.length })}</summary>
         <ul className="rows">

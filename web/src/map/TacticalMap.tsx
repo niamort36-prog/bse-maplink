@@ -42,6 +42,8 @@ interface Props {
   bounds?: Polygon | null;
   /** Cadrer la carte sur l'emprise à l'ouverture, faute de position GPS. */
   fitToBounds?: boolean;
+  /** Vue de départ imposée (partie ↔ son sandbox, D126) : ni emprise, ni recentrage sur ma position. */
+  startView?: { center: [number, number]; zoom: number } | null;
   onReady?: (map: MlMap) => void;
 }
 
@@ -87,11 +89,11 @@ export function boundsBox(bounds: Polygon): [[number, number], [number, number]]
   ];
 }
 
-export function TacticalMap({ basemap, fix, followHeading = false, recenterSignal = 0, follow = false, onFollowStop, bounds, fitToBounds = false, onReady }: Props) {
+export function TacticalMap({ basemap, fix, followHeading = false, recenterSignal = 0, follow = false, onFollowStop, bounds, fitToBounds = false, startView = null, onReady }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MlMap | null>(null);
   const meMarker = useRef<maplibregl.Marker | null>(null);
-  const centeredOnce = useRef(false);
+  const centeredOnce = useRef(startView !== null);
   const boundsRef = useRef(bounds);
   boundsRef.current = bounds;
   // Réglage de l'appareil : vaut pour toutes les cartes (joueur, direct, replay).
@@ -106,7 +108,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     const m = new maplibregl.Map({
       container: container.current,
       style: basemapStyle(basemap, tileProtocolEnabled, terrain),
-      ...DEFAULT_VIEW,
+      ...(startView ?? DEFAULT_VIEW),
       attributionControl: { compact: true },
       // Écrans très denses (×3) : dessinée en ×2, la carte (fonds raster) reste nette pour bien moins de calcul graphique.
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
@@ -126,7 +128,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
       applyTerrain(m, terrainRef.current);
     });
     m.on('load', () => {
-      if (fitToBounds && boundsRef.current) m.fitBounds(boundsBox(boundsRef.current), { padding: 40, duration: 0 });
+      if (!startView && fitToBounds && boundsRef.current) m.fitBounds(boundsBox(boundsRef.current), { padding: 40, duration: 0 });
       setMap(m);
       onReady?.(m);
     });

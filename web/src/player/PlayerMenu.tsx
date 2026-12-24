@@ -19,6 +19,8 @@ export function PlayerMenu({
   onOpenMesh,
   meshOn = false,
   startInviting = false,
+  onOpenSandbox,
+  onReturn,
 }: {
   profile: PlayerProfile;
   onClose: () => void;
@@ -30,6 +32,10 @@ export function PlayerMenu({
   onOpenMesh?: () => void;
   meshOn?: boolean;
   startInviting?: boolean;
+  /** Partie ouverte, en cours ou en pause (D126) : ses sandbox. */
+  onOpenSandbox?: () => void;
+  /** Sandbox ouvert depuis une partie : y revenir. */
+  onReturn?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -46,7 +52,9 @@ export function PlayerMenu({
     }
   };
   const [inviting, setInviting] = useState(startInviting);
-  const canInvite = profile.level < LEVEL.player && profile.team !== null;
+  // Dans le sandbox d'une partie, on invite depuis l'ORBAT (SandboxPanel).
+  const linked = !!profile.game.parentId;
+  const canInvite = !linked && profile.level < LEVEL.player && profile.team !== null;
   const gameId = profile.game.id;
   const units = useAsync(() => (canInvite ? api<Unit[]>(`/games/${gameId}/units`, { as: 'player' }) : Promise.resolve([])), [gameId, canInvite]);
   const ranks = useAsync(() => api<Rank[]>(`/games/${gameId}/ranks`, { as: 'player' }), [gameId]);
@@ -65,7 +73,7 @@ export function PlayerMenu({
   };
 
   const quit = async () => {
-    if (!confirm(t(sandbox ? 'sandbox.leaveConfirm' : 'join.leaveConfirm'))) return;
+    if (!confirm(t(linked ? 'sandbox.leaveLinkedConfirm' : sandbox ? 'sandbox.leaveConfirm' : 'join.leaveConfirm'))) return;
     await api('/me/logout', { as: 'player', method: 'POST' }).catch(() => {});
     leave();
     navigate('/', { replace: true });
@@ -109,23 +117,25 @@ export function PlayerMenu({
         <li className="row"><span className="dim">{t('join.asRank')}</span><strong>{profile.rankLabel}</strong></li>
         {profile.team && <li className="row"><span className="dim">{t('join.inTeam')}</span><strong>{profile.team.name}</strong></li>}
         {profile.unit && <li className="row"><span className="dim">{t('join.inUnit')}</span><strong>{profile.unit.name}</strong></li>}
-        <li className="row">
+        {!linked && <li className="row">
           <label className="dim" htmlFor="my-role">{t('live.symbol')}</label>
           <select id="my-role" value={profile.individualRole} onChange={(e) => void changeRole(e.target.value as PlayerProfile['individualRole'])}>
             {INDIVIDUAL_ROLES.map((r) => (
               <option key={r} value={r}>{t(`roles.${r}`)}</option>
             ))}
           </select>
-        </li>
+        </li>}
         {roleError && <li className="error" role="alert">{roleError}</li>}
       </ul>
       {profile.game.quick && (
         <p className="hint">
-          {t(sandbox ? 'sandbox.limits' : 'quick.limits', { date: profile.game.expiresAt ? new Date(profile.game.expiresAt).toLocaleString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '' })}
+          {linked ? t('sandbox.linkedLimits') : t(sandbox ? 'sandbox.limits' : 'quick.limits', { date: profile.game.expiresAt ? new Date(profile.game.expiresAt).toLocaleString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '' })}
         </p>
       )}
       <div className="row-actions" style={{ margin: '1rem 0 0' }}>
-        {profile.team && <button className="btn" onClick={onOpenOrbat}>{t('orbat.open')}</button>}
+        {onReturn && <button className="btn btn-primary" onClick={onReturn}>{t('sandbox.return')}</button>}
+        {onOpenSandbox && <button className="btn" onClick={onOpenSandbox}><Icon name="pencil" /> {t('sandbox.title')}</button>}
+        {profile.team && !linked && <button className="btn" onClick={onOpenOrbat}>{t('orbat.open')}</button>}
         {profile.team && onOpenDrones && (
           <button className="btn" onClick={onOpenDrones}>
             <Icon name="drone" /> {t('drones.title')}{droneCount > 0 && <span className="data"> ({droneCount})</span>}

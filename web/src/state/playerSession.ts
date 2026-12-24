@@ -21,6 +21,8 @@ interface PlayerSessionState {
   /** Pourquoi la session a pris fin, pour l'expliquer au joueur (retiré par l'orga…). */
   endedReason: 'revoked' | null;
   leave: (reason?: 'revoked') => void;
+  /** Oublie la session en attente, révoquée par le serveur (D126). */
+  dropOther: () => void;
 }
 
 /** Caches d'une session : photo, marqueurs, zones, trace… effacés avec elle. */
@@ -51,17 +53,25 @@ export const usePlayerSession = create<PlayerSessionState>()(
           if (sandbox ? !isSandbox(s.other) : !isSandbox(cur)) return s;
           return { token: s.other?.token ?? null, profile: s.other?.profile ?? null, other: cur, endedReason: null };
         }),
+      dropOther: () => {
+        const { other } = get();
+        if (!other) return;
+        purgeCache(CACHES, [other.profile.game.id, other.profile.membershipId, ...(isSandbox(other) ? [] : ['bse.backlog'])]);
+        set({ other: null });
+      },
       leave: (reason) => {
         const s = get();
         const cur = current(s);
         const back = isSandbox(cur) ? s.other : null;
-        if (s.other && cur) {
+        // Un sandbox ouvert depuis la partie que l'on quitte finit avec elle (D126).
+        if (cur && s.other?.profile.game.parentId === cur.profile.game.id) get().dropOther();
+        if (get().other && cur) {
           // L'autre session garde ses caches : on n'efface que ce qui porte l'identifiant de celle-ci.
           purgeCache(CACHES, [cur.profile.game.id, cur.profile.membershipId, ...(isSandbox(cur) ? [] : ['bse.backlog'])]);
         } else purgeCache(CACHES);
         // Images superposées gardées pour le hors-ligne (D100, overlays/images.ts) ; un sandbox n'en a pas.
         if (!isSandbox(cur) && typeof caches !== 'undefined') void caches.delete('bse-overlays').catch(() => undefined);
-        set({ token: back?.token ?? null, profile: back?.profile ?? null, other: back ? null : s.other, endedReason: isSandbox(cur) ? null : (reason ?? null) });
+        set({ token: back?.token ?? null, profile: back?.profile ?? null, other: back ? null : get().other, endedReason: isSandbox(cur) ? null : (reason ?? null) });
       },
     }),
     { name: 'bse.player' },

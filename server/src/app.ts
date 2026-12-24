@@ -23,6 +23,7 @@ import { healthRoutes } from './health.js';
 import { gameRoutes } from './games/routes.js';
 import { inviteRoutes } from './invites/routes.js';
 import { playerRoutes } from './players/routes.js';
+import { gameSandboxRoutes } from './quick/game-sandbox.js';
 import { quickRoutes } from './quick/routes.js';
 import { schedulePurge } from './games/purge.js';
 import { attachRealtime, type LiveServer } from './realtime/socket.js';
@@ -199,6 +200,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
       await v1.register(inviteRoutes);
       await v1.register(playerRoutes);
       await v1.register(quickRoutes);
+      await v1.register(gameSandboxRoutes);
       await v1.register(liveRoutes);
       await v1.register(objectRoutes);
       await v1.register(overlayRoutes);

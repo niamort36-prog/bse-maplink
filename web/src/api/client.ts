@@ -23,7 +23,16 @@ export class ApiRequestError extends Error {
 }
 
 /** Quelle session porte la requête : celle de l'orga (console) ou du joueur (app). */
-export type Identity = 'orga' | 'player' | 'none';
+export type Identity = 'orga' | 'player' | 'waiting' | 'none';
+
+/** Session de joueur visée : l'active, ou celle qui attend (la partie, pendant son sandbox ; D126). */
+function playerSlot(as: Identity) {
+  const s = usePlayerSession.getState();
+  return as === 'player' ? s : as === 'waiting' ? s.other : null;
+}
+
+/** La session visée est-elle toujours celle de cette partie ? On a pu passer de la partie au sandbox pendant un envoi. */
+export const speaksFor = (as: Identity, gameId: string | null) => as === 'orga' || playerSlot(as)?.profile?.game.id === gameId;
 
 interface RequestOptions {
   method?: string;
@@ -37,7 +46,7 @@ interface RequestOptions {
  */
 export async function api<T>(path: string, init: RequestOptions = {}): Promise<T> {
   const as = init.as ?? 'orga';
-  const token = as === 'orga' ? useSession.getState().token : as === 'player' ? usePlayerSession.getState().token : null;
+  const token = as === 'orga' ? useSession.getState().token : (playerSlot(as)?.token ?? null);
   const headers: Record<string, string> = {};
   if (init.body !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
@@ -58,7 +67,8 @@ export async function api<T>(path: string, init: RequestOptions = {}): Promise<T
     // Session révoquée côté serveur : on l'oublie. Une coupure réseau, elle, ne déconnecte jamais.
     if (res.status === 401 && token) {
       if (as === 'orga') useSession.getState().signOut();
-      if (as === 'player') usePlayerSession.getState().leave('revoked');
+      // Une réponse tardive ne doit pas fermer la session prise entre-temps.
+      if (playerSlot(as)?.token === token) as === 'waiting' ? usePlayerSession.getState().dropOther() : usePlayerSession.getState().leave('revoked');
     }
     throw new ApiRequestError(res.status, err?.code ?? 'INTERNAL', err?.message ?? `HTTP ${res.status}`);
   }

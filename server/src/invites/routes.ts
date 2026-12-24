@@ -79,6 +79,8 @@ export const inviteRoutes: FastifyPluginAsyncZod = async (app) => {
       const orga = await isGameOrga(app.db, p, gameId);
       if (!orga && (p.kind !== 'player' || p.gameId !== gameId)) throw notFound('Partie introuvable.');
       assertMutable(game);
+      const [linked] = await app.db.select({ parent: games.parentGameId }).from(games).where(eq(games.id, gameId));
+      if (linked?.parent) throw new HttpError(403, 'INVITE_FORBIDDEN', 'On invite dans ce sandbox depuis l\'ORBAT de la partie.');
 
       const body = req.body;
       if (body.teamId) {

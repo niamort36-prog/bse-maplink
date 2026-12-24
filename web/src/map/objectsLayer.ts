@@ -26,7 +26,7 @@ const BELOW = 'live-members-symbols';
 type Data = maplibregl.GeoJSONSourceSpecification['data'];
 type Feature = { type: 'Feature'; properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } };
 
-function toFeatures(objects: readonly ShownObject[], selected: string | null) {
+export function toFeatures(objects: readonly ShownObject[], selected: string | null) {
   const shapes: Feature[] = [];
   const points: Feature[] = [];
   for (const o of objects) {

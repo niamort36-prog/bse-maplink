@@ -47,7 +47,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
       title: 'Durée de conservation',
       body: [
         "Les données d'une partie (positions, messages, objets, photos, journal) servent au replay. Elles sont effacées automatiquement à la fin de la durée de conservation choisie par l'organisateur (90 jours après la fin de la partie par défaut), ou plus tôt si l'organisateur supprime la partie. Une sortie rapide sans compte est effacée d'elle-même à son échéance (72 h au plus).",
-        "Un sandbox (plan dessiné à plusieurs) ne reçoit aucune position et n'a pas de replay. Pseudos, messages, éléments et photos y sont effacés 7 jours après son ouverture, ou quelques minutes après sa fermeture. Les plans que vous gardez restent sur votre appareil, jusqu'à ce que vous les supprimiez ; un fichier exporté ne contient aucun nom d'auteur.",
+        "Un sandbox (plan dessiné à plusieurs) ne reçoit aucune position et n'a pas de replay. Pseudos, messages, éléments et photos y sont effacés 7 jours après son ouverture, ou quelques minutes après sa fermeture. Ouvert depuis une partie, il dure autant qu'elle, puis 7 jours, et votre position continue d'aller à la partie, comme si vous y étiez. Les plans que vous gardez restent sur votre appareil, jusqu'à ce que vous les supprimiez ; un fichier exporté ne contient aucun nom d'auteur.",
         "Quand vous quittez une partie, votre accès est supprimé ; votre historique reste dans le replay de la partie.",
         "Sur l'appareil, l'app garde une copie de la partie pour fonctionner sans réseau ; elle est effacée quand vous quittez la partie.",
       ],
@@ -98,6 +98,7 @@ const EN: typeof FR = {
         "During a game, the app sends the device's position (and its heading, when the phone provides it) to the game's server. It is only shown to your team and the organisers; opponents do not receive it, except for game effects set up by the organiser (a reconnaissance drone, for example).",
         'In the Android and iPhone apps, the position keeps being sent with the screen locked or the app in the background while you are in a game. A permanent notification (Android) or the blue location indicator (iPhone) shows it. Tracking stops when you leave the game or close the app. Outside a game, the position is only used to show your dot on the map on the device and is sent nowhere.',
         'What you publish in a game is recorded: messages, orders, markers, drawings, photos placed on the map, mission reports (text, photos, position, seen by organisers only), status (wounded, dead…). Photos are only visible to the people you share them with. The photo of a game, chosen by the organiser, is only visible to organisers.',
+        'A sandbox (a plan drawn together) receives no position and has no replay. Nicknames, messages, items and photos in it are erased 7 days after it is opened, or a few minutes after it is closed. Opened from a game, it lasts as long as the game, then 7 days, and your position keeps going to the game as if you were in it. Plans you keep stay on your device until you delete them; an exported file contains no author name.',
         'Declared drones send their position and video to your team and the organisers. The video is relayed live and never recorded.',
       ],
     },

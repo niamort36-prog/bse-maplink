@@ -1974,3 +1974,19 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Une partie et un sandbox cohabitent sur l'appareil, sinon préparer un plan ferait perdre la partie rejointe. Pendant le sandbox, la
   partie ne reçoit plus la position du joueur ; c'est dit à l'ouverture.
 - L'entrée de l'accueil est désormais montrée aussi sur iPhone (D112 la cachait tant qu'elle n'ouvrait rien).
+
+## D126 — Sandbox ouvert depuis une partie
+
+- Demande du propriétaire : ouvrir un sandbox depuis le menu ☰ d'une partie ouverte, en cours ou en pause, y inviter des gens de l'ORBAT,
+  voir la partie en transparence et en pointillé, et choisir au retour les dessins à importer.
+- `games.parent_game_id` relie le sandbox à sa partie. Inviter = créer une appartenance au même joueur dans le sandbox : pas de QR ni de
+  lien (refusés), seulement des membres de **son équipe**, donc rien à révéler. En Battle Royale solo, personne à inviter.
+- La transparence vient de la **propre session de partie** du joueur, qui reste reliée (`useWaitingGame`, identité `'waiting'`) : le serveur
+  du sandbox ne connaît rien de la partie. Un brouillage de carte cache aussi les fantômes, et les outils retirés par l'orga (D95) le
+  restent, sinon le sandbox les contournerait. Marqueurs et photos retirés n'empêchent pas de dessiner le plan.
+- Contrairement au sandbox seul (D125), **la position continue de partir vers la partie** : on s'en sert pendant le jeu. Les ordres reçus,
+  alertes de zone et missions s'affichent en bandeau ; on répond dans la partie.
+- Import : passe par la file d'envoi de la partie (marche hors réseau), partage au choix, éléments déjà présents décochés, sans photos.
+  Refusé si l'orga a retiré les marqueurs.
+- À la fin de la partie, le sandbox passe en lecture seule et reste 7 jours, le temps de garder le plan. Supprimé avec la partie ; un joueur
+  retiré de la partie l'est aussi de ses sandbox.

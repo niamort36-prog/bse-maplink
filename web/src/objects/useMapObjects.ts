@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CreateMapObject, MapObject, UpdateMapObject } from '@bse/shared';
-import { api, ApiRequestError, type Identity } from '../api/client';
+import { api, ApiRequestError, speaksFor, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
 import { applyOutbox, newId, useOutbox, type ShownObject } from './outbox';
 import { readCache, writeCache } from '../offline/localCache';
@@ -49,7 +49,7 @@ export function useMapObjects({ socket, gameId, as, owner }: Options) {
       for (;;) {
         // Seulement cette partie : la file peut aussi porter celle qui attend pendant un sandbox (D125).
         const op = useOutbox.getState().ops.find((o) => o.gameId === gameId);
-        if (!op) break;
+        if (!op || !speaksFor(as, gameId)) break;
         try {
           if (op.op === 'create') await api(`/games/${op.gameId}/objects`, { as, method: 'POST', body: op.body });
           if (op.op === 'update') await api(`/games/${op.gameId}/objects/${op.id}`, { as, method: 'PATCH', body: op.body });

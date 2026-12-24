@@ -52,6 +52,17 @@ describe('partie et sandbox côte à côte (D125)', () => {
     expect([at().token, at().other?.token]).toEqual([null, 't2']);
   });
 
+  it('quitter la partie ferme aussi le sandbox ouvert depuis elle (D126)', () => {
+    at().join('t1', profile('partie', false));
+    const box = profile('plan', true);
+    at().join('t2', { ...box, game: { ...box.game, parentId: 'partie' } });
+    at().show(false);
+    localStorage.setItem('bse.objects.player.plan', '[]');
+    at().leave();
+    expect([at().token, at().other]).toEqual([null, null]);
+    expect(localStorage.getItem('bse.objects.player.plan')).toBeNull();
+  });
+
   it('une seconde partie remplace la première', () => {
     at().join('t1', profile('a', false));
     at().join('t2', profile('b', false));

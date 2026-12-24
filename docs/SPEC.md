@@ -191,6 +191,8 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Mêmes outils qu'en partie ; celui qui l'a ouvert peut bloquer des options à ses invités.
 - Gros pointillés jaunes autour de l'écran. Aucune position partagée, aucun replay.
 - Plans gardés en petit nombre sur l'appareil, exportés en fichier pour les partager, et rechargés.
+- Depuis une partie ouverte, en cours ou en pause (menu ☰, D126) : invités choisis dans l'ORBAT de son équipe ; alliés, marqueurs et zones
+  de la partie visibles en transparence et en pointillé ; au retour, le joueur choisit les dessins à importer dans la partie.
 
 ---
 

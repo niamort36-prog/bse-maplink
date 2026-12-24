@@ -234,6 +234,8 @@ export const playerProfileSchema = z.object({
     quick: z.boolean(),
     /** Sandbox (D125) : sortie sans compte aussi (`quick` vrai), pour dessiner un plan ; ni positions, ni replay. */
     sandbox: z.boolean().optional(),
+    /** Sandbox ouvert depuis une partie (D126) : la partie qu'il prépare. */
+    parentId: z.uuid().nullable().optional(),
     expiresAt: z.string().nullable(),
   }),
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),

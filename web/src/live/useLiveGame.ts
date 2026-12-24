@@ -22,6 +22,8 @@ interface Options {
   watchGameId?: string;
   /** Clé du cache local de la photo (partie du joueur) : elle reste affichée après un rechargement hors ligne. */
   cacheId?: string | null;
+  /** La partie qui attend pendant son sandbox (D126) : sa perte ne ferme pas la session active. */
+  waiting?: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ interface Options {
  * une coupure ne fait que passer l'état à « offline », la photo locale reste
  * affichée, et le serveur renvoie une photo complète à la reconnexion.
  */
-export function useLiveGame({ token, watchGameId, cacheId }: Options) {
+export function useLiveGame({ token, watchGameId, cacheId, waiting = false }: Options) {
   const cacheKey = cacheId ? `bse.live.${cacheId}` : null;
   const [snapshot, dispatch] = useReducer(applyLiveEvent, null, () => (cacheKey ? readCache<LiveSnapshot | null>(cacheKey, null) : null));
   const [connection, setConnection] = useState<Connection>('connecting');
@@ -69,7 +71,7 @@ export function useLiveGame({ token, watchGameId, cacheId }: Options) {
       // de lui-même. On demande à l'API si la session vit encore : un 401 l'efface
       // (voir api()), sinon on se reconnecte.
       if (reason !== 'io server disconnect') return;
-      void api(watchGameId ? '/auth/me' : '/me', { as: watchGameId ? 'orga' : 'player' })
+      void api(watchGameId ? '/auth/me' : '/me', { as: watchGameId ? 'orga' : waiting ? 'waiting' : 'player' })
         .then(() => socket.connect())
         .catch((err: unknown) => {
           if (!(err instanceof ApiRequestError) || err.status !== 401) socket.connect();
@@ -78,7 +80,9 @@ export function useLiveGame({ token, watchGameId, cacheId }: Options) {
     socket.on('connect_error', (err) => {
       setConnection('offline');
       // Session révoquée (joueur retiré par l'orga) : on l'oublie. Une simple coupure, jamais.
-      if (err.message === 'UNAUTHENTICATED' && !watchGameId) usePlayerSession.getState().leave('revoked');
+      if (err.message !== 'UNAUTHENTICATED' || watchGameId) return;
+      if (waiting) usePlayerSession.getState().dropOther();
+      else usePlayerSession.getState().leave('revoked');
     });
     socket.on('hello', ({ serverTime }) => setClockSkew(Date.parse(serverTime) - Date.now()));
 
@@ -125,7 +129,7 @@ export function useLiveGame({ token, watchGameId, cacheId }: Options) {
       socketRef.current = null;
       setSocketState(null);
     };
-  }, [token, watchGameId]);
+  }, [token, watchGameId, waiting]);
 
   // Photo gardée localement, au plus toutes les 5 s (les positions arrivent souvent).
   const latest = useRef(snapshot);

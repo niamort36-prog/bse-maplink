@@ -16,8 +16,9 @@ const PURGE_EVERY_MS = 10 * 60 * 1000;
 export async function deleteGames(app: FastifyInstance, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const playerIds = (await app.db.select({ id: memberships.playerId }).from(memberships).where(inArray(memberships.gameId, ids))).map((r) => r.id);
+  const linked = await app.db.select({ id: games.id }).from(games).where(inArray(games.parentGameId, ids));
   // Leur session n'existe plus : au /me suivant (401), ils l'oublient.
-  for (const id of ids) app.io.in(rooms.game(id)).disconnectSockets(true);
+  for (const id of [...ids, ...linked.map((g) => g.id)]) app.io.in(rooms.game(id)).disconnectSockets(true);
   await app.db.delete(games).where(inArray(games.id, ids));
   if (playerIds.length) {
     await app.db

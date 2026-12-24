@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { and, eq, isNull } from 'drizzle-orm';
-import { memberships, players, sessions } from '../db/schema.js';
+import { games, memberships, players, sessions } from '../db/schema.js';
 import { logEvent } from './journal.js';
 import { rooms } from './rooms.js';
 
@@ -29,5 +29,12 @@ export async function removeMember(
   app.stances.forget(membershipId);
   app.io.to(rooms.orga(gameId)).to(m.teamId ? rooms.team(m.teamId) : rooms.player(membershipId)).emit('member:removed', { membershipId });
   app.io.in(rooms.player(membershipId)).disconnectSockets(true);
+  // Sorti de la partie : il ne voit plus non plus les sandbox ouverts depuis elle (D126).
+  const linked = await app.db
+    .select({ id: memberships.id, gameId: memberships.gameId })
+    .from(memberships)
+    .innerJoin(games, eq(games.id, memberships.gameId))
+    .where(and(eq(games.parentGameId, gameId), eq(memberships.playerId, m.playerId), isNull(memberships.removedAt)));
+  for (const s of linked) await removeMember(app, s.gameId, s.id, type);
   return true;
 }

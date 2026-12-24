@@ -417,6 +417,17 @@ invitations, les objets de la carte et le temps réel sont ceux d'une partie ; l
 | `POST /me/sandbox/plan` `{ "objects": [...], "replace": false }` | Ajoute un plan (1000 éléments au plus) → `{ created, skipped }` ; `replace` vide d'abord la carte partagée (hôte seulement) |
 | `POST /me/quick-game/end` | Ferme le sandbox (hôte) ; il est effacé quelques minutes après |
 
+Depuis une partie ouverte, en cours ou en pause (D126), avec la session du joueur dans la partie :
+
+| Route | Effet |
+|---|---|
+| `GET /me/sandboxes` | Sandbox de la partie ouverts par le joueur ou auxquels il est invité |
+| `POST /me/sandboxes` `{ "name", "membershipIds": [] }` | En ouvre un et invite des membres de son équipe → session du sandbox |
+| `POST /me/sandboxes/{sandboxId}/open` | Entre dans un sandbox où l'on est invité → session du sandbox |
+| `POST /me/sandbox/members` `{ "membershipIds": [] }` | Avec la session du sandbox (créateur) : invite d'autres membres |
+
+Les invités reçoivent `sandbox:invited` sur la connexion temps réel de la partie. `profile.game.parentId` désigne la partie d'origine.
+
 Fichier de plan : `{ "format": "bse-maplink-plan", "version": 1, "name", "savedAt", "objects": [{ "kind", "geometry", "style", "label", "comment" }] }`.
 
 ## Terrains enregistrés (D96)
