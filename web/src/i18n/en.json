@@ -1345,6 +1345,7 @@
   },
   "mesh": {
     "title": "Meshtastic",
+    "trademark": "Meshtastic® is a registered trademark of Meshtastic LLC. BSE MapLink is compatible with it, not affiliated.",
     "on": "linked",
     "intro": "Link a Meshtastic radio over Bluetooth: without network, equipped teammates keep seeing each other's positions and statuses on the map, team channel messages (about 150 characters at most) and markers shared with the team. As soon as a player has network, they forward what they hear to the server. Messages are encrypted with your team's key.",
     "unsupported": "Bluetooth is not available in this browser: use Chrome or Edge (Android or computer), or the BSE MapLink app.",
@@ -1370,6 +1371,9 @@
     "minutes": "{{n}} min"
   },
   "mapSettings": {
+    "strip": "Top bar (phone in landscape)",
+    "stripHint": "Untick what you do not want to see. Nothing ticked: no bar. Meshtastic only appears when the module is connected.",
+    "stripItems": { "battery": "Battery", "azimuth": "Azimuth", "coords": "Coordinates", "network": "Network (Wi-Fi, mobile)", "mesh": "Meshtastic", "gps": "GPS (satellite)", "server": "Server (plug)", "clock": "Time" },
     "grid": "Grid",
     "gridFormats": {
       "mgrs": "MGRS",

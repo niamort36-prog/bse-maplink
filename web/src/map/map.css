@@ -700,6 +700,8 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .map-pane { --strip-h: calc(28px + env(safe-area-inset-top)); }
   .player-split:has(> .sandbox-frame) .map-pane { --strip-h: calc(35px + env(safe-area-inset-top)); }
+  /* Bandeau vidé dans les réglages (D135) : les boutons remontent. */
+  .player-split .map-pane:not(:has(> .status-strip)) { --strip-h: env(safe-area-inset-top); }
   .map-pane > .map-hud { display: none; }
   .status-strip {
     position: absolute; inset: 0 0 auto; z-index: 21; box-sizing: border-box; height: var(--strip-h);
@@ -734,3 +736,4 @@
   .map-pane > .map-toast { top: calc(var(--strip-h) + 8px); }
   .map-pane .player-panel.chat-panel { max-height: calc(100% - var(--strip-h) - 18px); }
 }
+.strip-choice { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 12px; }

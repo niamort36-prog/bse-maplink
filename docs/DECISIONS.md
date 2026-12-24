@@ -2090,3 +2090,13 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Azimut = boussole du téléphone (`platform/compass.ts`), écoutée seulement téléphone couché, quatre fois par seconde au plus (une en
   économie), jamais envoyée. Nord magnétique. Sans boussole : direction de marche du GPS, sinon « — ». Safari demande l'accord : toucher l'azimut.
 - L'iPhone ne donne pas le type de réseau, ni Safari et Firefox la batterie : la case manque plutôt que d'afficher une valeur fausse.
+
+## D135 — Bandeau d'état : icônes reprises, contenu au choix
+
+- Demande du propriétaire. Satellite et prise viennent de Material Icons (Google, licence Apache 2.0), pleines : les tracés fins se brouillaient
+  à 18 px. L'icône satellite change aussi pour le perk.
+- Meshtastic : logo « M-PWRD », que le projet Meshtastic destine aux apps compatibles, sans accord à demander
+  (https://meshtastic.org/docs/legal/licensing-and-trademark/). Le logo officiel exigerait un accord. Affiché entier, avec ses couleurs (seule
+  exception à D61, comme logo d'un tiers) ; mention de la marque dans la fenêtre Meshtastic. Le menu ☰ garde l'icône au trait.
+- Réglages, carte et accueil : cases à cocher du bandeau, propres à l'appareil. On garde la liste des cases retirées, pour qu'une case ajoutée
+  plus tard s'affiche. Azimut décoché : la boussole n'est plus écoutée. Tout décoché : plus de bandeau.

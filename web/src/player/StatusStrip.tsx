@@ -9,7 +9,8 @@ import type { BatteryInfo } from '../platform/battery';
 import { useCompass } from '../platform/compass';
 import { openLocationSettings, type GeoState } from '../platform/geolocation';
 import { useNetwork } from '../platform/network';
-import { useSettings } from '../state/settings';
+import { MeshLogo } from '../mesh/MeshLogo';
+import { STRIP_ITEMS, useSettings, type StripItem } from '../state/settings';
 import { Icon } from '../ui/Icon';
 
 const landscape = window.matchMedia('(max-height: 500px) and (orientation: landscape)');
@@ -44,7 +45,7 @@ function Plug({ state, waiting = 0, onSay }: { state: Connection | 'checking'; w
     state === 'checking' ? t('server.checking') : t(`live.${state}`),
     waiting > 0 && t('objects.pendingCount', { count: waiting }),
   ].filter(Boolean).join(' · ');
-  return <Lamp icon={<Icon name="plug" />} light={state === 'online' ? 'ok' : state === 'offline' ? 'bad' : 'wait'} text={text} onTap={() => onSay(text)} />;
+  return <Lamp icon={<Icon name="plug" size={18} />} light={state === 'online' ? 'ok' : state === 'offline' ? 'bad' : 'wait'} text={text} onTap={() => onSay(text)} />;
 }
 
 /** Carte libre : pas de temps réel, on montre si le serveur répond. */
@@ -67,14 +68,17 @@ interface Props {
 
 /** Téléphone couché (D134) : tout l'état de l'appareil sur une ligne, à la place de l'encadré du joueur. */
 export function StatusStrip(props: Props) {
-  return useSyncExternalStore(onTurn, () => landscape.matches) ? <Strip {...props} /> : null;
+  const empty = useSettings((s) => STRIP_ITEMS.every((i) => s.stripHidden.includes(i)));
+  return useSyncExternalStore(onTurn, () => landscape.matches) && !empty ? <Strip {...props} /> : null;
 }
 
 function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onCoords, onSay }: Props) {
   const { t } = useTranslation();
   const angleUnit = useSettings((s) => s.angleUnit);
   const distanceUnit = useSettings((s) => s.distanceUnit);
-  const compass = useCompass(true, economy);
+  const hidden = useSettings((s) => s.stripHidden);
+  const show = (item: StripItem) => !hidden.includes(item);
+  const compass = useCompass(show('azimuth'), economy);
   const network = useNetwork();
   const fix = geo.kind === 'fix' ? geo.fix : null;
   // Sans boussole : la direction de marche donnée par le GPS.
@@ -85,7 +89,7 @@ function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onC
   return (
     <div className="status-strip">
       <div className="strip-side">
-        {level !== null && battery && (
+        {show('battery') && level !== null && battery && (
           <span className={`strip-battery data${battery.charging ? ' charging' : level <= 20 ? ' low' : ''}`} aria-label={t('strip.battery', { level })}>
             <svg width="26" height="13" viewBox="0 0 26 13" aria-hidden>
               <rect x="0.75" y="0.75" width="21.5" height="11.5" rx="2" fill="none" stroke="#e2e5e5" strokeWidth="1.5" />
@@ -95,27 +99,27 @@ function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onC
             {level} %
           </span>
         )}
-        {compass.ask ? (
+        {!show('azimuth') ? null : compass.ask ? (
           <button className="strip-azimuth data" aria-label={t('strip.askCompass')} title={t('strip.askCompass')} onClick={compass.ask}><Icon name="compass" /> {azimuth}</button>
         ) : (
           <span className="strip-azimuth data" title={t('strip.azimuth')}><Icon name="compass" /> {azimuth}</span>
         )}
       </div>
-      {coords && <button className="strip-coords data" onClick={onCoords} aria-label={`${t('tools.coords')} : ${coords}`}>{coords}</button>}
+      {show('coords') && coords && <button className="strip-coords data" onClick={onCoords} aria-label={`${t('tools.coords')} : ${coords}`}>{coords}</button>}
       <div className="strip-side strip-end">
-        {network && <span className="strip-net">{t(`strip.net.${network}`)}</span>}
-        {meshOn && <Lamp icon={<Icon name="mesh" />} light="ok" text={t('strip.mesh')} onTap={() => onSay(t('strip.mesh'))} />}
-        <Lamp
-          icon={<Icon name="satellite" />}
+        {show('network') && network && <span className="strip-net">{t(`strip.net.${network}`)}</span>}
+        {show('mesh') && meshOn && <Lamp icon={<MeshLogo size={20} />} light="ok" text={t('strip.mesh')} onTap={() => onSay(t('strip.mesh'))} />}
+        {show('gps') && <Lamp
+          icon={<Icon name="satellite" size={18} />}
           light={fix ? 'ok' : geo.kind === 'locating' ? 'wait' : 'bad'}
           text={gps}
           onTap={() => {
             onSay(gps);
             if (geo.kind === 'denied') openLocationSettings();
           }}
-        />
-        {connection ? <Plug state={connection} waiting={waiting} onSay={onSay} /> : <ServerPlug onSay={onSay} />}
-        <Clock />
+        />}
+        {!show('server') ? null : connection ? <Plug state={connection} waiting={waiting} onSay={onSay} /> : <ServerPlug onSay={onSay} />}
+        {show('clock') && <Clock />}
       </div>
     </div>
   );

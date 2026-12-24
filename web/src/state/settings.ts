@@ -5,6 +5,10 @@ import type { Language } from '../i18n';
 import type { CoordFormat } from '../tools/coords';
 import type { AngleUnit, DistanceUnit } from '../objects/geometry';
 
+/** Cases du bandeau d'état du téléphone couché (D134), dans l'ordre d'affichage. */
+export const STRIP_ITEMS = ['battery', 'azimuth', 'coords', 'network', 'mesh', 'gps', 'server', 'clock'] as const;
+export type StripItem = (typeof STRIP_ITEMS)[number];
+
 interface SettingsState {
   language: Language;
   /** Surcharge de l'adresse de l'API ; vide = VITE_API_URL. */
@@ -31,6 +35,8 @@ interface SettingsState {
   terrain3d: boolean;
   /** Infos de jeu réduites (pastilles de perks et de modes : icône et chiffres seulement). */
   compactGameInfo: boolean;
+  /** Cases retirées du bandeau d'état (D135) ; vide = tout affiché, y compris une case ajoutée plus tard. */
+  stripHidden: StripItem[];
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 
@@ -54,6 +60,7 @@ export const useSettings = create<SettingsState>()(
       compass: false,
       terrain3d: false,
       compactGameInfo: false,
+      stripHidden: [],
       set: (patch) => set(patch),
     }),
     { name: 'bse.settings', partialize: ({ set: _set, ...rest }) => rest },

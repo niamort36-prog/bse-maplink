@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { LANGUAGES, type Language } from '../i18n';
-import { useSettings } from '../state/settings';
+import { STRIP_ITEMS, useSettings } from '../state/settings';
 import { wakeLockSupported } from '../platform/wakeLock';
 import { APP_VERSION } from '../platform/appUpdate';
 import { isNative } from '../platform/native';
@@ -59,7 +59,7 @@ export function LanguageField({ id = 'lang' }: { id?: string }) {
   );
 }
 
-/** Grille de la carte et choix d'un marqueur (D132). */
+/** Grille de la carte, choix d'un marqueur (D132) et contenu du bandeau d'état (D135). */
 export function MapChoiceFields({ prefix = '' }: { prefix?: string }) {
   const { t } = useTranslation();
   const settings = useSettings();
@@ -80,6 +80,22 @@ export function MapChoiceFields({ prefix = '' }: { prefix?: string }) {
           <option value="list">{t('mapSettings.markerMenus.list')}</option>
         </select>
       </div>
+      <details className="fold">
+        <summary>{t('mapSettings.strip')}</summary>
+        <div className="strip-choice">
+          {STRIP_ITEMS.map((item) => (
+            <label key={item} className="check">
+              <input
+                type="checkbox"
+                checked={!settings.stripHidden.includes(item)}
+                onChange={(e) => settings.set({ stripHidden: e.target.checked ? settings.stripHidden.filter((i) => i !== item) : [...settings.stripHidden, item] })}
+              />
+              {t(`mapSettings.stripItems.${item}`)}
+            </label>
+          ))}
+        </div>
+        <p className="hint">{t('mapSettings.stripHint')}</p>
+      </details>
     </>
   );
 }

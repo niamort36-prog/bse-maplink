@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { meshSupported } from '../platform/meshRadio';
 import { isNative } from '../platform/native';
 import { Icon } from '../ui/Icon';
+import { MeshLogo } from './MeshLogo';
 import { connectMesh, disconnectMesh, useMeshSettings, useMeshState } from './meshSession';
 
 const INTERVALS = [30, 60, 120, 300, 600];
@@ -28,7 +29,7 @@ export function MeshPanel({ hasKey, onClose }: { hasKey: boolean; onClose: () =>
     <div className="player-panel stack" role="dialog" aria-label={t('mesh.title')}>
       <div className="topbar">
         <h2 style={{ margin: 0, color: 'var(--gold)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Icon name="mesh" /> {t('mesh.title')}
+          <MeshLogo size={32} /> {t('mesh.title')}
         </h2>
         <button className="btn btn-icon" onClick={onClose} aria-label={t('common.close')}>✕</button>
       </div>
@@ -76,6 +77,7 @@ export function MeshPanel({ hasKey, onClose }: { hasKey: boolean; onClose: () =>
           </label>
         </div>
       </details>
+      <p className="hint">{t('mesh.trademark')}</p>
     </div>
   );
 }
