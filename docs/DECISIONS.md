@@ -2118,3 +2118,10 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   de confidentialité restent visibles sur la page.
 
 - Démos de l'accueil mises à jour : visite « Téléphone couché et réglages » (bandeau, pastilles, menus), toutes les captures refaites.
+
+## D138 — Vidéo du drone en plein écran
+
+- Demande du propriétaire : dans la moitié de l'écran, la vidéo est petite. Un bouton à côté du son la passe en plein écran, un second appui rend la carte.
+- Plein écran de l'app (CSS), pas du navigateur : l'iPhone ne l'admet que dans son propre lecteur, qui cacherait les alertes. Ordres, alertes de
+  zone, notes du Marshall et « hors zone » restent affichés par-dessus.
+- Les boutons de la vidéo se décalent de l'encoche.

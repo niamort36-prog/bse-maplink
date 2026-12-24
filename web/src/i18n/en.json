@@ -1122,6 +1122,7 @@
     "videoOf": "Video from {{name}}",
     "mute": "Mute",
     "unmute": "Unmute",
+    "fullscreen": "Full-screen video",
     "closeVideo": "Close video",
     "videoStatus": {
       "waiting": "Waiting for the drone's video…",

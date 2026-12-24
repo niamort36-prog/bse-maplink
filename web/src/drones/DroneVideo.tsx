@@ -16,6 +16,8 @@ export function DroneVideo({ gameId, drone, as, onClose }: { gameId: string; dro
   const video = useRef<HTMLVideoElement>(null);
   const [status, setStatus] = useState<Status>(drone.videoLive ? 'loading' : 'waiting');
   const [muted, setMuted] = useState(true);
+  // Plein écran de l'app, pas du navigateur : l'iPhone le refuse hors de son propre lecteur, et les alertes doivent rester visibles.
+  const [full, setFull] = useState(false);
 
   useEffect(() => {
     const el = video.current;
@@ -63,7 +65,7 @@ export function DroneVideo({ gameId, drone, as, onClose }: { gameId: string; dro
   }, [gameId, drone.id, drone.videoLive, as]);
 
   return (
-    <section className="drone-video" aria-label={t('drones.videoOf', { name: drone.name })}>
+    <section className={`drone-video${full ? ' full' : ''}`} aria-label={t('drones.videoOf', { name: drone.name })}>
       <video
         ref={video}
         muted={muted}
@@ -86,6 +88,9 @@ export function DroneVideo({ gameId, drone, as, onClose }: { gameId: string; dro
         <span className="row-actions">
           <button className="btn btn-icon" onClick={() => setMuted((m) => !m)} aria-label={muted ? t('drones.unmute') : t('drones.mute')} aria-pressed={!muted}>
             <Icon name={muted ? 'muted' : 'sound'} />
+          </button>
+          <button className="btn btn-icon" onClick={() => setFull((f) => !f)} aria-label={t('drones.fullscreen')} aria-pressed={full}>
+            <Icon name="fullscreen" />
           </button>
           <button className="btn btn-icon" onClick={onClose} aria-label={t('drones.closeVideo')}>✕</button>
         </span>

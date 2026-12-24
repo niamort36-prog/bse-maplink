@@ -38,6 +38,10 @@
 @media (orientation: landscape) {
   .drone-video { border-top: 0; border-left: 2px solid var(--gold); }
 }
+/* Plein écran : la vidéo prend toute la place ; de la carte, cachée, il ne reste que les alertes par-dessus. */
+.player-split:has(.drone-video.full) .map-pane { position: absolute; inset: 0; z-index: 1; visibility: hidden; }
+.drone-video.full { border: 0; }
+.map-pane:has(~ .drone-video.full) :is(.zone-alerts, .order-alert, .br-warning) { visibility: visible; }
 .drone-video video {
   width: 100%;
   height: 100%;
@@ -66,13 +70,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.4rem;
+  padding: 0.4rem max(0.4rem, env(safe-area-inset-right)) 0.4rem 0.4rem;
   background: linear-gradient(rgba(5, 8, 8, 0.85), rgba(5, 8, 8, 0));
 }
 .drone-video-name {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  min-width: 0;
   font: 700 1rem var(--font-nav);
   text-transform: uppercase;
   letter-spacing: 1px;
@@ -91,6 +96,8 @@
 @keyframes live-pulse {
   50% { opacity: 0.35; }
 }
+
+.drone-video.full .drone-video-bar { padding-top: max(0.4rem, env(safe-area-inset-top)); padding-left: max(0.4rem, env(safe-area-inset-left)); }
 
 /* Fenêtre Drones */
 .drone-list { gap: 0.5rem; }
