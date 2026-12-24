@@ -36,10 +36,11 @@ const FIRST: Record<string, number> = { infantry: -2, 'infantry-motorized': -1 }
  * gauche à droite (et qu'on change en glissant sur la grille), symboles en
  * grille qui défile de haut en bas, onglet « Récents » et recherche.
  */
-export function IconPicker({ onPick, onCancel, only = ICON_CATEGORIES }: { onPick: (key: string) => void; onCancel: () => void; /** Onglets proposés, le premier ouvert d'abord. */ only?: readonly IconCategory[] }) {
+export function IconPicker({ onPick, onCancel, start, only = ICON_CATEGORIES }: { onPick: (key: string) => void; onCancel: () => void; /** Catégorie choisie dans la roue (D132). */ start?: IconCategory; /** Onglets proposés, le premier ouvert d'abord. */ only?: readonly IconCategory[] }) {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<Tab>(() => {
+    if (start) return start;
     const saved = localStorage.getItem(TAB_KEY) as Tab | null;
     return saved && (saved === 'recent' || only.includes(saved)) ? saved : only[0]!;
   });

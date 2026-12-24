@@ -123,10 +123,10 @@ export function formatCoords(lon: number, lat: number, format: CoordFormat): str
 
 export interface GridLine {
   coordinates: Array<[number, number]>;
-  /** Kilomètres affichés (2 chiffres : « 12 » pour 512 000 m), à l'extrémité de la ligne. */
+  /** Kilomètres affichés (2 chiffres : « 12 » pour 512 000 m) ou degrés, à l'extrémité de la ligne. */
   label: string;
   axis: 'easting' | 'northing';
-  /** Abscisse ou ordonnée UTM de la ligne, en mètres. */
+  /** Abscisse ou ordonnée UTM de la ligne, en mètres (en degrés pour `degreeGrid`). */
   value: number;
 }
 
@@ -135,6 +135,27 @@ export function gridSpacing(zoom: number): number | null {
   if (zoom >= 12) return 1000;
   if (zoom >= 9) return 10_000;
   return null;
+}
+
+/** Grille en degrés décimaux (D132) : pas rond (1, 2 ou 5), des méridiens à 90 px au moins l'un de l'autre. */
+export function degreeGrid(bounds: { west: number; south: number; east: number; north: number }, zoom: number): GridLine[] {
+  const min = (90 * 360) / (512 * 2 ** zoom);
+  const power = Math.floor(Math.log10(min));
+  // Multiples entiers divisés à la fin : pas de 1.3900000000000001.
+  const unit = 10 ** -power;
+  const k = [1, 2, 5, 10].find((n) => n / unit >= min) ?? 10;
+  const digits = Math.max(0, k === 10 ? -power - 1 : -power);
+  const values = (from: number, to: number) => {
+    const out: number[] = [];
+    for (let i = Math.ceil((from * unit) / k); i <= Math.floor((to * unit) / k); i++) out.push((i * k) / unit);
+    return out;
+  };
+  const text = (v: number, plus: string, minus: string) => `${Math.abs(v).toFixed(digits)}°${v < 0 ? minus : plus}`;
+  const { west, south, east, north } = bounds;
+  return [
+    ...values(west, east).map((v): GridLine => ({ coordinates: [[v, south], [v, north]], label: text(v, 'E', 'W'), axis: 'easting', value: v })),
+    ...values(south, north).map((v): GridLine => ({ coordinates: [[west, v], [east, v]], label: text(v, 'N', 'S'), axis: 'northing', value: v })),
+  ];
 }
 
 /**

@@ -238,7 +238,7 @@ function PlayerMap() {
   const disabledList = live.snapshot?.disabledFeatures;
   const off = useMemo(() => new Set([...(marshal || sandboxHost ? [] : (disabledList ?? [])), ...waiting.toolsOff]), [marshal, sandboxHost, disabledList, waiting.toolsOff]);
   useGhostLayer(map, waiting.ghosts, waiting.live.clockSkew);
-  useGridLayer(map, settings.mgrsGrid && !off.has('grid'));
+  useGridLayer(map, settings.mgrsGrid && !off.has('grid'), settings.gridFormat);
   useEffect(() => {
     if (off.has('bloodhound')) setTrack(null);
     if (off.has('lineOfSight')) setSight(null);
@@ -1214,7 +1214,7 @@ function PlayerMap() {
             ✣ {t('tools.compass')}
           </button>
           {!off.has('grid') && <button role="menuitemcheckbox" aria-checked={settings.mgrsGrid} aria-pressed={settings.mgrsGrid} className="btn" onClick={() => settings.set({ mgrsGrid: !settings.mgrsGrid })}>
-            # {t('tools.grid')}
+            # {t(`tools.grids.${settings.gridFormat}`)}
           </button>}
           <button
             role="menuitemcheckbox"

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import { gridSpacing, mgrsGrid } from '../tools/coords';
+import { degreeGrid, gridSpacing, mgrsGrid } from '../tools/coords';
 import { styleParsed, whenStyleReady } from './whenReady';
 
 const SOURCE = 'mgrs-grid';
@@ -30,9 +30,9 @@ function labelImage(text: string, ratio: number): ImageData {
 
 /**
  * Grille MGRS en surimpression (§4.2) : au kilomètre de près, aux 10 km de
- * loin, recalculée à chaque fin de déplacement. Numéros en bas et à gauche.
+ * loin, ou en degrés décimaux (D132) ; recalculée à chaque fin de déplacement. Numéros en bas et à gauche.
  */
-export function useGridLayer(map: maplibregl.Map | null, enabled: boolean) {
+export function useGridLayer(map: maplibregl.Map | null, enabled: boolean, format: 'mgrs' | 'dd') {
   useEffect(() => {
     if (!map) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -49,7 +49,7 @@ export function useGridLayer(map: maplibregl.Map | null, enabled: boolean) {
       const b = map.getBounds();
       const bounds = { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
       const spacing = gridSpacing(map.getZoom());
-      const lines = spacing ? mgrsGrid(bounds, spacing) : [];
+      const lines = format === 'dd' ? degreeGrid(bounds, map.getZoom()) : spacing ? mgrsGrid(bounds, spacing) : [];
       const labels = lines.flatMap((l) => {
         // Le numéro se place là où la ligne entre dans la vue (bas pour les abscisses, gauche pour les ordonnées).
         const inView = l.coordinates.filter(([lon, lat]) => lon >= bounds.west && lon <= bounds.east && lat >= bounds.south && lat <= bounds.north);
@@ -82,6 +82,8 @@ export function useGridLayer(map: maplibregl.Map | null, enabled: boolean) {
             'icon-allow-overlap': true,
             'icon-ignore-placement': true,
             'icon-anchor': ['match', ['get', 'axis'], 'easting', 'bottom', 'left'],
+            // À l'écart du bord : le cadre du sandbox rognerait les chiffres.
+            'icon-offset': ['match', ['get', 'axis'], 'easting', ['literal', [0, -8]], ['literal', [8, 0]]],
           },
         },
         before,
@@ -94,5 +96,5 @@ export function useGridLayer(map: maplibregl.Map | null, enabled: boolean) {
       map.off('moveend', draw);
       map.off('style.load', draw);
     };
-  }, [map, enabled]);
+  }, [map, enabled, format]);
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { COORD_FORMATS, type CoordFormat } from '../tools/coords';
 import { useSettings } from '../state/settings';
 import { ANGLE_UNITS, DISTANCE_UNITS, type AngleUnit, type DistanceUnit } from '../objects/geometry';
-import { AboutLines, ApiUrlField, GuideButton, LanguageField, PowerFields } from './settingsFields';
+import { AboutLines, ApiUrlField, GuideButton, LanguageField, MapChoiceFields, PowerFields } from './settingsFields';
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -47,6 +47,7 @@ export function SettingsPage() {
             ))}
           </select>
         </div>
+        <MapChoiceFields />
         <ApiUrlField />
         <AboutLines />
       </div>

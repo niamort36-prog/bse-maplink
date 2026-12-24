@@ -614,7 +614,10 @@
     "noFix": "position GPS indisponible",
     "stopTracking": "Arrêter le suivi",
     "compass": "Boussole",
-    "grid": "Grille MGRS",
+    "grids": {
+      "mgrs": "Grille MGRS",
+      "dd": "Grille en degrés"
+    },
     "coords": "Coordonnées",
     "formats": {
       "latlon": "Degrés décimaux (DD)",
@@ -1358,6 +1361,17 @@
     "minutes": "{{n}} min"
   },
   "mapSettings": {
+    "grid": "Grille",
+    "gridFormats": {
+      "mgrs": "MGRS",
+      "dd": "Degrés décimaux (DD)"
+    },
+    "gridHint": "Affichée depuis le menu du fond de carte.",
+    "markerMenu": "Choix d'un marqueur",
+    "markerMenus": {
+      "wheel": "Catégories dans la roue",
+      "list": "Liste directe"
+    },
     "title": "Réglages de la carte",
     "distance": "Distances",
     "angle": "Azimuts",
@@ -1875,7 +1889,7 @@
       "route": "Cheminement",
       "lineOfSight": "Ligne de vue",
       "bloodhound": "Suivi (bloodhound)",
-      "grid": "Grille MGRS",
+      "grid": "Grille (MGRS ou degrés)",
       "coords": "Coordonnées de ma position"
     },
     "hints": {
@@ -1885,7 +1899,7 @@
       "route": "Points de passage avec vibration.",
       "lineOfSight": "Ce qui se voit d'un point selon le relief.",
       "bloodhound": "Distance et direction vers un allié ou un objet.",
-      "grid": "Quadrillage MGRS du menu des couches.",
+      "grid": "Quadrillage du menu des couches.",
       "coords": "Coordonnées sous l'indicatif ; la précision reste affichée."
     }
   },

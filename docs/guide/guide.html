@@ -229,6 +229,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Économie automatique sur batterie faible »</td><td>Sous 20 % de batterie, hors charge, le mode économie se met en route seul : dans les apps Android et iPhone, et sur le site si le navigateur donne le niveau (pas Safari).</td></tr>
     <tr><td>« Coordonnées »</td><td>Format des coordonnées affichées : DD, DMM, DMS, MGRS ou UTM.</td></tr>
     <tr><td>« Distances », « Azimuts »</td><td>Mètres, pieds ou yards ; degrés, millièmes ou les deux.</td></tr>
+    <tr><td>« Grille », « Choix d'un marqueur »</td><td>Grille MGRS ou en degrés décimaux ; marqueurs par catégories dans la roue ou en liste directe.</td></tr>
     <tr><td>« Adresse du serveur »</td><td>À laisser vide, sauf si l'orga vous en donne une autre.</td></tr>
     <tr><td>« Politique de confidentialité »</td><td>Ce que MapLink fait de vos données.</td></tr>
     <tr><td>« Contact et signalements »</td><td>Comment nous joindre pour un problème de contenu, de joueur ou d'app.</td></tr>
@@ -425,7 +426,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Relief »</td><td>Plan IGN avec ombrage du relief.</td></tr>
     <tr><td>« OSM (secours) »</td><td>OpenStreetMap, si l'IGN ne répond pas ou hors de France.</td></tr>
     <tr><td><span class="sym">✣</span> « Boussole »</td><td>Une rose des caps sur la carte, en degrés et en millièmes.</td></tr>
-    <tr><td><span class="sym">#</span> « Grille MGRS »</td><td>Le carroyage militaire, pour annoncer une position à la radio.</td></tr>
+    <tr><td><span class="sym">#</span> « Grille MGRS » ou « Grille en degrés »</td><td>Le carroyage militaire, pour annoncer une position à la radio, ou une grille en degrés décimaux : au choix dans les réglages (<span class="ui">« Grille »</span>).</td></tr>
     <tr><td><span class="sym">△</span> « Relief 3D »</td><td>La carte en relief : inclinez-la à deux doigts pour lire talus, ravins et crêtes.</td></tr>
     <tr><td><span class="sym">⛉</span> « Unités affichées »</td><td><span class="ui">« Tout »</span> (chacun son symbole de près, l'escouade en dézoomant), <span class="ui">« Groupes seulement »</span> (un symbole par unité à tout zoom, plus de joueurs isolés) ou <span class="ui">« Sections seulement »</span> (groupes et équipes de feu remontent à leur section) ; décocher une unité la masque avec ses sous-unités ; <span class="ui">« Tout réafficher »</span> annule. Affichage de l'appareil seulement.</td></tr>
     <tr><td><span class="sym">⤓</span> « Carte hors ligne »</td><td>Télécharger le terrain pour jouer sans réseau (chapitre 19).</td></tr>
@@ -439,6 +440,8 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Coordonnées »</td><td>Degrés décimaux (DD), degrés minutes (DMM), degrés minutes secondes (DMS), MGRS, UTM. Toucher les coordonnées en haut à gauche passe aussi de l'un à l'autre.</td></tr>
     <tr><td>« Distances »</td><td>Mètres / kilomètres, pieds / miles, yards / miles.</td></tr>
     <tr><td>« Azimuts »</td><td>Degrés + millièmes, degrés, millièmes (mils).</td></tr>
+    <tr><td>« Grille »</td><td>MGRS ou degrés décimaux (DD), pour la grille du menu du fond de carte.</td></tr>
+    <tr><td>« Choix d'un marqueur »</td><td>Catégories dans la roue, ou liste directe.</td></tr>
     <tr><td>« Réduire les infos de jeu »</td><td>Les pastilles du haut (perks, points « PC », Ruée, escorte) n'affichent plus que l'icône et les chiffres, en plus petit : la carte reste plus visible. Le nom reste dans l'infobulle. En portrait, ces pastilles se rangent sous l'encadré de votre indicatif ; sur un écran large, tout en haut au milieu.</td></tr>
     <tr><td>« Maintenir l'écran allumé », « Mode économie (GPS moins fréquent) », « Économie automatique sur batterie faible »</td><td>Les mêmes réglages que sur la page Réglages de l'accueil, ici pour ne pas quitter la partie.</td></tr>
     <tr><td>« Langue, guide, serveur… »</td><td>Replié : langue, manuel PDF, adresse du serveur, règles de confidentialité et version de l'app.</td></tr>
@@ -453,7 +456,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
       <p class="lead">Un <b>appui long</b> sur la carte (clic droit à la souris) ouvre la roue à cet endroit. Touchez une entrée ; « Traits », « Zones » et « Perks » passent en jaune et déploient leurs choix à côté (retouchez pour replier). Touchez à côté pour fermer.</p>
       <table class="w3">
         <thead><tr><th>Entrée</th><th>Ce qu'elle fait</th></tr></thead>
-        <tr><td><span class="sym">⌖</span> « Marqueurs »</td><td>Choisir une icône du catalogue BSE et la poser ici.</td></tr>
+        <tr><td><span class="sym">⌖</span> « Marqueurs »</td><td>Déploie les catégories d'icônes (Unités, Véhicules, Équipements, Bases, Points, Missions) ; en toucher une ouvre ses symboles.</td></tr>
         <tr><td><span class="sym">↗</span> « Traits »</td><td>Déploie <span class="ui">« Ligne »</span> ou <span class="ui">« Flèche »</span>.</td></tr>
         <tr><td><span class="sym">⬠</span> « Zones »</td><td>Déploie <span class="ui">« Polygone »</span>, <span class="ui">« Rectangle »</span>, <span class="ui">« Cercle »</span>. Ce sont des dessins, à ne pas confondre avec les zones de l'orga.</td></tr>
         <tr><td>« Mesure »</td><td>Mesurer depuis ce point (chapitre 13).</td></tr>
@@ -467,7 +470,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   </div>
   <h2>Poser un marqueur</h2>
   <ol class="steps">
-    <li>Appui long à l'endroit voulu → <span class="ui">« Marqueurs »</span>.</li>
+    <li>Appui long à l'endroit voulu → <span class="ui">« Marqueurs »</span> → une catégorie. Pour ouvrir directement la liste, sans les catégories : réglages → <span class="ui">« Choix d'un marqueur »</span> → <span class="ui">« Liste directe »</span>.</li>
     <li>Choisissez le symbole. Ils sont rangés en onglets : <span class="ui">« Unités »</span>, <span class="ui">« Véhicules »</span>, <span class="ui">« Équipements »</span>, <span class="ui">« Bases »</span>, <span class="ui">« Points »</span> et <span class="ui">« Missions »</span> (tâches tactiques : s'emparer, sécuriser, nettoyer, détruire, bloquer, fixer, contourner…). Faites défiler la barre d'onglets de côté, ou glissez à gauche / à droite sur les symboles pour changer d'onglet ; la grille défile de haut en bas. L'onglet horloge (« Récents ») reprend vos derniers symboles posés, et <span class="ui">« Rechercher »</span> cherche dans tous les onglets.</li>
     <li>Réglez ses options (tableau plus bas), puis <span class="ui">« Poser »</span>.</li>
   </ol>

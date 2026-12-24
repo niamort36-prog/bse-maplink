@@ -8,7 +8,7 @@ describe('Roue (D117)', () => {
       for (const [x, y] of [[0, 0], [width, 0], [width / 2, height / 2], [width, height]] as const)
         for (const count of [2, 7, 9, 10])
           for (let open = -1; open < count; open++)
-            for (const children of [2, 3, 4]) { // 4 : les perks de la roue, sans ceux des drapeaux
+            for (const children of [2, 3, 4, 6]) { // 4 : les perks de la roue, sans ceux des drapeaux ; 6 : les catégories de marqueurs
               const l = wheelLayout({ x, y, width, height, count, pin: count > 7 ? count - 1 : -1, open, children });
               const all = [...l.items, ...l.children];
               for (const p of all) {
@@ -18,7 +18,7 @@ describe('Roue (D117)', () => {
                 expect(l.cy + (p.y + 38) * l.scale).toBeLessThanOrEqual(height);
               }
               all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(75.9)));
-              expect(l.scale).toBeGreaterThan(0.75);
+              expect(l.scale).toBeGreaterThan(0.7); // le pire : 320 px de large, six catégories
             }
   });
   it('l\'élément épinglé est à gauche, le premier en haut sinon', () => {

@@ -2065,3 +2065,13 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Ajoutés : ORBAT (lire, construire côté orga, son groupe, son équipe), formations et secteurs, mission menée par le chef, mission préparée par
   l'orga, ordres de l'orga, outils de la carte, capture d'un drapeau, « Mes parties » et replay du joueur, sandbox et impression.
 - Pas de visite pour ce qui demande un matériel ou une autre app : Meshtastic, drones, mortier, BSE Médical. Le manuel les décrit.
+
+## D132 — Marqueurs par catégories, grille au choix, deux symboles redessinés
+
+- Demande du propriétaire. « Trou de combat » et « Barrage routier » étaient en traits de 1 px dans une image de 800 px, donc invisibles à la
+  taille d'un marqueur. Mêmes formes et mêmes noms de fichier, en trait épais cerné de noir, aux couleurs de FOB et du poste avancé. Les
+  marqueurs déjà posés prennent le nouveau dessin. Les originaux restent dans l'historique git.
+- « Marqueurs » déploie les six catégories dans la roue (comme Traits et Zones, D117) ; en toucher une ouvre la liste sur cet onglet. Réglage
+  « Choix d'un marqueur » : « Liste directe » rend l'ancien menu.
+- Réglage « Grille » : MGRS ou degrés décimaux. En degrés, le pas (1, 2 ou 5) suit le zoom ; en MGRS il reste à 1 km puis 10 km.
+- Réglages de l'appareil, comme les unités (D74). La carte imprimée garde son propre choix de coordonnées (D127).

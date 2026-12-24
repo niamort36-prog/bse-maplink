@@ -353,6 +353,8 @@ try {
   await press('contextmenu', off(20, -10));
   await shot('wheel', { markers: '=Marqueurs', lines: '=Traits', zones: '=Zones', measure: '=Mesure', photo: '=Photo', enemy: '=Ennemi', route: '=Cheminement', sight: '=Ligne de vue' });
   await tap('=Marqueurs');
+  await shot('marker-wheel', { units: '=Unités', bases: '=Bases' });
+  await tap('=Unités');
   await shot('markers', { tabs: '.icon-tabs', panel: '.icon-picker' });
   await tap('=Fermer');
   await player('soldier');

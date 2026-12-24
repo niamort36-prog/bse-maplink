@@ -137,7 +137,7 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Position du joueur (avec cap si disponible), alliés en temps réel.
 - Boutons : recentrer sur moi, verrouiller le nord / suivre le cap, plein écran, mode nuit (filtre rouge).
 - Coordonnées affichables au choix : lat/long, MGRS, UTM.
-- Option grille MGRS en surimpression.
+- Option grille en surimpression, MGRS ou degrés décimaux au choix (D132).
 
 ### 4.3 Couleurs ami / ennemi (BLUFOR / REDFOR)
 - **Côté joueur, la règle est fixe** : chaque joueur voit toujours **son équipe en BLUFOR (bleu)** et toute équipe adverse en **REDFOR (rouge)**, quelle que soit la couleur de l'équipe définie par l'orga. Les symboles OTAN suivent le même code (cadre ami bleu, cadre hostile rouge). Neutre en vert, inconnu en jaune.
@@ -155,7 +155,7 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 
 ### 4.5 Menu radial (roue)
 - **Appui long sur la carte** → une roue s'ouvre à cet endroit avec : Marqueurs, Traits, Zones, Mesure, Perks.
-- Sous-roue Marqueurs : liste d'icônes fournies dans `assets/icons/` (point de passage, objectif, ennemi infanterie, véhicule, sniper, danger, rally point…).
+- Sous-roue Marqueurs : catégories déployées dans la roue, puis leurs symboles (ou liste directe, au choix dans les réglages, D132) ; liste d'icônes fournies dans `assets/icons/` (point de passage, objectif, ennemi infanterie, véhicule, sniper, danger, rally point…).
 - Après choix : choix de la **faction / couleur** (ami, ennemi, neutre, inconnu + couleurs libres) puis pose.
 - Chaque marqueur affiche en **petit, en bas à droite, l'heure de pose** (HH:MM). Si le marqueur est modifié, l'heure est remplacée par l'heure de modification (garder l'historique en base).
 - **Tap sur un objet existant** → roue d'édition : modifier, déplacer, changer couleur, commentaire, supprimer, mesurer distance depuis moi.

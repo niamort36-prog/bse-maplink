@@ -614,7 +614,10 @@
     "noFix": "GPS position unavailable",
     "stopTracking": "Stop tracking",
     "compass": "Compass",
-    "grid": "MGRS grid",
+    "grids": {
+      "mgrs": "MGRS grid",
+      "dd": "Degree grid"
+    },
     "coords": "Coordinates",
     "formats": {
       "latlon": "Decimal degrees (DD)",
@@ -1358,6 +1361,17 @@
     "minutes": "{{n}} min"
   },
   "mapSettings": {
+    "grid": "Grid",
+    "gridFormats": {
+      "mgrs": "MGRS",
+      "dd": "Decimal degrees (DD)"
+    },
+    "gridHint": "Shown from the map background menu.",
+    "markerMenu": "Choosing a marker",
+    "markerMenus": {
+      "wheel": "Categories in the wheel",
+      "list": "Direct list"
+    },
     "title": "Map settings",
     "distance": "Distances",
     "angle": "Bearings",
@@ -1875,7 +1889,7 @@
       "route": "Route",
       "lineOfSight": "Line of sight",
       "bloodhound": "Tracking (bloodhound)",
-      "grid": "MGRS grid",
+      "grid": "Grid (MGRS or degrees)",
       "coords": "My position's coordinates"
     },
     "hints": {
@@ -1885,7 +1899,7 @@
       "route": "Waypoints with vibration.",
       "lineOfSight": "What can be seen from a point given the terrain.",
       "bloodhound": "Distance and direction to an ally or object.",
-      "grid": "MGRS grid in the layers menu.",
+      "grid": "Grid in the layers menu.",
       "coords": "Coordinates under the callsign; accuracy stays shown."
     }
   },

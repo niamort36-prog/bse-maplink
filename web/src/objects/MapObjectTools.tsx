@@ -12,7 +12,7 @@ import { hhmm } from './render';
 import { IconPicker } from './IconPicker';
 import { ObjectForm, type FormValue } from './ObjectForm';
 import { RadialMenu, type WheelItem } from './RadialMenu';
-import { ICON_CATALOG } from '../icons';
+import { ICON_CATALOG, ICON_CATEGORIES, type IconCategory } from '../icons';
 import { iconUrl } from '../icons/catalog';
 import { Icon } from '../ui/Icon';
 import { newId } from './outbox';
@@ -23,12 +23,17 @@ import { MAX_POINTS, thin } from '../mapimport/kml';
 
 /** Pose rapide depuis la roue : infanterie ennemie, modifiable ensuite. */
 const ENEMY_FILE = ICON_CATALOG.find((e) => e.key === 'infantry')?.files.hostile ?? null;
+/** Symbole qui montre chaque catégorie de marqueurs dans la roue (D132). */
+const CATEGORY_SAMPLE: Record<IconCategory, string> = {
+  units: 'infantry', vehicles: 'nato-truck', equipment: 'nato-heavy-mg', bases: 'structure-fob', points: 'rally-point', missions: 'task-seize',
+};
+const categoryImage = (c: IconCategory) => iconUrl(ICON_CATALOG.find((e) => e.key === CATEGORY_SAMPLE[c])?.files.friend ?? '');
 
 type LonLat = [number, number];
 type Mode =
   | { kind: 'idle' }
   | { kind: 'wheel'; at: LonLat; x: number; y: number }
-  | { kind: 'icons'; at: LonLat }
+  | { kind: 'icons'; at: LonLat; start?: IconCategory }
   | { kind: 'create'; objectKind: MapObjectKind; geometry: MapGeometry; style: FormValue['style'] }
   | { kind: 'draw'; objectKind: Exclude<MapObjectKind, 'marker' | 'photo'>; points: LonLat[] }
   | { kind: 'photo'; id: string }
@@ -326,6 +331,7 @@ export function MapObjectTools(props: Props) {
   }
 
   const coordFormat = useSettings((st) => st.coordFormat);
+  const markerMenu = useSettings((st) => st.markerMenu);
   const anchor = (o: ShownObject): LonLat => {
     const g = o.geometry;
     return g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
@@ -397,7 +403,14 @@ export function MapObjectTools(props: Props) {
     const shapes = (kinds: Array<[Exclude<MapObjectKind, 'marker' | 'photo'>, string]>): WheelItem[] =>
       kinds.map(([k, icon]) => ({ id: k, label: t(`objects.kind.${k}`), icon, onSelect: () => setMode({ kind: 'draw', objectKind: k, points: [mode.at] }) }));
     wheel = [
-      { id: 'markers', label: t('objects.markers'), icon: '⌖', onSelect: () => setMode({ kind: 'icons', at: mode.at }) },
+      {
+        id: 'markers',
+        label: t('objects.markers'),
+        icon: '⌖',
+        ...(markerMenu === 'wheel'
+          ? { children: ICON_CATEGORIES.map((c) => ({ id: c, label: t(`objects.iconCategory.${c}`), icon: '⌖', image: categoryImage(c), onSelect: () => setMode({ kind: 'icons' as const, at: mode.at, start: c }) })) }
+          : { onSelect: () => setMode({ kind: 'icons', at: mode.at }) }),
+      },
       { id: 'lines', label: t('objects.lines'), icon: '↗', children: shapes([['line', '╱'], ['arrow', '↗']]) },
       { id: 'zones', label: t('objects.zones'), icon: '⬠', children: shapes([['polygon', '⬠'], ['rectangle', '▭'], ['circle', '◯']]) },
       {
@@ -584,6 +597,7 @@ export function MapObjectTools(props: Props) {
 
       {mode.kind === 'icons' && (
         <IconPicker
+          start={mode.start}
           onCancel={close}
           onPick={(iconKey) =>
             setMode({ kind: 'create', objectKind: 'marker', geometry: { type: 'Point', coordinates: mode.at }, style: { iconKey, affiliation: 'hostile', color: '#FFD24D' } })

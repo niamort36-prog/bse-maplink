@@ -22,6 +22,10 @@ interface SettingsState {
   distanceUnit: DistanceUnit;
   angleUnit: AngleUnit;
   mgrsGrid: boolean;
+  /** Grille affichée : MGRS ou degrés décimaux (D132). */
+  gridFormat: 'mgrs' | 'dd';
+  /** « Marqueurs » : catégories dans la roue, ou liste directe (D132). */
+  markerMenu: 'wheel' | 'list';
   compass: boolean;
   /** Relief 3D (D69) : fond drapé sur le terrain, carte inclinable. */
   terrain3d: boolean;
@@ -45,6 +49,8 @@ export const useSettings = create<SettingsState>()(
       distanceUnit: 'metric',
       angleUnit: 'both',
       mgrsGrid: false,
+      gridFormat: 'mgrs',
+      markerMenu: 'wheel',
       compass: false,
       terrain3d: false,
       compactGameInfo: false,

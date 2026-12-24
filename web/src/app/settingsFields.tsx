@@ -59,6 +59,31 @@ export function LanguageField({ id = 'lang' }: { id?: string }) {
   );
 }
 
+/** Grille de la carte et choix d'un marqueur (D132). */
+export function MapChoiceFields({ prefix = '' }: { prefix?: string }) {
+  const { t } = useTranslation();
+  const settings = useSettings();
+  return (
+    <>
+      <div className="field">
+        <label htmlFor={`${prefix}grid`}>{t('mapSettings.grid')}</label>
+        <select id={`${prefix}grid`} value={settings.gridFormat} onChange={(e) => settings.set({ gridFormat: e.target.value as 'mgrs' | 'dd' })}>
+          <option value="mgrs">{t('mapSettings.gridFormats.mgrs')}</option>
+          <option value="dd">{t('mapSettings.gridFormats.dd')}</option>
+        </select>
+        <span className="hint">{t('mapSettings.gridHint')}</span>
+      </div>
+      <div className="field">
+        <label htmlFor={`${prefix}markers`}>{t('mapSettings.markerMenu')}</label>
+        <select id={`${prefix}markers`} value={settings.markerMenu} onChange={(e) => settings.set({ markerMenu: e.target.value as 'wheel' | 'list' })}>
+          <option value="wheel">{t('mapSettings.markerMenus.wheel')}</option>
+          <option value="list">{t('mapSettings.markerMenus.list')}</option>
+        </select>
+      </div>
+    </>
+  );
+}
+
 /** Écran allumé, économie de batterie et économie automatique. */
 export function PowerFields({ prefix = '' }: { prefix?: string }) {
   const { t } = useTranslation();

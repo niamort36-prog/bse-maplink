@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { forward } from 'mgrs';
-import { formatCoords, formatMgrs, fromUtm, gridSpacing, mgrsGrid, toUtm } from './coords';
+import { degreeGrid, formatCoords, formatMgrs, fromUtm, gridSpacing, mgrsGrid, toUtm } from './coords';
 import { measure } from './measure';
 import { profileFrom, samplingFor } from './profile';
 
@@ -49,6 +49,24 @@ describe('grille MGRS', () => {
   });
   it('trop de lignes : on n\'en trace aucune', () => {
     expect(mgrsGrid({ west: 0, south: 40, east: 5, north: 50 }, 1000)).toEqual([]);
+  });
+});
+
+describe('grille en degrés décimaux (D132)', () => {
+  it('pas rond, étiquettes exactes, lignes dans la vue', () => {
+    const b = { west: 1.387, south: 45.857, east: 1.398, north: 45.867 };
+    const lines = degreeGrid(b, 15);
+    expect(lines.filter((l) => l.axis === 'easting').map((l) => l.label)).toEqual(['1.388°E', '1.390°E', '1.392°E', '1.394°E', '1.396°E', '1.398°E']);
+    expect(lines.filter((l) => l.axis === 'northing').map((l) => l.label)).toEqual(['45.858°N', '45.860°N', '45.862°N', '45.864°N', '45.866°N']);
+  });
+  it('jamais plus d\'une ligne tous les 90 px, à tout zoom', () => {
+    for (let z = 5; z <= 20; z += 0.5) {
+      const deg = (400 * 360) / (512 * 2 ** z);
+      const v = degreeGrid({ west: -deg, south: 45, east: 0, north: 45 + deg / 2 }, z).filter((l) => l.axis === 'easting');
+      expect(v.length).toBeGreaterThan(0);
+      expect(v.length).toBeLessThanOrEqual(5);
+      expect(new Set(v.map((l) => l.label)).size).toBe(v.length);
+    }
   });
 });
 

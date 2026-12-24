@@ -4,7 +4,7 @@ import { ANGLE_UNITS, DISTANCE_UNITS, formatBearing, formatDistance, type AngleU
 import { useSettings } from '../state/settings';
 import { isNative } from '../platform/native';
 import { COORD_FORMATS, formatCoords, type CoordFormat } from '../tools/coords';
-import { AboutLines, ApiUrlField, GuideButton, LanguageField, PowerFields } from '../app/settingsFields';
+import { AboutLines, ApiUrlField, GuideButton, LanguageField, MapChoiceFields, PowerFields } from '../app/settingsFields';
 
 /** Point d'exemple quand le GPS ne répond pas encore (Saint-Just-le-Martel). */
 const SAMPLE: [number, number] = [1.3926, 45.8622];
@@ -74,6 +74,8 @@ export function MapSettingsPanel({ position, onClose }: { position: [number, num
         </select>
         <span className="hint data">{formatBearing(316, settings.angleUnit)}</span>
       </div>
+
+      <MapChoiceFields prefix="ms-" />
 
       <div className="field">
         <label htmlFor="ms-compact">{t('mapSettings.compactGameInfo')}</label>

@@ -101,6 +101,8 @@
 .radial-item.hostile { color: #fff; }
 .radial-item.hostile .radial-hex { fill: #D92B2B; stroke: #FF9A9A; }
 .radial-item img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 0 1px rgba(255,255,255,0.9)); }
+/* Catégories de marqueurs (D132) : même fond clair que la liste, sinon les symboles noirs se perdent. */
+.radial-item.child img { width: 40px; height: 28px; background: #ECEEE8; border-radius: 4px; padding: 2px; filter: none; }
 /* Losange rouge sur fond rouge : contour sombre pour qu'il se détache, comme sur le modèle. */
 .radial-item.hostile img { width: 34px; height: 34px; filter: drop-shadow(1.5px 0 0 #3A0000) drop-shadow(-1.5px 0 0 #3A0000) drop-shadow(0 1.5px 0 #3A0000) drop-shadow(0 -1.5px 0 #3A0000); }
 .draw-bar {
