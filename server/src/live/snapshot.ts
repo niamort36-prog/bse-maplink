@@ -4,7 +4,7 @@ import type { Db } from '../db/client.js';
 import { games, memberships, players, positions, teams, units } from '../db/schema.js';
 import type { Presence } from './presence.js';
 import { DEFAULT_AGGREGATION_ZOOM, modesOf, quickMessagesOf } from '../access/games.js';
-import { brRulesOf, disabledFeaturesOf } from '@bse/shared';
+import { brRulesOf, disabledFeaturesOf, sandboxBlockedOf } from '@bse/shared';
 
 /** Point de vue : l'orga voit tout ; un joueur voit son équipe (ou lui seul s'il n'en a pas). */
 export type Viewer = { kind: 'orga' } | { kind: 'player'; teamId: string | null; membershipId: string };
@@ -74,7 +74,7 @@ export async function loadLiveMember(db: Db, presence: Presence, membershipId: s
 }
 
 export async function buildSnapshot(db: Db, presence: Presence, gameId: string, viewer: Viewer): Promise<LiveSnapshot> {
-  const [game] = await db.select({ status: games.status, settings: games.settings }).from(games).where(eq(games.id, gameId));
+  const [game] = await db.select({ status: games.status, settings: games.settings, kind: games.kind }).from(games).where(eq(games.id, gameId));
   // Un joueur voit son équipe (ou lui seul) et les Marshalls rendus visibles (D93).
   // Battle Royale en solo (D99) : un joueur ne voit que lui-même.
   const solo = modesOf(game?.settings).includes('br') && brRulesOf((game?.settings as { brRules?: unknown } | null)?.brRules).solo;
@@ -117,7 +117,7 @@ export async function buildSnapshot(db: Db, presence: Presence, gameId: string, 
     serverTime: new Date().toISOString(),
     aggregationZoom,
     quickMessages: quickMessagesOf(game?.settings),
-    disabledFeatures: disabledFeaturesOf(game?.settings),
+    disabledFeatures: game?.kind === 'sandbox' ? sandboxBlockedOf(game.settings) : disabledFeaturesOf(game?.settings),
     view: viewer.kind === 'orga' ? 'omniscient' : { teamId: viewer.teamId },
     teams: teamRows,
     units: unitRows.map(

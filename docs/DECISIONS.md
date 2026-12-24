@@ -1958,3 +1958,19 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Le journal d'avant le début reste envoyé (et dans le fichier exporté) : il donne l'état de la carte au départ (zones, drapeaux,
   statuts). Il n'est ni affiché ni compté. Les messages hors découpe ne sont pas envoyés.
 - Pas concernés : les exports GPX / KML / GeoJSON, qui ont leurs propres bornes.
+
+## D125 — Sandbox : préparer un plan à plusieurs, hors partie
+
+- Demande du propriétaire : une carte pour tracer, placer des icônes et inviter par lien ou QR ; plans gardés, exportés et chargés ; options
+  bloquées aux invités ; gros pointillés jaunes autour de l'écran ; rien dans les replays.
+- Repose sur la sortie rapide (D59) : partie `kind = 'sandbox'`, une équipe, sans orga ni compte, `POST /sandboxes` (route à part : un
+  serveur pas à jour répond 404 au lieu d'ouvrir une sortie avec positions). Effacée après 7 jours, ou 10 min après sa fermeture.
+- **Aucune position** : on prépare souvent de chez soi. L'app n'en envoie pas et le serveur les refuse, anciennes versions comprises. Sans
+  orga, le replay n'est ouvert à personne.
+- Tout le monde modifie tout, sauf ce que l'hôte bloque (`SANDBOX_RIGHTS`, pour tous les invités à la fois). Un type bloqué ne se modifie
+  plus, même par son auteur : l'hôte peut figer le plan. Pose, modification et chargement sont refusés par le serveur.
+- Plans : 10 sur l'appareil (`bse.plans`, hors des caches effacés en quittant), fichier JSON `bse-maplink-plan`, 1000 éléments au plus. Sans
+  auteurs, sans photos (trop lourdes), sans éléments privés. « Remplacer » (hôte) ne vide la carte que si le plan a donné quelque chose.
+- Une partie et un sandbox cohabitent sur l'appareil, sinon préparer un plan ferait perdre la partie rejointe. Pendant le sandbox, la
+  partie ne reçoit plus la position du joueur ; c'est dit à l'ouverture.
+- L'entrée de l'accueil est désormais montrée aussi sur iPhone (D112 la cachait tant qu'elle n'ouvrait rien).

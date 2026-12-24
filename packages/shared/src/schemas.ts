@@ -232,6 +232,8 @@ export const playerProfileSchema = z.object({
     defaultBasemap: z.enum(BASEMAP_IDS),
     /** Sortie rapide (D59) : sans orga, une seule équipe, effacée à `expiresAt`. */
     quick: z.boolean(),
+    /** Sandbox (D125) : sortie sans compte aussi (`quick` vrai), pour dessiner un plan ; ni positions, ni replay. */
+    sandbox: z.boolean().optional(),
     expiresAt: z.string().nullable(),
   }),
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),

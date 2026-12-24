@@ -130,7 +130,8 @@ server/src
   integrations/       connecteurs (§10) : bus.ts (le cœur publie, les connecteurs s'abonnent),
                       webhooks/ (signature HMAC, nouveaux essais, anti-SSRF), exports/ (GeoJSON, GPX, KML, CoT),
                       refs/ (external_refs)
-  quick/              sortie rapide sans compte (D59) : création depuis la carte libre, fin par le créateur, purge à échéance (games/purge.ts)
+  quick/              sortie rapide sans compte (D59) : création depuis la carte libre, fin par le créateur, purge à échéance (games/purge.ts) ;
+                      sandbox (D125) : même création (`kind = 'sandbox'`), autorisations des invités, chargement d'un plan ; règles dans shared/sandbox.ts
   admin/              super-admin : clés API (création, révocation)
   mesh/routes.ts      relais Meshtastic (D73) : clé de chiffrement radio de l'équipe ; le relais lui-même est
                       `mesh:relay` → LiveService.recordRelayed
@@ -161,6 +162,8 @@ web/src
   referee/            RefereePanel (fenêtre du Marshall : visibilité, noter un joueur ou une unité) + RefereeAlerts (joueur)
   drones/             useDrones, DronesPanel (fenêtre du menu ☰), DroneVideo (hls.js, écran scindé),
                       DronePilotPage (page /drone ouverte dans DJI Pilot 2) ; couche carte map/dronesLayer.ts
+  sandbox/            sandbox (D125) : SandboxPage (ouvrir), SandboxPanel (participants, autorisations, plans), plans (mémoire de l'appareil `bse.plans`,
+                      lecture d'un fichier) ; l'écran reste PlayerMapPage, cadre `.sandbox-frame`
   demo/               démos de l'accueil (D110) : tours.ts (visites, textes fr / en), DemoPage, shots.json + public/demo
                       (écrans et place des boutons, écrits par scripts/demo-shots.mjs ; jamais à la main)
   moderation/         signalements et blocage (D108) : ReportForm (joueur), blocks (joueurs bloqués sur l'appareil), useReports +
@@ -408,6 +411,11 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **GitHub Pages** ne connaît pas les routes SPA : `404.html` est une copie
   de `index.html` (script `web/scripts/spa-fallback.mjs`).
 
+- **Partie et sandbox côte à côte** (D125) : `playerSession` garde deux sessions (`other`) ; `show()` bascule, `leave()` n'efface que les
+  caches portant l'identifiant de la session quittée. Un cache de partie doit donc avoir l'identifiant de la partie ou du membre dans sa clé.
+- **Sandbox** (D125) : `profile.game.quick` y est vrai aussi. Aucune position n'en part (client) ni n'y est acceptée (`LiveService.statusOf`).
+  Une nouvelle option à bloquer s'ajoute à `SANDBOX_RIGHTS` ; si elle touche une donnée partagée, le serveur la refuse aussi.
+
 ## Vérification
 
 Un changement n'est fini qu'une fois **vu tourner** : API + front lancés
@@ -446,4 +454,5 @@ sur un vrai téléphone.
 | 24. BSE Médical | ✅ connecteur (D103) : partie BSE Médical liée depuis « Intégrations », équipes rattachées, bouton médical qui ouvre BSE Médical sur la bonne partie et revient seul après la carte tirée, journal (joueur, heure, position), webhook, croix au replay (filtre, durée) ; essayé de bout en bout contre une partie d'essai Firebase, pas encore dans les apps natives |
 | 18. BravoSierraMortar | ✅ connecteur (D79) : session BSM liée depuis « Intégrations », mortier sur la carte de son équipe, trajectoire et obus en vol pour l'équipe qui tire, zone d'impact pour tous, alerte « touché » (et statut en option), journal, webhook ; vérifié contre une fausse base, jamais contre la vraie session Firebase |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
+| 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté |
 | 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |

@@ -47,7 +47,8 @@ export function useMapObjects({ socket, gameId, as, owner }: Options) {
     flushing.current = true;
     try {
       for (;;) {
-        const op = useOutbox.getState().ops[0];
+        // Seulement cette partie : la file peut aussi porter celle qui attend pendant un sandbox (D125).
+        const op = useOutbox.getState().ops.find((o) => o.gameId === gameId);
         if (!op) break;
         try {
           if (op.op === 'create') await api(`/games/${op.gameId}/objects`, { as, method: 'POST', body: op.body });
@@ -60,12 +61,12 @@ export function useMapObjects({ socket, gameId, as, owner }: Options) {
           if (err instanceof ApiRequestError && err.status === 401) break;
           void refresh();
         }
-        useOutbox.getState().shift();
+        useOutbox.getState().done(op);
       }
     } finally {
       flushing.current = false;
     }
-  }, [as, refresh]);
+  }, [as, gameId, refresh]);
 
   useEffect(() => {
     if (!socket || !gameId) return;

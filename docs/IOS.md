@@ -47,6 +47,8 @@ vérifié contre cette liste (résumé dans CLAUDE.md) ; l'état ci-dessous se t
 Bouton « Démo » de l'accueil (D110) : dire dans les notes que ce sont des visites guidées d'une app complète, pas une
 version d'essai (règle 2.2).
 
+Sandbox (D125) : dire dans les notes que l'entrée ouvre un plan partagé, sans position ni replay, et comment l'ouvrir (aucun compte).
+
 Notes de vérification : signaler le filtre, le signalement (drapeau à côté d'un message) et la suppression du compte
 (console, en bas) au vérificateur.
 

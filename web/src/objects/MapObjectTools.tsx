@@ -387,6 +387,9 @@ export function MapObjectTools(props: Props) {
   // Profils d'options (D95) : sans marqueurs, ni marqueurs, ni tracés, ni zones, ni ennemi d'un geste.
   const hiddenIds = new Set<string>([
     ...(props.hidden?.includes('markers') ? ['markers', 'lines', 'zones', 'enemy'] : []),
+    // Sandbox (D125) : icônes et tracés se bloquent séparément.
+    ...(props.hidden?.includes('icons') ? ['markers', 'enemy'] : []),
+    ...(props.hidden?.includes('drawings') ? ['lines', 'zones'] : []),
     ...(props.hidden?.includes('photos') ? ['photo'] : []),
     ...(props.hidden?.includes('measure') ? ['measure'] : []),
   ]);

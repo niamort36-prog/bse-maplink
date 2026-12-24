@@ -186,6 +186,12 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Envoyer un **ordre** depuis une discussion, à ses subordonnés qui la lisent (D122) ; dans « Équipe », à sa seule branche, avec choix des groupes s'il y en a plusieurs (D123) ; avec accusé de réception. L'orga vise un nœud de l'arbre (il descend à tous ceux en dessous).
 - Génération de QR de grade inférieur directement depuis le téléphone.
 
+### 4.10 Sandbox (D125)
+- Depuis l'accueil, sans compte : une carte hors partie pour dessiner un plan, seul ou à plusieurs (invitation par lien ou QR code).
+- Mêmes outils qu'en partie ; celui qui l'a ouvert peut bloquer des options à ses invités.
+- Gros pointillés jaunes autour de l'écran. Aucune position partagée, aucun replay.
+- Plans gardés en petit nombre sur l'appareil, exportés en fichier pour les partager, et rechargés.
+
 ---
 
 ## 5. Perks (système modulaire)

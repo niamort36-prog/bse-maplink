@@ -406,6 +406,19 @@ Refus : `NO_POSITION` (position du chef inconnue), `NO_TEAMMATE`. `DELETE` lève
 Socket : `stance:update` (même contenu, à chaque changement) et `stance:alert` (mon chef vient de me placer).
 `PATCH /games/{gameId}/members/{membershipId}` `{ individualRole }` change la fonction d'un subordonné.
 
+## Sandbox (D125)
+
+Plan à plusieurs, hors partie. `POST /sandboxes` (`nickname`, `name` facultatif) l'ouvre sans compte et renvoie la session de l'hôte. Les
+invitations, les objets de la carte et le temps réel sont ceux d'une partie ; les positions sont refusées et il n'y a pas de replay.
+
+| Route (session joueur) | Effet |
+|---|---|
+| `PUT /me/sandbox/rights` `{ "blocked": ["drawings"] }` | Options bloquées pour tous les invités (hôte seulement) : `icons`, `drawings`, `photos`, `editOthers`, `plans`, `measure`, `route`, `lineOfSight` |
+| `POST /me/sandbox/plan` `{ "objects": [...], "replace": false }` | Ajoute un plan (1000 éléments au plus) → `{ created, skipped }` ; `replace` vide d'abord la carte partagée (hôte seulement) |
+| `POST /me/quick-game/end` | Ferme le sandbox (hôte) ; il est effacé quelques minutes après |
+
+Fichier de plan : `{ "format": "bse-maplink-plan", "version": 1, "name", "savedAt", "objects": [{ "kind", "geometry", "style", "label", "comment" }] }`.
+
 ## Terrains enregistrés (D96)
 
 Tag `terrains` (droit `games`), comptes orga seulement. `POST /games/{gameId}/terrains` `{ name, terrainId? }`

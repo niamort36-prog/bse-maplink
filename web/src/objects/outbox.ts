@@ -19,8 +19,7 @@ export type ShownObject = MapObject & { pending?: boolean };
 interface OutboxState {
   ops: OutboxOp[];
   push: (op: OutboxOp) => void;
-  shift: () => void;
-  dropGame: (gameId: string) => void;
+  done: (op: OutboxOp) => void;
 }
 
 export const useOutbox = create<OutboxState>()(
@@ -28,8 +27,7 @@ export const useOutbox = create<OutboxState>()(
     (set) => ({
       ops: [],
       push: (op) => set((s) => ({ ops: [...s.ops, op] })),
-      shift: () => set((s) => ({ ops: s.ops.slice(1) })),
-      dropGame: (gameId) => set((s) => ({ ops: s.ops.filter((o) => o.gameId !== gameId) })),
+      done: (op) => set((s) => ({ ops: s.ops.filter((o) => o !== op) })),
     }),
     { name: 'bse.outbox', partialize: ({ ops }) => ({ ops }) },
   ),

@@ -27,7 +27,7 @@ export async function deleteGames(app: FastifyInstance, ids: string[]): Promise<
 }
 
 /**
- * Parties échues : sorties rapides passé leur échéance (D59), et parties
+ * Parties échues : sorties rapides (D59) et sandbox (D125) passé leur échéance, et parties
  * finies depuis plus longtemps que leur durée de conservation (§9).
  */
 export async function purgeExpiredGames(app: FastifyInstance, now = new Date()): Promise<{ quick: number; standard: number }> {
@@ -36,7 +36,7 @@ export async function purgeExpiredGames(app: FastifyInstance, now = new Date()):
     .from(games)
     .where(
       or(
-        and(eq(games.kind, 'quick'), lt(games.expiresAt, now)),
+        and(inArray(games.kind, ['quick', 'sandbox']), lt(games.expiresAt, now)),
         and(
           eq(games.kind, 'standard'),
           isNotNull(games.endedAt),
@@ -46,7 +46,7 @@ export async function purgeExpiredGames(app: FastifyInstance, now = new Date()):
     );
   if (expired.length === 0) return { quick: 0, standard: 0 };
   await deleteGames(app, expired.map((g) => g.id));
-  const quick = expired.filter((g) => g.kind === 'quick').length;
+  const quick = expired.filter((g) => g.kind !== 'standard').length;
   const result = { quick, standard: expired.length - quick };
   app.log.info(result, 'parties échues effacées');
   return result;

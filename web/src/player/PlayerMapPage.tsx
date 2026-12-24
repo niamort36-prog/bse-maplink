@@ -2,7 +2,7 @@ import { useBlocked } from '../moderation/blocks';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { BASEMAPS } from '../map/basemaps';
 import { TacticalMap } from '../map/TacticalMap';
 import { openLocationSettings, useGeolocation } from '../platform/geolocation';
@@ -12,6 +12,7 @@ import { ServerBadge } from '../ui/ServerBadge';
 import { usePlayerProfile } from './usePlayerProfile';
 import { PlayerMenu } from './PlayerMenu';
 import { QuickGamePanel } from './QuickGamePanel';
+import { SandboxPanel } from '../sandbox/SandboxPanel';
 import { usePlayerSession } from '../state/playerSession';
 import { useLiveGame } from '../live/useLiveGame';
 import { usePositionSender } from '../live/usePositionSender';
@@ -22,7 +23,7 @@ import { setLowPower } from '../map/power';
 import { useClock } from '../ui/useClock';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { BLUFOR_COLOR, canEditObject, canLeadStance, channelOrderRecipients, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES, stanceUnits, type StanceInput } from '@bse/shared';
+import { BLUFOR_COLOR, canEditObject, canLeadStance, channelOrderRecipients, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES, sandboxCanEdit, stanceUnits, type StanceInput } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
 import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
@@ -64,7 +65,7 @@ import { MeshPanel } from '../mesh/MeshPanel';
 import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
-import type { LiveSnapshot, MissionAlertKind, PositionInput, RefereeNote, ZoneAlert } from '@bse/shared';
+import type { LiveSnapshot, MapGeometry, MissionAlertKind, PositionInput, RefereeNote, ZoneAlert } from '@bse/shared';
 import { vibrate } from '../platform/notify';
 import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
@@ -106,6 +107,9 @@ const NO_NAMES: ReadonlyMap<string, string> = new Map();
 /** Carte brouillée : aucun marqueur ni dessin affiché (référence stable). */
 const NO_OBJECTS: ShownObject[] = [];
 const NO_GHOSTS: Ghost[] = [];
+const NO_RIGHTS: string[] = [];
+
+const pointsOfGeometry = (g: MapGeometry): LonLat[] => (g.type === 'Point' ? [g.coordinates] : g.type === 'LineString' ? g.coordinates : g.coordinates[0]!);
 
 /** Cible du suivi « bloodhound » : un allié (position live) ou un objet de la carte. */
 type Track = { kind: 'member' | 'object'; id: string; name: string };
@@ -128,18 +132,27 @@ export function PlayerMapPage() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | 'sandbox' | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
   const [inviteFirst, setInviteFirst] = useState(false);
   const { profile, offline, refresh: refreshProfile } = usePlayerProfile();
+  // Sandbox (D125) : un plan à plusieurs, hors partie. Aucune position ne part, ni par le réseau ni par radio.
+  const sandbox = !!profile?.game.sandbox;
+  const sandboxHost = sandbox && profile!.level <= LEVEL.commander;
+  const navigate = useNavigate();
+  const wasSandbox = useRef(sandbox);
+  // Sandbox fini (échéance, fermé par l'hôte) : la partie en attente reprend depuis l'accueil, pas dans cet écran.
+  useEffect(() => {
+    if (wasSandbox.current && !sandbox) navigate('/', { replace: true });
+  }, [sandbox, navigate]);
   const token = usePlayerSession((st) => st.token);
   // App Android (D66) : pendant une partie, la position continue écran éteint (notification visible).
   const geo = useGeolocation(
     !locationNotice.pending,
     economy.on,
-    profile ? { title: t('native.trackingTitle', { game: profile.game.name }), message: t('native.trackingMessage') } : undefined,
+    profile && !sandbox ? { title: t('native.trackingTitle', { game: profile.game.name }), message: t('native.trackingMessage') } : undefined,
   );
   const sendDirect = useMemo(
     () => (isNative && token ? (p: PositionInput) => nativePost(`${apiBase()}/api/v1/me/position`, token, p) : undefined),
@@ -159,12 +172,12 @@ export function PlayerMapPage() {
   const fix = geo.kind === 'fix' ? geo.fix : null;
   const live = useLiveGame({ token: profile ? token : null, cacheId: profile?.membershipId ?? null });
   const liveStatus = live.snapshot?.gameStatus ?? profile?.game.status;
-  usePositionSender(profile ? fix : null, live.connection, economy.on, live.sendPosition, profile ? {
+  usePositionSender(profile && !sandbox ? fix : null, live.connection, economy.on, live.sendPosition, profile && !sandbox ? {
     membershipId: profile.membershipId,
     enabled: liveStatus === 'running' || liveStatus === 'paused',
     clockSkew: live.clockSkew,
     sendBacklog: live.sendBacklog,
-  } : undefined, profile ? sendDirect : undefined);
+  } : undefined, profile && !sandbox ? sendDirect : undefined);
 
   // Profil lu en cache faute de réseau : on le relit dès que le lien revient.
   useEffect(() => {
@@ -181,7 +194,7 @@ export function PlayerMapPage() {
   const marshal = Boolean(profile?.marshal);
   // Profils d'options (D95) : outils retirés par l'orga (jamais au Marshall).
   const disabledList = live.snapshot?.disabledFeatures;
-  const off = useMemo(() => new Set(marshal ? [] : (disabledList ?? [])), [marshal, disabledList]);
+  const off = useMemo(() => new Set(marshal || sandboxHost ? [] : (disabledList ?? [])), [marshal, sandboxHost, disabledList]);
   useGridLayer(map, settings.mgrsGrid && !off.has('grid'));
   useEffect(() => {
     if (off.has('bloodhound')) setTrack(null);
@@ -453,6 +466,7 @@ export function PlayerMapPage() {
   // Même règle que le serveur, pour ne proposer que ce qui sera accepté (le serveur tranche).
   const canEdit = (o: ShownObject) => {
     if (!profile) return false;
+    if (sandbox) return sandboxCanEdit(profile, o, [...off]);
     const ownerMember = members.find((m) => m.membershipId === o.ownerMembershipId);
     return canEditObject(
       { kind: 'member', membershipId: profile.membershipId, teamId: profile.team?.id ?? null, unitId: profile.unit?.id ?? null, level: profile.level },
@@ -473,12 +487,28 @@ export function PlayerMapPage() {
   const clockNow = useClock(needClock);
   const now = Math.max(perks.now, clockNow);
   const banner =
-    gameStatus === 'paused' ? t('live.paused') : gameStatus === 'ended' || gameStatus === 'archived' ? t('live.ended') : gameStatus === 'open' || gameStatus === 'draft' ? t('live.notRunning') : null;
+    gameStatus === 'paused' ? t('live.paused') : gameStatus === 'ended' || gameStatus === 'archived' ? t(sandbox ? 'sandbox.closed' : 'live.ended') : gameStatus === 'open' || gameStatus === 'draft' ? t('live.notRunning') : null;
 
   const locate = (lon: number, lat: number) => {
     setPanel(null);
     map?.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 17) });
   };
+  const showPlan = useCallback(
+    (objs: ReadonlyArray<{ geometry?: unknown }>, duration = 800) => {
+      const pts = objs.flatMap((o) => pointsOfGeometry(o.geometry as MapGeometry));
+      if (!map || !pts.length) return;
+      const [w, s, e, n] = bboxOf(pts);
+      map.fitBounds([[w, s], [e, n]], { padding: 80, maxZoom: 17, duration });
+    },
+    [map],
+  );
+  // Invité qui arrive sur la France entière : on l'amène au plan, une fois.
+  const planSeen = useRef(false);
+  useEffect(() => {
+    if (!sandbox || !map || planSeen.current || !objects.objects.length) return;
+    planSeen.current = true;
+    if (map.getZoom() < 9) showPlan(objects.objects, 0);
+  }, [sandbox, map, objects.objects, showPlan]);
   const actor = useMemo(
     () => ({ kind: 'member' as const, membershipId: profile?.membershipId ?? '', teamId: profile?.team?.id ?? null, unitId: profile?.unit?.id ?? null, level: profile?.level ?? 99 }),
     [profile?.membershipId, profile?.team?.id, profile?.unit?.id, profile?.level],
@@ -545,7 +575,7 @@ export function PlayerMapPage() {
   const drones = useDrones(live.socket, profile?.game.id ?? null, 'player');
   // Relais Meshtastic (D73) : positions et statuts de l'équipe par radio quand le réseau manque.
   const mesh = useMesh({
-    gameId: profile?.game.id ?? null,
+    gameId: sandbox ? null : (profile?.game.id ?? null),
     teamId: profile?.team?.id ?? null,
     membershipId: profile?.membershipId ?? null,
     socket: live.socket,
@@ -777,7 +807,7 @@ export function PlayerMapPage() {
         <RefereePanel profile={profile} snapshot={live.snapshot} onVisibility={setProfile} onLocate={locate} onClose={() => setPanel(null)} />
       )}
       {profile && <RefereeAlerts notes={refNotes} onDismiss={(key) => setRefNotes((list) => list.filter((n) => n.key !== key))} />}
-      {profile && !marshal && !panel && !menuOpen && <StatusPicker
+      {profile && !marshal && !sandbox && !panel && !menuOpen && <StatusPicker
           status={me?.status ?? 'alive'}
           onChange={(status) => {
             live.sendStatus(status);
@@ -792,7 +822,7 @@ export function PlayerMapPage() {
         {profile && (
           <div style={{ marginTop: 6 }}>
             <strong style={{ color: 'var(--gold)' }}>{profile.callsign || profile.nickname}</strong>
-            <span className="dim"> · {profile.rankLabel}{profile.unit ? ` · ${profile.unit.name}` : ''}</span>
+            <span className="dim"> · {sandbox ? t('sandbox.title') : profile.rankLabel}{profile.unit ? ` · ${profile.unit.name}` : ''}</span>
             {offline && <div className="hint">{t('player.offlineProfile')}</div>}
             {economy.auto && <div className="hint"><Icon name="battery" /> {t('live.economyAuto')}</div>}
             {objects.pendingCount + chat.pendingCount > 0 && (
@@ -839,6 +869,11 @@ export function PlayerMapPage() {
         {profile && (
           <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
             <Icon name="mail" />{chat.unread.total + missionAcks + chat.toAck.length > 0 && <span className="count-badge">{chat.unread.total + missionAcks + chat.toAck.length}</span>}
+          </button>
+        )}
+        {sandbox && (
+          <button className="btn btn-icon btn-primary" aria-label={t('sandbox.open')} title={t('sandbox.open')} aria-expanded={panel === 'sandbox'} onClick={() => { setMenuOpen(false); setPanel((p) => (p === 'sandbox' ? null : 'sandbox')); }}>
+            <Icon name="pencil" />
           </button>
         )}
         {profile && marshal && (
@@ -904,12 +939,12 @@ export function PlayerMapPage() {
             setMenuOpen(false);
             setPanel('orbat');
           }}
-          onOpenDrones={() => {
+          onOpenDrones={sandbox ? undefined : () => {
             setMenuOpen(false);
             setPanel('drones');
           }}
           droneCount={drones.drones.length}
-          onOpenMesh={() => {
+          onOpenMesh={sandbox ? undefined : () => {
             setMenuOpen(false);
             setPanel('mesh');
           }}
@@ -924,6 +959,26 @@ export function PlayerMapPage() {
             setInviteFirst(true);
             setMenuOpen(true);
           }}
+        />
+      )}
+      {panel === 'sandbox' && profile && sandbox && (
+        <SandboxPanel
+          name={profile.game.name}
+          host={sandboxHost}
+          blocked={disabledList ?? NO_RIGHTS}
+          members={members}
+          objects={objects.objects}
+          onInvite={() => {
+            setPanel(null);
+            setInviteFirst(true);
+            setMenuOpen(true);
+          }}
+          onShow={(p) => {
+            // Téléphone : la fenêtre couvre la carte.
+            if (window.innerWidth < 760) setPanel(null);
+            showPlan(p.objects);
+          }}
+          onClose={() => setPanel(null)}
         />
       )}
       {panel === 'mesh' && profile && <MeshPanel hasKey={mesh.hasKey} onClose={() => setPanel(null)} />}
@@ -1090,6 +1145,7 @@ export function PlayerMapPage() {
         </div>
       )}
     </div>
+    {sandbox && <div className="sandbox-frame" aria-hidden />}
     {locationNotice.pending && <LocationNotice onAccept={locationNotice.accept} />}
     {watched && profile && <DroneVideo gameId={profile.game.id} drone={watched} as="player" onClose={() => setWatching(null)} />}
     </div>

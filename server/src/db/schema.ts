@@ -67,7 +67,7 @@ export const games = pgTable('games', {
   endedAt: timestamp('ended_at', { withTimezone: true }),
   /** Null pour une sortie rapide (D59), créée sans compte, ou si le compte a été supprimé (D108). */
   createdBy: uuid('created_by').references(() => accounts.id, { onDelete: 'set null' }),
-  /** `standard` (console) ou `quick` (sortie rapide depuis la carte, D59). */
+  /** `standard` (console), `quick` (sortie rapide depuis la carte, D59) ou `sandbox` (D125). */
   kind: text('kind').notNull().default('standard'),
   /** Sortie rapide : effacée entièrement passé ce moment. */
   expiresAt: timestamp('expires_at', { withTimezone: true }),

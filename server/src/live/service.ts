@@ -56,8 +56,9 @@ export class LiveService {
   private async statusOf(gameId: string): Promise<string> {
     const cached = this.gameStatus.get(gameId);
     if (cached && Date.now() - cached.at < STATUS_TTL_MS) return cached.status;
-    const [row] = await this.app.db.select({ status: games.status }).from(games).where(eq(games.id, gameId));
-    const status = row?.status ?? 'draft';
+    const [row] = await this.app.db.select({ status: games.status, kind: games.kind }).from(games).where(eq(games.id, gameId));
+    // Sandbox (D125) : on prépare un plan, souvent de chez soi. Aucune position n'est acceptée ni gardée.
+    const status = !row || row.kind === 'sandbox' ? 'draft' : row.status;
     this.gameStatus.set(gameId, { status, at: Date.now() });
     return status;
   }

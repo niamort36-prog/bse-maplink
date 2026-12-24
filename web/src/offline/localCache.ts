@@ -11,10 +11,10 @@ export function readCache<T>(key: string, fallback: T): T {
   }
 }
 
-/** Efface les caches d'une session finie : ce qu'elle permettait de voir ne doit pas rester sur l'appareil. */
-export function purgeCache(prefixes: readonly string[]): void {
+/** Efface les caches d'une session finie : ce qu'elle permettait de voir ne doit pas rester sur l'appareil. `only` : seulement les clés qui contiennent un de ces textes. */
+export function purgeCache(prefixes: readonly string[], only?: readonly string[]): void {
   try {
-    for (const key of Object.keys(localStorage)) if (prefixes.some((p) => key.startsWith(p))) localStorage.removeItem(key);
+    for (const key of Object.keys(localStorage)) if (prefixes.some((p) => key.startsWith(p)) && (!only || only.some((x) => key.includes(x)))) localStorage.removeItem(key);
   } catch {
     // Stockage indisponible : rien à effacer.
   }

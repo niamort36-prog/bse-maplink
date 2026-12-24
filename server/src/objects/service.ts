@@ -13,6 +13,9 @@ import {
   type UpdateMapObject,
   type UnitNode,
   cleanText,
+  sandboxBlockedOf,
+  sandboxCanDraw,
+  sandboxCanEdit,
 } from '@bse/shared';
 import type { Db } from '../db/client.js';
 import { games, mapObjectHistory, mapObjects, memberships, players, teams, units } from '../db/schema.js';
@@ -192,8 +195,9 @@ export class ObjectService {
       unitId = null;
     } else {
       // Profils d'options (D95) : l'orga peut retirer les marqueurs ou les photos aux joueurs.
-      const [g] = await this.db.select({ settings: games.settings }).from(games).where(eq(games.id, gameId));
-      const off = disabledFeaturesOf(g?.settings);
+      const [g] = await this.db.select({ settings: games.settings, kind: games.kind }).from(games).where(eq(games.id, gameId));
+      if (g?.kind === 'sandbox' && !sandboxCanDraw(actor.level, input.kind, sandboxBlockedOf(g.settings))) throw forbidden('L\'hôte du sandbox a bloqué cette option.');
+      const off = g?.kind === 'sandbox' ? [] : disabledFeaturesOf(g?.settings);
       if (off.includes(input.kind === 'photo' ? 'photos' : 'markers')) throw forbidden(input.kind === 'photo' ? 'L\'orga a retiré les photos dans cette partie.' : 'L\'orga a retiré les marqueurs et dessins dans cette partie.');
       if (scope === 'all') throw new HttpError(400, 'VALIDATION', 'Le partage à toutes les équipes est réservé à l\'orga.');
       await this.checkRecipient(gameId, actor.teamId, input.recipientMembershipId ?? null);
@@ -228,7 +232,9 @@ export class ObjectService {
     if (!stored || stored.deleted || stored.object.gameId !== gameId || !canSeeObject(actor, stored.facts, unitList)) {
       throw notFound('Objet introuvable.');
     }
-    if (!canEditObject(actor, stored.facts, stored.ownerUnitId, unitList)) throw forbidden('Vous ne pouvez pas modifier cet objet.');
+    const [sandbox] = actor.kind === 'member' ? await this.db.select({ settings: games.settings }).from(games).where(and(eq(games.id, gameId), eq(games.kind, 'sandbox'))) : [];
+    const allowed = actor.kind === 'member' && sandbox ? sandboxCanEdit(actor, stored.object, sandboxBlockedOf(sandbox.settings)) : canEditObject(actor, stored.facts, stored.ownerUnitId, unitList);
+    if (!allowed) throw forbidden('Vous ne pouvez pas modifier cet objet.');
     return stored;
   }
 

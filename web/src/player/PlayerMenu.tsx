@@ -52,9 +52,10 @@ export function PlayerMenu({
   const ranks = useAsync(() => api<Rank[]>(`/games/${gameId}/ranks`, { as: 'player' }), [gameId]);
 
   // Sortie rapide (D59) : seul son créateur (commandant) la termine ; tout est effacé quelques minutes après.
+  const sandbox = !!profile.game.sandbox;
   const quickHost = profile.game.quick && profile.level === LEVEL.commander && profile.game.status !== 'ended';
   const endQuick = async () => {
-    if (!confirm(t('quick.endConfirm'))) return;
+    if (!confirm(t(sandbox ? 'sandbox.endConfirm' : 'quick.endConfirm'))) return;
     try {
       await api('/me/quick-game/end', { as: 'player', method: 'POST' });
       onClose();
@@ -64,7 +65,7 @@ export function PlayerMenu({
   };
 
   const quit = async () => {
-    if (!confirm(t('join.leaveConfirm'))) return;
+    if (!confirm(t(sandbox ? 'sandbox.leaveConfirm' : 'join.leaveConfirm'))) return;
     await api('/me/logout', { as: 'player', method: 'POST' }).catch(() => {});
     leave();
     navigate('/', { replace: true });
@@ -84,7 +85,7 @@ export function PlayerMenu({
           <InvitePanel
             gameId={gameId}
             as="player"
-            viewerLevel={profile.level}
+            viewerLevel={sandbox ? LEVEL.squadLeader : profile.level}
             viewerUnitId={profile.level > LEVEL.commander ? (profile.unit?.id ?? null) : null}
             teams={[team]}
             units={units.data}
@@ -120,7 +121,7 @@ export function PlayerMenu({
       </ul>
       {profile.game.quick && (
         <p className="hint">
-          {t('quick.limits', { date: profile.game.expiresAt ? new Date(profile.game.expiresAt).toLocaleString(i18n.language, { weekday: 'long', hour: '2-digit', minute: '2-digit' }) : '' })}
+          {t(sandbox ? 'sandbox.limits' : 'quick.limits', { date: profile.game.expiresAt ? new Date(profile.game.expiresAt).toLocaleString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '' })}
         </p>
       )}
       <div className="row-actions" style={{ margin: '1rem 0 0' }}>
@@ -136,8 +137,8 @@ export function PlayerMenu({
           </button>
         )}
         {canInvite && <button className="btn btn-primary" onClick={() => setInviting(true)}>{t('player.invite')}</button>}
-        <button className="btn" onClick={() => void quit()}>{t('join.leave')}</button>
-        {quickHost && <button className="btn btn-danger" onClick={() => void endQuick()}>{t('quick.end')}</button>}
+        <button className="btn" onClick={() => void quit()}>{t(sandbox ? 'sandbox.leave' : 'join.leave')}</button>
+        {quickHost && <button className="btn btn-danger" onClick={() => void endQuick()}>{t(sandbox ? 'sandbox.end' : 'quick.end')}</button>}
       </div>
     </div>
   );

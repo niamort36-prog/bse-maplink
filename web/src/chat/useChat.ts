@@ -10,12 +10,12 @@ import { notify, vibrate } from '../platform/notify';
 import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, ordersToAck, threadOf, upsertMessage, upsertOrder, type PendingSend, type ThreadKey } from './model';
 
 /** File hors ligne des messages et ordres (§7) : persistée, envoyée dans l'ordre. */
-const usePending = create<{ list: PendingSend[]; push: (p: PendingSend) => void; shift: () => void }>()(
+const usePending = create<{ list: PendingSend[]; push: (p: PendingSend) => void; done: (p: PendingSend) => void }>()(
   persist(
     (set) => ({
       list: [],
       push: (p) => set((s) => ({ list: [...s.list, p] })),
-      shift: () => set((s) => ({ list: s.list.slice(1) })),
+      done: (p) => set((s) => ({ list: s.list.filter((x) => x !== p) })),
     }),
     { name: 'bse.chatOutbox', partialize: ({ list }) => ({ list }) },
   ),
@@ -75,7 +75,7 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
     flushing.current = true;
     try {
       for (;;) {
-        const p = usePending.getState().list[0];
+        const p = usePending.getState().list.find((x) => x.gameId === gameId);
         if (!p) break;
         try {
           const path = p.type === 'message' ? 'messages' : 'channel' in p.body ? 'channel-orders' : 'orders';
@@ -87,12 +87,12 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
           if (err instanceof ApiRequestError && (err.code === 'NETWORK' || err.status === 401)) break;
           setRefused(err);
         }
-        usePending.getState().shift();
+        usePending.getState().done(p);
       }
     } finally {
       flushing.current = false;
     }
-  }, [as]);
+  }, [as, gameId]);
 
   useEffect(() => {
     if (!socket || !gameId) return;

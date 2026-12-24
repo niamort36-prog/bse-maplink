@@ -13,6 +13,7 @@ const GamePage = lazy(() => import('../console/GamePage').then((m) => ({ default
 const ReplayPage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayPage })));
 const ReplayFilePage = lazy(() => import('../replay/ReplayPage').then((m) => ({ default: m.ReplayFilePage })));
 const ApiKeysPage = lazy(() => import('../console/ApiKeysPage').then((m) => ({ default: m.ApiKeysPage })));
+const SandboxPage = lazy(() => import('../sandbox/SandboxPage').then((m) => ({ default: m.SandboxPage })));
 const DronePilotPage = lazy(() => import('../drones/DronePilotPage').then((m) => ({ default: m.DronePilotPage })));
 const PrivacyPage = lazy(() => import('./PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
 const FlagCodePage = lazy(() => import('../flags/FlagCodePage').then((m) => ({ default: m.FlagCodePage })));
@@ -31,6 +32,7 @@ export function App() {
             <Route path="/drone" element={<DronePilotPage />} />
             <Route path="/confidentialite" element={<PrivacyPage />} />
             <Route path="/app" element={<PlayerMapPage />} />
+            <Route path="/sandbox" element={<SandboxPage />} />
             <Route path="/join" element={<JoinPage />} />
             <Route path="/join/:token" element={<JoinPage />} />
             <Route path="/f/:code" element={<FlagCodePage />} />

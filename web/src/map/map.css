@@ -646,3 +646,6 @@
 @media (max-height: 500px) {
   .map-pane:has(.player-panel:not(.measure-panel)) .map-hud { visibility: hidden; }
 }
+
+/* Sandbox (D125) : gros pointillés jaunes tout autour de l'écran, on n'est pas en mission. */
+.sandbox-frame { position: fixed; inset: 0; z-index: 45; pointer-events: none; border: 7px dashed #ffd24d; }

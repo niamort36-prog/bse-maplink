@@ -47,6 +47,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
       title: 'Durée de conservation',
       body: [
         "Les données d'une partie (positions, messages, objets, photos, journal) servent au replay. Elles sont effacées automatiquement à la fin de la durée de conservation choisie par l'organisateur (90 jours après la fin de la partie par défaut), ou plus tôt si l'organisateur supprime la partie. Une sortie rapide sans compte est effacée d'elle-même à son échéance (72 h au plus).",
+        "Un sandbox (plan dessiné à plusieurs) ne reçoit aucune position et n'a pas de replay. Pseudos, messages, éléments et photos y sont effacés 7 jours après son ouverture, ou quelques minutes après sa fermeture. Les plans que vous gardez restent sur votre appareil, jusqu'à ce que vous les supprimiez ; un fichier exporté ne contient aucun nom d'auteur.",
         "Quand vous quittez une partie, votre accès est supprimé ; votre historique reste dans le replay de la partie.",
         "Sur l'appareil, l'app garde une copie de la partie pour fonctionner sans réseau ; elle est effacée quand vous quittez la partie.",
       ],
