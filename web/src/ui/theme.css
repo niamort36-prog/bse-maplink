@@ -318,8 +318,8 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
 .home-ground { position: absolute; inset: 0; background: url('../app/assets/home-terrain.webp') center / cover; }
 /* Décor animé (D129) : la photo déborde du cadre et glisse lentement, les symboles posés dessus la suivent. */
 .home-ground.live { inset: -12%; animation: home-drift 120s ease-in-out infinite; }
-.home-unit { position: absolute; width: 46px; opacity: 0; animation: home-unit 20s linear infinite; }
-.home-orbit { position: absolute; left: 52%; top: 48%; opacity: 0; animation: home-fade 46s linear 5s infinite; }
+.home-unit { position: absolute; width: 46px; opacity: 0; animation: home-unit 15s linear both; }
+.home-orbit { position: absolute; left: 52%; top: 48%; opacity: 0; animation: home-fade 75s linear 14s infinite; }
 .home-orbit img { display: block; width: 62px; margin: -19px 0 0 -31px; animation: home-orbit 23s linear infinite; }
 @keyframes home-drift {
   0%, 100% { transform: translate(0, 0); }
@@ -332,13 +332,13 @@ fieldset.field legend { font: 600 0.9rem var(--font-nav); text-transform: upperc
   18%, 78% { opacity: 0.6; }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
 }
-@keyframes home-fade { 0%, 100% { opacity: 0; } 12%, 80% { opacity: 0.6; } }
+@keyframes home-fade { 0%, 48%, 100% { opacity: 0; } 6%, 42% { opacity: 0.6; } }
 /* L'icône tourne autour du point en restant droite, comme le drone en jeu. */
 @keyframes home-orbit {
   from { transform: rotate(0deg) translateX(110px) rotate(0deg); }
   to { transform: rotate(360deg) translateX(110px) rotate(-360deg); }
 }
-@media (prefers-reduced-motion: reduce) { .home-ground.live, .home-unit, .home-orbit, .home-orbit img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .home-ground.live, .home-orbit, .home-orbit img { animation: none; } .home-unit { display: none; } }
 .home-credit { position: absolute; right: 0.6rem; bottom: 3.9rem; font-size: 0.7rem; text-shadow: 0 0 3px #000; }
 .home-top {
   position: absolute; z-index: 1; top: max(1.25rem, env(safe-area-inset-top)); right: max(1.25rem, env(safe-area-inset-right));

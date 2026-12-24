@@ -2033,5 +2033,7 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Demande du propriétaire : sur ordinateur et tablette (debout comprise), retirer « © IGN », faire glisser lentement la photo, avec des
   symboles alliés et hostiles et un drone en orbite, transparents, en fondu. Le téléphone garde la photo fixe et sa mention.
 - La Licence Ouverte demande de citer la source : sur grand écran, la mention passe dans les réglages (« Photo de l'accueil »).
+- Trois symboles au plus, qui arrivent un par un toutes les 5 à 16 s, à une place et dans une direction tirées au hasard (le propriétaire
+  trouvait la première version trop chargée).
 - Décor seulement (aucune position réelle), animé en CSS : rien ne tourne quand l'onglet est caché, et tout s'arrête si l'appareil
   demande moins d'animations. Chargé à part, pour ne pas retarder l'accueil.
