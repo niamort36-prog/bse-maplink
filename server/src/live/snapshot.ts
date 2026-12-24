@@ -97,7 +97,8 @@ export async function buildSnapshot(db: Db, presence: Presence, gameId: string, 
   const teamRows = await db
     .select({ id: teams.id, name: teams.name, color: teams.color })
     .from(teams)
-    .where(viewer.kind === 'orga' ? eq(teams.gameId, gameId) : inArray(teams.id, viewer.teamId ? [viewer.teamId] : []));
+    .where(viewer.kind === 'orga' ? eq(teams.gameId, gameId) : inArray(teams.id, viewer.teamId ? [viewer.teamId] : []))
+    .orderBy(asc(teams.createdAt));
 
   const unitRows =
     viewer.kind === 'orga' || viewer.teamId

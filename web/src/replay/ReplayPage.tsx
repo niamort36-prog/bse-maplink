@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 import { REPLAY_FILE_FORMAT, type ReplayFile } from '@bse/shared';
 import { apiDownload } from '../api/client';
+import { GameNav } from '../console/GameNav';
 import { ConsoleLayout } from '../console/ConsoleLayout';
 import { errorMessage } from '../ui/errors';
 import { useReplay, type ReplaySource } from './useReplay';
@@ -32,16 +33,19 @@ export function ReplayPage() {
   };
 
   return (
-    <ConsoleLayout>
-      <p><Link to={`/console/games/${gameId}`}>← {t('replay.backToGame')}</Link></p>
-      <div className="topbar">
-        <h1 style={{ margin: 0 }}>{t('replay.title')}</h1>
-        <div className="row-actions">
-          <button className="btn" onClick={() => setGeneration((g) => g + 1)}>{t('replay.refresh')}</button>
-          <button className="btn" onClick={download}>{t('replay.export')}</button>
-          <Link className="btn" to="/console/replay">{t('replay.openFile')}</Link>
-        </div>
-      </div>
+    <ConsoleLayout
+      nav={<GameNav gameId={gameId} current="replay" />}
+      head={
+        <>
+          <h1>{t('replay.title')}</h1>
+          <div className="row-actions">
+            <button className="btn" onClick={() => setGeneration((g) => g + 1)}>{t('replay.refresh')}</button>
+            <button className="btn" onClick={download}>{t('replay.export')}</button>
+            <Link className="btn" to="/console/replay">{t('replay.openFile')}</Link>
+          </div>
+        </>
+      }
+    >
       {error && <p className="error" role="alert">{error}</p>}
       <Player key={generation} source={{ kind: 'api', gameId }} />
     </ConsoleLayout>
@@ -73,15 +77,17 @@ export function ReplayFilePage() {
   }, [initial]);
 
   return (
-    <ConsoleLayout>
-      <p><Link to="/console">← {t('console.games')}</Link></p>
-      <div className="topbar">
-        <h1 style={{ margin: 0 }}>{file ? `${t('replay.title')} — ${file.meta.game.name}` : t('replay.fileTitle')}</h1>
-        <label className="btn">
-          {t('replay.openFile')}
-          <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && void open(e.target.files[0])} />
-        </label>
-      </div>
+    <ConsoleLayout
+      head={
+        <>
+          <h1>{file ? `${t('replay.title')} — ${file.meta.game.name}` : t('replay.fileTitle')}</h1>
+          <label className="btn">
+            {t('replay.openFile')}
+            <input type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && void open(e.target.files[0])} />
+          </label>
+        </>
+      }
+    >
       {error && <p className="error" role="alert">{error}</p>}
       {!file && <p className="dim">{t('replay.fileHint')}</p>}
       {file && <Player key={file.exportedAt + file.meta.game.id} source={{ kind: 'file', file }} />}

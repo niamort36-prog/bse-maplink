@@ -1191,6 +1191,17 @@ paths:
                           - coords
                     createdAt:
                       type: string
+                    coverAt:
+                      nullable: true
+                      type: string
+                    teamCount:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                    playerCount:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
                   required:
                     - id
                     - name
@@ -1216,6 +1227,9 @@ paths:
                     - medicLink
                     - disabledFeatures
                     - createdAt
+                    - coverAt
+                    - teamCount
+                    - playerCount
                   additionalProperties: false
     post:
       summary: Créer une partie
@@ -4901,6 +4915,319 @@ paths:
                 required:
                   - error
                 additionalProperties: false
+  /api/v1/games/{gameId}/cover:
+    get:
+      summary: Photo de la partie
+      tags:
+        - parties
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema: {}
+        "404":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    put:
+      summary: "Choisir la photo de la partie : JPEG, PNG ou WebP en base64, 1 Mo au
+        plus"
+      tags:
+        - parties
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  maxLength: 1398106
+                  format: base64
+                  pattern: ^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$
+              required:
+                - image
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+    delete:
+      summary: Retirer la photo de la partie
+      tags:
+        - parties
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a1
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
   /api/v1/games/{gameId}/teams:
     get:
       summary: Équipes de la partie
@@ -5029,11 +5356,9 @@ paths:
                   minLength: 1
                   maxLength: 60
                 color:
-                  default: "#A48323"
                   type: string
                   pattern: ^#[0-9a-fA-F]{6}$
                 defaultSidc:
-                  default: null
                   nullable: true
                   type: string
                   maxLength: 30
@@ -8974,12 +9299,10 @@ paths:
                   type: object
                   properties:
                     iconKey:
-                      default: null
                       nullable: true
                       type: string
                       maxLength: 80
                     affiliation:
-                      default: unknown
                       type: string
                       enum:
                         - friend
@@ -8987,70 +9310,56 @@ paths:
                         - neutral
                         - unknown
                     color:
-                      default: "#FFD24D"
                       type: string
                       pattern: ^#[0-9a-fA-F]{6}$
                     width:
-                      default: 3
                       type: number
                       minimum: 1
                       maximum: 12
                     dashed:
-                      default: false
                       type: boolean
                     pattern:
-                      default: none
                       type: string
                       enum:
                         - none
                         - barbed
                         - fortified
                     fill:
-                      default: false
                       type: boolean
                     fillPattern:
-                      default: solid
                       type: string
                       enum:
                         - solid
                         - grid
                         - hatch
                     arrowStyle:
-                      default: line
                       type: string
                       enum:
                         - line
                         - axis
                     fillOpacity:
-                      default: 0.2
                       type: number
                       minimum: 0
                       maximum: 1
                     radius:
-                      default: null
                       nullable: true
                       type: number
                       minimum: 1
                       maximum: 50000
                     photoId:
-                      default: null
                       nullable: true
                       type: string
                       format: uuid
                       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                     showTime:
-                      default: true
                       type: boolean
                 label:
-                  default: ""
                   type: string
                   maxLength: 60
                 comment:
-                  default: ""
                   type: string
                   maxLength: 500
                 shareScope:
-                  default: team
                   type: string
                   enum:
                     - self
@@ -9059,13 +9368,11 @@ paths:
                     - player
                     - all
                 recipientMembershipId:
-                  default: null
                   nullable: true
                   type: string
                   format: uuid
                   pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                 teamId:
-                  default: null
                   nullable: true
                   type: string
                   format: uuid
@@ -17170,55 +17477,45 @@ paths:
                   type: object
                   properties:
                     color:
-                      default: "#FFD24D"
                       type: string
                       pattern: ^#[0-9a-fA-F]{6}$
                     fillOpacity:
-                      default: 0.15
                       type: number
                       minimum: 0
                       maximum: 1
                     width:
-                      default: 2
                       type: number
                       minimum: 1
                       maximum: 12
                     dashed:
-                      default: false
                       type: boolean
                     pattern:
-                      default: none
                       type: string
                       enum:
                         - none
                         - barbed
                         - fortified
                     fillPattern:
-                      default: solid
                       type: string
                       enum:
                         - solid
                         - grid
                         - hatch
                     iconKey:
-                      default: null
                       nullable: true
                       type: string
                       maxLength: 80
                     radius:
-                      default: null
                       nullable: true
                       type: number
                       minimum: 1
                       maximum: 50000
                     gridSize:
-                      default: null
                       nullable: true
                       type: integer
                       minimum: 1
                       maximum: 50000
                     hideName:
-                      default: false
                       type: boolean
                 visibility:
                   type: object
@@ -37896,7 +38193,6 @@ paths:
                       - mission.assigned
                       - mission.resolved
                 active:
-                  default: true
                   type: boolean
       parameters:
         - schema:

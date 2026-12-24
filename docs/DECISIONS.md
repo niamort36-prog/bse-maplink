@@ -1867,3 +1867,15 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   bouton ouvert à la fois ; le retoucher le replie.
 - Place calculée par `objects/wheel.ts` (pur, testé) : la roue se décale du strict nécessaire, et se réduit sur les plus
   petits écrans, pour que tout reste visible. Une nouvelle entrée à sous-choix n'a qu'à donner `children`.
+
+## D118 — Console orga : menu à gauche, terrain en fond, cases transparentes
+
+- Demande du propriétaire, sur maquettes : son fond de carte sombre derrière des cases à 65 % d'opacité, menu à gauche partout,
+  nom de la partie et avancement en haut. Direct du modèle 1, Général et Perks du modèle 3, Mes parties du modèle 1.
+- Sous 1000 px, le menu redevient une ligne qui défile sous le nom de la partie. Styles dans `console/console.css`.
+- L'avancement remplace les boutons de statut ; chaque passage est confirmé. « Équipes » et « Grades » ne font plus qu'une fenêtre.
+- Général : liste de préparation déduite des données (rien à cocher à la main), outils des joueurs en tuiles.
+- Perks : une seule barre d'enregistrement pour tous les changements de la fenêtre.
+- Photo de partie (`game_covers`, 1 Mo au plus, réduite sur l'appareil) : vue des seuls orgas, sinon le terrain du fond.
+- Correction : depuis zod 4, `.partial()` remettait les valeurs par défaut des champs non envoyés (renommer une équipe lui rendait
+  sa couleur d'origine ; déplacer un marqueur effaçait son étiquette et son partage). Tout schéma de modification passe par `patchOf`.

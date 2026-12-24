@@ -573,6 +573,14 @@ export const rushState = pgTable('rush_state', {
   victoryAt: timestamp('victory_at', { withTimezone: true }),
 });
 
+/** Photo d'une partie dans la liste de la console (D118) ; à part de `games`, relue à chaque requête. */
+export const gameCovers = pgTable('game_covers', {
+  gameId: uuid('game_id').primaryKey().references(() => games.id, { onDelete: 'cascade' }),
+  mime: text('mime').notNull(),
+  image: bytea('image').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 /**
  * Images superposées à la carte (D100), importées par l'orga. L'image est gardée telle
  * qu'envoyée (réduite par l'appareil) ; placement, recadrage et opacité sont dans `placement`.

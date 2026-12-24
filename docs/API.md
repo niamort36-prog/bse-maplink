@@ -39,7 +39,7 @@ couvre `GET`, `write` tout le reste. Une route hors de ses droits répond
 
 | Ressource | Routes |
 |---|---|
-| `games` | parties, équipes, grades, membres, ORBAT, zones (et journal), perks, invitations |
+| `games` | parties (et leur photo : `GET`, `PUT`, `DELETE /games/{id}/cover`), équipes, grades, membres, ORBAT, zones (et journal), perks, invitations |
 | `live` | photo live, historique, positions ; **connexion temps réel** (Socket.IO) |
 | `objects` | marqueurs et dessins de la carte |
 | `messages` | chat, ordres et signalements |

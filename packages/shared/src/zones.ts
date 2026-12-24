@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from './patch.js';
 import { FILL_PATTERNS, LINE_PATTERNS, mapGeometrySchema, GEOMETRY_OF_KIND } from './map-objects.js';
 import { LEVEL } from './roles.js';
 import { gridProblem } from './grid.js';
@@ -132,7 +133,7 @@ export const zonePatchSchema = z
     name: zoneFields.name,
     type: z.enum(ZONE_TYPES),
     geometry: mapGeometrySchema,
-    style: zoneStyleSchema.partial(),
+    style: patchOf(zoneStyleSchema),
     visibility: zoneVisibilitySchema,
     triggers: z.array(zoneTriggerSchema).max(10),
   })

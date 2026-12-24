@@ -747,16 +747,17 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <ol class="steps">
     <li>Accueil → <span class="ui">« Console orga »</span> : connectez-vous, ou créez un compte.</li>
     <li><span class="ui">« Mes parties »</span> liste vos parties et leur statut, et <span class="ui">« Replays »</span> celles qui ont commencé : chaque orga ne voit que les parties dont il est orga. Le super-admin voit seulement les siennes, sauf s'il coche <span class="ui">« Voir aussi les parties des autres orgas (super-admin) »</span> (choix gardé sur l'appareil).</li>
-    <li><span class="ui">« Nouvelle partie »</span> : un nom, puis <span class="ui">« Créer »</span>. La partie naît en <b>brouillon</b>.</li>
-    <li><span class="ui">« Replays »</span> : chaque partie commencée avec son bouton <span class="ui">« ▶ Replay »</span>, et <span class="ui">« Ouvrir un fichier »</span> pour revoir un fichier <code>.replay.json</code> exporté (lu sur l'appareil, rien n'est envoyé).</li>
-    <li><span class="ui">« Accueil »</span>, en haut, ramène à l'accueil de l'app (rejoindre une partie, carte, réglages) sans vous déconnecter.</li>
+    <li><span class="ui">« Nouvelle partie »</span> : un nom, puis <span class="ui">« Créer »</span> ; si vous avez des terrains enregistrés, vous pouvez partir de l'un d'eux. La partie naît en <b>brouillon</b>.</li>
+    <li>Une carte par partie : <span class="ui">« Ouvrir »</span>, puis <span class="ui">« Invitations »</span> avant le jeu ou <span class="ui">« Replay »</span> dès qu'elle a commencé. L'appareil photo, sur la carte, choisit une photo de la partie (vue des orgas seulement) ; la corbeille la retire et le terrain dessiné revient.</li>
+    <li><span class="ui">« Ouvrir un fichier »</span>, en haut, pour revoir un fichier <code>.replay.json</code> exporté (lu sur l'appareil, rien n'est envoyé).</li>
+    <li>La maison, en bas du menu (en haut sur téléphone), ramène à l'accueil de l'app (rejoindre une partie, carte, réglages) sans vous déconnecter.</li>
     <li><span class="ui">« Supprimer mon compte »</span>, en bas : avec votre mot de passe, efface définitivement le compte, vos terrains et QR de drapeaux, et les parties dont vous êtes le seul orga (avec leurs replays). Les parties partagées restent à leurs autres orgas.</li>
   </ol>
-  <p>Une partie a onze onglets : <span class="ui">« Général »</span>, <span class="ui">« Direct »</span>, <span class="ui">« Équipes »</span>, <span class="ui">« Grades »</span>, <span class="ui">« ORBAT »</span>, <span class="ui">« Perks »</span>, <span class="ui">« Modes de jeu »</span>, <span class="ui">« Missions »</span>, <span class="ui">« Invitations »</span>, <span class="ui">« Joueurs »</span>, <span class="ui">« Intégrations »</span>. La console marche aussi sur téléphone (les onglets défilent). Le bouton <span class="ui">« ▶ Replay »</span> est en haut à droite.</p>
+  <p>Le menu d'une partie est à gauche sur ordinateur, sur une ligne qui défile sur téléphone : <b>Préparer</b> (<span class="ui">« Général »</span>, <span class="ui">« Équipes et grades »</span>, <span class="ui">« ORBAT »</span>, <span class="ui">« Invitations »</span>), <b>Régler le jeu</b> (<span class="ui">« Modes de jeu »</span>, <span class="ui">« Perks »</span>, <span class="ui">« Missions »</span>), <b>En jeu</b> (<span class="ui">« Direct »</span>, <span class="ui">« Joueurs »</span>, <span class="ui">« Replay »</span>) et <b>Relier</b> (<span class="ui">« Intégrations »</span>). Le nom de la partie et son avancement restent en haut.</p>
   <h2>Préparer une partie : l'ordre conseillé</h2>
   <ol class="steps">
     <li><b>Général</b> : emprise du terrain, fond de carte, dates.</li>
-    <li><b>Équipes</b>, puis <b>Grades</b>.</li>
+    <li><b>Équipes et grades</b>.</li>
     <li><b>ORBAT</b> : sections, groupes, fréquences.</li>
     <li><b>Direct</b> : zones et marqueurs de préparation (posables dès le brouillon).</li>
     <li><b>Perks</b> et <b>Modes de jeu</b>.</li>
@@ -767,15 +768,17 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h1 id="c21" class="sub-chap"><span class="kicker" style="display:block">Chapitre 21</span>Onglet Général</h1>
   <table class="w3">
     <thead><tr><th>Champ</th><th>Effet</th></tr></thead>
+    <tr><td>« Préparation »</td><td>Ce qui est prêt et ce qui manque (dates, terrain, équipes, ORBAT, invitations) ; toucher une ligne ouvre sa fenêtre. Mode de jeu, perks et missions sont facultatifs.</td></tr>
+    <tr><td>« La partie » → « Modifier »</td><td>Ouvre les champs qui suivent.</td></tr>
     <tr><td>« Nom de la partie », « Description »</td><td>Affichés aux joueurs.</td></tr>
     <tr><td>« Début », « Fin », « Fuseau horaire »</td><td>Dates de la partie.</td></tr>
     <tr><td>« Fond de carte par défaut »</td><td>Le fond qu'ont les joueurs en arrivant (ils peuvent en changer).</td></tr>
     <tr><td>« Zoom de repli en escouades »</td><td>En dessous de ce zoom, les membres se replient sur le symbole de leur escouade.</td></tr>
-    <tr><td>« Messages rapides »</td><td>Un par ligne, 12 au plus : proposés aux joueurs en un geste dans le chat.</td></tr>
+    <tr><td>« Messages rapides »</td><td>Écrivez-en un puis <b>+</b> ; ✕ le retire. 12 au plus, proposés aux joueurs en un geste dans le chat.</td></tr>
     <tr><td>« Emprise du terrain »</td><td>Cadrez le terrain sur la carte puis <span class="ui">« Utiliser la vue actuelle »</span>. Sert au cadrage et au téléchargement hors ligne des joueurs. <span class="ui">« Effacer l'emprise »</span> la retire.</td></tr>
-    <tr><td>« Outils des joueurs »</td><td>Ce que les joueurs ont sur le téléphone. Un profil coche tout d'un coup : <span class="ui">« Complet »</span>, <span class="ui">« Réaliste »</span> (sans ligne de vue, suivi ni cheminement) ou <span class="ui">« Minimal »</span> (carte, positions et messages) ; chaque case se change ensuite (<span class="ui">« Personnalisé »</span>). Appliqué tout de suite, même en cours de partie ; le Marshall garde tout.</td></tr>
+    <tr><td>« Outils des joueurs »</td><td>Ce que les joueurs ont sur le téléphone. Une tuile dorée est disponible, une tuile grise est retirée. Un profil règle tout d'un coup : <span class="ui">« Complet »</span>, <span class="ui">« Réaliste »</span> (sans ligne de vue, suivi ni cheminement) ou <span class="ui">« Minimal »</span> (carte, positions et messages) ; chaque tuile se change ensuite (<span class="ui">« Personnalisé »</span>). Appliqué tout de suite, même en cours de partie ; le Marshall garde tout.</td></tr>
     <tr><td>« Terrains enregistrés »</td><td>Gardez la partie comme modèle : nommez-la puis <span class="ui">« Enregistrer comme terrain »</span> (ou choisissez <span class="ui">« à la place de … »</span> pour mettre à jour un terrain). Il garde l'emprise, le fond, les réglages et modes de jeu, les équipes, grades, ORBAT, perks, vos marqueurs et dessins, zones et drapeaux ; ni joueurs, ni messages, ni photos. Dans une nouvelle partie <b>en brouillon</b>, <span class="ui">« Charger ici »</span> : les équipes et unités de même nom sont reprises, le reste ajouté. L'escorté est à redésigner. <span class="ui">« Exporter »</span> / <span class="ui">« Importer un fichier… »</span> passent un terrain à un autre orga.</td></tr>
-    <tr><td>« Statut »</td><td>Boutons <span class="ui">« Passer à : … »</span> (tableau ci-dessous).</td></tr>
+    <tr><td>Avancement, en haut</td><td>Les étapes soulignées se touchent pour y passer, après confirmation (tableau ci-dessous).</td></tr>
     <tr><td>« Conservation de l'historique (jours) »</td><td>Durée après la fin avant l'effacement automatique de la partie et de tout son historique (replay, positions, messages, photos). La date est affichée.</td></tr>
     <tr><td>« Supprimer la partie »</td><td>Effacement définitif, après confirmation. Impossible en cours ou en pause : terminez-la d'abord.</td></tr>
   </table>
@@ -794,10 +797,10 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 <section class="chap" id="c22">
   <div class="kicker">Chapitre 22</div>
   <h1>Équipes et grades</h1>
-  <h2>Onglet Équipes</h2>
-  <p><span class="ui">« Nom de l'équipe »</span>, <span class="ui">« Couleur (console uniquement) »</span>, puis <span class="ui">« Ajouter l'équipe »</span>. Autant d'équipes que nécessaire.</p>
+  <h2>Équipes</h2>
+  <p><span class="ui">« Nom de l'équipe »</span>, <span class="ui">« Couleur (console uniquement) »</span>, puis <span class="ui">« Ajouter l'équipe »</span>. Autant d'équipes que nécessaire. Le nom et la couleur se changent ensuite directement dans la liste.</p>
   <div class="panel"><div class="ptitle">BLUFOR / REDFOR</div><p>La couleur ne sert qu'à la console. Sur son téléphone, chaque joueur voit toujours son camp en <span style="color:var(--friend)"><b>bleu</b></span> et l'adversaire en <span style="color:var(--hostile)"><b>rouge</b></span> : pas de confusion possible.</p></div>
-  <h2>Onglet Grades</h2>
+  <h2>Grades</h2>
   <p>Quatre niveaux, dont vous choisissez le nom (par défaut : Commandant, Capitaine, Chef de groupe, Soldat). Le niveau, lui, fixe les droits : voir l'annexe A. Nommer un chef d'unité dans l'ORBAT lui donne le grade de sa fonction.</p>
 
   <h1 id="c23" class="sub-chap"><span class="kicker" style="display:block">Chapitre 23</span>ORBAT</h1>
@@ -855,10 +858,10 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <div class="kicker">Chapitre 26</div>
   <h1>Direct</h1>
   <p class="lead">La vue omnisciente : tout le terrain, tous les joueurs des deux camps, en temps réel.</p>
-  <figure><img src="img/console-direct.jpg" alt=""><figcaption>Onglet Direct : la carte à gauche, les sous-onglets à droite</figcaption></figure>
+  <figure><img src="img/console-direct.jpg" alt=""><figcaption>Direct : la carte à gauche, les fenêtres à droite</figcaption></figure>
   <table class="w2">
     <thead><tr><th>Sous-onglet</th><th>Contenu</th></tr></thead>
-    <tr><td>« Joueurs »</td><td>Par équipe : statut, rôle, unité, connecté ou non, <span class="ui">« vu il y a … »</span>. <span class="ui">« Retirer »</span> exclut un joueur (session révoquée). En tête, replié, <span class="ui">« Unités affichées »</span> filtre la carte : équipes, <span class="ui">« Tout »</span> (chacun son symbole de près, l'escouade en dézoomant), <span class="ui">« Groupes seulement »</span> (un symbole par unité à tout zoom, plus de joueurs isolés) ou <span class="ui">« Sections seulement »</span> (groupes et équipes de feu remontent à leur section) ; décocher une unité la masque avec ses sous-unités ; <span class="ui">« Tout réafficher »</span> annule. Affichage de l'appareil seulement.</td></tr>
+    <tr><td>« Joueurs »</td><td>Par équipe : unité, rôle, point vert si connecté, statut s'il est touché ou hors jeu, et <span class="ui">« vu il y a … »</span> quand la position date. Toucher un joueur centre la carte sur lui. <span class="ui">« Retirer »</span> exclut un joueur (session révoquée). En tête, replié, <span class="ui">« Unités affichées »</span> filtre la carte : équipes, <span class="ui">« Tout »</span> (chacun son symbole de près, l'escouade en dézoomant), <span class="ui">« Groupes seulement »</span> (un symbole par unité à tout zoom, plus de joueurs isolés) ou <span class="ui">« Sections seulement »</span> (groupes et équipes de feu remontent à leur section) ; décocher une unité la masque avec ses sous-unités ; <span class="ui">« Tout réafficher »</span> annule. Affichage de l'appareil seulement.</td></tr>
     <tr><td>« Messages »</td><td>Tous les canaux en <span class="ui">« Écoute »</span>, le canal orga, les annonces à <span class="ui">« Toutes les équipes »</span>, et <span class="ui">« Staff »</span> : entre orgas et Marshalls, jamais lu des joueurs.</td></tr>
     <tr><td>« Ordres »</td><td>Tous les ordres et leurs accusés ; l'orga peut aussi en donner.</td></tr>
     <tr><td>« Zones »</td><td>Tracer et régler les zones (chapitre 27).</td></tr>
@@ -893,7 +896,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Visible par »</td><td>Toutes les équipes, Certaines équipes, Orga seulement.</td></tr>
     <tr><td>« Déclencheurs »</td><td>Aucun par défaut : zone visuelle, sans alerte. <span class="ui">« Ajouter un déclencheur »</span> (tableau suivant).</td></tr>
   </table>
-  <figure><img src="img/console-zone.jpg" alt=""><figcaption>La fiche d'une zone et un déclencheur</figcaption></figure>
+  <figure><img src="img/console-zone.jpg" alt=""><figcaption>Direct → Zones : les outils de tracé et la liste des zones</figcaption></figure>
   <h2>Un déclencheur</h2>
   <table class="w3">
     <tr><td>« Quand »</td><td>À l'entrée, ou à la sortie.</td></tr>
@@ -945,7 +948,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 <section class="chap" id="c28">
   <div class="kicker">Chapitre 28</div>
   <h1>Perks</h1>
-  <p class="lead">Pour chaque équipe, cochez les perks accordés et réglez-les, puis <span class="ui">« Enregistrer »</span>. Les joueurs les lancent depuis la roue, partie en cours.</p>
+  <p class="lead">Dans la liste, cochez les perks accordés à chaque équipe ; toucher un perk ouvre ses réglages, équipe par équipe. Une barre rappelle les changements à <span class="ui">« Enregistrer »</span>. Les joueurs les lancent depuis la roue, partie en cours.</p>
   <table class="w3">
     <thead><tr><th>Réglage commun</th><th>Effet</th></tr></thead>
     <tr><td>« Utilisations »</td><td>Nombre de lancers ; vide = illimité. Le compteur « N utilisé(s) » suit la partie.</td></tr>
@@ -961,7 +964,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>Verrou, Alarme</td><td>Perks de drapeau (chapitre 29), avec leur durée et leur rayon.</td></tr>
   </table>
   <h2>Points de commandement</h2>
-  <p>Cochez <span class="ui">« Économie de perks (points de commandement) »</span> en haut de l'onglet : les objectifs rapportent des points à l'équipe, ses chefs les dépensent pour lancer les perks accordés plus bas (les utilisations et la recharge restent).</p>
+  <p>Au bas de la liste, ouvrez <span class="ui">« Économie de perks (points de commandement) »</span> et activez-la : les objectifs rapportent des points à l'équipe, ses chefs les dépensent pour lancer les perks accordés (les utilisations et la recharge restent).</p>
   <table class="w3">
     <thead><tr><th>Réglage</th><th>Effet</th></tr></thead>
     <tr><td>« Points au départ »</td><td>Ce que chaque équipe a en commençant.</td></tr>
@@ -977,7 +980,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
 <section class="chap" id="c29">
   <div class="kicker">Chapitre 29</div>
   <h1>Modes de jeu : drapeaux</h1>
-  <figure><img src="img/console-drapeaux.jpg" alt=""><figcaption>Onglet Modes de jeu : les drapeaux sur la carte, leurs conditions fléchées, la liste à droite</figcaption></figure>
+  <figure><img src="img/console-drapeaux.jpg" alt=""><figcaption>Modes de jeu : les règles de capture, puis la carte et la liste des drapeaux</figcaption></figure>
   <h2>Mettre en place</h2>
   <ol class="steps">
     <li>Onglet <span class="ui">« Modes de jeu »</span>, puis le sous-onglet <span class="ui">« Capture de drapeaux »</span>. Chaque mode a son sous-onglet (<span class="ui">« Capture de drapeaux »</span>, <span class="ui">« Escorte »</span>, <span class="ui">« Ruée »</span>) ; la pastille <span class="ui">« actif »</span> marque ceux qui sont en service, et la carte du bas reste commune. Tout peut se préparer avant de cocher <span class="ui">« Capture de drapeaux »</span> : tant que le mode est décoché, les joueurs ne voient rien.</li>
@@ -1139,14 +1142,14 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Journal », « Chat »</td><td>Synchronisés avec l'instant affiché.</td></tr>
     <tr><td>« Bilan »</td><td>Le résumé de la partie : durée, <b>MVP</b>, par équipe et par joueur la distance parcourue, les drapeaux pris, les objectifs, les perks lancés et les fois touché ; la liste des objectifs (toucher l'un d'eux y amène le replay) et des perks utilisés. Le barème du MVP est écrit sous le tableau.</td></tr>
     <tr><td>« Bilan PDF »</td><td>Le bilan à imprimer (AAR), aux couleurs de BSE MapLink. Cochez les sections voulues (synthèse, objectifs, instantanés de la carte, carte de chaleur, perks, statistiques par joueur et par unité, journal complet, historique des messages). Placez la frise, cadrez la carte, puis <span class="ui">« Capturer la carte à … »</span> autant de fois que voulu, avec une légende ; <span class="ui">« Capturer la carte de chaleur »</span> prend toute la partie. <span class="ui">« Imprimer le bilan en PDF »</span>, puis « Enregistrer au format PDF » dans la fenêtre d'impression (cochez « Graphiques d'arrière-plan » pour les couleurs).</td></tr>
-    <tr><td>« Exporter (JSON) »</td><td>Un fichier à garder. Dans la console, <span class="ui">« Ouvrir un replay »</span> le relit sur l'appareil, sans rien envoyer.</td></tr>
+    <tr><td>« Exporter (JSON) »</td><td>Un fichier à garder. Dans la console, <span class="ui">« Ouvrir un fichier »</span> le relit sur l'appareil, sans rien envoyer.</td></tr>
     <tr><td>« Actualiser »</td><td>Pour une partie en cours : charge la suite.</td></tr>
   </table>
   <div class="panel tip"><div class="ptitle">Pour le débriefing</div><p>Rejouez à ×20 en vue globale, puis revoyez les moments clés « comme l'équipe X la voyait » : chacun comprend ce qu'il savait, et ce qu'il ignorait.</p></div>
 
   <h1 id="c33" class="sub-chap"><span class="kicker" style="display:block">Chapitre 33</span>Fin de partie et données</h1>
   <ol class="steps">
-    <li><span class="ui">« Passer à : Terminée »</span> : plus rien n'est partagé, les joueurs le voient.</li>
+    <li>Touchez <span class="ui">« Terminée »</span> dans l'avancement : plus rien n'est partagé, les joueurs le voient.</li>
     <li>Rejouez, exportez ce que vous voulez garder (replay JSON, GPX, KML…).</li>
     <li><span class="ui">« Archivée »</span> si vous voulez la figer en lecture seule.</li>
     <li>À la fin de la durée de conservation, tout est effacé automatiquement. <span class="ui">« Supprimer la partie »</span> le fait tout de suite.</li>

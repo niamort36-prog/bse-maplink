@@ -1,6 +1,6 @@
 import { DEFAULT_QUICK_MESSAGES, brRulesOf, disabledFeaturesOf, escortRulesOf, rushRulesOf, commandRulesOf, mortarLinkOf, medicLinkOf, flagRulesOf, GAME_MODES, purgeDate, type GameMode } from '@bse/shared';
 import { and, eq, sql } from 'drizzle-orm';
-import type { Game } from '@bse/shared';
+import type { Game, GameListItem } from '@bse/shared';
 import type { Db } from '../db/client.js';
 import { gameOrgas, games } from '../db/schema.js';
 import type { Principal } from '../auth/sessions.js';
@@ -80,14 +80,22 @@ export async function loadGame(db: Db, gameId: string): Promise<Game> {
   return toGame(row);
 }
 
-export async function listGamesForAccount(db: Db, accountId: string, all: boolean): Promise<Game[]> {
-  const q = db.select(gameColumns).from(games);
+export async function listGamesForAccount(db: Db, accountId: string, all: boolean): Promise<GameListItem[]> {
+  // « games.id » en toutes lettres : Drizzle l'écrirait « id », celui de la table intérieure.
+  const q = db
+    .select({
+      ...gameColumns,
+      coverAt: sql<string | null>`(select to_char(c.updated_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') from game_covers c where c.game_id = games.id)`,
+      teamCount: sql<number>`(select count(*)::int from teams t where t.game_id = games.id)`,
+      playerCount: sql<number>`(select count(*)::int from memberships m where m.game_id = games.id and m.removed_at is null)`,
+    })
+    .from(games);
   const rows = all
     ? await q.orderBy(sql`${games.createdAt} desc`)
     : await q
         .innerJoin(gameOrgas, and(eq(gameOrgas.gameId, games.id), eq(gameOrgas.accountId, accountId)))
         .orderBy(sql`${games.createdAt} desc`);
-  return rows.map(toGame);
+  return rows.map((r) => ({ ...toGame(r), coverAt: r.coverAt, teamCount: r.teamCount, playerCount: r.playerCount }));
 }
 
 export async function isGameOrga(db: Db, principal: Principal | null, gameId: string): Promise<boolean> {

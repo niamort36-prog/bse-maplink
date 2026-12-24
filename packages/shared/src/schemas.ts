@@ -1,4 +1,5 @@
 import { UNIT_SYMBOLS } from './orbat.js';
+import { patchOf } from './patch.js';
 import { z } from 'zod';
 import { BASEMAP_IDS, GAME_STATUSES } from './game.js';
 import { flagRulesSchema, gameModeSchema } from './flags.js';
@@ -59,6 +60,19 @@ export const gameSchema = z.object({
 });
 export type Game = z.infer<typeof gameSchema>;
 
+/** Partie dans la liste de la console (D118) : de quoi remplir sa carte. */
+export const gameListItemSchema = gameSchema.extend({
+  /** Date de la photo de la partie, null sans photo (`GET /games/:id/cover`). */
+  coverAt: z.string().nullable(),
+  teamCount: z.number().int(),
+  playerCount: z.number().int(),
+});
+export type GameListItem = z.infer<typeof gameListItemSchema>;
+
+/** Photo d'une partie (D118) : l'appareil la réduit avant l'envoi. */
+export const COVER_MAX_BYTES = 1024 * 1024;
+export const gameCoverSchema = z.object({ image: z.base64().max(Math.ceil((COVER_MAX_BYTES * 4) / 3) + 4) });
+
 export const createGameSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().max(4000).default(''),
@@ -105,6 +119,7 @@ export const teamInputSchema = z.object({
   color: hexColor.default('#A48323'),
   defaultSidc: z.string().max(30).nullable().default(null),
 });
+export const teamPatchSchema = patchOf(teamInputSchema);
 
 export const rankSchema = z.object({ level: z.number().int().min(2).max(5), label: z.string() });
 export type Rank = z.infer<typeof rankSchema>;

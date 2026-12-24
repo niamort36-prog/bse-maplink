@@ -194,6 +194,31 @@ const PATHS = {
       <path d="M14 14h2.5v2.5M20.5 14v6.5H14M17.5 17.5v3" />
     </>
   ),
+  /** Console orga (D118) : menu et actions. */
+  live: (
+    <>
+      <path d="M5 5a10 10 0 000 14M19 5a10 10 0 010 14M8 8a5.7 5.7 0 000 8M16 8a5.7 5.7 0 010 8" />
+      <circle cx="12" cy="12" r="1.4" />
+    </>
+  ),
+  orbat: <path d="M9 3.5h6v5H9zM2.5 15.5h6v5h-6zM15.5 15.5h6v5h-6zM12 8.5V12M5.5 15.5V12h13v3.5" />,
+  list: <path d="M8.5 6H20M8.5 12H20M8.5 18H20M4 6h.1M4 12h.1M4 18h.1" />,
+  link: <path d="M10 14a4 4 0 006 .5l3-3a4 4 0 00-5.7-5.7L12 7.2M14 10a4 4 0 00-6-.5l-3 3a4 4 0 005.7 5.7l1.3-1.4" />,
+  play: <path d="M7 4.5l12 7.5-12 7.5z" />,
+  ranks: <path d="M5 10l7-5 7 5M5 15l7-5 7 5M5 20l7-5 7 5" />,
+  pencil: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  logout: <path d="M14 4H5v16h9M10 12h10M16.5 8.5L20 12l-3.5 3.5" />,
+  key: (
+    <>
+      <circle cx="8" cy="15.5" r="4" />
+      <path d="M11 12.5l8.5-8.5M16 7.5l3 3M13.5 10l2 2" />
+    </>
+  ),
+  ruler: <path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2" />,
+  grid: <path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" />,
+  alert: <path d="M12 4l9 16H3zM12 10v4.5M12 17.3h.1" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

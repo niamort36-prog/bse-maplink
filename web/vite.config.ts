@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
         srcDir: 'src',
         filename: 'sw.ts',
         injectManifest: {
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'assets/home-terrain*.webp'],
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'assets/{home,console}-terrain*.webp'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         },
         includeAssets: ['favicon.svg', 'icons/*.png'],

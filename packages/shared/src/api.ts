@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from './patch.js';
 
 /* ---------- Clés API (§10) ---------- */
 
@@ -116,7 +117,7 @@ export const webhookInputSchema = z.object({
   active: z.boolean().default(true),
 });
 export type WebhookInput = z.input<typeof webhookInputSchema>;
-export const webhookPatchSchema = webhookInputSchema.partial();
+export const webhookPatchSchema = patchOf(webhookInputSchema);
 
 export const webhookSchema = z.object({
   id: z.uuid(),

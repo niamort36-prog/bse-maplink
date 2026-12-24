@@ -59,7 +59,7 @@ export function MortarLinkPanel({ game, teams, readOnly, run, onSaved }: { game:
           </select>
         </label>
       ))}
-      <label className="field-row">
+      <label className="check">
         <input type="checkbox" checked={link.hitSetsStatus} disabled={readOnly} onChange={(e) => setLink({ ...link, hitSetsStatus: e.target.checked })} /> {t('mortar.hitSetsStatus')}
       </label>
       <div className="field-row">

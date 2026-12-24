@@ -11,6 +11,7 @@ import { useLiveLayer } from '../map/liveLayer';
 import { useLiveGame } from '../live/useLiveGame';
 import { LiveBadge } from '../live/LiveBadge';
 import { errorMessage } from '../ui/errors';
+import { Icon, type IconName } from '../ui/Icon';
 import { useMapObjects } from '../objects/useMapObjects';
 import { MapObjectTools } from '../objects/MapObjectTools';
 import { useChat } from '../chat/useChat';
@@ -58,7 +59,21 @@ const ORGA_ACTOR = { kind: 'orga' as const };
 
 const ORGA_OWNER = { membershipId: null, name: 'Orga', teamId: null, unitId: null };
 
-const STATUS_ICON = { alive: '●', hit: '✕', medic: '✚', out: '–' } as const;
+/** Fenêtres à droite de la carte : icône et nom (le nom ne s'écrit que pour celle qui est ouverte). */
+const SIDE_TABS = {
+  players: ['group', 'live.players'],
+  chat: ['mail', 'chat.title'],
+  orders: ['whistle', 'orders.title'],
+  zones: ['grid', 'zones.title'],
+  images: ['image', 'overlays.title'],
+  flags: ['flag', 'flags.title'],
+  escort: ['pin', 'escort.title'],
+  rush: ['ranks', 'rush.title'],
+  br: ['ring', 'br.title'],
+  journal: ['list', 'journal.title'],
+  reports: ['alert', 'moderation.console.title'],
+} as const satisfies Record<string, readonly [IconName, string]>;
+type SideTab = keyof typeof SIDE_TABS;
 
 /**
  * Vue live omnisciente de l'orga (§3.2) : toutes les équipes, dans leurs
@@ -84,7 +99,7 @@ export function LiveTab({ game }: { game: Game }) {
   const labels = useMemo(() => ({ order: t('orders.incoming') }), [t]);
   const chat = useChat({ socket: live.socket, gameId: game.id, as: 'orga', me: ORGA_OWNER, labels });
   const reports = useReports(game.id, live.socket);
-  const [sideTab, setSideTab] = useState<'players' | 'chat' | 'orders' | 'zones' | 'flags' | 'escort' | 'rush' | 'br' | 'images' | 'journal' | 'reports'>('players');
+  const [sideTab, setSideTab] = useState<SideTab>('players');
   const zones = useZones({ socket: live.socket, gameId: game.id, as: 'orga' });
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [drawing, setDrawing] = useState<ZoneShape | 'grid' | null>(null);
@@ -238,7 +253,7 @@ export function LiveTab({ game }: { game: Game }) {
         <div className="map-hud">
           <LiveBadge connection={live.connection} />
           <div className="dim" style={{ marginTop: 4 }}>
-            {t(`status.${live.snapshot?.gameStatus ?? game.status}`)} · {t('live.members', { count: members.length })} · {objects.objects.length} {t('objects.objects').toLowerCase()}
+            {t('live.members', { count: members.length })} · {objects.objects.length} {t('objects.objects').toLowerCase()}
           </div>
         </div>
       </div>
@@ -253,10 +268,14 @@ export function LiveTab({ game }: { game: Game }) {
             <button className="btn" onClick={() => live.dismissAlert(a.id)}>{t('live.dismiss')}</button>
           </div>
         ))}
-        <div className="chat-tabs" role="tablist">
-          {(['players', 'chat', 'orders', 'zones', 'images', 'flags', 'escort', 'rush', 'br', 'journal', 'reports'] as const).filter((x) => (x !== 'flags' || showFlags) && (x !== 'escort' || game.modes.includes('escort')) && (x !== 'rush' || game.modes.includes('rush')) && (x !== 'br' || game.modes.includes('br'))).map((x) => (
-            <button key={x} role="tab" className="btn" aria-selected={sideTab === x} onClick={() => setSideTab(x)}>
-              {t({ players: 'live.players', chat: 'chat.title', orders: 'orders.title', zones: 'zones.title', flags: 'flags.title', escort: 'escort.title', rush: 'rush.title', br: 'br.title', images: 'overlays.title', journal: 'journal.title', reports: 'moderation.console.title' }[x])}
+        <div className="chat-tabs live-tabs" role="tablist">
+          {(Object.keys(SIDE_TABS) as SideTab[]).filter((x) => (x !== 'flags' || showFlags) && ((x !== 'escort' && x !== 'rush' && x !== 'br') || game.modes.includes(x))).map((x) => (
+            <button key={x} role="tab" className="btn" aria-selected={sideTab === x} title={t(SIDE_TABS[x][1])} onClick={(e) => {
+              setSideTab(x);
+              // Sur téléphone, la ligne défile : la fenêtre choisie reste visible en entier.
+              e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }}>
+              <Icon name={SIDE_TABS[x][0]} /> <span className="tab-label">{t(SIDE_TABS[x][1])}</span>
               {x === 'chat' && sideTab !== 'chat' && chat.unread.total > 0 && <span className="count-badge">{chat.unread.total}</span>}
               {x === 'reports' && reports.open > 0 && <span className="count-badge" title={t('moderation.console.open', { n: reports.open })}>{reports.open}</span>}
             </button>
@@ -413,20 +432,14 @@ export function LiveTab({ game }: { game: Game }) {
               <ul className="rows">
                 {list.map((m) => (
                   <li key={m.membershipId} className="row" aria-selected={selected === m.membershipId}>
-                    <button className="link-button" aria-pressed={selected === m.membershipId} onClick={() => flyTo(m)}>
-                      <span className={`status-${m.status}`} title={t(`playerStatus.${m.status}`)}>
-                        <span aria-hidden>{STATUS_ICON[m.status]}</span>
-                      </span>{' '}
+                    <button className="link-button player-line" aria-pressed={selected === m.membershipId} title={`${m.online ? t('live.connected') : t('live.disconnected')} · ${seen(m)}`} onClick={() => flyTo(m)}>
                       <strong style={{ opacity: m.online ? 1 : 0.55 }}>{m.callsign || m.nickname}</strong>
                       <span className="dim">
-                        {' · '}
-                        {t(`roles.${m.individualRole}`)}
-                        {m.unitId && ` · ${units.find((u) => u.id === m.unitId)?.name ?? ''}`}
-                        {' · '}
-                        {m.online ? t('live.connected') : t('live.disconnected')}
-                        {' · '}
-                        {seen(m)}
+                        {[units.find((u) => u.id === m.unitId)?.name, t(`roles.${m.individualRole}`)].filter(Boolean).join(' · ')}
+                        {/* Dernière position écrite seulement quand elle date : le reste du temps, c'est du bruit. */}
+                        {(!m.online || !m.position || now - Date.parse(m.position.recordedAt) > 60_000) && ` · ${m.online ? '' : `${t('live.disconnected')} · `}${seen(m)}`}
                       </span>
+                      {m.status === 'alive' ? <span className="online-dot" data-on={m.online || undefined} /> : <span className={`status-pill status-${m.status}`}>{t(`playerStatus.${m.status}`)}</span>}
                     </button>
                     {selected === m.membershipId && game.status !== 'archived' && (
                       <button className="btn" onClick={() => void remove(m)}>{t('live.remove')}</button>

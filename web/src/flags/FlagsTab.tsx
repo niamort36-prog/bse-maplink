@@ -77,7 +77,7 @@ function FlagRulesEditor({ rules, disabled, onChange }: { rules: FlagRules; disa
       <h3 style={{ margin: 0 }}>{t('flags.rules.title')}</h3>
       {levels('captureLevels')}
       <label className="field-row">
-        <input type="checkbox" checked={delay.enabled} disabled={disabled} onChange={(e) => onChange({ ...rules, captureDelay: { ...delay, enabled: e.target.checked } })} /> {t('flags.rules.delay')}
+        <input type="checkbox" className="switch" checked={delay.enabled} disabled={disabled} onChange={(e) => onChange({ ...rules, captureDelay: { ...delay, enabled: e.target.checked } })} /> {t('flags.rules.delay')}
       </label>
       <p className="hint" style={{ margin: 0 }}>{t('flags.rules.delayHint')}</p>
       {delay.enabled && (
@@ -90,7 +90,7 @@ function FlagRulesEditor({ rules, disabled, onChange }: { rules: FlagRules; disa
         </>
       )}
       <label className="field-row">
-        <input type="checkbox" checked={rules.frontLine} disabled={disabled} onChange={(e) => onChange({ ...rules, frontLine: e.target.checked })} /> {t('flags.rules.frontLine')}
+        <input type="checkbox" className="switch" checked={rules.frontLine} disabled={disabled} onChange={(e) => onChange({ ...rules, frontLine: e.target.checked })} /> {t('flags.rules.frontLine')}
       </label>
       <p className="hint" style={{ margin: 0 }}>{t('flags.rules.frontLineHint')}</p>
       <ScoringEditor rules={rules} disabled={disabled} onChange={onChange} />
@@ -132,7 +132,7 @@ function ScoringEditor({ rules, disabled, onChange }: { rules: FlagRules; disabl
   return (
     <div className="stack">
       <label className="field-row">
-        <input type="checkbox" checked={sc.enabled} disabled={disabled} onChange={(e) => set({ enabled: e.target.checked })} /> {t('flags.scoring.enabled')}
+        <input type="checkbox" className="switch" checked={sc.enabled} disabled={disabled} onChange={(e) => set({ enabled: e.target.checked })} /> {t('flags.scoring.enabled')}
       </label>
       <p className="hint" style={{ margin: 0 }}>{t('flags.scoring.hint')}</p>
       {sc.enabled && (
@@ -359,7 +359,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       {modeTab === 'flags' && (
       <section className="panel stack">
         <label className="field-row">
-          <input type="checkbox" checked={enabled} disabled={readOnly} onChange={(e) => void toggleMode(e.target.checked)} /> <Icon name="flag" /> {t('flags.modeFlags')}
+          <input type="checkbox" className="switch" checked={enabled} disabled={readOnly} onChange={(e) => void toggleMode(e.target.checked)} /> <Icon name="flag" /> {t('flags.modeFlags')}
         </label>
         <p className="hint">{t('flags.modeHint')}</p>
         {enabled && (
@@ -390,7 +390,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       {modeTab === 'escort' && (
       <section className="panel stack">
         <label className="field-row">
-          <input type="checkbox" checked={escortOn} disabled={readOnly} onChange={(e) => void toggleEscort(e.target.checked)} /> <Icon name="pin" /> {t('escort.mode')}
+          <input type="checkbox" className="switch" checked={escortOn} disabled={readOnly} onChange={(e) => void toggleEscort(e.target.checked)} /> <Icon name="pin" /> {t('escort.mode')}
         </label>
         <p className="hint">{t('escort.modeHint')}</p>
         {escortOn && (
@@ -429,7 +429,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       {modeTab === 'rush' && (
       <section className="panel stack">
         <label className="field-row">
-          <input type="checkbox" checked={rushOn} disabled={readOnly} onChange={(e) => void toggleRush(e.target.checked)} /> <Icon name="flag" /> {t('rush.mode')}
+          <input type="checkbox" className="switch" checked={rushOn} disabled={readOnly} onChange={(e) => void toggleRush(e.target.checked)} /> <Icon name="flag" /> {t('rush.mode')}
         </label>
         <p className="hint">{t('rush.modeHint')}</p>
         {rushOn && (
@@ -459,7 +459,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
       {modeTab === 'br' && (
       <section className="panel stack">
         <label className="field-row">
-          <input type="checkbox" checked={brOn} disabled={readOnly} onChange={(e) => void toggleBr(e.target.checked)} /> <Icon name="ring" /> {t('br.mode')}
+          <input type="checkbox" className="switch" checked={brOn} disabled={readOnly} onChange={(e) => void toggleBr(e.target.checked)} /> <Icon name="ring" /> {t('br.mode')}
         </label>
         <p className="hint">{t('br.modeHint')}</p>
         {brOn && (

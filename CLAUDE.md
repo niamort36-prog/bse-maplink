@@ -138,7 +138,8 @@ server/src
 server/drizzle        migrations SQL versionnées
 web/src
   app/                routage, accueil (photo aérienne embarquée, D112), réglages
-  console/            Console orga (§3) : liste des parties, page de partie à onglets
+  console/            Console orga (§3, D118) : ConsoleLayout (cadre), GameNav (menu), GameHead (avancement), cover (photo de partie),
+                      GeneralTab, LiveTab… ; styles dans console.css
   invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)
   player/             App joueur (§4)
   map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx, liveLayer.ts
@@ -310,6 +311,10 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   sinon boucle infinie et plantage de la page (D109). Un plantage d'affichage tombe dans `ui/ErrorBoundary`.
 - **Page cachée** (D109) : `useLiveGame` met de côté les positions des équipiers et les applique au retour ; un
   traitement qui doit tourner écran éteint ne doit pas compter sur l'état live de React.
+- **Schéma de modification** (D118) : jamais `.partial()` sur un schéma qui a des `.default()` : zod 4 remet la valeur par défaut des
+  champs non envoyés. Passer par `patchOf` (shared/patch.ts ; un test vérifie que chaque schéma laisse `{}` vide).
+- **Effet React** : `useEffect(() => el.scrollIntoView())` plante la page dans les Chrome récents (promesse prise pour un nettoyage) :
+  écrire `void el.scrollIntoView()`.
 - **Mode strict React** : les fonctions passées à `setState` sont rejouées.
   Jamais d'effet de bord dedans (créer, envoyer…), sinon doublons.
 - **Replay** : reconstitué côté client depuis l'historique (`shared/replay.ts`, pur). Toute donnée de jeu qui

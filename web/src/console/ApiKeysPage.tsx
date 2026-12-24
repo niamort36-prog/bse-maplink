@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { API_RESOURCES, type ApiKey, type ApiScope, type Game } from '@bse/shared';
 import { api, apiBase } from '../api/client';
 import { useSession } from '../state/session';
@@ -70,9 +70,7 @@ export function ApiKeysPage() {
   const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString(i18n.language) : '—');
 
   return (
-    <ConsoleLayout>
-      <p><Link to="/console">← {t('console.games')}</Link></p>
-      <h1>{t('apiKeys.title')}</h1>
+    <ConsoleLayout head={<h1>{t('apiKeys.title')}</h1>}>
       <p className="dim">
         {t('apiKeys.intro')}{' '}
         <a href={`${apiBase()}/api/docs`} target="_blank" rel="noreferrer">{t('apiKeys.docs')}</a>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from './patch.js';
 import { LEVEL } from './roles.js';
 import { isInSubtree, type UnitNode } from './orbat.js';
 
@@ -107,17 +108,17 @@ export const createMapObjectSchema = z
   });
 export type CreateMapObject = z.input<typeof createMapObjectSchema>;
 
-export const updateMapObjectSchema = z
-  .object({
+export const updateMapObjectSchema = patchOf(
+  z.object({
     geometry: mapGeometrySchema,
-    style: mapObjectStyleSchema.partial(),
+    style: patchOf(mapObjectStyleSchema),
     label: objectFields.label,
     comment: objectFields.comment,
     shareScope: objectFields.shareScope,
     recipientMembershipId: objectFields.recipientMembershipId,
     teamId: objectFields.teamId,
-  })
-  .partial();
+  }),
+);
 export type UpdateMapObject = z.infer<typeof updateMapObjectSchema>;
 
 export const mapObjectSchema = z.object({

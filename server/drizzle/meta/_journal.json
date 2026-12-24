@@ -183,6 +183,13 @@
       "when": 1797732814372,
       "tag": "0025_brief_payback",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798069534500,
+      "tag": "0026_smiling_black_queen",
+      "breakpoints": true
     }
   ]
 }

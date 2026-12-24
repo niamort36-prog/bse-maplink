@@ -7,16 +7,19 @@ import {
   createGameSchema,
   DELETABLE_STATUSES,
   DEFAULT_RANKS,
+  gameCoverSchema,
+  gameListItemSchema,
   gameSchema,
   memberSchema,
   rankSchema,
   ranksInputSchema,
   statusChangeSchema,
   teamInputSchema,
+  teamPatchSchema,
   teamSchema,
   updateGameSchema,
 } from '@bse/shared';
-import { gameOrgas, games, memberships, players, ranks, teams, units } from '../db/schema.js';
+import { gameCovers, gameOrgas, games, memberships, players, ranks, teams, units } from '../db/schema.js';
 import { requireAccount, requireSession } from '../auth/guard.js';
 import { assertMutable, listGamesForAccount, loadGame, requireGameOrga } from '../access/games.js';
 import { HttpError, notFound } from '../errors.js';
@@ -24,6 +27,7 @@ import { logEvent } from '../live/journal.js';
 import { deleteGames } from './purge.js';
 import { applyGameStatus } from './status.js';
 import { rooms } from '../live/rooms.js';
+import { asIs, imageMime } from '../objects/routes.js';
 
 const gameParams = z.object({ gameId: z.uuid() });
 const security = [{ bearer: [] }];
@@ -43,7 +47,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
         description: "Un orga ne voit que les parties dont il est orga. Le super-admin les voit toutes, sauf avec `scope=mine` (les siennes seulement, ce que la console affiche par défaut).",
         security,
         querystring: z.object({ scope: z.enum(['mine', 'all']).default('all') }),
-        response: { 200: z.array(gameSchema) },
+        response: { 200: z.array(gameListItemSchema) },
       },
     },
     async (req) => {
@@ -176,6 +180,50 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
     },
   );
 
+  /* ---------- Photo de la partie (D118), vue des seuls orgas ---------- */
+
+  app.get(
+    '/games/:gameId/cover',
+    { preHandler: requireAccount, schema: { tags: ['parties'], summary: 'Photo de la partie', security, params: gameParams, response: { 200: z.any(), 404: apiErrorSchema } } },
+    async (req, reply) => {
+      await requireGameOrga(app.db, req.principal, req.params.gameId);
+      const [row] = await app.db.select().from(gameCovers).where(eq(gameCovers.gameId, req.params.gameId));
+      if (!row) throw notFound('Cette partie n\'a pas de photo.');
+      return reply.header('cache-control', 'private, no-cache').type(row.mime).serializer(asIs).send(row.image);
+    },
+  );
+
+  app.put(
+    '/games/:gameId/cover',
+    {
+      preHandler: requireAccount,
+      bodyLimit: 2 * 1024 * 1024,
+      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      schema: { tags: ['parties'], summary: 'Choisir la photo de la partie : JPEG, PNG ou WebP en base64, 1 Mo au plus', security, params: gameParams, body: gameCoverSchema, response: { 204: z.null(), 400: apiErrorSchema, 409: apiErrorSchema } },
+    },
+    async (req, reply) => {
+      const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
+      assertMutable(game);
+      const image = Buffer.from(req.body.image, 'base64');
+      const mime = imageMime(image);
+      if (!mime) throw new HttpError(400, 'VALIDATION', 'Image JPEG, PNG ou WebP attendue.');
+      const values = { mime, image, updatedAt: new Date() };
+      await app.db.insert(gameCovers).values({ gameId: game.id, ...values }).onConflictDoUpdate({ target: gameCovers.gameId, set: values });
+      return reply.code(204).send(null);
+    },
+  );
+
+  app.delete(
+    '/games/:gameId/cover',
+    { preHandler: requireAccount, schema: { tags: ['parties'], summary: 'Retirer la photo de la partie', security, params: gameParams, response: { 204: z.null(), 409: apiErrorSchema } } },
+    async (req, reply) => {
+      const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
+      assertMutable(game);
+      await app.db.delete(gameCovers).where(eq(gameCovers.gameId, game.id));
+      return reply.code(204).send(null);
+    },
+  );
+
   /* ---------- Équipes (§3.2) ---------- */
 
   app.get(
@@ -202,7 +250,7 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.patch(
     '/games/:gameId/teams/:teamId',
-    { preHandler: requireAccount, schema: { tags: ['équipes'], summary: 'Modifier une équipe', security, params: teamParams, body: teamInputSchema.partial(), response: { 200: teamSchema } } },
+    { preHandler: requireAccount, schema: { tags: ['équipes'], summary: 'Modifier une équipe', security, params: teamParams, body: teamPatchSchema, response: { 200: teamSchema } } },
     async (req) => {
       assertMutable(await requireGameOrga(app.db, req.principal, req.params.gameId));
       const [team] = await app.db

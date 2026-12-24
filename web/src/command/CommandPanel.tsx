@@ -50,9 +50,9 @@ export function CommandPanel({
   const teamName = (id: string) => teams.find((tm) => tm.id === id)?.name ?? '?';
 
   return (
-    <section className="panel stack command-panel" style={{ gridColumn: '1 / -1' }}>
+    <section className="panel stack command-panel">
       <label className="field-row">
-        <input type="checkbox" checked={rules.enabled} disabled={readOnly} onChange={(e) => set({ enabled: e.target.checked })} /> <Icon name="perks" /> <strong>{t('command.mode')}</strong>
+        <input type="checkbox" className="switch" checked={rules.enabled} disabled={readOnly} onChange={(e) => set({ enabled: e.target.checked })} /> <Icon name="perks" /> <strong>{t('command.mode')}</strong>
       </label>
       <p className="hint" style={{ margin: 0 }}>{t('command.modeHint')}</p>
       {rules.enabled && (

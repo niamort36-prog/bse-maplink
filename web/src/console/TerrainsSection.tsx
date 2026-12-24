@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ApplyTerrainResult, Game, Terrain, TerrainSummary } from '@bse/shared';
 import { api } from '../api/client';
+import { Icon } from '../ui/Icon';
 import { useAsync } from '../ui/useAsync';
 import { safeFileName, saveFile } from '../platform/files';
 
@@ -68,7 +69,7 @@ export function TerrainsSection({ game, readOnly, run, onApplied }: { game: Game
 
   return (
     <section className="panel stack">
-      <h2>{t('terrains.title')}</h2>
+      <h2><Icon name="copy" /> {t('terrains.title')}</h2>
       <p className="hint">{t('terrains.hint')}</p>
       <div className="grid-form">
         <label className="field">

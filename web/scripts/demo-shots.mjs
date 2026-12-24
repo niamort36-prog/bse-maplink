@@ -143,7 +143,7 @@ const press = async (type, at, wait = 500) => {
 const shots = {};
 /** Photographie l'écran et note la place de chaque élément cité, en % de l'image ; `top` : élément amené en haut. */
 const shot = async (name, targets = {}, top = null) => {
-  await js(`(() => { const e = ${top ? `(${FIND})(${JSON.stringify(top)})` : 'null'}; if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - (document.querySelector('.console .tabs') ? 66 : 12)); document.activeElement?.blur?.(); window.__bseMap?.triggerRepaint(); })()`);
+  await js(`(() => { const e = ${top ? `(${FIND})(${JSON.stringify(top)})` : 'null'}; if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - (document.querySelector('.console-nav') ? 66 : 12)); document.activeElement?.blur?.(); window.__bseMap?.triggerRepaint(); })()`);
   await sleep(350);
   const rects = {};
   for (const [id, q] of Object.entries(targets)) {
@@ -216,9 +216,10 @@ try {
   await call('PATCH', G, O, { bounds: { type: 'Polygon', coordinates: [ring] }, quickMessages: ['En position', 'Contact', 'Besoin de renfort', 'RAS'] });
   await go(`/console${G}`);
   await look(C, 13.6);
-  await shot('general', { tabs: '.tabs', name: '~Nom de la partie', dates: '~Début', status: '.status-pill' });
+  await shot('general', { tabs: '.console-nav', prep: '.prep' });
+  await shot('general-dates', { dates: '~Début' }, '=La partie');
   await shot('general-bounds', { map: '.tactical-map-layer, .maplibregl-map', use: '=Utiliser la vue actuelle' }, '=Emprise du terrain');
-  await shot('general-status', { open: '=Passer à' }, '=Statut');
+  await shot('general-status', { open: '.status-steps button' }, '.console-head');
 
   const blue = await call('POST', `${G}/teams`, O, { name: 'Bleus', color: '#2255ff' });
   const red = await call('POST', `${G}/teams`, O, { name: 'Rouges', color: '#ff2222' });
@@ -229,7 +230,7 @@ try {
   const bravo = await unit(blue.id, { parentId: lynx.id, kind: 'squad', name: 'Bravo', radioFrequency: '446.056', color: '#29C46A' });
   await go(`/console${G}#teams`);
   await fill('#t-name', 'Verts');
-  await shot('teams', { list: '.rows', name: '~Nom de l\'équipe', color: '~Couleur', add: '=Ajouter l\'équipe' }, '.tabs');
+  await shot('teams', { list: '.rows', name: '~Nom de l\'équipe', color: '~Couleur', add: '=Ajouter l\'équipe' }, '=Équipes');
 
   // Joueurs
   const playerJoin = async (teamId, unitId, level, nickname, callsign, individualRole, pos, status) => {
@@ -398,9 +399,9 @@ try {
   await tap('=Journal', 700);
   await shot('live-journal', { list: '.live-side .journal, .live-side ol, .live-side ul' }, '.live-side');
   await go(`/console${G}#perks`);
-  await shot('perks', { save: '=Enregistrer' }, '=Bleus');
+  await shot('perks', {}, '.perk-list');
   await go(`/console${G}#modes`);
-  await shot('modes', { mode: '~Capture de drapeaux' }, '.tabs');
+  await shot('modes', { mode: '~Capture de drapeaux' }, '.console-main');
   await shot('flags', { place: '=Poser un drapeau' }, '.live-map');
   await go(`/console${G}#missions`);
   await shot('missions', { create: '.live-side .topbar .btn', list: '.live-side .rows' }, '.live-map');
