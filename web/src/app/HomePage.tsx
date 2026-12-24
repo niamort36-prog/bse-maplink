@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ServerBadge } from '../ui/ServerBadge';
@@ -9,6 +9,10 @@ import { versionName } from '../../native.json';
 import { Icon } from '../ui/Icon';
 import { SocialLinks } from '../ui/SocialLinks';
 import bseLogo from './assets/bse-logo.png';
+
+/** Décor animé (D129) : ordinateur et tablette seulement ; le téléphone garde la photo fixe. */
+const HomeScene = lazy(() => import('./HomeScene').then((m) => ({ default: m.HomeScene })));
+const WIDE = window.matchMedia('(min-device-width: 600px) and (min-device-height: 600px)').matches;
 
 /** Site de Bravo Sierra Events, ouvert en touchant le logo. */
 const BSE_SITE = 'https://bravosierraevents.com/';
@@ -38,7 +42,13 @@ export function HomePage() {
   return (
     <main className="home">
       {/* Vue aérienne IGN (Caroux), embarquée : l'accueil s'affiche aussi hors ligne. */}
-      <div className="home-view"><small className="home-credit">© IGN</small></div>
+      <div className="home-view" aria-hidden={WIDE}>
+        <div className={WIDE ? 'home-ground live' : 'home-ground'}>
+          {WIDE && <Suspense><HomeScene /></Suspense>}
+        </div>
+        {/* Licence Ouverte : sur grand écran, la mention est dans les réglages (« À propos »). */}
+        {!WIDE && <small className="home-credit">© IGN</small>}
+      </div>
       <a className="home-logo" href={BSE_SITE} target="_blank" rel="noopener noreferrer" title={t('home.bseSite')}>
         <img src={bseLogo} alt="Bravo Sierra Events" />
       </a>

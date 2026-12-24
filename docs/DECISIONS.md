@@ -2027,3 +2027,11 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - « Exporter mes parties » : un fichier avec les fiches et les replays enregistrés, relu sur ordinateur dans la même page, sans compte. Il ne
   contient aucun jeton. « Supprimer » n'agit que sur l'appareil.
 - Photos et images superposées ne s'affichent pas dans ce replay : elles demandent une session dans la partie.
+
+## D129 — Accueil animé sur ordinateur et tablette
+
+- Demande du propriétaire : sur ordinateur et tablette (debout comprise), retirer « © IGN », faire glisser lentement la photo, avec des
+  symboles alliés et hostiles et un drone en orbite, transparents, en fondu. Le téléphone garde la photo fixe et sa mention.
+- La Licence Ouverte demande de citer la source : sur grand écran, la mention passe dans les réglages (« Photo de l'accueil »).
+- Décor seulement (aucune position réelle), animé en CSS : rien ne tourne quand l'onglet est caché, et tout s'arrête si l'appareil
+  demande moins d'animations. Chargé à part, pour ne pas retarder l'accueil.

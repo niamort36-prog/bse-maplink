@@ -143,7 +143,7 @@ server/src
                       player-view.ts : replay d'un joueur, filtré (D128)
 server/drizzle        migrations SQL versionnées
 web/src
-  app/                routage, accueil (photo aérienne embarquée, D112), réglages
+  app/                routage, accueil (photo aérienne embarquée, D112 ; HomeScene : décor animé sur ordinateur et tablette, D129), réglages
   console/            Console orga (§3, D118) : ConsoleLayout (cadre), GameNav (menu), GameHead (avancement), cover (photo de partie),
                       GeneralTab, LiveTab… ; mode-ui (pièces communes des réglages de modes, D119) ; styles dans console.css
   invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)

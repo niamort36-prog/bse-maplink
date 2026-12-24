@@ -251,6 +251,7 @@
     "keepAwake": "Keep screen on",
     "keepAwakeHint": "Keeps GPS running but uses more battery.",
     "keepAwakeUnsupported": "Not supported by this browser.",
+    "photoCredit": "Home screen photo: © IGN, BD ORTHO",
     "privacyPolicy": "Privacy policy",
     "guide": "User manual",
     "guideHint": "Every MapLink screen and option, step by step, for players and organisers: a PDF to read or share (in French).",

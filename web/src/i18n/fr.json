@@ -251,6 +251,7 @@
     "keepAwake": "Maintenir l'écran allumé",
     "keepAwakeHint": "Garde le GPS actif, mais consomme plus de batterie.",
     "keepAwakeUnsupported": "Non pris en charge par ce navigateur.",
+    "photoCredit": "Photo de l'accueil : © IGN, BD ORTHO",
     "privacyPolicy": "Politique de confidentialité",
     "guide": "Manuel d'utilisation",
     "guideHint": "Chaque écran et chaque option de MapLink, pas à pas, pour les joueurs et les organisateurs : un PDF à lire ou à partager.",

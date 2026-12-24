@@ -128,6 +128,7 @@ export function AboutLines() {
         <strong>{t('moderation.contact')}</strong> : {t('moderation.contactHint')}{' '}
         <a href={CONTACT_URL} target="_blank" rel="noreferrer">bravosierraevents.com</a>
       </p>
+      <p className="hint">{t('settings.photoCredit')}</p>
       <p className="hint data">{t('native.version', { version: APP_VERSION })}</p>
     </>
   );
