@@ -104,7 +104,7 @@ export function PrintPanel({ map, name, objects, ghosts, noGrid, onClose }: { ma
     setPage(1);
     try {
       const { pages, missing } = await renderSheets({
-        map, title: name, paper, orientation, scale, lat0: view.center[1], sheets: chosen, hidden, format, grid: !noGrid,
+        map, title: name, paper, orientation, scale, lat0: view.center[1], sheets: chosen, objects: [...objects, ...(ghosts?.objects ?? [])], hidden, format, grid: !noGrid,
         distanceUnit: settings.distanceUnit, angleUnit: settings.angleUnit, language: i18n.language, t, onPage: setPage,
       });
       const title = `${name} 1-${scale}`;

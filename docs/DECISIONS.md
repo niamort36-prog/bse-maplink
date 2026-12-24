@@ -2004,5 +2004,6 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Page = une image à 300 points par pouce en A4 (212 en A3, limite de mémoire des iPhone). Le PDF est écrit à la main : une image par
   page ne justifie pas une bibliothèque.
 - Cartouche sur fond blanc (demande du propriétaire : pas de bloc noir) : le logo BSE y a ses lettres blanches à l'encre, l'or est gardé.
+- Pas d'heure de pose à côté des icônes et des dessins sur le papier (demande du propriétaire) ; l'écran la garde.
 - Pas de courbes de niveau annoncées : l'IGN ne publie pas leur pas pour ce fond. Commune la plus proche demandée à l'IGN, facultative.
 - Quadrillage retiré par l'orga (D95) : retiré aussi du papier, avec les coordonnées des bords et des coins.

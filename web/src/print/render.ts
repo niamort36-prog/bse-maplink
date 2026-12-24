@@ -3,6 +3,8 @@ import geomagnetism from 'geomagnetism';
 import type { TFunction } from 'i18next';
 import bseLogo from '../app/assets/bse-logo.png';
 import { toMils, type AngleUnit, type DistanceUnit } from '../objects/geometry';
+import type { ShownObject } from '../objects/outbox';
+import { objectImageKey, renderObjectImage } from '../objects/render';
 import { formatCoords, type CoordFormat } from '../tools/coords';
 import type { PdfPage } from './pdf';
 import { convergence, layoutOf, paperGrid, PAPERS, planeAt, utmZone, zoomFor, type Layout, type Orientation, type Paper, type Sheet } from './sheet';
@@ -16,6 +18,8 @@ export interface PrintJob {
   /** Latitude commune du tirage : les feuilles se raccordent. */
   lat0: number;
   sheets: Sheet[];
+  /** Marqueurs et dessins de la carte, ceux de la partie compris. */
+  objects: readonly ShownObject[];
   /** Éléments à ne pas imprimer. */
   hidden: ReadonlySet<string>;
   format: CoordFormat;
@@ -140,6 +144,13 @@ export async function renderSheets(job: PrintJob): Promise<{ pages: PdfPage[]; m
   m.on('error', () => (missing = true));
   // Symboles et motifs : des images fabriquées par l'app, absentes du style.
   m.on('style.load', () => {
+    // Sur le papier, pas d'heure de pose : l'icône est redessinée sans elle, sous le même nom.
+    const pixelRatio = DPI[job.paper] / 96;
+    for (const o of job.objects) {
+      const key = objectImageKey(o);
+      const image = m.hasImage(key) ? null : renderObjectImage({ ...o, pending: false, style: { ...o.style, showTime: false } }, pixelRatio, () => {});
+      if (image) m.addImage(key, image, { pixelRatio });
+    }
     for (const id of job.map.listImages()) {
       const img = job.map.getImage(id);
       if (img && !m.hasImage(id)) m.addImage(id, { width: img.data.width, height: img.data.height, data: new Uint8Array(img.data.data) }, { pixelRatio: img.pixelRatio, sdf: img.sdf });

@@ -174,7 +174,7 @@ export function paperGrid(center: LonLat, lat0: number, scale: number, frame: Pi
         if (k < -1e-6 || k > 1 + 1e-6) continue;
         const at = p[1 - along]! + (q[1 - along]! - p[1 - along]!) * k;
         // Près d'un coin, un texte long toucherait celui de l'autre bord : la ligne reste, sans son chiffre.
-        const spill = Math.max(0, text.length * 0.9 - 4);
+        const spill = Math.max(0, text.length * 0.9 - 1);
         if (at >= spill && at <= max - spill) labels.push({ side, at, text });
         break;
       }
