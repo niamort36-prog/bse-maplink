@@ -81,9 +81,11 @@ export function IntegrationsTab({ game, teams, readOnly, run, onSaved }: Props) 
   const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString(i18n.language) : '—');
 
   return (
-    <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', alignItems: 'start' }}>
-      <MortarLinkPanel game={game} teams={teams} readOnly={readOnly} run={run} onSaved={onSaved} />
-      <MedicLinkPanel game={game} teams={teams} readOnly={readOnly} run={run} onSaved={onSaved} />
+    <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', alignItems: 'start' }}>
+      <div className="stack">
+        <MortarLinkPanel game={game} teams={teams} readOnly={readOnly} run={run} onSaved={onSaved} />
+        <MedicLinkPanel game={game} teams={teams} readOnly={readOnly} run={run} onSaved={onSaved} />
+      </div>
       <section className="panel">
         <h2>{t('integrations.webhooks')}</h2>
         <p className="hint">{t('integrations.webhooksHint')}</p>

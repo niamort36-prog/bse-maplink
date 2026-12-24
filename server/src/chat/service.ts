@@ -83,15 +83,21 @@ export class ChatService {
     return row?.name ?? '?';
   }
 
-  private async loadMessages(where: ReturnType<typeof eq>, limit: number): Promise<Message[]> {
-    const rows = await this.db.select().from(messages).where(where).orderBy(desc(messages.createdAt)).limit(limit);
+  /** `keep` trie avant de lire les accusés, bien plus nombreux que les messages. */
+  private async loadMessages(where: ReturnType<typeof eq>, limit: number, keep?: { limit: number; test: (m: typeof messages.$inferSelect) => boolean }): Promise<Message[]> {
+    let rows = await this.db.select().from(messages).where(where).orderBy(desc(messages.createdAt)).limit(limit);
+    if (keep) rows = rows.filter(keep.test).slice(0, keep.limit);
     if (rows.length === 0) return [];
     const reads = await this.db
       .select({ messageId: messageReads.messageId, membershipId: messageReads.membershipId })
       .from(messageReads)
       .where(inArray(messageReads.messageId, rows.map((r) => r.id)));
     const readBy = new Map<string, string[]>();
-    for (const r of reads) readBy.set(r.messageId, [...(readBy.get(r.messageId) ?? []), r.membershipId]);
+    for (const r of reads) {
+      const list = readBy.get(r.messageId);
+      if (list) list.push(r.membershipId);
+      else readBy.set(r.messageId, [r.membershipId]);
+    }
     return rows.reverse().map((r) => ({
       id: r.id,
       gameId: r.gameId,
@@ -127,9 +133,8 @@ export class ChatService {
 
   /** Derniers messages visibles par l'appelant, du plus ancien au plus récent. */
   async list(gameId: string, actor: ChatActor, limit = 300): Promise<Message[]> {
-    const all = await this.loadMessages(eq(messages.gameId, gameId), Math.max(limit, 2000));
     const unitList = await loadUnits(this.db, gameId);
-    return all.filter((m) => canReadMessage(actor, m, unitList)).slice(-limit);
+    return this.loadMessages(eq(messages.gameId, gameId), Math.max(limit, 2000), { limit, test: (m) => canReadMessage(actor, m as MessageFacts, unitList) });
   }
 
   async send(gameId: string, actor: ChatActor, input: SendMessage & { id: string }): Promise<Message> {

@@ -6,6 +6,7 @@ import {
   isTeleport,
   MESH_RELAY_MAX_AGE_MS,
   meshRelaySchema,
+  type MeshRelay,
   positionBacklogSchema,
   positionInputSchema,
   type PlayerStatus,
@@ -168,8 +169,19 @@ export class LiveService {
             : `o|${input.object.id}`;
     if (this.relayed.has(key)) return false;
     this.relayed.set(key, now);
-    if (this.relayed.size > 5000) for (const [k, t] of this.relayed) if (now - t > MESH_RELAY_MAX_AGE_MS) this.relayed.delete(k);
+    try {
+      return await this.applyRelay(relayer, input, at);
+    } catch (err) {
+      // Pas passée : un autre équipier qui l'a entendue doit pouvoir la reverser.
+      this.relayed.delete(key);
+      throw err;
+    } finally {
+      if (this.relayed.size > 5000) for (const [k, t] of this.relayed) if (now - t > MESH_RELAY_MAX_AGE_MS) this.relayed.delete(k);
+    }
+  }
 
+  private async applyRelay(relayer: Sender, input: MeshRelay, at: number): Promise<boolean> {
+    if (!relayer.teamId) return false;
     const [member] = await this.app.db
       .select({ id: memberships.id, unitId: memberships.unitId, level: memberships.level })
       .from(memberships)
@@ -231,6 +243,7 @@ export class LiveService {
   forget(membershipId: string): void {
     this.last.delete(membershipId);
     this.suspect.delete(membershipId);
+    this.statusAt.delete(membershipId);
   }
 
   /**

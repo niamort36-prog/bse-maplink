@@ -38,7 +38,15 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
 
   io.use(async (socket, next) => {
     const token = typeof socket.handshake.auth.token === 'string' ? socket.handshake.auth.token : null;
-    const principal = token ? await resolveToken(app.db, token) : null;
+    let principal: Principal | null;
+    try {
+      principal = token ? await resolveToken(app.db, token) : null;
+    } catch (err) {
+      // Base en panne un instant (D130) : ni plantage du serveur, ni refus (Socket.IO ne réessaie pas
+      // après un refus). La liaison coupée, le client revient de lui-même.
+      app.log.error(err);
+      return socket.conn.close();
+    }
     if (!principal) return next(new Error('UNAUTHENTICATED'));
     // Clé API : le temps réel demande le droit « live:read » (§10).
     if (principal.kind === 'account' && principal.apiKey && !principal.apiKey.scopes.includes('live:read')) return next(new Error('API_SCOPE'));
@@ -102,7 +110,11 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
           ...unitList,
         ]))
       .then(sendSnapshot)
-      .catch((err: unknown) => app.log.error(err));
+      .catch((err: unknown) => {
+        // Sans ses rooms, il resterait « en ligne » sans rien recevoir : on coupe, il revient.
+        app.log.error(err);
+        socket.conn.close();
+      });
   }
 
   function onOrga(socket: LiveSocket, p: Principal) {

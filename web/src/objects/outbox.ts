@@ -13,6 +13,9 @@ export type OutboxOp =
   | { op: 'update'; gameId: string; id: string; body: UpdateMapObject; at: number }
   | { op: 'delete'; gameId: string; id: string; at: number };
 
+/** Nouvel essai d'un envoi resté en attente alors que le temps réel est là. */
+export const RETRY_MS = 10_000;
+
 /** Ce que l'écran affiche : l'objet, et s'il attend encore le serveur. */
 export type ShownObject = MapObject & { pending?: boolean };
 

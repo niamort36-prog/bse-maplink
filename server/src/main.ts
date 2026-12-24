@@ -18,6 +18,8 @@ for (let attempt = 1; ; attempt++) {
   }
 }
 const app = await buildApp(config);
+// Une promesse oubliée en erreur ne doit pas couper la partie de tout le monde (Node s'arrête par défaut).
+process.on('unhandledRejection', (err) => app.log.error(err));
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {

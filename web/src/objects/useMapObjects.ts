@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CreateMapObject, MapObject, UpdateMapObject } from '@bse/shared';
-import { api, ApiRequestError, speaksFor, type Identity } from '../api/client';
+import { api, ApiRequestError, isTransient, speaksFor, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
-import { applyOutbox, newId, useOutbox, type ShownObject } from './outbox';
+import { applyOutbox, newId, RETRY_MS, useOutbox, type ShownObject } from './outbox';
 import { readCache, writeCache } from '../offline/localCache';
+import { visibleInterval } from '../map/power';
 
 interface Options {
   socket: LiveSocket | null;
@@ -57,7 +58,7 @@ export function useMapObjects({ socket, gameId, as, owner }: Options) {
         } catch (err) {
           // Réseau absent : on garde tout pour plus tard. Refus du serveur : l'action
           // est abandonnée (le serveur arbitre) et l'on recharge la vérité.
-          if (err instanceof ApiRequestError && err.code === 'NETWORK') break;
+          if (isTransient(err)) break;
           if (err instanceof ApiRequestError && err.status === 401) break;
           void refresh();
         }
@@ -138,5 +139,8 @@ export function useMapObjects({ socket, gameId, as, owner }: Options) {
   );
 
   const pendingCount = gameId ? ops.filter((o) => o.gameId === gameId).length : 0;
+  // Un envoi raté sans coupure du temps réel (serveur qui redémarre, 429) repart tout seul.
+  const waiting = pendingCount > 0;
+  useEffect(() => (socket && waiting ? visibleInterval(() => void (socket.connected && flush()), RETRY_MS) : undefined), [socket, waiting, flush]);
   return { objects, create, receive, update, remove, pendingCount };
 }

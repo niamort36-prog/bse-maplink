@@ -42,4 +42,26 @@ describe('temps réel', () => {
     });
     expect(await attempt(res.json().token)).toBe('connected');
   });
+
+  it('base en panne à la connexion : ni plantage ni refus, le client revient de lui-même (D130)', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      payload: { email: uniqueEmail(), password: 'motdepasse-solide', displayName: 'Orga' },
+    });
+    const { select } = app.db;
+    let failures = 0;
+    app.db.select = (() => {
+      failures++;
+      app.db.select = select;
+      throw new Error('base injoignable');
+    }) as unknown as typeof select;
+    const socket = connect(base, { path: '/realtime', auth: { token: res.json().token }, transports: ['websocket'], reconnectionDelay: 50 });
+    const refused: string[] = [];
+    socket.on('connect_error', (err) => refused.push(err.message));
+    await new Promise<void>((resolve) => socket.on('hello', () => resolve()));
+    socket.close();
+    expect(failures).toBe(1);
+    expect(refused).toEqual([]);
+  });
 });

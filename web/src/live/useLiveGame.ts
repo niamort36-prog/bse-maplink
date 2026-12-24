@@ -89,22 +89,25 @@ export function useLiveGame({ token, watchGameId, cacheId, waiting = false }: Op
     });
     socket.on('hello', ({ serverTime }) => setClockSkew(Date.parse(serverTime) - Date.now()));
 
-    // Page cachée (écran éteint, app en arrière-plan, D109) : on ne garde que la dernière position de chacun,
-    // appliquée au retour. Inutile de recalculer l'écran à chaque position d'un équipier que personne ne regarde.
-    const hiddenPositions = new Map<string, Extract<LiveEvent, { type: 'position' }>>();
+    // Chaque position recalcule l'écran : on garde la dernière de chacun et on les applique ensemble, une fois
+    // par seconde (D130). Page cachée (écran éteint, app en arrière-plan, D109) : seulement au retour.
+    let flushTimer = 0;
+    const heldPositions = new Map<string, Extract<LiveEvent, { type: 'position' }>>();
     socket.on('member:position', (p) => {
-      if (document.visibilityState === 'hidden') hiddenPositions.set(p.membershipId, { type: 'position', ...p });
-      else on({ type: 'position', ...p });
+      heldPositions.set(p.membershipId, { type: 'position', ...p });
+      if (document.visibilityState !== 'hidden') flushTimer ||= window.setTimeout(flushPositions, 1_000);
     });
     const flushPositions = () => {
-      if (document.visibilityState === 'hidden' || hiddenPositions.size === 0) return;
-      for (const e of hiddenPositions.values()) on(e);
-      hiddenPositions.clear();
+      window.clearTimeout(flushTimer);
+      flushTimer = 0;
+      if (document.visibilityState === 'hidden') return;
+      for (const e of heldPositions.values()) on(e);
+      heldPositions.clear();
     };
     document.addEventListener('visibilitychange', flushPositions);
     socket.on('snapshot', (s) => {
       // Une photo complète est plus récente que les positions mises de côté.
-      hiddenPositions.clear();
+      heldPositions.clear();
       on({ type: 'snapshot', snapshot: s });
     });
     socket.on('member:status', (p) => on({ type: 'status', ...p }));
@@ -128,6 +131,7 @@ export function useLiveGame({ token, watchGameId, cacheId, waiting = false }: Op
       window.removeEventListener('online', retryNow);
       document.removeEventListener('visibilitychange', retryNow);
       document.removeEventListener('visibilitychange', flushPositions);
+      window.clearTimeout(flushTimer);
       socket.close();
       socketRef.current = null;
       setSocketState(null);

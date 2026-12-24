@@ -76,6 +76,12 @@ describe('relais Meshtastic (D73)', () => {
     expect(await emit(cRelay.socket, 'mesh:relay', { ...msg, lon: 2.3501, at: at - 5000 })).toEqual({ ok: true });
     await settle();
     expect(cRelay.of('member:position')).toHaveLength(1);
+    // Un relais qui échoue (ici, joueur inconnu de l'équipe adverse) n'empêche pas un équipier de reverser la même trame.
+    const later = { ...msg, at: at + 500, lon: 2.35001 };
+    expect((await emit(cEnemy.socket, 'mesh:relay', later)).ok).toBe(false);
+    expect(await emit(cRelay.socket, 'mesh:relay', later)).toEqual({ ok: true });
+    await settle();
+    expect(cRelay.of('member:position')).toHaveLength(2);
     // Un adversaire ne relaie pas pour l'équipe bleue ; une donnée trop vieille est refusée.
     expect((await emit(cEnemy.socket, 'mesh:relay', { ...msg, at: at + 1000 })).code).toBe('FORBIDDEN');
     expect((await emit(cRelay.socket, 'mesh:relay', { ...msg, at: Date.now() - 3_600_000 })).code).toBe('MESH_STALE');

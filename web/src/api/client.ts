@@ -22,6 +22,12 @@ export class ApiRequestError extends Error {
   }
 }
 
+/**
+ * Rien à voir avec un refus du serveur : réseau absent, serveur en cours de redémarrage (502 à 504 du relais),
+ * trop de demandes. L'action en attente se garde et repart plus tard.
+ */
+export const isTransient = (err: unknown) => err instanceof ApiRequestError && (err.code === 'NETWORK' || err.status === 429 || (err.status >= 502 && err.status <= 504));
+
 /** Quelle session porte la requête : celle de l'orga (console) ou du joueur (app). */
 export type Identity = 'orga' | 'player' | 'waiting' | 'none';
 

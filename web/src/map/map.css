@@ -163,7 +163,11 @@
 
 /* Chat et ordres (§4.8, §4.9) */
 .chat-panel { display: flex; flex-direction: column; gap: 0.5rem; }
-.player-panel.chat-panel { max-height: 80vh; }
+.player-panel.chat-panel { max-height: 80vh; overflow: hidden; }
+/* La zone de saisie reste à l'écran : c'est la liste qui rétrécit et défile (D109, D130). */
+.player-panel.chat-panel .chat-list { flex: 1 1000 auto; min-height: 60px; max-height: none; }
+/* Petit téléphone debout : la fenêtre prend toute la hauteur. */
+@media (max-height: 740px) { .player-panel.chat-panel { max-height: calc(100% - 24px - env(safe-area-inset-top)); } }
 .chat-embedded { max-height: 70vh; overflow: auto; }
 .topbar.chat-top { margin-bottom: 0.5rem; gap: 0.5rem 1rem; }
 .chat-top h2 { margin: 0; color: var(--gold); }
@@ -179,10 +183,10 @@
 .chat-meta { font-size: 0.85rem; }
 .chat-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-composer { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
-/* Téléphone en paysage (D109) : la zone de saisie reste à l'écran, c'est la liste qui rétrécit et défile. */
+/* Téléphone en paysage (D109). */
 @media (max-height: 500px) {
-  .player-panel.chat-panel { max-height: calc(100% - 24px - env(safe-area-inset-top)); overflow: hidden; padding: 0.6rem 0.8rem; }
-  .player-panel.chat-panel .chat-list { flex: 1 1 auto; min-height: 40px; max-height: none; }
+  .player-panel.chat-panel { padding: 0.6rem 0.8rem; }
+  .player-panel.chat-panel .chat-list { min-height: 40px; }
 }
 /* En paysage (D122) : canaux sur la ligne du titre (qui s'efface) et boutons plus petits, la place va aux messages. */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -220,6 +224,8 @@
 .order-alert-body { font-size: 1.2rem; margin: 0.5rem 0 0.75rem; white-space: pre-wrap; }
 .live-console .chat-embedded h2 { font-size: 1.1rem; }
 .live-side > .chat-tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
+/* Panneau sous la carte : c'est la page qui défile, les onglets s'arrêtent sous le menu collé en haut. */
+@media not all and (min-width: 901px) { @media not all and (min-width: 760px) and (min-device-width: 600px) and (min-device-height: 600px) { .live-side > .chat-tabs { top: 56px; } } }
 .chat-input-row .btn-primary, .chat-order-btn { padding: 0 12px; flex-shrink: 0; }
 .chat-order-btn { border-color: var(--gold); color: var(--gold); }
 /* Choix des groupes d'un ordre (D123). */
@@ -248,6 +254,8 @@
 .orbat-unit-name { text-align: left; flex: 1; }
 .orbat-member { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 4px; }
 .orbat-member select { max-width: 100%; }
+/* La poignée et le nom restent sur la même ligne ; un nom long passe à la ligne à côté d'elle. */
+.orbat-member > .link-button { flex: 1 1 0; min-width: 60%; }
 .orbat-grip {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0;
   border: 1px solid var(--line); border-radius: 6px; cursor: grab; touch-action: none; color: var(--text-dim); font-size: 1.2rem;
@@ -506,7 +514,9 @@
   }
   .map-pane .player-panel.icon-picker { display: flex; overflow: hidden; height: auto; }
   /* Le chat occupe toute la hauteur : la liste des messages prend la place libre. */
-  .map-pane .player-panel.chat-panel .chat-list { flex: 1 1 auto; max-height: none; }
+  /* Arbitrage : la liste des joueurs aussi, la note reste visible dessous. */
+  .map-pane .player-panel:has(> .referee-tree) { display: flex; flex-direction: column; }
+  .map-pane .player-panel > .referee-tree { flex: 0 1 auto; min-height: 160px; max-height: none; }
   .map-pane .player-panel.measure-panel .profile-chart svg { max-height: 200px; }
 }
 /* À la souris, cibles un peu plus petites qu'au doigt, comme la console (D57). */
@@ -646,6 +656,16 @@
 @media (max-height: 500px) {
   .map-pane:has(.player-panel:not(.measure-panel)) .map-hud { visibility: hidden; }
 }
+/* Petit téléphone debout (D130) : la hauteur manque, la fenêtre des messages couvre le cartouche, tracé et mesure le bas des boutons. */
+@media (max-height: 740px) and (max-width: 500px) {
+  .map-pane:has(.chat-panel) .map-hud,
+  .map-pane:has(.draw-bar, .measure-panel) .map-controls { visibility: hidden; }
+}
+/* Tracé : deux boutons par ligne au lieu de trois lignes. */
+@media (max-width: 500px) {
+  .draw-bar .row-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .draw-bar .row-actions .btn { padding: 0 6px; }
+}
 
 /* Sandbox (D125) : gros pointillés jaunes tout autour de l'écran, on n'est pas en mission. */
 .sandbox-frame { position: fixed; inset: 0; z-index: 45; pointer-events: none; border: 7px dashed #ffd24d; }
@@ -655,6 +675,8 @@
 .pick-list .check { min-height: 40px; }
 .import-list .row { flex-wrap: nowrap; }
 .import-go { position: sticky; bottom: -1px; z-index: 1; padding: 0.5rem 0; background: #0D1313; }
+/* Téléphone couché : le bouton d'impression suit les réglages au lieu de les couvrir. */
+@media (max-height: 500px) { .print-options ~ .import-go { position: static; } }
 /* Impression de la carte (D127) : feuilles à cocher sur l'aperçu de l'écran. */
 .print-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.75rem; }
 .print-options .field { margin-bottom: 0.4rem; min-width: 0; }

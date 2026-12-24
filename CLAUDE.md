@@ -325,6 +325,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   `window.__bseMap` donne la carte courante pour inspecter les couches.
 - **`useSyncExternalStore`** : l'instantané doit rester le même objet tant que rien ne change (jamais un `[]` neuf),
   sinon boucle infinie et plantage de la page (D109). Un plantage d'affichage tombe dans `ui/ErrorBoundary`.
+- **Envois en file** (D130) : une file d'envoi n'abandonne une action que sur un vrai refus (`isTransient`, api/client.ts) et réessaie par
+  `visibleInterval` tant qu'il en reste. Les positions reçues s'appliquent groupées, une fois par seconde (`useLiveGame`).
 - **Page cachée** (D109) : `useLiveGame` met de côté les positions des équipiers et les applique au retour ; un
   traitement qui doit tourner écran éteint ne doit pas compter sur l'état live de React.
 - **Schéma de modification** (D118) : jamais `.partial()` sur un schéma qui a des `.default()` : zod 4 remet la valeur par défaut des

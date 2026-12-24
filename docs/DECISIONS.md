@@ -2037,3 +2037,21 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   trouvait la première version trop chargée).
 - Décor seulement (aucune position réelle), animé en CSS : rien ne tourne quand l'onglet est caché, et tout s'arrête si l'appareil
   demande moins d'animations. Chargé à part, pour ne pas retarder l'accueil.
+
+## D130 — Revue générale : pannes, écrans, batterie
+
+- Demande du propriétaire : recherche de bugs partout, mise en page de chaque fenêtre sur chaque support, vitesse et batterie.
+- **Base en panne un instant** : une connexion temps réel arrivée à ce moment arrêtait l'API pour tout le monde. Le serveur coupe maintenant
+  la liaison et l'appareil revient seul ; un refus, lui, ne serait jamais réessayé par Socket.IO. Une erreur oubliée est notée, sans arrêt.
+- **Envois en attente** : une réponse 502 à 504 (API qui redémarre derrière Funnel) ou 429 comptait comme un refus, et le message, l'ordre ou
+  le marqueur était perdu. Il reste en file (`isTransient`) et repart toutes les 10 s, sans attendre une reconnexion. Un 500 reste un
+  refus : sinon un seul envoi fautif bloquerait toute la file.
+- **Relais Meshtastic** : un relais qui échoue ne bloque plus la même trame reversée par un autre équipier.
+- **Positions** : l'écran les applique ensemble, une fois par seconde, au lieu d'une par une. Mesuré avec trois équipiers : deux fois moins de
+  calcul, et la charge ne grandit plus avec la taille de l'équipe. Une position peut s'afficher jusqu'à 1 s plus tard. Le serveur les
+  envoie toujours une par une : les grouper aussi là-bas est lié à l'étude d'hébergement.
+- **Chat** : les accusés de lecture ne sont lus que pour les messages renvoyés au joueur, plus pour toute la partie.
+- **Mise en page** : contrôlée à huit tailles (téléphone debout et couché, tablette, ordinateur). Corrigés : saisie des messages coupée
+  sur petit téléphone, tracé et mesure par-dessus les boutons, bouton d'impression sur les réglages, onglets du Direct cachés sous le menu,
+  « Intégrations » plus large que l'écran, poignée de l'ORBAT seule sur sa ligne, liste d'arbitrage à l'étroit sur ordinateur.
+- Espaces insécables posées au chargement de `fr.json` (`unbreakable`) : les textes s'écrivent avec des espaces simples.

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Message, Order, SendChannelOrder, SendMessage, SendOrder } from '@bse/shared';
-import { api, ApiRequestError, speaksFor, type Identity } from '../api/client';
+import { api, ApiRequestError, isTransient, speaksFor, type Identity } from '../api/client';
 import type { LiveSocket } from '../live/useLiveGame';
-import { newId } from '../objects/outbox';
+import { newId, RETRY_MS } from '../objects/outbox';
 import { readCache, writeCache } from '../offline/localCache';
+import { visibleInterval } from '../map/power';
 import { notify, vibrate } from '../platform/notify';
 import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, ordersToAck, threadOf, upsertMessage, upsertOrder, type PendingSend, type ThreadKey } from './model';
 
@@ -84,7 +85,7 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
           else setOrders((l) => upsertOrder(l, saved as Order));
         } catch (err) {
           // Coupure : on garde. Refus du serveur : abandonné (il arbitre).
-          if (err instanceof ApiRequestError && (err.code === 'NETWORK' || err.status === 401)) break;
+          if (isTransient(err) || (err instanceof ApiRequestError && err.status === 401)) break;
           setRefused(err);
         }
         usePending.getState().done(p);
@@ -206,6 +207,9 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
   }, [shown, as, meId, orgaSeenAt]);
 
   const pendingCount = pending.filter((p) => p.gameId === gameId).length;
+  // Un envoi raté sans coupure du temps réel (serveur qui redémarre, 429) repart tout seul.
+  const waiting = pendingCount > 0;
+  useEffect(() => (socket && waiting ? visibleInterval(() => void (socket.connected && flush()), RETRY_MS) : undefined), [socket, waiting, flush]);
 
   return { messages: shown, orders: shownOrders, refused, send, receive, sendOrder, markRead, ack, unread, toAck: ordersToAck(orders, meId), pendingCount };
 }
