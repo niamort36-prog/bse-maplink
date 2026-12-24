@@ -257,6 +257,14 @@
     "guideHint": "Chaque écran et chaque option de MapLink, pas à pas, pour les joueurs et les organisateurs : un PDF à lire ou à partager.",
     "guideOpen": "Ouvrir le manuel (PDF)"
   },
+  "strip": {
+    "azimuth": "Azimut visé",
+    "askCompass": "Activer la boussole",
+    "battery": "Batterie : {{level}} %",
+    "gps": "GPS",
+    "mesh": "Module Meshtastic relié",
+    "net": { "wifi": "Wi-Fi", "cellular": "Mobile", "none": "Sans réseau" }
+  },
   "server": {
     "online": "Connecté",
     "offline": "Serveur injoignable",

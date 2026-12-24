@@ -53,7 +53,7 @@ Mes parties (D128) : accueil → « Mes parties » ; le replay d'une partie fini
 Carte en PDF (D127) : crayon du sandbox → « Imprimer la carte » → « Télécharger le PDF » (menu de partage).
 
 Notes de vérification : signaler le filtre, le signalement (drapeau à côté d'un message) et la suppression du compte
-(console, en bas) au vérificateur.
+(console, en bas) au vérificateur. Bandeau d'état (D134) : la boussole sert à afficher l'azimut, rien n'est envoyé.
 
 ## Première mise en place (une seule fois)
 

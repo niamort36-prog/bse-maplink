@@ -147,7 +147,7 @@ web/src
   console/            Console orga (§3, D118) : ConsoleLayout (cadre), GameNav (menu), GameHead (avancement), cover (photo de partie),
                       GeneralTab, LiveTab… ; mode-ui (pièces communes des réglages de modes, D119) ; styles dans console.css
   invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)
-  player/             App joueur (§4)
+  player/             App joueur (§4) ; StatusStrip : bandeau d'état du téléphone couché (D134)
   map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx, liveLayer.ts
   live/               temps réel client : useLiveGame (socket), reducer (pur), features
                       (symboles à dessiner, BLUFOR/REDFOR, repli), symbolImage (milsymbol → canvas)
@@ -215,7 +215,7 @@ web/src
   icons/              catalogue déduit de assets/icons (catalog.ts, testé) + symboles OTAN et missions ajoutés
                       (generated.ts, D89) ; choix par onglets dans objects/IconPicker.tsx
   ui/                 thème (theme.css), Icon.tsx (icônes au trait : jamais d'emoji en couleur dans l'interface, D61)
-  platform/           SEUL endroit qui touche GPS / caméra (scan QR) / wake lock / vibration / notifications / fichiers ;
+  platform/           SEUL endroit qui touche GPS / boussole (compass.ts) / caméra (scan QR) / wake lock / vibration / notifications / fichiers ;
                       bascule native si `isNative` (native.ts) : suivi écran éteint, HTTP natif, appUpdate (mises à jour)
   i18n/               fr.json (référence), en.json — un test vérifie qu'elles ont les mêmes clés
   api/                client HTTP unique
@@ -309,6 +309,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   Une nouvelle fenêtre du joueur (`.player-panel`) doit tenir sur ~600 px : replier l'accessoire (`<details className="fold">`).
   Sur ordinateur (D83) et tablette (D111), toute `.player-panel` devient la colonne de droite et la carte se réduit à côté (map/map.css) :
   ne pas lui donner de position propre hors de cette règle.
+- **Téléphone couché** (D134) : le haut de l'écran est pris par `.status-strip` ; un élément posé en haut de `.map-pane` se décale de
+  `var(--strip-h)` (fin de map/map.css). `.map-hud` y reste dans la page, seulement caché (PerkBar mesure sa hauteur).
 - **Transparence** (D113) : dans l'écran joueur, les fenêtres redéfinissent `--bg-panel`, `--bg-raised`, `--line`, `--text`, `--gold`
   (fin de map/map.css). Un nouvel élément posé sur la carte du téléphone, sous les fenêtres, doit se cacher avec elles ; une alerte reste pleine.
 - **Textes sur la carte** : les fonds sont raster, sans glyphes. Les libellés

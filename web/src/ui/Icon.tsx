@@ -61,6 +61,14 @@ const PATHS = {
       <path d="M7.5 13h3M7.5 16h3" />
     </>
   ),
+  /** Prise : liaison avec le serveur (D134). */
+  plug: <path d="M9 2.5V8M15 2.5V8M6 8h12v3a6 6 0 01-12 0zM12 17v4.5" />,
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+    </>
+  ),
   battery: (
     <>
       <rect x="2.5" y="7.5" width="17" height="9" rx="1.5" />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapObject } from '@bse/shared';
 import { applyOutbox, newId, type OutboxOp } from './outbox';
-import { arrowHead, axisArrow, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, toMils } from './geometry';
+import { arrowHead, axisArrow, bearing, cardinal, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, toMils } from './geometry';
 
 const G = 'game';
 const owner = { membershipId: 'me', name: 'MOI', teamId: 't', unitId: null };
@@ -103,6 +103,7 @@ describe('géométrie', () => {
     expect(formatDistance(3200, 'imperial')).toBe('1.99 mi');
   });
   it('azimuts en degrés, millièmes ou les deux (D74)', () => {
+    expect([0, 22, 23, 271, 338, 359].map(cardinal)).toEqual(['N', 'N', 'NE', 'W', 'N', 'N']);
     expect(formatBearing(90)).toBe('90° · 1600 ‰');
     expect(formatBearing(90, 'deg')).toBe('90°');
     expect(formatBearing(5.6, 'mils')).toBe('0100 ‰');

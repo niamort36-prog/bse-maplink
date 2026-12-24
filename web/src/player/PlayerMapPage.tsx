@@ -23,6 +23,7 @@ import { useLiveGame } from '../live/useLiveGame';
 import { usePositionSender } from '../live/usePositionSender';
 import { memberAt, useLiveLayer } from '../map/liveLayer';
 import { LiveBadge } from '../live/LiveBadge';
+import { StatusStrip } from './StatusStrip';
 import { useBattery } from '../platform/battery';
 import { setLowPower } from '../map/power';
 import { useClock } from '../ui/useClock';
@@ -885,6 +886,17 @@ function PlayerMap() {
           }}
         />}
 
+      <StatusStrip
+        battery={battery}
+        economy={economy.on}
+        geo={geo}
+        connection={profile ? live.connection : null}
+        waiting={objects.pendingCount + chat.pendingCount}
+        meshOn={meshOn}
+        coords={fix && !off.has('coords') ? formatCoords(fix.lon, fix.lat, settings.coordFormat) : null}
+        onCoords={cycleCoords}
+        onSay={setNotice}
+      />
       <div className="map-hud">
         {profile ? <LiveBadge connection={live.connection} /> : <ServerBadge />}
         {profile && (

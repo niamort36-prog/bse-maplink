@@ -2080,3 +2080,13 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 
 - Demande du propriétaire : « Modifier » (et la fenêtre de pose) propose « Changer l'icône », pour tout marqueur, y compris l'ennemi posé d'un
   geste. Le reste (faction, étiquette, commentaire, partage) est gardé. Mêmes droits que les autres modifications.
+
+## D134 — Téléphone couché : bandeau d'état en haut
+
+- Demande du propriétaire : à la place de l'encadré (nom, coordonnées, connexion), une ligne de 28 px sur toute la largeur. Batterie, azimut
+  avec point cardinal, coordonnées au format choisi, réseau (Wi-Fi / Mobile), module Meshtastic s'il est relié, GPS, serveur, heure. Portrait,
+  tablette et ordinateur gardent l'encadré.
+- Voyants : vert, ambre (en cours), rouge. Les toucher écrit l'état en toutes lettres (précision du GPS, envois en attente).
+- Azimut = boussole du téléphone (`platform/compass.ts`), écoutée seulement téléphone couché, quatre fois par seconde au plus (une en
+  économie), jamais envoyée. Nord magnétique. Sans boussole : direction de marche du GPS, sinon « — ». Safari demande l'accord : toucher l'azimut.
+- L'iPhone ne donne pas le type de réseau, ni Safari et Firefox la batterie : la case manque plutôt que d'afficher une valeur fausse.

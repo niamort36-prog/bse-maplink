@@ -179,6 +179,9 @@ export function formatDistance(m: number, unit: DistanceUnit = 'metric'): string
 }
 
 /** Azimut lisible : « 316° · 5618 ‰ », « 316° » ou « 5618 ‰ ». */
+/** Point cardinal le plus proche (huit directions), écrit comme sur la rose de la boussole. */
+export const cardinal = (deg: number) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round((((deg % 360) + 360) % 360) / 45) % 8]!;
+
 export function formatBearing(deg: number, unit: AngleUnit = 'both'): string {
   const d = `${Math.round(deg) % 360}°`;
   const mils = `${String(toMils(deg)).padStart(4, '0')} ‰`;

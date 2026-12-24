@@ -257,6 +257,14 @@
     "guideHint": "Every MapLink screen and option, step by step, for players and organisers: a PDF to read or share (in French).",
     "guideOpen": "Open the manual (PDF)"
   },
+  "strip": {
+    "azimuth": "Azimuth faced",
+    "askCompass": "Turn on the compass",
+    "battery": "Battery: {{level}}%",
+    "gps": "GPS",
+    "mesh": "Meshtastic module connected",
+    "net": { "wifi": "Wi-Fi", "cellular": "Mobile", "none": "No network" }
+  },
   "server": {
     "online": "Connected",
     "offline": "Server unreachable",
