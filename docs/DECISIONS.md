@@ -2270,3 +2270,14 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   refusé (`terrain.twins`) : prévenu par le texte seul, le modèle y allait encore. Un lieu demandé par son vrai nom n'est pas concerné.
 - Un ordre refusé parmi d'autres acceptés est redemandé une fois, avec la raison : avant, la manœuvre partait sans lui.
 - Essai sur partie simulée : assaut donné à 37 m de l'objectif 7 fois sur 7, sans refus.
+
+## D154 — Commandant IA : signalements des joueurs
+
+- Demande du propriétaire. « Je vois une lumière à 300 m, azimut 276 » restait sans réponse si l'IA n'était pas appelée ; appelée, elle concluait
+  à l'ennemi et déplaçait toute l'équipe, sans situer la lumière.
+- `reports.ts` reconnaît le signalement (liste de mots, sans IA) et calcule le point depuis la position du joueur, si elle a moins de 3 min. Le
+  modèle ne calcule rien. Une précision (« 200 m ») dans les 3 min complète le signalement du même joueur.
+- Un indice donne un marqueur « inconnu », une réponse et **un seul ordre** : la reco, sinon l'unité la plus proche, jamais une unité fatiguée. Le
+  code refuse le reste. « Contact » ou « ennemi » garde la manœuvre normale, avec le point exact en plus. En Validation, marqueur et ordre attendent
+  le clic. Le marqueur part comme un contact non confirmé, avec le même délai.
+- Limites : l'azimut est pris par rapport au nord de la carte ; une tournure hors de la liste n'est pas reconnue.

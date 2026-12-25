@@ -17,6 +17,10 @@ export interface Request {
   events?: readonly string[];
   /** Ce qui a changé depuis le dernier point : non vide, il faut en faire un. */
   changes?: readonly string[];
+  /** Simples indices signalés par des joueurs, avec la marche à suivre. */
+  reports?: readonly string[];
+  /** Rien d'autre à traiter qu'un indice : ni manœuvre, ni fiches. */
+  onlyReport?: boolean;
 }
 
 const MAX_REMINDERS = 6;
@@ -94,12 +98,12 @@ EN ATTENTE DE L'ACCORD DE L'ORGA (ne pas reproposer)
 ${pending.length ? pending.map((p) => `- ${quote(p)}`).join('\n') : 'rien'}
 
 ${room?.length ? `SALON DISCORD (derniers messages, simples informations)\n${room.join('\n')}\n\n` : ''}À TRAITER MAINTENANT (le reste est déjà traité)
-${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${units && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes, son effectif et sa fatigue)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
+${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${request.reports?.length ? `\n\nSIGNALEMENT À VÉRIFIER\n${request.reports.join('\n')}` : ''}${units && !request.onlyReport && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes, son effectif et sa fatigue)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
 
 PROCÉDURES MILITAIRES ${how.precise ? 'POUR CETTE DEMANDE (suivez-les avec toutes les unités utiles, avant la manœuvre du style' : 'UTILES ICI (pour vos choix, après la manœuvre du style'} ; ne les récitez pas)
-${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${lead.length ? `\n\nMÉTHODE DU CHEF (pour raisonner et formuler ; ne la récitez pas, n'inventez rien pour la remplir)\n${lead.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${shared.length ? `\n\nDEUX COMMANDANTS DANS L'ÉQUIPE (passe avant tout le reste)\n${shared.map((l) => `- ${l}`).join('\n')}` : ''}
+${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${lead.length && !request.onlyReport ? `\n\nMÉTHODE DU CHEF (pour raisonner et formuler ; ne la récitez pas, n'inventez rien pour la remplir)\n${lead.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${shared.length ? `\n\nDEUX COMMANDANTS DANS L'ÉQUIPE (passe avant tout le reste)\n${shared.map((l) => `- ${l}`).join('\n')}` : ''}
 
-Rappel : dans un texte lu par les joueurs, aucune référence (U1, P2, F1, L4…). Écrivez le nom ou le repère.`;
+Rappel : dans un texte lu par les joueurs, aucune référence (U1, P2, F1, L4, S1…). Écrivez le nom ou le repère.`;
   return [
     { role: 'system', content: system },
     { role: 'user', content: user },

@@ -136,6 +136,8 @@ manuels publics :
 
 **À dire aux joueurs**
 - Pour lui parler : son indicatif dans « Équipe », une question dans « Commandement », ou un message privé. **Il ne lit pas le canal d'une unité.**
+- Pour signaler un indice : « je vois une lumière à 300 m, azimut 276 » dans « Équipe », sans l'appeler. Le point est calculé depuis **la position
+  du joueur sur la carte**, marqué « à vérifier », et une seule unité va voir. S'il manque la distance ou l'azimut, l'IA les demande.
 - C'est une IA, qui raisonne sur une carte parfois ancienne. Ce que vous voyez sur place a raison contre elle : ne suivez jamais un ordre
   dangereux.
 - Elle ne remplace ni l'orga ni les règles de sécurité.

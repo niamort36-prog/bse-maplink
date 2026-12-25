@@ -4,6 +4,7 @@ import { fatigueText, kindOf, menOf, specialists, strength } from './forces';
 import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
+import { reportName } from './reports';
 import { ownerText, peers } from './sharing';
 import { keywords, type Ground } from './terrain/ground';
 import { placeTitle } from './terrain/places';
@@ -27,7 +28,7 @@ export class Refs {
   private readonly byRef = new Map<string, string>();
   private readonly count = new Map<string, number>();
 
-  of(prefix: 'U' | 'M' | 'Z' | 'F' | 'L' | 'P', id: string): string {
+  of(prefix: 'U' | 'M' | 'Z' | 'F' | 'L' | 'P' | 'S', id: string): string {
     const known = this.byId.get(id);
     if (known) return known;
     const n = (this.count.get(prefix) ?? 0) + 1;
@@ -234,6 +235,16 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   if (flagLines.length) section('DRAPEAUX', flagLines, 'aucun');
   section('MARQUEURS ET DESSINS', objectLines, 'aucun');
 
+  const reported = (s.reports ?? []).filter((r) => r.p);
+  if (reported.length) {
+    section('SIGNALEMENTS DES JOUEURS (non vérifiés)', reported.map((r) => {
+      const ref = refs.of('S', r.id);
+      places.set(ref, r.p!);
+      named.push({ ref, name: reportName(r), p: r.p! });
+      return `${ref} ${r.what}, par ${r.by} il y a ${age(now - r.at)}, à ${meters(r.distanceM!)} de lui (azimut ${String(Math.round(r.bearingDeg!)).padStart(3, '0')}°)${cell(r.p!)}${setting(r.p!)}`;
+    }), 'aucun');
+  }
+
   const seen = s.droneContacts.filter((c) => now - Date.parse(c.seenAt) <= OLD_CONTACT_MS);
   if (seen.length) {
     const anchors = [...places].map(([ref, p]) => ({ ref, name: '', p }));
@@ -290,7 +301,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     }
     on.positions.forEach((p, n) => p.target === on.askedRef && terrain.asked.push(`${terrain.positions[n]!.ref} ${terrain.positions[n]!.text}`));
     // Essayé avec gemma4:26b : il prend l'objectif « Hameau » pour le hameau « Malaval », à 500 m, et y envoie l'assaut.
-    const wanted = named.find((x) => x.ref === on.askedRef);
+    const wanted = named.find((x) => x.ref === on.askedRef && !x.ref.startsWith('S'));
     if (wanted?.name && on.grid) {
       const words = keywords(wanted.name);
       const close = on.positions.map((p, n) => ({ p, ref: terrain.positions[n]!.ref })).find(({ p }) => p.target === wanted.ref && p.kind === 'défense');

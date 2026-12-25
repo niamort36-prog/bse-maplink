@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Message } from '@bse/shared';
-import type { LonLat } from '@web/objects/geometry';
+import { distance, type LonLat } from '@web/objects/geometry';
 import { discordProblem, planAction, planProblem, removal, replySchema, type Action } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
@@ -12,8 +12,9 @@ import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
 import { TIRED } from './fatigue';
 import { fatigueOf, reliefs } from './forces';
+import { instructions, readReport, reportName, scout, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
-import { quote } from './summary';
+import { middle, quote } from './summary';
 import type { Alert, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import type { Ground } from './terrain/ground';
@@ -31,6 +32,9 @@ export interface Pace {
 export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watchMs: 10_000, haste: 1 };
 const MAX_SENDS_PER_MINUTE = 12;
 const MAX_JOURNAL = 200;
+const MAX_REPORTS = 10;
+/** En dessous, deux signalements parlent de la même chose. */
+const SAME_REPORT_M = 60;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
 const MAX_ROOM = 10;
@@ -223,6 +227,7 @@ export class Officer {
     this.known.clear();
     this.cleaned.clear();
     this.tired.clear();
+    this.commander.reports = [];
     this.last = null;
     this.reportDue = false;
     this.initiativeAt = 0;
@@ -273,8 +278,9 @@ export class Officer {
       }
       const asked = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
-      if (!asked) {
-        const event = chatEvent(m);
+      const report = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.note(m) : null;
+      if (!asked && !(report && !report.hostile && this.ready && this.fresh(report))) {
+        const event = report && !report.hostile ? null : chatEvent(m);
         if (event) this.notice(event);
         continue;
       }
@@ -287,6 +293,36 @@ export class Officer {
       this.messages.push(m);
       this.schedule(this.pace.groupMs);
     }
+  }
+
+  /** Garde un signalement, et marque son point sur la carte. */
+  private note(m: Message): Report | null {
+    const now = Date.now() + this.commander.clockSkew;
+    const { state, reports } = this.commander;
+    const report = readReport(m, state?.live?.members.find((x) => x.membershipId === m.senderMembershipId), reports, now);
+    if (!report) return null;
+    // Le même joueur précise ou répète : le dernier remplace le précédent.
+    const same = (r: Report) => r.byId === report.byId && r.what === report.what && (!r.p || !report.p || distance(r.p, report.p) < SAME_REPORT_M);
+    this.commander.reports = [...reports.filter((r) => now - r.at < this.settings.contactMinutes * 60_000 && !same(r)), report].slice(-MAX_REPORTS);
+    const { p } = report;
+    if (p && !this.silence() && !this.held() && !state!.objects.some((o) => distance(middle(o.geometry), p) < SAME_REPORT_M && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) {
+      const ctx = this.commander.situation();
+      const plan = planAction({
+        type: 'addMarker', icon: report.hostile ? 'contact-point' : 'interest-point', affiliation: report.hostile ? 'hostile' : 'unknown', label: report.hostile ? 'Contact signalé' : `${report.what} à vérifier`,
+        comment: `Signalé par ${report.by} : ${Math.round(report.distanceM!)} m, azimut ${Math.round(report.bearingDeg!)}°`, place: { ref: ctx.refs.of('S', report.id), bearingDeg: null, distanceM: null }, to: null,
+      }, { ...ctx, state: ctx.state! });
+      if ('plan' in plan) void this.execute(plan.plan);
+      else this.log('refused', `Marqueur du signalement de ${report.by} : ${plan.refused}`);
+    }
+    return report;
+  }
+
+  /** Le même signalement répété n'appelle qu'une réponse. */
+  private fresh(r: Report): boolean {
+    const key = `report:${r.byId}:${r.what}:${r.distanceM}:${r.bearingDeg}`;
+    const seen = Date.now() - (this.known.get(key) ?? 0) < EVENT_REPEAT_MS;
+    this.known.set(key, Date.now());
+    return !seen;
   }
 
   /** Message du salon Discord de ce camp. Un inconnu y informe ; seul le rôle choisi par l'orga y donne des directives. */
@@ -486,14 +522,23 @@ export class Officer {
     const asked = [...directives, ...messages.map((m) => m.body), ...discord.map((m) => m.text)];
     // Des inconnus de Discord seuls à parler : la réponse reste sur Discord, quoi qu'ils demandent.
     const outsiders = discord.length > 0 && !directives.length && !messages.length && !events.length && !discord.some((m) => m.leader);
-    this.commander.focus({ texts: [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
-    const { state, summary, terrain, refs } = this.commander.situation();
+    const hints = messages.flatMap((m) => this.commander.reports.filter((r) => r.id === m.id && !r.hostile).map((r) => ({ r, channel: m.channel as string })));
+    const onlyReport = hints.length > 0 && hints.length === messages.length && !directives.length && !events.length && !discord.length;
+    // « surveiller » : les positions d'observation passent en premier.
+    this.commander.focus({ texts: onlyReport ? [`surveiller ${reportName(hints.at(-1)!.r)}`] : [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
+    const { state, summary, terrain, refs, ground } = this.commander.situation();
     if (!state || this.silence() || !(asked.length || events.length || moved.length)) {
       this.commander.focus(null);
       if (this.events.length) this.scheduleInitiative();
       return;
     }
-    const request = { messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
+    const serverNow = Date.now() + this.commander.clockSkew;
+    const reports = hints.map(({ r, channel }) => {
+      const ref = r.p && refs.of('S', r.id);
+      const look = ref && ground?.askedRef === ref ? (terrain.asked.map((x) => /^(P\d+) observation/.exec(x)?.[1]).find((x) => x) ?? null) : null;
+      return instructions(r, ref, scout(state, r, serverNow), look, channel);
+    });
+    const request = { reports, onlyReport, messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
     if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
     this.thinking = mine;
@@ -501,6 +546,9 @@ export class Officer {
     try {
       const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null);
       const ordered = new Set<string | null>();
+      /** Second essai après un refus partiel : seul l'ordre manquant est attendu. */
+      let partial = false;
+      let said = false;
       for (let attempt = 1; attempt <= 2; attempt++) {
         const reply = await this.brain.ask(this.side, directives.length ? 2 : asked.length ? 1 : 0, turns, replySchema, mine.signal);
         if (mine.signal.aborted) return;
@@ -517,8 +565,11 @@ export class Officer {
           const ctx = { ...now, state: now.state, discord: this.channelId !== null, now: Date.now() + this.commander.clockSkew, asked: directives };
           const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : null;
           const result = barred ? { refused: barred } : planAction(action, ctx);
-          // Second essai après un refus partiel : seul l'ordre manquant est attendu.
-          if (ordered.size && attempt === 2 && (action.type !== 'order' || ('plan' in result && ordered.has(unitOf(result.plan))))) continue;
+          if (onlyReport && ((action.type !== 'say' && action.type !== 'order') || (action.type === 'order' && ordered.size))) {
+            this.log('refused', `${describe(action)} : un simple indice, une seule unité va voir`);
+            continue;
+          }
+          if (partial && (action.type !== 'order' || ('plan' in result && ordered.has(unitOf(result.plan))))) continue;
           if (action.type === 'none' && asked.length) {
             refusals.push('Ne rien faire : quelqu\'un attend votre réponse, même pour dire que vous ne savez pas');
             this.log('refused', refusals.at(-1)!);
@@ -529,15 +580,25 @@ export class Officer {
           } else {
             accepted.push(result.plan.text);
             if (action.type === 'order') ordered.add(unitOf(result.plan));
+            said ||= action.type === 'say';
             await this.execute(result.plan);
           }
+          if (mine.signal.aborted) return;
+        }
+        // Qui signale reçoit toujours une réponse, même si le modèle n'a pensé qu'à l'ordre.
+        for (const { r, channel } of onlyReport && !said ? hints : []) {
+          said = true;
+          const now = this.commander.situation();
+          const reply = now.state && planAction({ type: 'say', channel: channel as 'team' | 'command' | 'dm', to: channel === 'dm' ? r.by : null, text: `Bien reçu ${r.by}. Restez à couvert et observez.` }, { ...now, state: now.state });
+          if (reply && 'plan' in reply) await this.execute(reply.plan);
           if (mine.signal.aborted) return;
         }
         // Tout est refusé : le joueur attendrait pour rien. L'IA apprend pourquoi et a droit à un seul autre essai.
         if (refusals.length < reply.actions.length) {
           if (moved.length) this.last = current;
           // Un ordre refusé parmi d'autres laisserait la manœuvre sans son assaut : il est redemandé, une fois.
-          if (!lostOrder || !ordered.size) return;
+          if (!lostOrder || (!ordered.size && !onlyReport)) return;
+          partial = true;
           turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}\nCes ordres sont refusés :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRedonnez seulement les ordres refusés, corrigés d'après la raison. Si l'un d'eux n'est plus utile, "none".` });
           continue;
         }

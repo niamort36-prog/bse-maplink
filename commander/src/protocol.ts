@@ -1,6 +1,7 @@
 import type { Flag, LiveSnapshot, MapObject, Message, Order, PlayerProfile, RevealedMember, Zone } from '@bse/shared';
 import type { LonLat } from '@web/objects/geometry';
 import type { Persona, Settings } from './profile';
+import type { Report } from './reports';
 
 /* Ce que le module garde de chaque camp, et ce qu'il montre à sa web app. Jamais de jeton ici. */
 
@@ -22,6 +23,8 @@ export interface CampState {
   droneContacts: DroneContact[];
   /** Fatigue estimée de chaque joueur, en %, à l'heure du résumé. */
   fatigue?: Readonly<Record<string, number>>;
+  /** Ce que des joueurs ont dit voir ou entendre, situé par le code. */
+  reports?: readonly Report[];
 }
 
 /** Limites du terrain : la réunion de `areas`. Sans source, aucun lieu n'est donné. */

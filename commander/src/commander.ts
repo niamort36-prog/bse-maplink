@@ -4,6 +4,7 @@ import { applyLiveEvent, type LiveEvent } from '@web/live/reducer';
 import type { LonLat } from '@web/objects/geometry';
 import { api, ApiError, inviteToken } from './api';
 import { percent, walk, type Effort } from './fatigue';
+import type { Report } from './reports';
 import { limitsOf } from './limits';
 import type { CampState, CampView, Limits, Link, Side } from './protocol';
 import { isEmergency } from './emergency';
@@ -50,6 +51,8 @@ export class Commander {
   private refs = new Refs();
   private track = new Map<string, Array<{ at: number; p: LonLat }>>();
   private efforts = new Map<string, Effort>();
+  /** Signalements récents des joueurs, tenus par l'officier. */
+  reports: Report[] = [];
   /** Dernière photo du temps réel : elle peut arriver avant le profil. */
   private snapshot: LiveSnapshot | null = null;
   private readonly timers = new Set<NodeJS.Timeout>();
@@ -161,7 +164,7 @@ export class Commander {
   situation(now = Date.now()): { state: CampState | null; limits: Limits; refs: Refs; summary: string; places: Map<string, LonLat>; terrain: Summary['terrain']; ground: Ground | null } {
     const { refs, ground, limits } = this;
     const at = now + this.skew;
-    const state = this.state && { ...this.state, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])) };
+    const state = this.state && { ...this.state, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])), reports: this.reports };
     if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [], twins: new Map() }, ground };
     const words = emergencyWords(this.store.data);
     const style = (this.store.data.settings?.[this.side] ?? DEFAULT_SETTINGS).persona.style;

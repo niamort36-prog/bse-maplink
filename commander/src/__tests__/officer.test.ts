@@ -796,3 +796,46 @@ describe('fatigue', () => {
     expect(Object.keys(store.data.sessions.A!.effort![uuid(101)]!).sort()).toEqual(['at', 'km']);
   });
 });
+
+describe('signalement d\'un joueur', () => {
+  const REPORT = 'je vois une lumière à 100m azimut 276';
+  const order = (unit: string) => ({ type: 'order', unit, text: 'Observez ce point.', place: null });
+  const here = () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+  };
+
+  it('entendu sans être appelé : point marqué « inconnu », joueur servi, une seule unité, une seule fois', async () => {
+    here();
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    replies = [JSON.stringify({ reason: 'r', actions: [order('Alpha'), order('all'), { type: 'addMarker', icon: 'infantry', affiliation: 'hostile', label: 'Ennemi', comment: '', place: { ref: 'S1', bearingDeg: null, distanceM: null }, to: null }] })];
+    tell('blue', REPORT);
+    await until(() => expect(sent('blue', 'messages')).toMatchObject([{ channel: 'team', body: 'Bien reçu Joueur1. Restez à couvert et observez.' }]));
+    expect(sent('blue', 'objects')).toMatchObject([{ label: 'Lumière à vérifier', style: { affiliation: 'unknown' }, comment: 'Signalé par Joueur1 : 100 m, azimut 276°' }]);
+    expect(sent('blue', 'orders')).toMatchObject([{ unitId: uuid(50) }]);
+    const asked = prompts[0]!.messages[1]!.content;
+    expect(asked).toContain('SIGNALEMENT À VÉRIFIER');
+    expect(asked).toContain('à identifier');
+    expect(asked).not.toContain('VOTRE MANŒUVRE');
+    tell('blue', REPORT);
+    await pause(150);
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('en Validation, le marqueur attend le clic ; en Muet, rien', async () => {
+    here();
+    await enter('A', 'blue', 'Faucon');
+    replies = [say('Bien reçu Joueur1.')];
+    tell('blue', REPORT);
+    await until(() => expect(sent('blue', 'messages')).toHaveLength(1));
+    expect(sent('blue', 'objects')).toEqual([]);
+    expect(camps.all.A.view().proposals.map((p) => p.plan.text)).toEqual(['Marqueur « Lumière à vérifier » (point d\'intérêt)']);
+    camps.all.A.configure({ mode: 'mute' });
+    tell('blue', 'je vois une lampe à 100m azimut 10');
+    await pause(100);
+    expect(camps.all.A.view().proposals).toEqual([]);
+    expect(prompts).toHaveLength(1);
+  });
+});
