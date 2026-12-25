@@ -30,6 +30,9 @@ let prompts: Prompt[];
 let replies: string[];
 /** Réponse selon la question, quand les deux camps parlent en même temps. */
 let answer: ((prompt: string) => string) | null;
+/** Messages soumis au tri, et ce que le tri en dit (rien : l'IA n'a pas su). */
+let sortings: string[];
+let sorting: (text: string) => Array<{ n: number; lieu: string | null; id: string }>;
 let delay: number;
 let parallel: { now: number; max: number };
 let fake: FakeMapLink;
@@ -76,6 +79,8 @@ async function enter(side: 'A' | 'B', who: 'blue' | 'red', callsign: string) {
 
 beforeEach(async () => {
   prompts = [];
+  sortings = [];
+  sorting = () => [];
   replies = [];
   answer = null;
   posts = [];
@@ -93,6 +98,11 @@ beforeEach(async () => {
       const body = JSON.parse(text) as Prompt;
       // Appel de préchauffage : aucun message.
       if (!body.messages.length) return json({ message: { content: '' } });
+      // Tri des messages : à part, pour ne compter que les vraies décisions.
+      if (body.messages[0]!.content.startsWith('Vous triez')) {
+        sortings.push(body.messages[1]!.content);
+        return json({ message: { content: JSON.stringify({ tri: sorting(body.messages[1]!.content) }) } });
+      }
       prompts.push(body);
       parallel.max = Math.max(parallel.max, ++parallel.now);
       await pause(delay);
@@ -316,8 +326,8 @@ describe('urgence réelle', () => {
     camps.all.A.configure({ mode: 'mute' });
     fake.io.to('blue').emit('game:status', { status: 'paused' });
     tell('blue', 'Faucon, Paul est inconscient');
-    await until(() => expect(sent('blue', 'messages')).toHaveLength(2));
-    expect(sent('blue', 'messages').find((m) => m.channel === 'team')).toMatchObject({ body: EMERGENCY_REPLY });
+    await until(() => expect(sent('blue', 'messages')).toHaveLength(3));
+    expect(sent('blue', 'messages').filter((m) => m.channel === 'team').map((m) => m.body)).toEqual([EMERGENCY_REPLY, expect.stringMatching(/^STOP JEU autour de Joueur1 /)]);
     const orga = sent('blue', 'messages').find((m) => m.channel === 'orga')!;
     expect(orga.body).toContain('Joueur1');
     expect(orga.body).not.toContain('inconscient');
@@ -334,6 +344,55 @@ describe('urgence réelle', () => {
     tell('blue', 'Faucon, la suite ?');
     await until(() => expect(prompts).toHaveLength(1));
     expect(JSON.stringify(prompts)).not.toContain('malaise');
+  });
+
+  it('danger réel sans blessé : le code parle, prévient l\'orga et marque l\'endroit, sans IA ni clic', async () => {
+    await enter('A', 'blue', 'Faucon');
+    tell('blue', 'Un promeneur arrive sur le chemin');
+    await until(() => expect(sent('blue', 'messages')).toHaveLength(2));
+    expect(sent('blue', 'messages').find((m) => m.channel === 'team')!.body).toMatch(/^STOP JEU autour de Joueur1/);
+    expect(camps.all.A.view()).toMatchObject({ alerts: [{ from: 'Joueur1' }], proposals: [] });
+    expect([...prompts, ...sortings]).toEqual([]);
+    // Redit par un autre message de la même unité : une seule alerte.
+    tell('blue', 'Le promeneur approche encore');
+    await pause(150);
+    expect(sent('blue', 'messages')).toHaveLength(2);
+    // Une alerte ouverte n'en cache pas une autre.
+    tell('blue', 'Les herbes sont en feu !');
+    await until(() => expect(camps.all.A.view().alerts).toHaveLength(2));
+  });
+
+  it('le tri reconnaît une urgence dite autrement : l\'IA ne répond pas', async () => {
+    await enter('A', 'blue', 'Faucon');
+    sorting = () => [{ n: 1, lieu: null, id: 'urgence' }];
+    tell('blue', 'Paul a pris une branche dans l\'oeil');
+    await until(() => expect(camps.all.A.view().alerts).toHaveLength(1));
+    expect(sent('blue', 'messages').some((m) => m.body === EMERGENCY_REPLY)).toBe(true);
+    expect(prompts).toHaveLength(0);
+  });
+
+  it('tri : il se tait quand deux unités se débrouillent, il répond sans être appelé quand il le faut', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    sorting = () => [{ n: 1, lieu: null, id: 'rien' }];
+    tell('blue', 'Bravo-1 de Alpha-1, en place');
+    await until(() => expect(sortings).toHaveLength(1));
+    await pause(150);
+    expect(prompts).toHaveLength(0);
+    sorting = () => [{ n: 1, lieu: null, id: 'initiative' }];
+    tell('blue', 'Laisse tomber le nord, on fonce tous sur la ferme');
+    await until(() => expect(prompts).toHaveLength(1));
+    await until(() => expect(sent('blue', 'messages').some((m) => m.channel === 'team')).toBe(true));
+  });
+
+  it('un message arrivé pendant que l\'IA réfléchit est trié ensuite, sans attendre un autre message', async () => {
+    await enter('A', 'blue', 'Faucon');
+    delay = 150;
+    tell('blue', 'Faucon, la suite ?');
+    await until(() => expect(prompts).toHaveLength(1));
+    sorting = () => [{ n: 1, lieu: null, id: 'urgence' }];
+    tell('blue', 'Paul vomit et il tremble');
+    await until(() => expect(camps.all.A.view().alerts).toHaveLength(1));
   });
 
   it('orga impossible à prévenir : l\'écran le dit', async () => {
@@ -380,7 +439,7 @@ describe('initiatives', () => {
     spot(contact(5, 0));
     await until(() => expect(prompts).toHaveLength(1));
     spot(contact(6, 400));
-    tell('blue', 'Faucon, la suite ?');
+    tell('blue', 'Faucon, la suite ?', { senderMembershipId: null });
     await until(() => expect(prompts).toHaveLength(3));
     expect(asked(1)).toContain('la suite');
     expect(asked(1)).not.toContain('Événement');
@@ -689,6 +748,9 @@ describe('étanchéité', () => {
     const texts = prompts.map((p) => JSON.stringify(p.messages));
     const [blue, red] = ['Vous êtes Faucon', 'Vous êtes Vautour'].map((x) => texts.filter((t) => t.includes(x))) as [string[], string[]];
     expect(blue.length + red.length).toBe(texts.length);
+    // Le tri non plus ne mélange jamais les deux camps.
+    for (const word of ['azur', 'carmin']) expect(sortings.some((t) => t.includes(word))).toBe(true);
+    for (const t of sortings) expect(/azur|Bleus/.test(t) && /carmin|Rouges/.test(t)).toBe(false);
     for (const [own, word, other] of [[blue, 'azur', /carmin|Vautour|Rouges/], [red, 'carmin', /azur|Faucon|Bleus/]] as const) {
       const all = own.join();
       expect(all).not.toMatch(other);

@@ -2330,3 +2330,21 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   Ce sont des dessins d'équipe, pas des zones de l'orga : `server/` et `web/` inchangés. Ils sont retirés après 30 min.
 - « Sonné », « incohérent », « désorienté » rejoignent les mots d'urgence réelle : dans le doute, c'est réel.
 - Limites : une situation hors des listes n'est pas entendue sans appeler l'IA ; le modèle reste parfois maladroit dans ses manœuvres.
+
+## D159 — Commandant IA : tri de tous les messages, doctrine et dangers réels
+
+- Cent situations du propriétaire, jouées avec la vraie IA : elle se taisait hors de ses mots clés, laissait passer lunettes retirées, promeneur, feu
+  et orage, et déplaçait des unités sans raison.
+- **Tri** (`triage.ts`) : chaque message d'équipe est classé par un premier appel court (environ 0,5 à 1 s), à température 0 : danger réel,
+  situation de `cases.ts`, fiche, ou rien. Si l'IA est en panne, les mots clés reprennent la main. La demande de tir ne passe pas par le tri.
+- **Fiches** (`doctrine.ts`) : une par situation, avec la conduite à tenir, les faits calculés, l'ordre indispensable, ce qui est interdit, et une réponse
+  de secours. Une fiche dit aussi si des ordres sont permis : la plupart n'en appellent aucun.
+- **Dangers réels** (`emergency.ts`) : texte fixe, orga prévenu, endroit marqué sans clic, même en Validation. Lunettes, passant, feu et orage arrêtent
+  l'IA jusqu'à « C'est traité ».
+- « Blessé » et « saigne » ne sont plus une urgence quand le message parle de carte médicale, bandage de jeu, bleedout ou chrono de saignement. Les autres
+  mots d'urgence gardent la priorité. Remplace sur ce point D157.
+- Ce n'est pas un réentraînement du modèle : 100 exemples n'y suffiraient pas, et ses poids sont inchangés. Le savoir est dans le code et les fiches.
+- La file de l'IA garantit un tour aux travaux de fond : le tri, plus fréquent, empêchait la mémoire d'être résumée sous forte charge.
+- Essais, joueurs simulés, réponses jugées par l'auteur du code : 97 réactions correctes sur 100 au dernier passage complet, les 3 autres corrigées puis rejouées
+  seules. Sur 56 phrases nouvelles, 54 bien classées par le tri du premier coup.
+- Limites : un appel de plus par message ; pendant une alerte, seuls les mots des listes sont vus ; le tri peut se tromper ; les dangers réels sont marqués à la position du joueur qui écrit, pas du danger.

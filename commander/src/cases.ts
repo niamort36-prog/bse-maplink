@@ -4,6 +4,7 @@ import type { Action } from './actions';
 import { plain } from './emergency';
 import { maneuverUnits, menOf } from './forces';
 import type { CampState } from './protocol';
+import type { Around, CardId } from './doctrine';
 import { insideRing } from './limits';
 import { clauses, geometry, TRAP } from './radio';
 import type { Report } from './reports';
@@ -25,7 +26,7 @@ const NOT = /\b(?:ne|n|(?<!non )pas|sans|aucune?|jamais|plus de|refus\w*)\b/;
 const some = (body: string, re: RegExp) => clauses(body).some((c) => re.test(c) && !NOT.test(c));
 
 const TESTS: Record<Kind, (body: string, t: string) => boolean> = {
-  civil: (b) => some(b, /\b(?:civils?(?! (?:blanc|noir|gris|rouge|bleu|vert|modifie))|femmes?|enfants?|gamins?|promeneurs?|passants?|randonneurs?|otages?)\b/) && !some(b, /\b(?:c est|c etait|juste) (?:un |une |des )?(?:civils?|promeneurs?|passants?|randonneurs?)\b/),
+  civil: (b) => some(b, /\b(?:civils?(?! (?:blanc|noir|gris|rouge|bleu|vert|modifie))|femmes?|enfants?|gamins?|promeneurs?|(?<!en )passants?|randonneurs?|otages?)\b(?! (?:de l organisation|de l orga))/) && !some(b, /\b(?:c est|c etait|juste) (?:un |une |des )?(?:civils?|promeneurs?|passants?|randonneurs?)\b/),
   fire: (b, t) =>
     /\b(?:autorisation|permission|accord)\b.{0,25}\b(?:tir|tirer|feu|engager|engagement)\b|\bfenetre de tir\b|\bdemand\w+ (?:le )?feu vert\b/.test(t) || (/\?\s*$/m.test(b) && /\b(?:on|je|peut on|puis je) (?:peu[xt]? )?(?:les? )?(?:tire|tirer|engage|engager|ouvre|ouvrir le feu|allume|shoote)\b/.test(t)),
   casualty: (b, t) => some(b, /\btouchee?s?\b/) && /\b(?:medics?|evacuation|evacuer|garrot|brancard|bouger|sous le feu)\b/.test(t),
@@ -88,6 +89,8 @@ export interface Case {
   report: Report | null;
   /** Position de celui qui parle, si elle est récente. */
   at?: LonLat | null;
+  /** Fiche de `doctrine.ts` choisie par le tri, avec le lieu nommé. */
+  card?: { id: CardId; lieu: string | null };
 }
 /** Ordre indispensable : si le modèle l'oublie, le code le donne. */
 export interface Must {
@@ -116,6 +119,16 @@ export interface Handling {
   draw: Draw[];
   /** Ce que la réponse ne doit pas dire. */
   ban: { re: RegExp; why: string } | null;
+  /** Ordres permis hors de `must`. Absent : règle habituelle des situations. */
+  orders?: 'none' | 'stay' | 'free';
+  /** Ce que la réponse doit contenir. */
+  need?: { re: RegExp; why: string } | null;
+  /** Le code répond seul (`fact`, sinon `fallback`), sans appeler l'IA. */
+  direct?: boolean;
+  /** À garder dans les notes du commandant. */
+  note?: string | null;
+  /** À répondre en privé seulement. */
+  dm?: boolean;
 }
 export interface Env {
   s: CampState;
@@ -142,7 +155,8 @@ const deg = (a: LonLat, b: LonLat) => String(Math.round(bearing(a, b)) % 360).pa
 
 /** Unité nommée dans un texte, autre que celle qui parle. */
 export function namedUnit(s: CampState, body: string, but: LiveUnit | null): LiveUnit | null {
-  const t = plain(body);
+  // « Le point de capture Charlie » est un lieu de la carte, pas l'unité Charlie.
+  const t = s.objects.reduce((x, o) => (o.label && plain(o.label).trim().includes(' ') ? x.replaceAll(plain(o.label), ' ') : x), plain(body));
   return [...(s.live?.units ?? [])].sort((a, b) => b.name.length - a.name.length).find((u) => u.id !== but?.id && t.includes(` ${plain(u.name).trim()} `)) ?? null;
 }
 const LOGISTIC = /\b(?:convoi|logistique|ravitaillement|transport)\b/;
@@ -165,6 +179,32 @@ export function lane(body: string, at: LonLat | null): LonLat[] | null {
   const shooter = destination(at, g.bearingDeg, g.distanceM);
   const side = (p: LonLat, m: number, turn: number) => destination(p, (g.bearingDeg! + turn + 360) % 360, m);
   return [side(at, LANE_M.target, -90), side(shooter, LANE_M.shooter, -90), side(shooter, LANE_M.shooter, 90), side(at, LANE_M.target, 90)];
+}
+
+/** Qui est libre, qui est près : partagé avec `doctrine.ts`. */
+export function around(c: Case, e: Env): Around {
+  const { s, now } = e;
+  const { unit: me } = c;
+  const at = c.at ?? (me && lastSeen(s, me)?.p) ?? null;
+  const placed = (list: readonly LiveUnit[], p: LonLat) => list.flatMap((u) => {
+    const seen = lastSeen(s, u);
+    return seen ? [{ u, p: seen.p, d: distance(p, seen.p) }] : [];
+  }).sort((a, b) => a.d - b.d);
+  const others = (s.live?.units ?? []).filter((u) => u.id !== me?.id && menOf(s, u.id).length > 0);
+  // Une unité nommée dans le message a déjà sa part dans l'affaire.
+  const named = namedUnit(s, c.m.body, me);
+  const free = maneuverUnits(s, now).filter((u) => !e.taken.has(u.id) && u.symbol !== 'medic' && !LOGISTIC.test(plain(u.name)) && u.id !== me?.id && u.id !== named?.id && !(me && isInSubtree(s.live?.units ?? [], me.id, u.id)));
+  const medics = others.filter((u) => u.symbol === 'medic' && !orderProblem(s, u.id, now));
+  return {
+    at,
+    helper: (at ? placed(free, at)[0]?.u : null) ?? free[0] ?? null,
+    medic: (at ? placed(medics, at)[0]?.u : null) ?? medics[0] ?? null,
+    near: (p) => placed(others, p),
+    join: (u, ready, go) => {
+      const ref = me && e.ref(me);
+      return { unit: u, ref: ref ?? null, text: ref ? go : ready };
+    },
+  };
 }
 
 export function handle(c: Case, e: Env): Handling {
@@ -190,6 +230,7 @@ export function handle(c: Case, e: Env): Handling {
     return { unit: u, ref: ref ?? null, text: ref ? go : ready };
   };
   const out: string[] = [];
+  let need: Handling['need'] = null;
   let fallback = `Bien reçu ${by}. Restez à couvert, je m'en occupe.`;
 
   switch (c.kinds.find((k) => !FREE.includes(k))) {
@@ -417,21 +458,31 @@ export function handle(c: Case, e: Env): Handling {
     if (helper && !must.some((m) => m.unit.id === helper.u.id)) must.push(join(helper.u, `Tenez-vous prêts à appuyer ${me?.name ?? by}, dont le chef est hors combat.`, `Rejoignez ${me?.name ?? by} et couvrez-le : son chef est hors combat, ${by} commande.`));
     if (!c.kinds.includes('casualty')) fallback = `${by}, vous prenez le commandement${me ? ` de ${me.name}` : ''}. Restez à couvert, rappelez un homme près de vous et tenez. ${helper ? `${helper.u.name} vous appuie. ` : ''}Que voyez-vous ?`;
   }
-  const target = c.kinds.includes('threat') ? namedUnit(s, c.m.body, me) : null;
+  // « Vers le point Charlie » : c'est l'unité la plus proche de ce lieu qu'il faut prévenir.
+  const spot = c.kinds.includes('threat') ? s.objects.find((o) => o.label && o.style.affiliation !== 'hostile' && plain(o.label).trim().length > 1 && body.includes(plain(o.label))) : undefined;
+  // Le medic ne défend un point que s'il n'y a personne d'autre.
+  const nearest = (p: LonLat) => { const list = near(p, all); return (list.find((x) => x.u.symbol !== 'medic') ?? list[0])?.u; };
+  const target = c.kinds.includes('threat') ? (namedUnit(s, c.m.body, me) ?? (spot && nearest(middle(spot.geometry))) ?? null) : null;
+  if (c.kinds.includes('threat') && !target) {
+    out.push(`${by} SIGNALE UN ENNEMI EN MARCHE vers l'un de nos points. Prévenez toute l'équipe : combien, vers où, dans combien de temps. L'unité la plus proche de ce point s'y poste, à couvert, face à lui. ${by} garde le visuel, caché, et le suit de loin.`);
+    if (!directed(c.kinds)) fallback = `Vu ${by}. À tous : ennemi en marche vers nous, à couvert et face à lui. ${by}, gardez le visuel : distance, direction ?`;
+    need = { re: /\bvers (?:nous|notre|nos|le qg|vous)\b|\bfonce\w*\b|\bintercept\w*\b|\bbarre[rz]\b|\bminutes?\b|\bqg\b/, why: `prévenez l'équipe de ce que ${by} voit venir` };
+  }
   if (target) {
     const eta = /(\d+) (?:min|minutes?)\b/.exec(plain(c.m.body))?.[1];
     const when = eta ? ` dans ${eta} min environ` : '';
     out.push(`ENNEMI EN APPROCHE VERS ${target.name.toUpperCase()}${when}, annoncé par ${by}. Prévenez d'abord ${target.name}, avec le délai : il se réoriente ou s'abrite avant tout le reste.`);
     const indoors = /\b(?:bunker|batiment|hangar|entrepot|maison|interieur)\b/.test(body);
     const flank = /\bflanc (droit|gauche)\b/.exec(body)?.[1];
-    const watching = /\bpoint haut\b|\bpeut pas les voir\b|\bvoit pas\b/.test(body);
+    const watching = /\bpoint haut\b|\bon (?:les )?suit\b|\bpas d engagement\b|\bne nous ont pas vus\b|\bpeut pas les voir\b|\bvoit pas\b/.test(body);
     must.push({ unit: target, ref: indoors ? undefined : null, need: indoors ? undefined : /\b(?:face|flanc|droite?|gauche|pivot\w*|reorient\w*)\b/, text: `Ennemi en approche vers vous${when}, signalé par ${me?.name ?? by}. ${indoors ? 'Cherchez une autre sortie ou tenez les accès, silence radio sauf urgence.' : `Faites face ${flank ? `sur votre flanc ${flank}` : 'de ce côté'} tout de suite, à couvert, et laissez-les venir.`}` });
     if (me && me.id !== target.id) must.push(watching ? { unit: me, ref: null, text: `Gardez le visuel et guidez ${target.name} : distance, azimut, nombre, à chaque changement.` } : { unit: me, text: 'Retardez-les de loin, à couvert, puis décrochez avant d\'être fixés. Dites-moi leur avance.' });
-    const there = lastSeen(s, target)?.p ?? null;
+    if (spot) out.push(`Il va vers « ${spot.label} » : ${target.name} est l'unité la plus proche de ce lieu, c'est elle qui le défend.`);
+    const there = (spot && middle(spot.geometry)) ?? lastSeen(s, target)?.p ?? null;
     const flankers = near(there).find((x) => x.u.id !== target.id && !must.some((m) => m.unit.id === x.u.id));
     if (flankers && !indoors) must.push({ unit: flankers.u, text: `Prenez de côté l'ennemi qui va sur ${target.name}, par le couvert, sans tirer dans la direction de ${target.name}.` });
     const seen = there && [...(c.report?.p && c.report.hostile ? [c.report.p] : []), ...s.objects.filter((o) => o.kind === 'marker' && o.style.affiliation === 'hostile').map((o) => middle(o.geometry))].filter((p) => distance(p, there) < 1500).sort((a, b) => distance(a, there) - distance(b, there))[0];
-    if (seen && distance(seen, there) > 30) draw.push(shape('arrow', [seen, there], `Axe ennemi vers ${target.name}`, 'hostile'));
+    if (seen && distance(seen, there) > 30) draw.push(shape('arrow', [seen, there], `Axe ennemi vers ${spot?.label ?? target.name}`.slice(0, 60), 'hostile'));
     out.push(seen ? 'Le code trace la flèche de l\'ennemi : ne la redessinez pas.' : `Personne n'a dit où est l'ennemi exactement : demandez à ${by} sa distance et son azimut.`);
     if (!directed(c.kinds)) fallback = `Vu ${by}. ${target.name}, ennemi vers vous${when}${flank ? `, flanc ${flank}` : ''} : ${indoors ? 'cherchez une autre sortie ou tenez vos accès' : 'faites face de ce côté, à couvert'}.`;
   }
@@ -439,11 +490,11 @@ export function handle(c: Case, e: Env): Handling {
   const sentByCode = must.filter((m) => m.at).map((m) => m.unit.name);
   if (sentByCode.length) out.push(`L'ordre à ${sentByCode.join(', ')} part tout seul, avec le bon endroit : ne le donnez pas.`);
   for (const m of must) e.taken.add(m.unit.id);
-  return { text: out.join('\n'), must, fallback, collect, fact, draw, ban };
+  return { text: out.join('\n'), must, fallback, collect, fact, draw, ban, need };
 }
 
 /** Le plus grave d'abord. */
-export const urgency = (c: Case) => Math.min(...c.kinds.map((k) => KINDS.indexOf(k)));
+export const urgency = (c: Case) => (c.kinds.length ? Math.min(...c.kinds.map((k) => KINDS.indexOf(k))) : KINDS.length);
 
 /** Situation encore en cours : ce qu'elle interdit tient quelques minutes, ou jusqu'à ce que le joueur lève le doute. */
 export interface Open {

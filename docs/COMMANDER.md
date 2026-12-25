@@ -143,9 +143,10 @@ manuels publics :
   du joueur sur la carte**, marqué « à vérifier », et une seule unité va voir. S'il manque la distance ou l'azimut, l'IA les demande.
 - Envoyés voir quelque chose : répondez dans « Équipe », sans l'appeler. Il demande ce que vous voyez à votre arrivée, relance toutes les 2 min
   (3 messages au plus), et attend si vous écrivez « attendez ». « Bien reçu » ne compte pas comme un compte rendu.
-- Situations entendues sans l'appeler, dans « Équipe » : demande de tir, civils, « touché » sous le feu, équipe coincée, piège, drone, équipe perdue,
+- Tout ce qui s'écrit dans « Équipe » est trié par l'IA. Elle répond sans être appelée si la situation le demande : contact, embuscade, demande de tir, civils, « touché » sous le feu, équipe coincée, piège, drone, équipe perdue,
   munitions, brouillage, ennemi en approche, tireur isolé, prisonnier, intrusion radio, véhicule en panne, chef hors combat, carte fausse, homme épuisé,
-  documents ennemis trouvés. Dites-le avec ces mots simples, en nommant l'unité concernée.
+  documents ennemis trouvés, position dite en clair, poste abandonné, dispute, tir trop près ou entre alliés. Elle se tait quand deux unités
+  se débrouillent entre elles (« en place », « je bouge », prêt de matériel).
 - « Tracez-nous une zone à tenir », « mettez les axes d'attaque sur la carte » : il dessine zones, cercles, flèches. Un ordre d'attaque avec un lieu
   trace son axe tout seul. Ses zones durent 30 min ; ce ne sont pas des zones officielles, que seul l'orga peut créer.
 - **Demande de tir** : il refuse tant que vous n'avez pas dit qui c'est (« identifiés, ce sont des ennemis »). Vous pouvez toujours riposter.
@@ -153,10 +154,16 @@ manuels publics :
   dangereux.
 - Elle ne remplace ni l'orga ni les règles de sécurité.
 
+**Dangers réels sans blessé.** Lunettes retirées, passant dans la zone, départ de feu, orage : le code écrit « STOP JEU » à l'équipe, prévient
+l'orga, marque l'endroit sans attendre de clic, et l'IA attend « C'est traité ». Nid de frelons, plancher qui cède : endroit interdit, le jeu
+continue ailleurs. L'endroit marqué est la position du joueur qui écrit.
+
 **Urgence réelle.** Un message qui contient un mot de la liste (« blessé », « malaise », « arrêt de jeu »…) ne va pas à l'IA. Le joueur reçoit
 « prévenez l'orga et appelez le 15 ou le 112 », le canal orga est prévenu et une alerte s'affiche. Fermez-la avec « C'est traité ». La liste se
-règle dans « Commandants » → « Mots d'urgence réelle ». C'est une aide : elle ne reconnaît que ces mots, et rien ne marche si le PC ou le
-réseau est coupé. La procédure d'urgence de l'orga reste la seule valable.
+règle dans « Commandants » → « Mots d'urgence réelle ». Le tri de l'IA rattrape souvent une urgence dite autrement, sans garantie, et pas
+tant qu'une alerte est ouverte : fermez-la dès que c'est traité. « Blessé » et
+« saigne » ne comptent pas si le message parle de carte médicale, de bandage de jeu, de bleedout ou de chrono de saignement. C'est une aide :
+rien ne marche si le PC ou le réseau est coupé. La procédure d'urgence de l'orga reste la seule valable.
 
 ## 6. Discord (facultatif)
 

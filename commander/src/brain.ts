@@ -19,9 +19,14 @@ export interface Turn {
   role: 'system' | 'user';
   content: string;
 }
+/** Au-delà, un travail de fond passe à son tour. */
+const MAX_PASSED = 12;
+
 interface Job {
   side: Side;
   priority: number;
+  /** Appels passés devant lui. */
+  passed: number;
   signal: AbortSignal;
   run: () => Promise<void>;
   cancel: () => void;
@@ -118,19 +123,20 @@ export class Brain {
    * Une question, une réponse conforme au schéma. Les plus urgentes d'abord ; à égalité, chaque camp à son tour. Un camp n'a
    * jamais qu'un appel de jeu en file : l'autre attend donc un appel au plus. Priorité négative : travail de fond, non mesuré.
    */
-  ask<T>(side: Side, priority: number, turns: Turn[], schema: z.ZodType<T>, signal: AbortSignal): Promise<T> {
+  ask<T>(side: Side, priority: number, turns: Turn[], schema: z.ZodType<T>, signal: AbortSignal, { temperature = 0.6, measured = true } = {}): Promise<T> {
     const asked = Date.now();
     return new Promise<T>((resolve, reject) => {
       const cancel = () => reject(new BrainError('Appel annulé.'));
       this.queue.push({
         side,
         priority,
+        passed: 0,
         signal,
         cancel,
         run: () => {
           const waitMs = Date.now() - asked;
-          return this.generate(turns, schema, signal).then((value) => {
-            if (priority >= 0) this.delays[side] = [...this.delays[side], { waitMs, totalMs: Date.now() - asked }].slice(-MEASURED);
+          return this.generate(turns, schema, signal, temperature).then((value) => {
+            if (priority >= 0 && measured) this.delays[side] = [...this.delays[side], { waitMs, totalMs: Date.now() - asked }].slice(-MEASURED);
             resolve(value);
           }, (err: unknown) => reject(signal.aborted ? new BrainError('Appel annulé.') : err instanceof Error ? err : new Error(String(err))));
         },
@@ -146,8 +152,10 @@ export class Brain {
     while (this.queue.length) {
       const top = Math.max(...this.queue.map((j) => j.priority));
       const best = this.queue.filter((j) => j.priority === top);
-      const job = best.find((j) => j.side !== this.lastSide) ?? best[0]!;
+      // Deux camps bavards ne laissent jamais de trou : sans ce tour garanti, la mémoire ne serait jamais résumée.
+      const job = this.queue.find((j) => j.passed >= MAX_PASSED) ?? best.find((j) => j.side !== this.lastSide) ?? best[0]!;
       this.queue.splice(this.queue.indexOf(job), 1);
+      for (const j of this.queue) j.passed++;
       if (job.signal.aborted) {
         job.cancel();
         continue;
@@ -159,7 +167,7 @@ export class Brain {
     this.onChange();
   }
 
-  private async generate<T>(turns: Turn[], schema: z.ZodType<T>, signal: AbortSignal): Promise<T> {
+  private async generate<T>(turns: Turn[], schema: z.ZodType<T>, signal: AbortSignal, temperature: number): Promise<T> {
     if (!this.model) await this.poll();
     const { model } = this;
     if (!model) throw this.failed(this.up ? 'Aucun modèle installé dans Ollama.' : 'Ollama ne répond pas : lancez-le.');
@@ -169,7 +177,7 @@ export class Brain {
       try {
         raw = await this.request(
           '/api/chat',
-          { model, messages: turns, format: z.toJSONSchema(schema), stream: false, think: await this.think(model), keep_alive: KEEP_ALIVE, options: { num_ctx: NUM_CTX, num_predict: 1200, temperature: 0.6 } },
+          { model, messages: turns, format: z.toJSONSchema(schema), stream: false, think: await this.think(model), keep_alive: KEEP_ALIVE, options: { num_ctx: NUM_CTX, num_predict: 1200, temperature } },
           AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
         );
       } catch (err) {
