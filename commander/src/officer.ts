@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import type { Message } from '@bse/shared';
 import type { LonLat } from '@web/objects/geometry';
-import { planAction, planProblem, removal, replySchema, type Action } from './actions';
+import { discordProblem, planAction, planProblem, removal, replySchema, type Action } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
 import { Commander } from './commander';
 import { EMERGENCY_REPLY, isEmergency } from './emergency';
 import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, type Sitrep, type UnitPlaces } from './events';
 import { calls, DEFAULT_SETTINGS, DOCTRINE, type Settings } from './profile';
+import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
+import { quote } from './summary';
 import type { Alert, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import type { Ground } from './terrain/ground';
@@ -27,6 +29,8 @@ export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watch
 const MAX_SENDS_PER_MINUTE = 12;
 const MAX_JOURNAL = 200;
 const MAX_NOTES = 12;
+/** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
+const MAX_ROOM = 10;
 const MAX_PROPOSALS = 20;
 /** Au-delà, la situation a changé : une proposition ne part plus, un message n'appelle plus de réponse. */
 const STALE_MS = 10 * 60_000;
@@ -45,6 +49,8 @@ export class Officer {
   private seen = new Set<string>();
   private messages: Message[] = [];
   private directives: string[] = [];
+  private discordAsked: Array<{ author: string; text: string; leader: boolean }> = [];
+  private room: string[] = [];
   private sends: number[] = [];
   private warned = new Map<string, number>();
   private events: Array<GameEvent & { at: number }> = [];
@@ -72,6 +78,7 @@ export class Officer {
     ground: Ground | null = null,
     /** Urgence réelle dans un camp ou l'autre. Le blessé est sur le même terrain : personne ne court près de lui. */
     private readonly held: () => boolean = () => this.alerted,
+    private readonly discord: DiscordPort | null = null,
   ) {
     this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), event: (e) => this.notice(e), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
     this.watch = setInterval(() => this.patrol(), pace.watchMs);
@@ -82,6 +89,15 @@ export class Officer {
   }
   private get mode() {
     return this.settings.mode;
+  }
+  private get binding(): string | null {
+    const p = this.commander.state?.profile;
+    return p?.team ? `${p.game.id}/${p.team.id}` : null;
+  }
+  /** Salon en service, ou null. Une autre partie ou une autre équipe le coupe jusqu'à ce que l'orga le confirme. */
+  get channelId(): string | null {
+    const { channelId, bound } = this.settings.discord;
+    return channelId && bound === this.binding ? channelId : null;
   }
   get alerted(): boolean {
     return this.alerts.length > 0;
@@ -96,10 +112,19 @@ export class Officer {
 
   view(): CampView {
     this.expire();
-    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, silence: this.silence(), held: this.held(), thinking: this.thinking !== null };
+    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, silence: this.silence(), held: this.held(), discord: { active: this.channelId !== null, channel: this.channelId ? (this.discord?.channel(this.channelId) ?? null) : null }, thinking: this.thinking !== null };
   }
 
   configure(patch: Partial<Settings>): void {
+    if (patch.discord) {
+      const { binding } = this;
+      if (patch.discord.channelId && !binding) throw new ApiError(409, 'NO_GAME', 'Rejoignez d\'abord la partie : le salon est choisi pour une équipe précise.');
+      patch = { ...patch, discord: { ...patch.discord, bound: binding ?? '' } };
+      if (patch.discord!.channelId !== this.channelId) {
+        this.room = [];
+        this.discordAsked = [];
+      }
+    }
     this.store.update((d) => {
       d.settings = { ...d.settings, [this.side]: { ...this.settings, ...patch } };
     });
@@ -173,6 +198,7 @@ export class Officer {
     this.thinking = null;
     this.messages = [];
     this.directives = [];
+    this.discordAsked = [];
     this.events = [];
     this.proposals = [];
   }
@@ -184,6 +210,7 @@ export class Officer {
     this.seen.clear();
     this.sends = [];
     this.warned.clear();
+    this.room = [];
     this.known.clear();
     this.cleaned.clear();
     this.last = null;
@@ -247,6 +274,50 @@ export class Officer {
       this.messages.push(m);
       this.schedule(this.pace.groupMs);
     }
+  }
+
+  /** Message du salon Discord de ce camp. Un inconnu y informe ; seul le rôle choisi par l'orga y donne des directives. */
+  hear(m: DiscordMessage): void {
+    if (m.channelId !== this.channelId || this.seen.has(m.id)) return;
+    this.seen.add(m.id);
+    if (isEmergency(m.text, emergencyWords(this.store.data))) {
+      void this.discordEmergency(m);
+      return;
+    }
+    const { listen, roleId } = this.settings.discord;
+    if (this.mode === 'mute' || (listen === 'mention' && !m.mentioned)) return;
+    const profile = this.commander.state!.profile;
+    this.room = [...this.room, `${quote(m.author)} : ${quote(m.text)}`].slice(-MAX_ROOM);
+    if (!m.mentioned && !m.text.includes('?') && !calls(m.text, profile.callsign ?? profile.nickname)) return;
+    this.log('received', `Discord, ${m.author} : ${m.text}`);
+    const silence = this.silence();
+    if (silence) return this.log('refused', `Pas de réponse : ${silence}`);
+    this.discordAsked.push({ author: m.author, text: m.text, leader: roleId !== '' && m.roles.includes(roleId) });
+    this.schedule(this.pace.groupMs);
+  }
+
+  private async discordEmergency(m: DiscordMessage): Promise<void> {
+    const alert = this.alert(`${m.author} (Discord)`, m.text, null);
+    const key = `discord:${m.authorId}`;
+    if (Date.now() - (this.warned.get(key) ?? 0) < EMERGENCY_REPEAT_MS) return;
+    this.warned.set(key, Date.now());
+    const callsign = this.commander.state!.profile.callsign ?? this.commander.state!.profile.nickname;
+    const [replied, warned] = await Promise.all([
+      this.retry(() => this.discord?.send(m.channelId, `${callsign} : ${EMERGENCY_REPLY}`, nonceOf(randomUUID())) ?? Promise.resolve('refused' as const)),
+      this.post('orga', `ALERTE : un message du salon Discord de l'équipe signale peut-être une urgence réelle ou un arrêt de jeu. Voyez ce salon tout de suite.`, null),
+    ]);
+    this.log(replied ? 'sent' : 'error', replied ? `[urgence, Discord] ${EMERGENCY_REPLY}` : 'Consigne d\'urgence non envoyée sur Discord.');
+    alert.warned = warned;
+    this.onChange();
+  }
+
+  private async retry(send: () => Promise<string>): Promise<boolean> {
+    for (let i = 1; i <= 4; i++) {
+      const r = await send();
+      if (r !== 'offline') return r === 'sent';
+      await new Promise((ok) => setTimeout(ok, this.pace.retryMs * i));
+    }
+    return false;
   }
 
   /** L'IA n'est pas appelée : texte fixe, orga prévenu, alerte à l'écran. Vaut dans tous les modes, même en pause. */
@@ -378,7 +449,10 @@ export class Officer {
     const { state: before } = this.commander;
     const current = before && sitrep(before, this.unitPlaces());
     const moved = report && this.last && current ? changes(this.last, current, before.profile.team?.id ?? null) : [];
-    const asked = [...directives, ...messages.map((m) => m.body)];
+    const discord = this.discordAsked.splice(0);
+    const asked = [...directives, ...messages.map((m) => m.body), ...discord.map((m) => m.text)];
+    // Des inconnus de Discord seuls à parler : la réponse reste sur Discord, quoi qu'ils demandent.
+    const outsiders = discord.length > 0 && !directives.length && !messages.length && !events.length && !discord.some((m) => m.leader);
     this.commander.focus({ texts: [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
     const { state, summary, terrain, refs } = this.commander.situation();
     if (!state || this.silence() || !(asked.length || events.length || moved.length)) {
@@ -386,15 +460,15 @@ export class Officer {
       if (this.events.length) this.scheduleInitiative();
       return;
     }
-    const request = { messages, directives, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
+    const request = { messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
     if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
     this.thinking = mine;
     this.onChange();
     try {
-      const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked);
+      const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null);
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const reply = await this.brain.ask(this.side, directives.length ? 2 : messages.length ? 1 : 0, turns, replySchema, mine.signal);
+        const reply = await this.brain.ask(this.side, directives.length ? 2 : asked.length ? 1 : 0, turns, replySchema, mine.signal);
         if (mine.signal.aborted) return;
         this.log('decided', reply.reason);
         const refusals: string[] = [];
@@ -404,7 +478,9 @@ export class Officer {
           // Relu à chaque action : le terrain a pu changer pendant que le modèle réfléchissait.
           const now = this.commander.situation();
           if (!now.state) return;
-          const result = moved.length && !asked.length && !events.length ? reportOnly(action, () => planAction(action, { ...now, state: now.state! })) : planAction(action, { ...now, state: now.state });
+          const ctx = { ...now, state: now.state, discord: this.channelId !== null };
+          const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : null;
+          const result = barred ? { refused: barred } : planAction(action, ctx);
           if (action.type === 'none' && asked.length) {
             refusals.push('Ne rien faire : quelqu\'un attend votre réponse, même pour dire que vous ne savez pas');
             this.log('refused', refusals.at(-1)!);
@@ -431,7 +507,7 @@ export class Officer {
         this.commander.focus(null);
         this.restUntil = Date.now() + this.pace.restMs;
         this.onChange();
-        if (this.messages.length || this.directives.length) this.schedule(this.pace.groupMs);
+        if (this.messages.length || this.directives.length || this.discordAsked.length) this.schedule(this.pace.groupMs);
         else if (this.events.length) this.scheduleInitiative();
       }
     }
@@ -467,6 +543,27 @@ export class Officer {
     }
     this.sends.push(Date.now());
     for (let attempt = 1; ; attempt++) {
+      if (plan.path === 'discord') {
+        // Relu à l'envoi : le salon a pu changer pendant que la proposition attendait.
+        const { state } = this.commander;
+        const text = (plan.body as { text: string }).text;
+        const problem = !this.channelId || !this.discord ? 'aucun salon Discord relié' : state && discordProblem(state, text);
+        const done = problem ? 'refused' : await this.discord!.send(this.channelId!, text, nonceOf(plan.id));
+        if (done === 'sent') {
+          this.room = [...this.room, `vous : ${quote((plan.body as { text: string }).text)}`].slice(-MAX_ROOM);
+          this.log('sent', plan.text);
+          return done;
+        }
+        if (done === 'offline' && attempt < 3) {
+          await new Promise((r) => setTimeout(r, this.pace.retryMs));
+          const silence = this.mode === 'mute' ? 'mode Muet' : this.silence();
+          if (!silence) continue;
+          this.log('refused', `${plan.text} : ${silence}`);
+          return 'refused';
+        }
+        this.log(done === 'offline' ? 'error' : 'refused', `${plan.text} : ${problem ?? (done === 'offline' ? 'Discord injoignable' : 'refusé par Discord, voyez les droits du bot sur ce salon')}`);
+        return done;
+      }
       try {
         await this.commander.request(plan.path!, { method: plan.method, body: plan.body ?? undefined });
         this.log('sent', plan.text);
@@ -490,8 +587,13 @@ export class Officer {
 }
 
 /** Un point de situation informe : il ne donne ni ordre ni marqueur, même en Autonome. */
-const reportOnly = (a: Action, planned: () => ReturnType<typeof planAction>): ReturnType<typeof planAction> =>
-  (a.type === 'say' && a.channel !== 'dm') || a.type === 'none' || a.type === 'remember' ? planned() : { refused: 'un point de situation ne contient qu\'un message à l\'équipe' };
+const reportOnly = (a: Action): string | null =>
+  (a.type === 'say' && (a.channel === 'team' || a.channel === 'command')) || a.type === 'none' || a.type === 'remember' ? null : 'un point de situation ne contient qu\'un message à l\'équipe';
+/** Sans le rôle choisi par l'orga, Discord n'agit pas sur la partie : n'importe qui du serveur pourrait sinon y donner des ordres. */
+const outsidersOnly = (a: Action): string | null =>
+  (a.type === 'say' && a.channel === 'discord') || a.type === 'none' ? null : 'un message Discord sans rôle de directive ne reçoit qu\'une réponse sur Discord';
+/** Discord limite cet identifiant à 25 caractères. */
+const nonceOf = (id: string) => id.replaceAll('-', '').slice(0, 25);
 
 /** Action refusée, en clair pour l'orga. */
 function describe(a: Action): string {

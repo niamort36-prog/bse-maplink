@@ -16,7 +16,7 @@ describe('web app', () => {
   });
 
   it('ne dessine qu\'une fois ce que les deux camps voient', () => {
-    const camp = (side: 'A' | 'B'): CampView => ({ side, link: 'online', error: null, clockSkew: 0, state: state({ zones: [zone(1, 'objective', CENTER)] }), limits: { source: null, areas: [] }, summary: '', places: [], positions: [], settings: DEFAULT_SETTINGS, journal: [], proposals: [], alerts: [], notes: [], silence: null, held: false, thinking: false });
+    const camp = (side: 'A' | 'B'): CampView => ({ side, link: 'online', error: null, clockSkew: 0, state: state({ zones: [zone(1, 'objective', CENTER)] }), limits: { source: null, areas: [] }, summary: '', places: [], positions: [], settings: DEFAULT_SETTINGS, journal: [], proposals: [], alerts: [], notes: [], silence: null, held: false, discord: { active: false, channel: null }, thinking: false });
     const merged = mergeCamps([camp('A'), camp('B')]);
     expect(merged.zones).toHaveLength(1);
     expect(merged.snapshot!.members).toHaveLength(2);

@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { ApiError, apiUrlSchema } from './api';
 import { BrainError, type Brain } from './brain';
+import type { DiscordMessage, DiscordPort } from './discord';
 import { Officer, type Pace } from './officer';
-import { personaSchema } from './profile';
+import { personaSchema, type Settings } from './profile';
 import { SIDES, type AppView, type Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import { Ground } from './terrain/ground';
@@ -35,12 +36,14 @@ export class Camps {
     pace?: Pace,
     readonly terrain: Terrain | null = null,
     maxSlope = 25,
+    private readonly discord: DiscordPort | null = null,
   ) {
     const changed = () => {
       terrain?.need(SIDES.map((s) => this.all[s].commander.limits));
+      this.link();
       onChange();
     };
-    const officer = (side: Side) => new Officer(side, store, brain, changed, pace, terrain && new Ground(terrain, maxSlope), () => SIDES.some((s) => this.all[s].alerted));
+    const officer = (side: Side) => new Officer(side, store, brain, changed, pace, terrain && new Ground(terrain, maxSlope), () => SIDES.some((s) => this.all[s].alerted), discord);
     this.all = { A: officer('A'), B: officer('B') };
   }
 
@@ -49,6 +52,25 @@ export class Camps {
       this.all[side].validate();
       this.all[side].commander.resume();
     }
+  }
+
+  /** Dit au bot Discord quels salons écouter. */
+  private link(): void {
+    this.discord?.want(SIDES.flatMap((s) => {
+      const { channelId, settings } = this.all[s];
+      return channelId ? [{ channelId, readAll: settings.discord.listen === 'all' }] : [];
+    }));
+  }
+
+  /** Un message Discord ne va qu'au commandant de son salon. */
+  hear(m: DiscordMessage): void {
+    for (const side of SIDES) if (this.all[side].channelId === m.channelId) this.all[side].hear(m);
+  }
+
+  set(side: Side, patch: Partial<Settings>): void {
+    const other = this.all[side === 'A' ? 'B' : 'A'];
+    if (patch.discord?.channelId && patch.discord.channelId === other.channelId) throw new ApiError(409, 'SAME_CHANNEL', 'L\'autre commandant utilise déjà ce salon : chaque équipe doit avoir le sien.');
+    this.all[side].configure(patch);
   }
 
   async join(side: Side, input: z.infer<typeof joinSchema>): Promise<void> {
@@ -97,12 +119,13 @@ Interdits : citation, propos prêtés à la personne, idéologie de haine, apolo
 
   view(): AppView {
     const d = this.store.data;
-    return { api: d.api ?? this.defaultApi, terrain: this.terrain?.view() ?? null, brain: this.brain.view(), personas: d.personas ?? {}, emergencyWords: [...emergencyWords(d)], camps: SIDES.map((s) => this.all[s].view()) };
+    return { api: d.api ?? this.defaultApi, terrain: this.terrain?.view() ?? null, discord: this.discord?.view() ?? null, brain: this.brain.view(), personas: d.personas ?? {}, emergencyWords: [...emergencyWords(d)], camps: SIDES.map((s) => this.all[s].view()) };
   }
 
   stop(): void {
     for (const side of SIDES) this.all[side].stop();
     this.brain.stop();
+    this.discord?.stop();
     this.terrain?.stop();
   }
 }

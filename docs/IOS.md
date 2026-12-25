@@ -37,7 +37,7 @@ vérifié contre cette liste (résumé dans CLAUDE.md) ; l'état ci-dessous se t
 | 2.5.19 | Pas de fonction cachée | ✅ |
 | 4.2 | Plus qu'un site emballé | ✅ écran éteint, Bluetooth, notifications, hors ligne |
 | 4.7 | App web tierce ouverte dans l'app : pas d'accès natif ni de permission partagée | ✅ BSE Médical : simple page, aucun plugin |
-| 5.1.1(i), 5.1.2 | Règles de confidentialité dans l'app et l'App Store, partage avec des tiers déclaré | ✅ `/confidentialite` ; ajouter chaque nouveau connecteur |
+| 5.1.1(i), 5.1.2 | Règles de confidentialité dans l'app et l'App Store, partage avec des tiers déclaré | ✅ `/confidentialite` ; ajouter chaque nouveau connecteur. Discord (Commandant IA, facultatif) y figure : seuls les textes de l'IA y partent, jamais le chat, les noms ni les positions des joueurs, et rien ne part de l'app elle-même |
 | 5.1.1(v) | « Si l'app permet de créer un compte, elle doit permettre de le supprimer dans l'app » | ✅ console → « Supprimer mon compte » (D108) |
 | 1.2 | Contenus des joueurs : filtrage, signalement, blocage, contact publié | ✅ filtre serveur, signalement → orga, blocage sur l'appareil, contact dans les réglages (D108) |
 | 1.5 | Moyen de contact dans l'app et l'URL d'assistance | ✅ « Contact et signalements » dans les réglages ; URL d'assistance = site de l'éditeur |

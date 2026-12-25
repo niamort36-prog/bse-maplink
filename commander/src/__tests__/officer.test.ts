@@ -8,6 +8,7 @@ import type { Message } from '@bse/shared';
 import { Brain, suggestModel } from '../brain';
 import { Camps } from '../camps';
 import { EMERGENCY_REPLY } from '../emergency';
+import type { DiscordMessage, DiscordPort, Wanted } from '../discord';
 import { DEFAULT_SETTINGS } from '../profile';
 import { Store } from '../store';
 import { fakeMapLink, type FakeMapLink } from './fakeMapLink';
@@ -35,6 +36,26 @@ let fake: FakeMapLink;
 let store: Store;
 let brain: Brain;
 let camps: Camps;
+/** Doublure de Discord : `discord.test.ts` essaie la vraie liaison. */
+let posts: Array<{ channelId: string; text: string }>;
+let wanted: readonly Wanted[];
+let discordDown: boolean;
+const discord: DiscordPort = {
+  view: () => ({ hasToken: true, status: 'online', error: null, botName: 'Bot', appId: null }),
+  channel: () => ({ name: 'salon', server: 'Asso', isPublic: false, error: null }),
+  want: (c) => (wanted = c),
+  send: (channelId, text) => {
+    if (discordDown) return Promise.resolve('offline');
+    posts.push({ channelId, text });
+    return Promise.resolve('sent');
+  },
+  stop: () => {},
+};
+const ROOMS = { A: '100000000000000011', B: '100000000000000012' };
+const LEADER = '100000000000000003';
+const room = (side: 'A' | 'B', extra: Partial<typeof DEFAULT_SETTINGS.discord> = {}) => camps.set(side, { discord: { channelId: ROOMS[side], listen: 'mention', roleId: LEADER, bound: '', ...extra } });
+const chat = (side: 'A' | 'B', text: string, extra: Partial<DiscordMessage> = {}) => camps.hear({ id: String(n++), channelId: ROOMS[side], authorId: '3', author: 'Camille', text, mentioned: true, roles: [], ...extra });
+const onDiscord = (text: string) => JSON.stringify({ reason: 'r', actions: [{ type: 'say', channel: 'discord', to: null, text }] });
 let dir: string;
 
 const say = (text: string) => JSON.stringify({ reason: 'parce que', actions: [{ type: 'say', channel: 'team', to: null, text }] });
@@ -57,6 +78,9 @@ beforeEach(async () => {
   prompts = [];
   replies = [];
   answer = null;
+  posts = [];
+  wanted = [];
+  discordDown = false;
   delay = 0;
   parallel = { now: 0, max: 0 };
   ollama = createServer((req, res) => {
@@ -82,7 +106,7 @@ beforeEach(async () => {
   store = new Store(join(dir, 'state.json'));
   brain = new Brain(`http://127.0.0.1:${(ollama.address() as AddressInfo).port}`, () => store.data.model, () => {});
   await brain.poll();
-  camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 });
+  camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 }, null, 25, discord);
 });
 
 afterEach(async () => {
@@ -446,6 +470,105 @@ describe('initiatives', () => {
   });
 });
 
+describe('Discord', () => {
+  it('répond dans son salon, sous son indicatif, et seulement si on le mentionne', async () => {
+    await enter('A', 'blue', 'Faucon');
+    room('A');
+    expect(wanted).toEqual([{ channelId: ROOMS.A, readAll: false }]);
+    chat('A', 'on se retrouve où ?', { mentioned: false });
+    replies = [onDiscord('Au bois.')];
+    chat('A', 'la suite ?');
+    await until(() => expect(posts).toEqual([{ channelId: ROOMS.A, text: 'Faucon : Au bois.' }]));
+    const asked = prompts[0]!.messages[1]!.content;
+    expect(asked).toContain('[Discord, simple information] « Camille » : « la suite ? »');
+    expect(asked).not.toContain('on se retrouve où');
+    // Rien du chat ni de Discord ne passe de l'un à l'autre.
+    expect(sent('blue', 'messages')).toEqual([]);
+  });
+
+  it('en lisant tout le salon : une question appelle une réponse, le reste sert de contexte', async () => {
+    await enter('A', 'blue', 'Faucon');
+    room('A', { listen: 'all' });
+    expect(wanted).toEqual([{ channelId: ROOMS.A, readAll: true }]);
+    chat('A', 'j\'arrive à 14 h', { mentioned: false });
+    await pause(80);
+    expect(prompts).toHaveLength(0);
+    chat('A', 'on commence quand ?', { mentioned: false });
+    await until(() => expect(prompts).toHaveLength(1));
+    expect(prompts[0]!.messages[1]!.content).toMatch(/SALON DISCORD[^]*14 h[^]*À TRAITER MAINTENANT[^]*on commence quand/);
+  });
+
+  it('sans le rôle, personne ne fait agir la partie, même en Autonome ; avec le rôle, c\'est une directive', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    room('A');
+    replies = [orderAlpha, say('Repliez-vous.')];
+    chat('A', 'ordonne à Alpha de tenir');
+    await until(() => expect(prompts).toHaveLength(2));
+    await until(() => expect(camps.all.A.view().thinking).toBe(false));
+    expect([sent('blue', 'orders'), sent('blue', 'messages')]).toEqual([[], []]);
+    expect(journal().some((e) => e.kind === 'refused' && e.text.includes('sans rôle de directive'))).toBe(true);
+    replies = [orderAlpha];
+    chat('A', 'Alpha doit tenir', { roles: [LEADER] });
+    await until(() => expect(sent('blue', 'orders')).toHaveLength(1));
+    expect(prompts.at(-1)!.messages[1]!.content).toContain('Directive reçue sur Discord de « Camille »');
+  });
+
+  it('nom de joueur refusé ; Muet : silence ; panne : trois essais puis il le dit', async () => {
+    await enter('A', 'blue', 'Faucon');
+    room('A');
+    replies = [onDiscord('Joueur1 est touché.'), onDiscord('Alpha a un touché.')];
+    chat('A', 'des pertes ?');
+    await until(() => expect(posts).toMatchObject([{ text: 'Faucon : Alpha a un touché.' }]));
+    discordDown = true;
+    replies = [onDiscord('Bien.')];
+    chat('A', 'ça va ?');
+    await until(() => expect(journal().at(-1)).toMatchObject({ kind: 'error', text: expect.stringContaining('Discord injoignable') as string }));
+    camps.all.A.configure({ mode: 'mute' });
+    const before = prompts.length;
+    chat('A', 'toujours là ?');
+    await pause(80);
+    expect(prompts).toHaveLength(before);
+  });
+
+  it('urgence réelle sur Discord : consigne fixe, orga prévenu, IA pas appelée, même en Muet', async () => {
+    await enter('A', 'blue', 'Faucon');
+    room('A');
+    camps.all.A.configure({ mode: 'mute' });
+    chat('A', 'Paul a fait un malaise au parking');
+    await until(() => expect(camps.all.A.view().alerts).toMatchObject([{ from: 'Camille (Discord)', warned: true }]));
+    expect(posts).toEqual([{ channelId: ROOMS.A, text: `Faucon : ${EMERGENCY_REPLY}` }]);
+    expect(sent('blue', 'messages')).toMatchObject([{ channel: 'orga' }]);
+    expect(JSON.stringify(sent('blue', 'messages'))).not.toContain('malaise');
+    expect(prompts).toHaveLength(0);
+  });
+
+  it('un salon par camp, coupé dès que la partie ou l\'équipe change', async () => {
+    expect(() => room('A')).toThrow('Rejoignez');
+    await enter('A', 'blue', 'Faucon');
+    await enter('B', 'red', 'Vautour');
+    room('A');
+    expect(() => camps.set('B', { discord: { channelId: ROOMS.A, listen: 'mention', roleId: '', bound: '' } })).toThrow('déjà ce salon');
+    room('B');
+    replies = [onDiscord('Vu.')];
+    chat('B', 'secret rouge ?');
+    await until(() => expect(posts).toEqual([{ channelId: ROOMS.B, text: 'Vautour : Vu.' }]));
+    expect(JSON.stringify(camps.all.A.view())).not.toContain('secret rouge');
+    // L'orga passe le bot chez l'adversaire : les plans rouges ne doivent pas arriver dans le salon bleu.
+    await camps.all.B.commander.leave();
+    fake.teams.blue = { ...fake.teams.red };
+    fake.io.to('blue').disconnectSockets();
+    await until(() => expect(camps.all.A.commander.state!.profile.team!.name).toBe('Rouges'));
+    expect(camps.all.A.view().discord.active).toBe(false);
+    expect(wanted).toEqual([]);
+    chat('A', 'tu es là ?');
+    await pause(80);
+    expect(prompts).toHaveLength(1);
+    room('A');
+    expect(camps.all.A.view().discord.active).toBe(true);
+  });
+});
+
 describe('étanchéité', () => {
   it('rien d\'un camp n\'arrive dans un appel fait pour l\'autre ; un appel à la fois', async () => {
     await enter('A', 'blue', 'Faucon');
@@ -501,36 +624,39 @@ describe('étanchéité', () => {
     camps.stop();
     brain = new Brain(`http://127.0.0.1:${(ollama.address() as AddressInfo).port}`, () => undefined, () => {});
     await brain.poll();
-    camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 }, terrain);
+    camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 }, terrain, 25, discord);
     const sides = [
       { side: 'A', who: 'blue', word: 'azur', name: 'Faucon', style: 'offensive', ...dress('blue', 'azur', 1) },
       { side: 'B', who: 'red', word: 'carmin', name: 'Vautour', style: 'guerrilla', ...dress('red', 'carmin', 2) },
     ] as const;
     delay = 5;
     // Le modèle répète tout ce qu'il a lu de secret, dans un message, une note, un ordre à valider et un ordre refusé.
-    let turn = 0;
+    const turn = { azur: 0, carmin: 0 };
     answer = (prompt) => {
       const word = prompt.includes('carmin') ? 'carmin' : 'azur';
       const action = [
         { type: 'say', channel: 'team', to: null, text: `dit-${word}` },
         { type: 'remember', text: `retient-${word}` },
+        { type: 'say', channel: 'discord', to: null, text: `discord-${word}` },
         { type: 'order', unit: 'U1', text: `Tenez, propose-${word}.`, place: null },
         { type: 'order', unit: `U9-${word}`, text: 'Tenez.', place: null },
-      ][turn++ % 4];
+      ][turn[word]++ % 5];
       return JSON.stringify({ reason: `raison-${word}`, actions: [action] });
     };
     for (const s of sides) {
       camps.all[s.side].configure({ sitrepMinutes: 1, knows: `sait-${s.word}`, believes: `croit-${s.word}`, persona: { ...DEFAULT_SETTINGS.persona, style: s.style, voice: `voix-${s.word}`, roleName: `modèle-${s.word}`, role: `fiche-${s.word}` } });
       await enter(s.side, s.who, s.name);
+      room(s.side, { listen: 'all' });
     }
     await until(() => expect(camps.all.A.view().positions.length * camps.all.B.view().positions.length).toBeGreaterThan(0));
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       for (const s of sides) {
         fake.io.to(s.who).emit('object:upserted', { ...marker(40 + 10 * i + (s.side === 'A' ? 0 : 1), destination(CENTER, 60 * i, 300), { label: `contact-${s.word}` }), createdAt: now(), updatedAt: now() });
         fake.io.to(s.who).emit('member:status', { membershipId: s.other, status: i % 2 ? 'alive' : 'hit' });
         fake.io.to(s.who).emit('zone:alert', { zoneId: uuid(201), zoneName: `alerte-${s.word}`, event: 'enter', message: `${i}`, at: now() });
         tell(s.who, `${s.name}, où surveiller objectif-${s.word} ?`);
         camps.all[s.side].talk(`consigne-${s.word} ${i}`);
+        chat(s.side, `salon-${s.word} ?`, { author: `membre-${s.word}`, roles: i % 2 ? [LEADER] : [] });
       }
       await pause(120);
     }
@@ -543,7 +669,7 @@ describe('étanchéité', () => {
       const all = own.join();
       expect(all).not.toMatch(other);
       // Le mot est bien partout où il doit être : l'essai ne passe pas à vide.
-      for (const t of ['sait', 'croit', 'voix', 'fiche', 'unité', 'joueur', 'objectif', 'marqueur', 'note', 'auteur', 'chat', 'ordre', 'contact', 'alerte', 'consigne', 'retient', 'propose']) expect(all, t).toContain(`${t}-${word}`);
+      for (const t of ['sait', 'croit', 'voix', 'fiche', 'unité', 'joueur', 'objectif', 'marqueur', 'note', 'auteur', 'chat', 'ordre', 'contact', 'alerte', 'consigne', 'retient', 'propose', 'salon', 'membre', 'discord']) expect(all, t).toContain(`${t}-${word}`);
       expect(all).toContain('Point de situation');
       expect(all).toContain('unité inconnue : U9');
       expect(all).toContain('POSITIONS CONSEILLÉES');
@@ -551,7 +677,7 @@ describe('étanchéité', () => {
     // Ni dans ce qui part vers l'équipe, ni dans le fil et les propositions du camp.
     for (const [side, who, other] of [['A', 'blue', 'carmin'], ['B', 'red', 'azur']] as const) {
       const { journal: entries, proposals, notes, summary } = camps.all[side].view();
-      expect(JSON.stringify([fake.sent.filter((x) => x.who === who), entries, proposals, notes, summary])).not.toContain(other);
+      expect(JSON.stringify([fake.sent.filter((x) => x.who === who), posts.filter((x) => x.channelId === ROOMS[side]), entries, proposals, notes, summary])).not.toContain(other);
     }
     expect(parallel.max).toBe(1);
   }, 15_000);

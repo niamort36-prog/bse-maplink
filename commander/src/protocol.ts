@@ -52,6 +52,8 @@ export interface CampView {
   silence: string | null;
   /** Urgence réelle à l'écran, dans un camp ou l'autre : ni initiative, ni ordre sans clic. */
   held: boolean;
+  /** Salon Discord en service. `active` faux : réglé pour une autre partie ou une autre équipe, à confirmer. */
+  discord: { active: boolean; channel: ChannelView | null };
   thinking: boolean;
 }
 
@@ -137,7 +139,24 @@ export interface SpotView {
   text: string;
 }
 
+export interface DiscordView {
+  hasToken: boolean;
+  status: 'off' | 'connecting' | 'online' | 'offline' | 'error';
+  error: string | null;
+  botName: string | null;
+  /** Pour le lien d'invitation du bot. */
+  appId: string | null;
+}
+export interface ChannelView {
+  name: string | null;
+  server: string | null;
+  /** Tout le serveur Discord peut le lire : l'adversaire y verrait les plans. */
+  isPublic: boolean;
+  error: string | null;
+}
+
 export interface AppView {
+  discord: DiscordView | null;
   terrain: TerrainView | null;
   brain: BrainView;
   /** Profils enregistrés, par nom. */

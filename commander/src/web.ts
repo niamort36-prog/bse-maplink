@@ -49,7 +49,7 @@ async function run(camps: Camps, side: (typeof SIDES)[number] | null, name: stri
       case 'leave':
         return officer.commander.leave();
       case 'settings':
-        return officer.configure(settingsSchema.partial().parse(body));
+        return camps.set(side, settingsSchema.partial().parse(body));
       case 'talk':
         return officer.talk(textSchema.parse(body).text);
       case 'decide': {

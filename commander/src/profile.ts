@@ -37,6 +37,18 @@ export type HiddenLine = z.infer<typeof hiddenLineSchema>;
 
 const SAFETY = ['sécurité', 'zone interdite', 'interdit', 'lunette', 'protection', 'joule', 'fps', 'secours'];
 
+const snowflake = z.string().trim().regex(/^(\d{17,20})?$/, 'Un identifiant Discord est un nombre de 17 à 20 chiffres (mode développeur, clic droit, « Copier l\'identifiant »).');
+export const discordSchema = z.object({
+  /** Vide : pas de salon. */
+  channelId: snowflake,
+  /** Répondre quand on le mentionne, ou lire tout le salon. */
+  listen: z.enum(['mention', 'all']),
+  /** Rôle dont les messages sont des directives ; vide : aucun. */
+  roleId: snowflake,
+  /** Partie et équipe pour lesquelles l'orga a choisi ce salon, écrit par le code : ailleurs, il donnerait les plans à l'adversaire. */
+  bound: z.string().max(100).default(''),
+});
+
 export const MODES = ['mute', 'validation', 'autonomous'] as const;
 export const settingsSchema = z.object({
   mode: z.enum(MODES),
@@ -44,6 +56,7 @@ export const settingsSchema = z.object({
   sitrepMinutes: z.number().int().min(0).max(60),
   /** Minutes avant de retirer un contact qu'il a posé et que rien ne confirme. */
   contactMinutes: z.number().int().min(1).max(120),
+  discord: discordSchema,
   persona: personaSchema,
   knows: z.string().trim().max(6000),
   ignores: z.array(hiddenLineSchema).max(50),
@@ -59,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'validation',
   sitrepMinutes: 5,
   contactMinutes: 10,
+  discord: { channelId: '', listen: 'mention', roleId: '', bound: '' },
   persona: { style: 'defensive', listening: 5, boldness: 5, warmth: 5, voice: '', roleName: '', role: '' },
   knows: '',
   ignores: [],

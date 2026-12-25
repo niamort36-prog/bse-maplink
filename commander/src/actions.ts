@@ -34,7 +34,7 @@ const affiliation = z.enum(MARKER_AFFILIATIONS);
 const to = z.string().nullable();
 
 export const actionSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('say'), channel: z.enum(['team', 'command', 'dm']), to, text: z.string() }),
+  z.object({ type: z.literal('say'), channel: z.enum(['team', 'command', 'dm', 'discord']), to, text: z.string() }),
   z.object({ type: z.literal('order'), unit: z.string(), text: z.string(), place: place.nullable() }),
   z.object({ type: z.literal('addMarker'), icon: z.enum(ICON_KEYS), affiliation, label: z.string(), comment: z.string(), place, to }),
   z.object({ type: z.literal('addDrawing'), shape: z.enum(['arrow', 'line', 'circle']), places: z.array(place).min(1).max(6), radiusM: z.number().nullable(), label: z.string(), affiliation, to }),
@@ -55,6 +55,8 @@ export interface Context {
   places: ReadonlyMap<string, LonLat>;
   /** Le terrain, s'il est analysé. */
   ground?: Ground | null;
+  /** Un salon Discord est relié à ce camp. */
+  discord?: boolean;
 }
 
 class Refusal extends Error {}
@@ -148,6 +150,20 @@ export const removal = (o: MapObject, text: string): Plan => ({
   id: randomUUID(), method: 'DELETE', path: `objects/${o.id}`, body: null, text, points: [], isPath: false, goal: null, from: middle(o.geometry), objectId: o.id, needsClick: true,
 });
 
+const COPIED_WORDS = 5;
+/** Ce qui ne sort jamais vers Discord, un service tiers : nom d'un joueur, case où il se trouve, copie de son message. */
+export function discordProblem(state: CampState, text: string): string | null {
+  const t = plain(text);
+  const units = new Set((state.live?.units ?? []).map((u) => plain(u.name)));
+  const me = state.profile.membershipId;
+  const names = (state.live?.members ?? []).filter((m) => m.membershipId !== me).flatMap((m) => [m.callsign, m.nickname]);
+  const name = names.find((n) => n && plain(n).trim().length > 2 && !units.has(plain(n)) && t.includes(plain(n)));
+  if (name) return `sur Discord, aucun nom de joueur (« ${name} ») : dites le nom de l'unité`;
+  if (/ case [a-z]{1,2} ?\d{1,3} /.test(t)) return 'sur Discord, aucune case du quadrillage';
+  const copied = state.messages.some((m) => m.senderMembershipId !== me && plain(m.body).trim().split(' ').length >= COPIED_WORDS && t.includes(plain(m.body)));
+  return copied ? 'sur Discord, aucune copie d\'un message de joueur' : null;
+}
+
 /** Transforme une action de l'IA en envoi prêt pour MapLink, ou dit pourquoi elle est refusée. */
 export function planAction(a: Action, ctx: Context): { plan: Plan } | { refused: string } {
   try {
@@ -198,6 +214,12 @@ function plan(a: Action, ctx: Context): Plan {
       const recipient = a.channel === 'dm' ? player(a.to ?? refuse('message privé sans destinataire')) : null;
       const body = words(a.text, MAX_TEXT, 'texte');
       if (sendsIndoors(body)) refuse('un message ne peut pas envoyer quelqu\'un dans un bâtiment : donnez un ordre vers un lieu « bâtiment ouvert », ou dites que l\'entrée est interdite');
+      if (a.channel === 'discord') {
+        if (!ctx.discord) refuse('aucun salon Discord relié');
+        const problem = discordProblem(state, body);
+        if (problem) refuse(problem);
+        return { ...base, path: 'discord', body: { text: `${state.profile.callsign ?? state.profile.nickname} : ${body}` }, text: `[Discord] ${body}`, needsClick: commands(body, (state.live?.units ?? []).map((u) => u.name)) };
+      }
       const where = { team: 'équipe', command: 'commandement', dm: `privé à ${recipient ? nameOf(recipient) : ''}` }[a.channel];
       return { ...base, path: 'messages', body: { id, channel: a.channel, body, recipientMembershipId: recipient?.membershipId ?? null }, text: `[${where}] ${body}`, needsClick: commands(body, (state.live?.units ?? []).map((u) => u.name)) };
     }

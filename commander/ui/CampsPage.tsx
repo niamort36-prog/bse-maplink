@@ -2,13 +2,14 @@ import { useState, type FormEvent } from 'react';
 import type { AppView, CampView } from '../src/protocol';
 import { BrainPanel } from './BrainPanel';
 import { LINK_LABEL, linkStatus, send, useCommand } from './client';
+import { DiscordForm, DiscordPanel } from './DiscordForm';
 import { InitiativeForm } from './InitiativeForm';
 import { PersonaForm } from './PersonaForm';
 import { ScenarioForm } from './ScenarioForm';
 
 const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise de la partie' } as const;
 
-function CampCard({ camp, api, personas }: { camp: CampView; api: string; personas: AppView['personas'] }) {
+function CampCard({ camp, api, personas, hasToken }: { camp: CampView; api: string; personas: AppView['personas']; hasToken: boolean }) {
   const [form, setForm] = useState({ api, link: '', callsign: '' });
   const { busy, error, run } = useCommand();
   const profile = camp.state?.profile;
@@ -72,6 +73,10 @@ function CampCard({ camp, api, personas }: { camp: CampView; api: string; person
         <summary>Initiatives</summary>
         <InitiativeForm side={camp.side} settings={camp.settings} />
       </details>
+      <details className="fold">
+        <summary>Discord</summary>
+        <DiscordForm camp={camp} hasToken={hasToken} />
+      </details>
     </section>
   );
 }
@@ -84,8 +89,9 @@ export function CampsPage({ view }: { view: AppView }) {
         camps : elle est réservée à l'orga.
       </p>
       <BrainPanel view={view} />
+      {view.discord && <DiscordPanel discord={view.discord} />}
       <div className="camps-grid">
-        {view.camps.map((c) => <CampCard key={c.side} camp={c} api={view.api} personas={view.personas} />)}
+        {view.camps.map((c) => <CampCard key={c.side} camp={c} api={view.api} personas={view.personas} hasToken={!!view.discord?.hasToken} />)}
       </div>
     </main>
   );

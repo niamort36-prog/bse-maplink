@@ -7,8 +7,8 @@ import { CONTACT_URL } from '../ui/SocialLinks';
  * le site (/confidentialite). Elle décrit ce que fait réellement l'app : toute
  * évolution des données collectées doit s'y refléter.
  */
-const UPDATED = '24 décembre 2026';
-const UPDATED_EN = 'December 24, 2026';
+const UPDATED = '25 décembre 2026';
+const UPDATED_EN = 'December 25, 2026';
 const CONTACT = CONTACT_URL;
 
 type Section = { title: string; body: string[] };
@@ -64,6 +64,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
         "Le serveur des parties est hébergé en France par l'organisateur. L'accès public passe par Tailscale (connexion chiffrée).",
         "Les fonds de carte et l'altimétrie viennent de l'IGN (Géoplateforme) et d'OpenStreetMap, et le relief 3D des « Terrain Tiles » servies par Amazon Web Services : votre appareil leur demande directement les images de carte, ils voient donc son adresse IP, comme pour tout site de cartographie. Une carte imprimée demande aussi à l'IGN le nom de la commune au centre de chaque feuille.",
         "Le site et les mises à jour de l'app sont servis par GitHub Pages.",
+        "Discord, seulement si l'organisateur relie un « Commandant IA » au salon Discord d'une équipe : ce commandant y publie les textes qu'il rédige lui-même, qui peuvent décrire la situation de l'équipe. Aucun message du chat, nom ou position de joueur n'y est recopié. Ce que vous écrivez dans ce salon est lu par le commandant, sur l'ordinateur de l'organisateur, et reste soumis aux règles de Discord.",
         "Notifications, si vous les acceptez : elles arrivent même app fermée, par le service de votre appareil (Google Firebase sur Android, Apple sur iPhone, celui de votre navigateur sur le site). Il reçoit un identifiant de l'appareil et le texte de la notification (nom de l'auteur, message ou ordre) ; sur le site, ce texte est chiffré. L'identifiant est effacé avec la partie et ne sert plus dès que vous la quittez.",
       ],
     },
@@ -136,6 +137,7 @@ const EN: typeof FR = {
         "The game server is hosted in France by the organiser. Public access goes through Tailscale (encrypted connection).",
         'Base maps and elevation come from IGN (Géoplateforme) and OpenStreetMap, and the 3D terrain from the “Terrain Tiles” served by Amazon Web Services: your device requests map images from them directly, so they see its IP address, as with any mapping site. Printing a map also asks IGN for the name of the town at the centre of each sheet.',
         'The website and app updates are served by GitHub Pages.',
+        "Discord, only if the organiser links an “AI commander” to a team's Discord channel: that commander posts the texts it writes itself, which may describe the team's situation. No chat message, player name or player position is copied there. What you write in that channel is read by the commander, on the organiser's computer, and remains subject to Discord's own rules.",
         "Notifications, if you allow them: they arrive even with the app closed, through your device's service (Google Firebase on Android, Apple on iPhone, your browser's on the website). It receives a device identifier and the notification text (author's name, message or order); on the website this text is encrypted. The identifier is deleted with the game and is no longer used once you leave it.",
       ],
     },
