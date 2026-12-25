@@ -2391,3 +2391,8 @@ Essai réel à deux : le commandant ne marquait pas l'ennemi et retenait le tir 
   Il ne le répète pas en entier : une seconde demande reçoit « le feu vert tient ».
 - Un tracé demandé sans appeler le commandant lui est quand même adressé.
 - Les noms d'armes réelles repris d'un joueur sont remplacés par « répliques » avant envoi.
+
+Même essai, ensuite :
+
+- Un objet allié tout près empêchait de marquer un signalement : seuls les marqueurs non alliés comptent comme doublon.
+- « Menace éliminée » ou « supprime la flèche » : le code retire les marques du commandant (jamais celles des joueurs), sans appeler l'IA.

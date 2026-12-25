@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Message } from '@bse/shared';
+import type { MapObject, Message } from '@bse/shared';
 import { distance, type LonLat } from '@web/objects/geometry';
 import { discordProblem, planAction, planProblem, removal, replySchema, type Action } from './actions';
 import { ApiError } from './api';
@@ -58,6 +58,8 @@ const MAX_TRIAGED = 50;
 const ENGAGE = /\b(?:on (?:les )?(?:engage|tire|attaque|allume)|on peut (?:engager|tirer|attaquer)|feu vert|autorisation (?:de )?(?:tir|tirer|feu|engager)|(?:sommes|on est|suis) (?:en (?:position|place) )?(?:et )?prets?|en position et prets?)\b/;
 /** Un allié à cette distance de la cible retient le feu vert. */
 const DANGER_M = 100;
+/** Menace traitée : ses marques à cette distance du point signalé sont retirées. */
+const CLEAR_M = 200;
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
@@ -365,6 +367,7 @@ export class Officer {
       const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
+      if (talk && this.cleanUp(m)) continue;
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
       const report = talk && !geared ? this.note(m) : null;
@@ -401,6 +404,44 @@ export class Officer {
       this.messages.push(m);
       this.schedule(this.pace.groupMs);
     }
+  }
+
+  /**
+   * « Menace éliminée », « tu peux supprimer la flèche » : le code retire ses propres marques, jamais celles des joueurs.
+   * Essayé : le modèle lisait « menace éliminée » comme une menace, et refusait de nettoyer.
+   */
+  private cleanUp(m: Message): boolean {
+    const { state, reports } = this.commander;
+    if (!state || !this.ready || /\?\s*$/.test(m.body) && !/\b(?:peux|peut|pouvez|pourr\w+)\b/i.test(m.body)) return false;
+    const t = plain(m.body);
+    const done = !/\b(?:pas|non|toujours)\b/.test(t) && /\b(?:(?:menace|cible|ennemis?|hostiles?|objectif)s? (?:est |sont |a ete |ont ete )?(?:elimin\w+|neutralis\w+|trait\w+|abattu\w*)|(?:on a )?(?:elimine|neutralise) (?:la |les |l )?(?:menace|cible|ennemis?))\b/.test(t);
+    const erase = /\b(?:supprim\w+|efface\w*|retire[rz]?|enleve[rz]?|nettoie\w*)\b.{0,60}\b(?:fleches?|axes?|cercles?|zones?|marqueurs?|marques?|points?|lumieres?|contacts?|dessins?|traces?|cartes?|tout)\b/.test(t);
+    if (!done && !erase) return false;
+    const me = state.profile.membershipId;
+    const own = state.objects.filter((o) => o.ownerMembershipId === me && o.style.affiliation !== 'friend');
+    const arrows = state.objects.filter((o) => o.ownerMembershipId === me && o.kind === 'arrow');
+    const wanted = (o: MapObject) =>
+      /\b(?:tout|cartes?|marques|dessins)\b/.test(t) ||
+      (/\b(?:fleches?|axes?|traces?)\b/.test(t) && (o.kind === 'arrow' || o.kind === 'line')) ||
+      (/\b(?:cercles?|zones?)\b/.test(t) && (o.kind === 'circle' || o.kind === 'polygon')) ||
+      (/\b(?:marqueurs?|points?|lumieres?|contacts?)\b/.test(t) && o.kind === 'marker');
+    // Menace traitée sans autre précision : ce qui est autour du point signalé par ce joueur ; sans point connu, tout.
+    const spot = reports.filter((r) => r.byId === m.senderMembershipId && r.p).at(-1)?.p;
+    const list = [...new Set([...own, ...arrows])].filter((o) => (erase ? wanted(o) : !spot || o.kind === 'arrow' || distance(middle(o.geometry), spot) < CLEAR_M));
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const ctx = this.commander.situation();
+    const full = { ...ctx, state: ctx.state! };
+    for (const o of list) {
+      const plan = planAction({ type: 'removeMarker', ref: ctx.refs.of('M', o.id) }, full);
+      if ('plan' in plan) void this.execute(plan.plan);
+      else this.log('refused', `Retrait de ${o.label} : ${plan.refused}`);
+    }
+    if (done) this.commander.reports = reports.filter((r) => r.byId !== m.senderMembershipId);
+    const text = `${m.senderName}, bien reçu${done ? ', menace traitée' : ''}. ${list.length ? 'Je nettoie la carte.' : 'Je n\'ai aucune marque à moi à retirer.'}${done ? ' Restez vigilants et dites-moi ce que vous voyez.' : ''}`;
+    const said = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, full);
+    if ('plan' in said) void this.execute(said.plan);
+    this.record(`${m.senderName} : ${quote(m.body)}`);
+    return true;
   }
 
   /**
@@ -572,7 +613,7 @@ export class Officer {
     const same = (r: Report) => r.byId === report.byId && r.what === report.what && (!r.p || !report.p || distance(r.p, report.p) < SAME_REPORT_M);
     this.commander.reports = [...reports.filter((r) => now - r.at < this.settings.contactMinutes * 60_000 && !same(r)), report].slice(-MAX_REPORTS);
     const { p } = report;
-    if (p && !this.silence() && !this.held() && !state!.objects.some((o) => (!report.hostile || o.style.affiliation === 'hostile') && distance(middle(o.geometry), p) < SAME_REPORT_M && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) {
+    if (p && !this.silence() && !this.held() && !state!.objects.some((o) => o.kind === 'marker' && o.style.affiliation !== 'friend' && (!report.hostile || o.style.affiliation === 'hostile') && distance(middle(o.geometry), p) < SAME_REPORT_M && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) {
       const ctx = this.commander.situation();
       const plan = planAction({
         type: 'addMarker', icon: report.hostile ? 'contact-point' : 'interest-point', affiliation: report.hostile ? 'hostile' : 'unknown', label: report.what === 'Piège' ? 'Piège signalé' : report.what === 'Contact' ? 'Contact signalé' : report.hostile ? `${report.what} : hostile signalé` : `${report.what} à vérifier`,

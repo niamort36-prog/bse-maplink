@@ -1,3 +1,4 @@
+import { mapObjectStyleSchema } from '@bse/shared';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -928,6 +929,25 @@ describe('feu vert d\'un chef offensif', () => {
     tell('blue', 'Nous sommes prêts');
     await until(() => expect(go()).toHaveLength(2));
     expect(String(go()[1]!.body)).toContain('le feu vert tient');
+  });
+});
+
+describe('nettoyage de la carte', () => {
+  it('marque malgré un allié tout près, puis retire ses marques quand la menace est traitée', async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    const me = fake.teams.blue.profile.membershipId;
+    const at = destination(CENTER, 14, 50);
+    // Un marqueur allié au même endroit : il ne doit rien empêcher.
+    fake.teams.blue.objects = [marker(1, at, { style: mapObjectStyleSchema.parse({ iconKey: 'infantry', affiliation: 'friend' }) })];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    tell('blue', 'Il y a du mouvement à 50 m, azimut 14');
+    await until(() => expect(sent('blue', 'objects')).toHaveLength(1));
+    camps.all.A.commander.state!.objects.push(marker(2, at, { ownerMembershipId: me }));
+    tell('blue', 'Menace éliminer');
+    await until(() => expect(fake.sent.filter((x) => x.method === 'DELETE').map((x) => x.path)).toEqual([`objects/${uuid(302)}`]));
+    expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('menace traitée');
   });
 });
 

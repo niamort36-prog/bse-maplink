@@ -477,7 +477,8 @@ export function handleCard(id: CardId, lieu: string | null, c: Case, e: Env, a: 
   let fact: string | null = null;
   if (id === 'mesure' && at) {
     const target = spots.find((s) => distance(at, s.p) > 25);
-    const others = a.near(at).filter((n) => n.u.id !== me?.id).slice(0, 3);
+    // « Alpha à 0 m, azimut 000 » ne renseigne personne.
+    const others = a.near(at).filter((n) => n.u.id !== me?.id && n.d >= 10).slice(0, 3);
     fact = target ? `${by}, ${target.label} : ${round(distance(at, target.p))} m, azimut ${deg(at, target.p)}, depuis votre position sur la carte.` : others.length ? `${by}, depuis vous : ${others.map((n) => `${n.u.name} à ${round(n.d)} m, azimut ${deg(at, n.p)}`).join(' ; ')}.` : null;
   }
   let extra = '';
