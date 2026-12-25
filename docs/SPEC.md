@@ -65,6 +65,7 @@ Les grades et leurs libellés doivent être **configurables** par partie (ex. «
 - Statut : brouillon → ouverte aux inscriptions → en cours → en pause → terminée → archivée.
 - Emprise de la carte (rectangle ou polygone du terrain), fond de carte par défaut, limites de jeu.
 - Option : export / import d'une partie (JSON) pour la réutiliser comme modèle.
+- Compte orga : mot de passe oublié par lien envoyé par e-mail, une heure, une seule fois (D141).
 
 ### 3.2 Équipes / factions
 - Créer N équipes : nom, couleur, logo, symbole OTAN par défaut.
@@ -102,6 +103,7 @@ Chaque zone a :
 
 ### 3.7 Pilotage en direct
 - Carte live avec tout le monde, journal d'événements (entrées/sorties de zone, perks, captures), diffusion de messages globaux ou par équipe, pause de partie, retrait d'un joueur.
+- **Arrêt de jeu** (D142) : pause + message de l'orga en plein écran chez tous les joueurs, à accuser comme un ordre, retiré à la reprise.
 
 ### 3.8 Replay de partie
 Disponible pour l'orga sur une partie terminée (et, en option, sur une partie en cours, en différé).

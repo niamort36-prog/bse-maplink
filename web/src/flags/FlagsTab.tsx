@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { Map as MlMap, MapMouseEvent } from 'maplibre-gl';
-import { GAME_MODES, LEVEL, ZONE_TYPE_COLORS, type GameMode, type EscortRules, type RushRules, type BrRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team } from '@bse/shared';
+import { GAME_MODES, LEVEL, ZONE_TYPE_COLORS, type GameMode, type EscortRules, type RushRules, type BrRules, type Member, type ZoneShape, type Flag, type FlagPatch, type FlagRules, type FlagTag, type Game, type Team, type Zone } from '@bse/shared';
 import { api, flagQrUrl } from '../api/client';
 import { useSettings } from '../state/settings';
 import { TacticalMap } from '../map/TacticalMap';
@@ -22,7 +22,8 @@ import { useEscort } from '../escort/useEscort';
 import { EscortEditor, EscortStatus } from '../escort/EscortEditor';
 import { useRush } from '../rush/useRush';
 import { RushEditor, RushStatus } from '../rush/RushPanels';
-import { arrowNames } from './model';
+import { arrowNames, frontOf } from './model';
+import { FrontZoneFields } from '../rush/FrontZoneFields';
 import { useRushLayer } from '../map/rushLayer';
 import { useBr } from '../br/useBr';
 import { BrEditor, BrStatus } from '../br/BrPanels';
@@ -38,7 +39,7 @@ const LEVELS = [LEVEL.commander, LEVEL.captain, LEVEL.squadLeader, LEVEL.player]
  * Règles du mode (D72) : grades qui capturent, grades dont la présence bloque
  * une capture adverse, délai de capture et diamètre de la zone.
  */
-function FlagRulesEditor({ rules, disabled, onChange }: { rules: FlagRules; disabled: boolean; onChange: (r: FlagRules) => void }) {
+function FlagRulesEditor({ rules, zones, disabled, onChange }: { rules: FlagRules; zones: readonly Zone[]; disabled: boolean; onChange: (r: FlagRules) => void }) {
   const { t } = useTranslation();
   const levels = (key: 'captureLevels' | 'contestLevels') => (
     <div>
@@ -92,6 +93,7 @@ function FlagRulesEditor({ rules, disabled, onChange }: { rules: FlagRules; disa
         <input type="checkbox" className="switch" checked={rules.frontLine} disabled={disabled} onChange={(e) => onChange({ ...rules, frontLine: e.target.checked })} /> {t('flags.rules.frontLine')}
       </label>
       <p className="hint">{t('flags.rules.frontLineHint')}</p>
+      {rules.frontLine && <FrontZoneFields value={rules} zones={zones} disabled={disabled} onChange={(v) => onChange({ ...rules, ...v })} />}
     </ModePanel>
   );
 }
@@ -180,6 +182,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
   });
   const flags = useFlags({ socket: null, gameId: game.id, as: 'orga' });
   const tags = useAsync(() => api<FlagTag[]>(`/games/${game.id}/flag-tags`), [game.id]);
+  const zones = useZones({ socket: null, gameId: game.id, as: 'orga' });
   const enabled = game.modes.includes('flags');
   const frozen = readOnly || game.status === 'ended';
   const colors = useMemo(() => new Map(teams.map((tm) => [tm.id, tm.color])), [teams]);
@@ -190,7 +193,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
     viewer,
     NO_LOCKS,
     setSelected,
-    { captures: [], zoneDiameter: enabled && game.flagRules.captureDelay.enabled ? game.flagRules.captureDelay.diameter : null, front: enabled && game.flagRules.frontLine },
+    { captures: [], zoneDiameter: enabled && game.flagRules.captureDelay.enabled ? game.flagRules.captureDelay.diameter : null, front: enabled && game.flagRules.frontLine, ...frontOf(game.flagRules, zones.zones) },
   );
 
   // La fiche ouverte (depuis la liste, la carte ou une pose) vient en vue sous la carte.
@@ -200,7 +203,6 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
 
   // Escorte (D77) : zones de la partie (tracées ici ou dans la vue live), état, joueurs à désigner.
   const escortOn = game.modes.includes('escort');
-  const zones = useZones({ socket: null, gameId: game.id, as: 'orga' });
   const escort = useEscort({ socket: null, gameId: game.id, as: 'orga' });
   const members = useAsync(() => api<Member[]>(`/games/${game.id}/members`), [game.id]);
   const [drawingZone, setDrawingZone] = useState<ZoneShape | null>(null);
@@ -244,7 +246,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, placingBrCenter]);
-  useZonesLayer(map, escortOn || rushOn || brOn ? zones.zones : []);
+  useZonesLayer(map, escortOn || rushOn || brOn || (enabled && game.flagRules.frontLine) ? zones.zones : []);
   useEscortLayer(map, escortOn ? escort.state : null, zones.zones);
   useRushLayer(map, rushOn ? rush.state : null, zones.zones, rushColors);
   const saveRush = (rushRules: RushRules) =>
@@ -503,7 +505,7 @@ export function FlagsTab({ game, teams, readOnly, run, onSaved }: { game: Game; 
             </ModePanel>
           </div>
           <div className="stack">
-            {enabled && <FlagRulesEditor rules={game.flagRules} disabled={readOnly} onChange={saveFlagRules} />}
+            {enabled && <FlagRulesEditor rules={game.flagRules} zones={zones.zones} disabled={readOnly} onChange={saveFlagRules} />}
             <ModePanel icon="qr" title={`${t('flags.qrTitle')} (${tagList.length})`} action={tagList.length > 0 && <button className="btn" onClick={print}>{t('flags.printQr')}</button>}>
               <p className="hint">{t('flags.qrHint')}</p>
               <ul className="rows">

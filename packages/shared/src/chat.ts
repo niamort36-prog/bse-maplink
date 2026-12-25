@@ -145,10 +145,19 @@ export const sendChannelOrderSchema = z
   });
 export type SendChannelOrder = z.input<typeof sendChannelOrderSchema>;
 
+/**
+ * Arrêt de jeu (D142) : un ordre de l'orga à toute la partie, plein écran jusqu'à l'accusé. `stopEnded` : le jeu a
+ * repris, il n'y a plus rien à montrer ni à accuser.
+ */
+export const ORDER_KINDS = ['order', 'stop', 'stopEnded'] as const;
+export const stopGameSchema = z.object({ id: z.uuid(), body: z.string().trim().min(1).max(500) });
+
 export const orderSchema = z.object({
   id: z.uuid(),
   gameId: z.uuid(),
-  teamId: z.uuid(),
+  /** null : toute la partie (arrêt de jeu). */
+  teamId: z.uuid().nullable(),
+  kind: z.enum(ORDER_KINDS).default('order'),
   unitId: z.uuid().nullable(),
   unitName: z.string().nullable(),
   /** Discussion où l'ordre a été donné (D122) ; null : donné à un nœud de l'arbre. */

@@ -97,6 +97,28 @@ Copier régulièrement `backups/` hors de la Freebox (un disque qui lâche
 emporte la VM et ses sauvegardes) : par exemple
 `scp -r <utilisateur>@<ip>:/opt/bse-maplink/backups .` depuis le PC.
 
+## Mot de passe oublié : envoi des e-mails (D141)
+
+L'API envoie les liens par un compte e-mail existant (SMTP). Sans réglage, tout
+marche sauf « Mot de passe oublié ? », qui le dit.
+
+1. Prendre l'adresse SMTP de la boîte d'envoi. Avec Gmail : activer la validation
+   en deux étapes, puis créer un « mot de passe d'application »
+   (https://myaccount.google.com/apppasswords) ; ne jamais utiliser le mot de passe
+   du compte. Une boîte réservée à cet usage est préférable : les orgas voient
+   son adresse.
+2. Sur la VM, dans `/opt/bse-maplink/.env` :
+
+   ```sh
+   SMTP_URL=smtps://adresse%40gmail.com:motdepasseapplication@smtp.gmail.com:465
+   MAIL_FROM=BSE MapLink <adresse@gmail.com>
+   ```
+
+   Dans `SMTP_URL`, le `@` de l'adresse s'écrit `%40`, et le mot de passe sans espaces.
+3. Relancer `sudo sh deploy/install.sh`, puis essayer depuis la console.
+
+Le lien ouvre le site public ; pour une autre adresse, régler aussi `SITE_URL`.
+
 ## Drones (D65)
 
 Le service `mediamtx` et les ports du tunnel sont installés par

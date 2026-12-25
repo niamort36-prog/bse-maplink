@@ -71,7 +71,7 @@ export function GamePage() {
           }}
         />
       )}
-      {tab === 'live' && <LiveTab game={g} />}
+      {tab === 'live' && <LiveTab game={g} onChanged={game.reload} />}
       {tab === 'teams' && (
         <div className="cards-2">
           <TeamsTab gameId={gameId} teams={teams.data ?? []} readOnly={readOnly} run={run} reload={teams.reload} />

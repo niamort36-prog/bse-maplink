@@ -21,6 +21,8 @@ const PrivacyPage = lazy(() => import('./PrivacyPage').then((m) => ({ default: m
 const FlagCodePage = lazy(() => import('../flags/FlagCodePage').then((m) => ({ default: m.FlagCodePage })));
 const DemoPage = lazy(() => import('../demo/DemoPage').then((m) => ({ default: m.DemoPage })));
 const LoginPage = lazy(() => import('../console/LoginPage').then((m) => ({ default: m.LoginPage })));
+const ForgotPasswordPage = lazy(() => import('../console/PasswordPages').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('../console/PasswordPages').then((m) => ({ default: m.ResetPasswordPage })));
 
 export function App() {
   return (
@@ -47,6 +49,8 @@ export function App() {
             <Route path="/console/replay" element={<ReplayFilePage />} />
             <Route path="/console/login" element={<LoginPage mode="login" />} />
             <Route path="/console/register" element={<LoginPage mode="register" />} />
+            <Route path="/console/forgot" element={<ForgotPasswordPage />} />
+            <Route path="/console/reset" element={<ResetPasswordPage />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </Suspense>

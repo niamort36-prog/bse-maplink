@@ -228,6 +228,19 @@
   box-shadow: 0 8px 30px rgba(0,0,0,0.6);
 }
 .order-alert-body { font-size: 1.2rem; margin: 0.5rem 0 0.75rem; white-space: pre-wrap; }
+/* Arrêt de jeu (D142) : tout l'écran, au-dessus des fenêtres, de la roue et des bandeaux. */
+.order-alert.stop-alert {
+  position: fixed; inset: 0; z-index: 60; transform: none; border: 0; border-radius: 0; background: #7A1010; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 0.5rem; text-align: center; overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.stop-alert > svg { width: 56px; height: 56px; flex-shrink: 0; }
+.stop-alert h2 { margin: 0; font-size: 2rem; color: #fff; text-transform: uppercase; }
+.stop-alert p { margin: 0; }
+.stop-alert .order-alert-body { font-size: 1.4rem; max-width: 34rem; overflow-wrap: anywhere; }
+.stop-alert .btn { min-height: 64px; min-width: min(20rem, 100%); flex-shrink: 0; margin-top: 0.75rem; font-size: 1.2rem; background: #fff; color: #7A1010; border-color: #fff; }
+.stop-open { width: 100%; margin-bottom: 8px; }
+.stop-game { border-color: var(--danger, #C33); margin-bottom: 8px; }
 .live-console .chat-embedded h2 { font-size: 1.1rem; }
 .live-side > .chat-tabs { position: sticky; top: 0; z-index: 2; background: var(--bg); padding-bottom: 6px; }
 /* Panneau sous la carte : c'est la page qui défile, les onglets s'arrêtent sous le menu collé en haut. */

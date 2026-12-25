@@ -93,7 +93,7 @@ jamais ce qu'il n'a pas le droit de voir.
 | `object:upserted` / `object:removed` | marqueur ou dessin / `{ id }` |
 | `units:changed` | `{ teamId, units }` (ORBAT) |
 | `message:new` / `message:read` | message / accusé de lecture |
-| `order:new` / `order:ack` | ordre / accusé de réception |
+| `order:new` / `order:ack` | ordre / accusé de réception ; `kind: "stop"` = arrêt de jeu (D142) |
 | `zone:upserted` / `zone:removed` | zone / `{ id }` |
 | `zone:alert` | alerte de géofence ciblée |
 | `journal:new` | entrée du journal d'événements (orgas) |
@@ -264,7 +264,7 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
   capture avec délai qui démarre (D72) ;
 - `GET /games/{gameId}/flag-state` : règles du mode (`flagRules` : grades,
   délai, diamètre de zone, calcul des points, `frontLine` : ligne de front tracée par
-  chaque client entre les drapeaux des équipes, D91), captures en cours et score
+  chaque client entre les drapeaux des équipes, D91 ; `frontZoneId` et `frontFill`, D143), captures en cours et score
   (`score` : points par équipe, temps de jeu compté, victoire ; D76). En
   direct : événement Socket.IO `score:update` ;
 - `GET /games/{gameId}/mortars` : BravoSierraMortar (D79), mortier de l'équipe,
@@ -291,6 +291,13 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
 Les perks `flagLock` et `flagAlarm` se lancent avec `flagId` dans le corps de
 `POST /games/{gameId}/perks/{perkId}/activate`, sur un drapeau de l'équipe.
 
+## Arrêt de jeu (D142)
+
+`POST /games/{gameId}/stop` (orga, tag `parties`), corps `{ "id": "<uuid>", "body": "…" }` : met la partie en pause
+et envoie à tous les joueurs un ordre `kind: "stop"`, `teamId: null`, à accuser comme les autres
+(`POST …/orders/{orderId}/ack`). `409 BAD_TRANSITION` hors partie en cours ou en pause. Au changement de statut
+suivant, il devient `stopEnded` : plus rien à afficher ni à accuser.
+
 ## Mode « Ruée » (D87)
 
 Activé avec `modes: ["rush"]` et réglé par `rushRules` de `PATCH /games/{gameId}`
@@ -310,7 +317,8 @@ capture, accélération plafonnée, recul de la barre, limite de temps, fin). Ta
   (`rush_returned`, webhook `rush.returned`). `409` une fois la Ruée gagnée.
 
 La ligne de front n'est pas envoyée : chaque client la calcule depuis l'état
-public (`web/src/rush/front.ts`).
+public (`web/src/rush/front.ts`). Avec `rushRules.frontZoneId` (repris dans l'état), elle s'arrête aux
+bords de cette zone et chaque camp y remplit sa part, d'opacité `frontFill` (0 à 0,8 ; D143).
 
 ## Mode « Battle Royale » (D99)
 

@@ -44,7 +44,7 @@ import { EscortStatus } from '../escort/EscortEditor';
 import { useEscortLayer } from '../map/escortLayer';
 import { useRush } from '../rush/useRush';
 import { RushStatus } from '../rush/RushPanels';
-import { arrowNames } from '../flags/model';
+import { arrowNames, frontOf } from '../flags/model';
 import { UnitFilterPanel } from '../live/UnitFilterPanel';
 import { NO_FILTER, type UnitFilter } from '../live/features';
 import { useRushLayer } from '../map/rushLayer';
@@ -54,6 +54,7 @@ import { useBrLayer } from '../map/brLayer';
 import { useOverlaysLayer } from '../map/overlaysLayer';
 import { useOverlays } from '../overlays/useOverlays';
 import { OverlaysPanel } from '../overlays/OverlaysPanel';
+import { StopGame } from './StopGame';
 
 
 const ORGA_OWNER = { membershipId: null, name: 'Orga', teamId: null, unitId: null };
@@ -78,7 +79,7 @@ type SideTab = keyof typeof SIDE_TABS;
  * Vue live omnisciente de l'orga (§3.2) : toutes les équipes, dans leurs
  * vraies couleurs (§4.3). Le serveur n'envoie cette vue qu'aux orgas.
  */
-export function LiveTab({ game }: { game: Game }) {
+export function LiveTab({ game, onChanged }: { game: Game; /** Statut changé d'ici : la page relit la partie. */ onChanged: () => void }) {
   const { t, i18n } = useTranslation();
   const token = useSession((s) => s.token);
   const basemap = useSettings((s) => s.basemap);
@@ -119,7 +120,7 @@ export function LiveTab({ game }: { game: Game }) {
       setFlagId(id);
       setSideTab('flags');
     },
-    { captures: flags.captures, zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null, front: flags.rules.frontLine },
+    { captures: flags.captures, zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null, front: flags.rules.frontLine, ...frontOf(flags.rules, zones.zones) },
   );
   const showFlags = game.modes.includes('flags') || flags.flags.length > 0;
   const zone = zones.zones.find((z) => z.id === zoneId) ?? null;
@@ -267,6 +268,7 @@ export function LiveTab({ game }: { game: Game }) {
             <button className="btn" onClick={() => live.dismissAlert(a.id)}>{t('live.dismiss')}</button>
           </div>
         ))}
+        <StopGame gameId={game.id} status={live.snapshot?.gameStatus ?? game.status} orders={chat.orders} guard={guard} onChanged={onChanged} />
         <div className="chat-tabs live-tabs" role="tablist">
           {(Object.keys(SIDE_TABS) as SideTab[]).filter((x) => (x !== 'flags' || showFlags) && ((x !== 'escort' && x !== 'rush' && x !== 'br') || game.modes.includes(x))).map((x) => (
             <button key={x} role="tab" className="btn" aria-selected={sideTab === x} title={t(SIDE_TABS[x][1])} onClick={(e) => {

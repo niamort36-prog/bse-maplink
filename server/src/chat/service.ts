@@ -237,6 +237,7 @@ export class ChatService {
       id: o.id,
       gameId: o.gameId,
       teamId: o.teamId,
+      kind: o.kind,
       unitId: o.unitId,
       unitName,
       channel: o.channel as Order['channel'],
@@ -258,6 +259,12 @@ export class ChatService {
       ...(o.senderMembershipId ? [rooms.player(o.senderMembershipId)] : []),
       ...o.recipients.map((r) => rooms.player(r.membershipId)),
     ];
+  }
+
+  /** Les Marshalls ne lisent pas les ordres (D93), sauf un arrêt de jeu, qui les concerne aussi. */
+  private toOrderAudience(o: Order) {
+    const to = this.app.io.to(this.orderAudience(o));
+    return o.kind === 'order' ? to.except(rooms.marshal(o.gameId)) : to;
   }
 
   async listOrders(gameId: string, actor: ChatActor): Promise<Order[]> {
@@ -326,11 +333,24 @@ export class ChatService {
     return this.createOrder(gameId, actor, input, { teamId: actor.teamId, unitId, channel: input.channel }, recipients);
   }
 
+  /** Arrêt de jeu (D142) : à tous les membres de la partie, sans équipe et Marshalls compris. Écrit avant la pause, pour qu'elle ne parte jamais seule. */
+  async stopGame(gameId: string, input: { id: string; body: string }): Promise<Order> {
+    const existing = await this.sentOrder(gameId, { kind: 'orga' }, input.id);
+    if (existing) return existing;
+    const all = await this.db.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.gameId, gameId), isNull(memberships.removedAt)));
+    return this.createOrder(gameId, { kind: 'orga' }, { ...input, position: null }, { teamId: null, unitId: null, channel: null, kind: 'stop' }, all.map((m) => m.id));
+  }
+
+  /** Le jeu a repris (ou s'est terminé) : un arrêt pas encore accusé ne doit plus s'afficher. */
+  async endStops(gameId: string): Promise<void> {
+    await this.db.update(orders).set({ kind: 'stopEnded' }).where(and(eq(orders.gameId, gameId), eq(orders.kind, 'stop')));
+  }
+
   private async createOrder(
     gameId: string,
     actor: ChatActor,
     input: Pick<SendOrder, 'id' | 'body' | 'position'>,
-    target: Pick<Order, 'teamId' | 'unitId' | 'channel'>,
+    target: Pick<Order, 'teamId' | 'unitId' | 'channel'> & { kind?: Order['kind'] },
     recipients: string[],
   ): Promise<Order> {
     await this.db.transaction(async (tx) => {
@@ -344,10 +364,10 @@ export class ChatService {
         lon: input.position?.lon ?? null,
         lat: input.position?.lat ?? null,
       });
-      await tx.insert(orderRecipients).values(recipients.map((membershipId) => ({ orderId: input.id, membershipId })));
+      if (recipients.length) await tx.insert(orderRecipients).values(recipients.map((membershipId) => ({ orderId: input.id, membershipId })));
     });
     const [order] = await this.loadOrders(eq(orders.id, input.id));
-    this.app.io.to(this.orderAudience(order!)).except(rooms.marshal(gameId)).emit('order:new', order!);
+    this.toOrderAudience(order!).emit('order:new', order!);
     this.app.bus.publish(order!.gameId, 'order.created', { order: order! });
     return order!;
   }
@@ -363,6 +383,6 @@ export class ChatService {
       .where(and(eq(orderRecipients.orderId, orderId), eq(orderRecipients.membershipId, actor.membershipId), isNull(orderRecipients.ackAt)))
       .returning({ ackAt: orderRecipients.ackAt });
     if (!row?.ackAt) return; // déjà reçu : rien à rediffuser
-    this.app.io.to(this.orderAudience(order)).except(rooms.marshal(gameId)).emit('order:ack', { orderId, membershipId: actor.membershipId, ackAt: row.ackAt.toISOString() });
+    this.toOrderAudience(order).emit('order:ack', { orderId, membershipId: actor.membershipId, ackAt: row.ackAt.toISOString() });
   }
 }

@@ -78,8 +78,8 @@ interface Seed {
 
 const GRID = 72;
 
-/** Lignes de front (une ou plusieurs polylignes), vides tant qu'un camp n'a aucun point. */
-export function frontLines(state: FrontInput, zones: readonly Pick<Zone, 'id' | 'geometry'>[]): LonLat[][] {
+/** Points tenus par l'attaque et par la défense, pour tracer le front. */
+export function frontSeeds(state: FrontInput, zones: readonly Pick<Zone, 'id' | 'geometry'>[]): { att: Array<{ p: LonLat; w: number }>; def: Array<{ p: LonLat; w: number }> } {
   const center = (id: string) => {
     const z = zones.find((x) => x.id === id);
     return z ? zoneCenter(z) : null;
@@ -96,6 +96,12 @@ export function frontLines(state: FrontInput, zones: readonly Pick<Zone, 'id' | 
     const seed = seedOf(s);
     (seed.side === 'att' ? att : def).push({ p: c, w: seed.w });
   }
+  return { att, def };
+}
+
+/** Lignes de front (une ou plusieurs polylignes), vides tant qu'un camp n'a aucun point. */
+export function frontLines(state: FrontInput, zones: readonly Pick<Zone, 'id' | 'geometry'>[]): LonLat[][] {
+  const { att, def } = frontSeeds(state, zones);
   return frontBetween(att, def);
 }
 
@@ -141,29 +147,37 @@ export function frontBetween(att: ReadonlyArray<{ p: LonLat; w: number }>, def: 
     f.push(row);
   }
 
-  // Marching squares : segments de la courbe f = 0, puis raccordés en polylignes.
-  const key = (p: [number, number]) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`;
+  return contour(GRID, (i, j) => f[j]![i]!)
+    .filter((l) => l.length >= 3)
+    .map((l) => chaikin(chaikin(l)).map(([i, j]) => toLonLat(x0 + i * step, y0 + j * step)));
+}
+
+/**
+ * Marching squares sur une grille de `n` cases : bords (en cases) de la région où tous les champs sont négatifs,
+ * raccordés en polylignes ; une ligne fermée répète son premier point.
+ */
+export function contour(n: number, ...fields: Array<(i: number, j: number) => number>): [number, number][][] {
+  const inside = (p: [number, number]) => fields.every((f) => f(p[0], p[1]) < 0);
+  /** Passage du bord entre un nœud dedans et un nœud dehors : le premier champ qui s'annule. */
+  const crossing = (a: [number, number], b: [number, number]): [number, number] => {
+    const t = Math.min(...fields.map((f) => [f(...a), f(...b)] as const).filter(([, vb]) => vb >= 0).map(([va, vb]) => va / (va - vb)));
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
   const segs: Array<[[number, number], [number, number]]> = [];
-  const lerp = (a: number, b: number) => a / (a - b);
-  for (let j = 0; j < GRID; j++) {
-    for (let i = 0; i < GRID; i++) {
-      const v = [f[j]![i]!, f[j]![i + 1]!, f[j + 1]![i + 1]!, f[j + 1]![i]!];
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
       const corners: [number, number][] = [
         [i, j],
         [i + 1, j],
         [i + 1, j + 1],
         [i, j + 1],
       ];
+      const within = corners.map(inside);
       const cross: [number, number][] = [];
       for (let e = 0; e < 4; e++) {
-        const a = v[e]!;
-        const b = v[(e + 1) % 4]!;
-        if (a < 0 !== b < 0) {
-          const t = lerp(a, b);
-          const ca = corners[e]!;
-          const cb = corners[(e + 1) % 4]!;
-          cross.push([ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t]);
-        }
+        const o = (e + 1) % 4;
+        // Toujours du nœud dedans vers celui dehors : deux cases voisines trouvent exactement le même point.
+        if (within[e] !== within[o]) cross.push(within[e] ? crossing(corners[e]!, corners[o]!) : crossing(corners[o]!, corners[e]!));
       }
       if (cross.length === 2) segs.push([cross[0]!, cross[1]!]);
       else if (cross.length === 4) {
@@ -172,10 +186,7 @@ export function frontBetween(att: ReadonlyArray<{ p: LonLat; w: number }>, def: 
       }
     }
   }
-  const lines = joinSegments(segs, key);
-  return lines
-    .filter((l) => l.length >= 3)
-    .map((l) => chaikin(chaikin(l)).map(([i, j]) => toLonLat(x0 + i * step, y0 + j * step)));
+  return joinSegments(segs, (p) => `${p[0]},${p[1]}`);
 }
 
 /** Raccorde des segments qui se touchent en polylignes. */

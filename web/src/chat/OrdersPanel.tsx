@@ -31,7 +31,9 @@ export function OrdersPanel({ chat, teams, units, canWrite, onLocate }: Props) {
   };
 
   const targetName = (o: Order) =>
-    o.channel === 'dm'
+    o.kind === 'stop' || o.kind === 'stopEnded'
+      ? t('stop.everyone')
+      : o.channel === 'dm'
       ? o.recipients[0]?.name
       : `${teams.find((x) => x.id === o.teamId)?.name ?? ''} · ${o.unitName ?? (o.channel === 'command' ? t('chat.channel.command') : t('orders.wholeTeam'))}`;
 

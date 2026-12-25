@@ -30,7 +30,7 @@ describe('terrains enregistrés (D96)', () => {
     const f2 = await app.inject({ method: 'POST', url: `${g}/flags`, headers: orga, payload: { name: 'Église', position: [2.32, 48.005], prerequisites: { flagIds: [f1], mode: 'all' } } });
     expect(f2.statusCode).toBe(201);
     await app.inject({ method: 'POST', url: `${g}/objects`, headers: orga, payload: { id: randomUUID(), kind: 'marker', geometry: { type: 'Point', coordinates: [2.3, 48] }, style: { iconKey: 'infantry' }, shareScope: 'team', teamId: src.redId, label: 'PC rouge' } });
-    const patched = await app.inject({ method: 'PATCH', url: g, headers: orga, payload: { modes: ['rush'], rushRules: { attackerTeamId: src.blueId, baseZoneId: base, sectors: [{ zoneId: sector }] }, disabledFeatures: ['grid'], bounds: square(2.29) } });
+    const patched = await app.inject({ method: 'PATCH', url: g, headers: orga, payload: { modes: ['rush'], rushRules: { attackerTeamId: src.blueId, baseZoneId: base, sectors: [{ zoneId: sector }], frontZoneId: base }, disabledFeatures: ['grid'], bounds: square(2.29) } });
     expect(patched.statusCode).toBe(200);
 
     const saved = await app.inject({ method: 'POST', url: `${g}/terrains`, headers: orga, payload: { name: 'Bois de la Garenne' } });
@@ -54,7 +54,7 @@ describe('terrains enregistrés (D96)', () => {
     const teams = (await app.inject({ method: 'GET', url: `${d}/teams`, headers: orga })).json() as Array<{ id: string; name: string }>;
     const red2 = teams.find((t) => t.name === 'Rouges')!.id;
     expect(teams.map((t) => t.id)).toContain(blue2);
-    expect(game.rushRules).toMatchObject({ attackerTeamId: blue2, baseZoneId: zones.find((z) => z.name === 'Base')!.id, sectors: [{ zoneId: zones.find((z) => z.name === 'Village')!.id }] });
+    expect(game.rushRules).toMatchObject({ attackerTeamId: blue2, baseZoneId: zones.find((z) => z.name === 'Base')!.id, frontZoneId: zones.find((z) => z.name === 'Base')!.id, sectors: [{ zoneId: zones.find((z) => z.name === 'Village')!.id }] });
     expect(game.modes).toEqual(['rush']);
     expect(game.disabledFeatures).toEqual(['grid']);
     expect(game.bounds).not.toBeNull();

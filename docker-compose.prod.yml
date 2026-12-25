@@ -33,6 +33,10 @@ services:
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:?SUPERADMIN_EMAIL manquant}
       INVITE_SECRET: ${INVITE_SECRET:?INVITE_SECRET manquant}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # E-mails (mot de passe oublié, D141) : vide = indisponible. Voir docs/DEPLOY.md.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SITE_URL: ${SITE_URL:-https://niamort36-prog.github.io/bse-maplink}
       # Drones (D65) : vidéo relayée depuis MediaMTX, position DJI par MQTT (port 1883 interne).
       MEDIAMTX_HLS_URL: http://mediamtx:8888
       MEDIAMTX_API_URL: http://mediamtx:9997

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import type { Flag } from '@bse/shared';
-import { flagArrows, flagColor, flagFront, capturableBy, type FlagViewer } from '../flags/model';
+import type { Flag, Zone } from '@bse/shared';
+import { flagArrows, flagColor, flagFront, flagZoneFront, capturableBy, type FlagViewer } from '../flags/model';
 import { captureRatio, type LiveCapture } from '../flags/useFlags';
 import { circlePolygon } from '../objects/geometry';
 import { whenStyleReady } from './whenReady';
+import { underZones } from './zonesLayer';
 import { visibleInterval } from './power';
 
 const POINTS = 'flags';
@@ -13,7 +14,7 @@ const FRONT = 'flag-front';
 const ZONES = 'flag-zones';
 /** Pas de la barre de chargement (40 crans) : autant d'images par drapeau au plus. */
 const STEPS = 40;
-const LAYERS = { frontCasing: 'flag-front-casing', front: 'flag-front', frontDash: 'flag-front-dash', zoneFill: 'flag-zones-fill', zoneLine: 'flag-zones-line', arrowCasing: 'flag-arrows-casing', headCasing: 'flag-arrows-head-casing', arrowLine: 'flag-arrows-line', arrowOpen: 'flag-arrows-open', arrowHead: 'flag-arrows-head', arrowLabel: 'flag-arrows-label', ring: 'flags-ring', icon: 'flags-icon' };
+const LAYERS = { frontArea: 'flag-front-area', frontCasing: 'flag-front-casing', front: 'flag-front', frontDash: 'flag-front-dash', zoneFill: 'flag-zones-fill', zoneLine: 'flag-zones-line', arrowCasing: 'flag-arrows-casing', headCasing: 'flag-arrows-head-casing', arrowLine: 'flag-arrows-line', arrowOpen: 'flag-arrows-open', arrowHead: 'flag-arrows-head', arrowLabel: 'flag-arrows-label', ring: 'flags-ring', icon: 'flags-icon' };
 const FONT = '"Rajdhani", "Sofia Sans Condensed", sans-serif';
 /** Au-dessus des objets et des zones, sous les joueurs. */
 const BELOW = 'live-members-symbols';
@@ -147,7 +148,7 @@ export function useFlagsLayer(
   lockedIds: ReadonlySet<string>,
   onSelect?: (id: string) => void,
   /** Délai de capture (D72) : captures en cours (barre de chargement) et diamètre de la zone (cercle autour de chaque drapeau). */
-  capture?: { captures: readonly LiveCapture[]; zoneDiameter: number | null; front?: boolean },
+  capture?: { captures: readonly LiveCapture[]; zoneDiameter: number | null; front?: boolean; /** Front rattaché à une zone (D143). */ frontZone?: Pick<Zone, 'geometry' | 'style'> | null; frontFill?: number },
 ) {
   const state = useRef({ flags, viewer, lockedIds, onSelect, capture });
   state.current = { flags, viewer, lockedIds, onSelect, capture };
@@ -200,13 +201,15 @@ export function useFlagsLayer(
           })
         : [];
       // Ligne de front (D91) : recalculée seulement quand un drapeau change de main ou de place.
-      const frontKey = capture?.front ? JSON.stringify([list.map((f) => [f.id, f.ownerTeamId, f.position]), v.teamId, [...(v.colors ?? [])]]) : '';
+      const frontKey = capture?.front ? JSON.stringify([list.map((f) => [f.id, f.ownerTeamId, f.position]), v.teamId, [...(v.colors ?? [])], capture.frontZone?.geometry, capture.frontZone?.style.radius, capture.frontFill]) : '';
       if (frontKey !== frontCache.current.key) {
+        const glued = capture?.front && capture.frontZone ? flagZoneFront(list, v, capture.frontZone) : null;
         frontCache.current = {
           key: frontKey,
-          features: capture?.front
-            ? flagFront(list, v).map((f) => ({ type: 'Feature' as const, properties: { color: f.color, dash: f.dash }, geometry: { type: 'LineString' as const, coordinates: f.line } }))
-            : [],
+          features: [
+            ...(glued?.areas ?? []).map((a) => ({ type: 'Feature' as const, properties: { color: a.color, opacity: capture?.frontFill ?? 0 }, geometry: { type: 'MultiPolygon' as const, coordinates: a.area } })),
+            ...(glued?.lines ?? (capture?.front ? flagFront(list, v) : [])).map((f) => ({ type: 'Feature' as const, properties: { color: f.color, dash: f.dash }, geometry: { type: 'LineString' as const, coordinates: f.line } })),
+          ],
         };
       }
       const frontData = { type: 'FeatureCollection', features: frontCache.current.features } as maplibregl.GeoJSONSourceSpecification['data'];
@@ -228,9 +231,11 @@ export function useFlagsLayer(
       const before = map.getLayer(BELOW) ? BELOW : undefined;
       // Ligne de front : liseré sombre, trait d'un camp, tirets de l'autre (comme la Ruée).
       const lineLayout = { 'line-cap': 'round', 'line-join': 'round' } as const;
-      map.addLayer({ id: LAYERS.frontCasing, type: 'line', source: FRONT, layout: lineLayout, paint: { 'line-color': '#0A0F0F', 'line-width': 9, 'line-opacity': 0.55, 'line-blur': 2 } }, before);
-      map.addLayer({ id: LAYERS.front, type: 'line', source: FRONT, layout: lineLayout, paint: { 'line-color': ['get', 'color'], 'line-width': 4.5 } }, before);
-      map.addLayer({ id: LAYERS.frontDash, type: 'line', source: FRONT, layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'dash'], 'line-width': 4.5, 'line-dasharray': [1, 2] } }, before);
+      const isLine = ['==', ['geometry-type'], 'LineString'] as maplibregl.FilterSpecification;
+      map.addLayer({ id: LAYERS.frontArea, type: 'fill', source: FRONT, filter: ['!=', ['geometry-type'], 'LineString'] as maplibregl.FilterSpecification, paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'opacity'], 'fill-antialias': false } }, underZones(map));
+      map.addLayer({ id: LAYERS.frontCasing, type: 'line', source: FRONT, filter: isLine, layout: lineLayout, paint: { 'line-color': '#0A0F0F', 'line-width': 9, 'line-opacity': 0.55, 'line-blur': 2 } }, before);
+      map.addLayer({ id: LAYERS.front, type: 'line', source: FRONT, filter: isLine, layout: lineLayout, paint: { 'line-color': ['get', 'color'], 'line-width': 4.5 } }, before);
+      map.addLayer({ id: LAYERS.frontDash, type: 'line', source: FRONT, filter: isLine, layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'dash'], 'line-width': 4.5, 'line-dasharray': [1, 2] } }, before);
       // Zone de capture : discrète au repos, marquée pendant une capture.
       map.addLayer(
         { id: LAYERS.zoneFill, type: 'fill', source: ZONES, paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['get', 'active'], 0.22, 0.06] } },
@@ -342,7 +347,7 @@ export function useFlagsLayer(
   const captureKey = (capture?.captures ?? []).map((c) => `${c.flagId}:${c.paused}:${c.localAt}`).join();
   useEffect(() => {
     redrawRef.current();
-  }, [map, flags, viewer.teamId, viewer.colors, viewer.names, lockKey, captureKey, capture?.zoneDiameter, capture?.front]);
+  }, [map, flags, viewer.teamId, viewer.colors, viewer.names, lockKey, captureKey, capture?.zoneDiameter, capture?.front, capture?.frontZone, capture?.frontFill]);
   // La barre avance seule entre deux messages du serveur.
   const running = (capture?.captures ?? []).some((c) => c.paused === null);
   useEffect(() => {

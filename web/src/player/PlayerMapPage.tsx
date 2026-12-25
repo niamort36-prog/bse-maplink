@@ -40,6 +40,7 @@ import { useChat } from '../chat/useChat';
 import { ChatPanel } from '../chat/ChatPanel';
 import { orderGroups } from '../chat/model';
 import { OrderAlert } from '../chat/OrderAlert';
+import { StopAlert } from '../chat/StopAlert';
 import { OrbatPanel } from '../orbat/OrbatPanel';
 import { useGridLayer } from '../map/gridLayer';
 import { Compass } from '../tools/Compass';
@@ -72,7 +73,9 @@ import { DroneVideo } from '../drones/DroneVideo';
 import { bboxOf, type Bbox } from '../offline/tiles';
 import { errorMessage } from '../ui/errors';
 import type { LiveSnapshot, MapGeometry, MissionAlertKind, Order, PositionInput, RefereeNote, ZoneAlert } from '@bse/shared';
-import { vibrate } from '../platform/notify';
+import { notify, vibrate } from '../platform/notify';
+import { beep } from '../platform/sound';
+import { frontOf } from '../flags/model';
 import { Icon, perkIcon } from '../ui/Icon';
 import { MapSettingsPanel } from './MapSettingsPanel';
 import { ScoreLine, victoryText } from '../flags/ScoreBoard';
@@ -293,7 +296,7 @@ function PlayerMap() {
       pushAlert({ zoneId: `sandbox-${s.id}`, zoneName: t('sandbox.title'), event: 'enter', message: t('sandbox.invited', { name: s.name, host: s.hostName }), at: new Date().toISOString() });
     };
     const onOrder = (o: Order) => {
-      if (o.recipients.some((r) => r.membershipId === waitingId)) pushAlert({ zoneId: `order-${o.id}`, zoneName: t('orders.incoming'), event: 'enter', message: t('sandbox.orderWaiting', { name: o.senderName, body: o.body }), at: o.createdAt });
+      if (o.recipients.some((r) => r.membershipId === waitingId)) pushAlert({ zoneId: `order-${o.id}`, zoneName: t('orders.incoming'), event: 'enter', message: o.kind === 'stop' ? t('stop.waiting', { body: o.body }) : t('sandbox.orderWaiting', { name: o.senderName, body: o.body }), at: o.createdAt });
     };
     socket.on('sandbox:invited', onInvited);
     if (waitingId) {
@@ -391,7 +394,7 @@ function PlayerMap() {
     () => (blocked.length ? objects.objects.filter((o) => !o.ownerMembershipId || !blocked.includes(o.ownerMembershipId)) : objects.objects),
     [objects.objects, blocked],
   );
-  const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming') }), [t]) });
+  const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming'), stop: t('stop.title') }), [t]) });
   // Alerte d'une zone que le joueur voit (géofence, escorte) : son contour clignote un moment.
   const [flashing, setFlashing] = useState<string[]>([]);
   const onZoneAlert = useCallback(
@@ -527,6 +530,7 @@ function PlayerMap() {
     captures: flags.captures,
     zoneDiameter: flags.rules.captureDelay.enabled ? flags.rules.captureDelay.diameter : null,
     front: flags.rules.frontLine,
+    ...frontOf(flags.rules, zones.zones),
   });
   const openFlag = flags.flags.find((f) => f.id === flagId) ?? null;
   const members = live.snapshot?.members ?? [];
@@ -547,6 +551,19 @@ function PlayerMap() {
     .filter((m) => m.membershipId !== profile?.membershipId)
     .map((m) => ({ id: m.membershipId, name: m.callsign || m.nickname }));
   const gameStatus = live.snapshot?.gameStatus ?? profile?.game.status;
+  // Arrêt de jeu (D142) : l'alerte passe avant tout ; à la reprise, chacun est prévenu.
+  const stopped = chat.toAck.filter((o) => o.kind === 'stop').at(-1);
+  const wasStatus = useRef(gameStatus);
+  useEffect(() => {
+    if (wasStatus.current === 'paused' && gameStatus === 'running') {
+      setNotice(t('stop.resumed'));
+      beep();
+      vibrate([200, 100, 200]);
+      void notify(t('stop.resumed'), profile?.game.name ?? '', 'game-resumed');
+    }
+    wasStatus.current = gameStatus;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gameStatus]);
   // Horloge de l'écran : seulement quand un temps s'y écoule (escorte, score au temps, capture, fenêtre de
   // drapeau) ; les perks ont la leur (usePerks). Sinon l'écran ne se recalcule pas chaque seconde.
   const needClock =
@@ -869,7 +886,8 @@ function PlayerMap() {
       {profile && <ZoneAlerts alerts={zoneAlerts.alerts} onDismiss={zoneAlerts.dismiss} canShow={(id) => zones.zones.some((z) => z.id === id)} onShow={showZone} />}
       {profile && banner && <div className="game-banner" role="status">{banner}</div>}
       {!profile && endedReason === 'revoked' && <div className="game-banner" role="alert">{t('live.revoked')}</div>}
-      {profile && chat.toAck[0] && panel !== 'chat' && (
+      {profile && stopped && <StopAlert order={stopped} onAck={() => void chat.ack(stopped.id)} />}
+      {profile && !stopped && chat.toAck[0] && panel !== 'chat' && (
         <OrderAlert order={chat.toAck[0]} more={chat.toAck.length - 1} onAck={() => void chat.ack(chat.toAck[0]!.id)} onLocate={locate} />
       )}
       {profile && marshal && panel === 'referee' && (

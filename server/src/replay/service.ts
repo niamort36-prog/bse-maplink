@@ -142,6 +142,7 @@ export class ReplayService {
       br: game.modes.includes('br') ? await this.app.br.replayBase(gameId) : null,
       overlays: await this.app.overlays.list(gameId, { orga: true }),
       flagFront: game.modes.includes('flags') && game.flagRules.frontLine,
+      flagFrontZone: { frontZoneId: game.flagRules.frontZoneId, frontFill: game.flagRules.frontFill },
       messages: messages.filter((m) => inSpan(m.createdAt)),
     };
   }

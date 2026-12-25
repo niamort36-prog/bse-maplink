@@ -68,6 +68,7 @@ export function LoginPage({ mode }: { mode: 'login' | 'register' }) {
             {mode === 'login' ? t('auth.toRegister') : t('auth.toLogin')}
           </Link>
         </p>
+        {mode === 'login' && <p><Link to="/console/forgot">{t('auth.forgot')}</Link></p>}
       </form>
     </main>
   );

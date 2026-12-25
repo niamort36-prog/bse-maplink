@@ -13,6 +13,10 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** Mot de passe oublié (D141) : demande d'un lien par e-mail, puis nouveau mot de passe avec le jeton du lien. */
+export const forgotPasswordSchema = loginSchema.pick({ email: true });
+export const resetPasswordSchema = registerSchema.pick({ password: true }).extend({ token: z.string().min(1).max(300) });
+
 export const accountRoleSchema = z.enum(['superadmin', 'orga']);
 export type AccountRole = z.infer<typeof accountRoleSchema>;
 

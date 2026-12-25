@@ -89,7 +89,8 @@ export function mergeOrders(
     return [{
       id: b.id,
       gameId,
-      teamId: me.teamId ?? '',
+      teamId: me.teamId,
+      kind: 'order',
       unitId: b.channel === 'unit' ? me.unitId : null,
       unitName: null,
       channel: b.channel,
@@ -169,9 +170,14 @@ export function applyAck(list: readonly Order[], a: { orderId: string; membershi
   );
 }
 
+/** Le jeu a repris : un arrêt n'est plus à montrer ni à accuser (D142). */
+export function endStops(list: readonly Order[]): Order[] {
+  return list.some((o) => o.kind === 'stop') ? list.map((o) => (o.kind === 'stop' ? { ...o, kind: 'stopEnded' } : o)) : (list as Order[]);
+}
+
 /** Ordres reçus dont je n'ai pas encore accusé réception. */
 export function ordersToAck(list: readonly Order[], me: string | null): Order[] {
-  return list.filter((o) => o.recipients.some((r) => r.membershipId === me && !r.ackAt));
+  return list.filter((o) => o.kind !== 'stopEnded' && o.recipients.some((r) => r.membershipId === me && !r.ackAt));
 }
 
 /** Nœuds de l'arbre auxquels je peux donner un ordre (null = toute l'équipe). Même règle que le serveur. */

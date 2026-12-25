@@ -11,6 +11,8 @@ const LABELS = 'zones-labels';
 const LAYERS = { fill: 'zones-fill', fillPattern: 'zones-fill-pattern', linePattern: 'zones-line-pattern', line: 'zones-line', dashed: 'zones-line-dashed', selected: 'zones-selected', hit: 'zones-hit', labels: 'zones-labels', flash: 'zones-flash' };
 /** Les zones passent sous les objets et les joueurs : c'est le décor du terrain. */
 const BELOW = ['map-objects-fill', 'live-members-symbols'];
+/** Couche sous laquelle glisser le terrain tenu par chaque camp (D143) : zones, noms et dessins restent lisibles. */
+export const underZones = (map: maplibregl.Map): string | undefined => [LAYERS.fill, ...BELOW].find((l) => map.getLayer(l));
 const FONT = '700 13px "Rajdhani", "Sofia Sans Condensed", sans-serif';
 
 type Feature = { type: 'Feature'; properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } };

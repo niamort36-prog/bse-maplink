@@ -50,6 +50,8 @@ version d'essai (règle 2.2).
 Sandbox (D125) : dire dans les notes que l'entrée ouvre un plan partagé, sans position ni replay, et comment l'ouvrir (aucun compte).
 Sandbox d'une partie (D126) : menu ☰ → « Sandbox » dans une partie ouverte ; la position continue d'aller à la partie (déjà annoncée).
 Mes parties (D128) : accueil → « Mes parties » ; le replay d'une partie finie montre les deux équipes, sans compte ; il ne s'enregistre que sur l'appareil.
+Arrêt de jeu (D142) : console → Direct → « Arrêt de jeu » ; message de sécurité en plein écran chez les joueurs, retiré par « Bien reçu ».
+Mot de passe oublié (D141) : console → « Mot de passe oublié ? » ; lien par e-mail.
 Carte en PDF (D127) : crayon du sandbox → « Imprimer la carte » → « Télécharger le PDF » (menu de partage).
 
 Notes de vérification : signaler le filtre, le signalement (drapeau à côté d'un message) et la suppression du compte

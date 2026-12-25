@@ -8,6 +8,12 @@ const envSchema = z.object({
   SUPERADMIN_EMAIL: z.string().default('').transform((s) => s.trim().toLowerCase()),
   INVITE_SECRET: z.string().min(32, 'INVITE_SECRET doit faire au moins 32 caractères.'),
   LOG_LEVEL: z.string().default('info'),
+  /* ---------- E-mails (mot de passe oublié, D141) ---------- */
+  /** Serveur d'envoi, ex. smtps://utilisateur:motdepasse@smtp.exemple.fr:465 ; vide = mot de passe oublié indisponible. */
+  SMTP_URL: z.string().default(''),
+  MAIL_FROM: z.string().default('').transform((s) => s.trim() || 'BSE MapLink <no-reply@localhost>'),
+  /** Adresse publique du site, pour les liens des e-mails. */
+  SITE_URL: z.string().default('http://localhost:5173').transform((s) => s.replace(/\/+$/, '')),
   /** Autoriser les webhooks vers des adresses internes et en HTTP (dev et tests seulement). */
   WEBHOOK_ALLOW_PRIVATE: z
     .string()

@@ -573,6 +573,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <li>L'ordre arrive en alerte par-dessus la carte, avec vibration.</li>
     <li>S'il porte une position, touchez-la pour la voir sur la carte.</li>
     <li>Touchez <span class="ui">« Bien reçu »</span> : votre chef voit l'heure de votre accusé. Le bouton est aussi sous l'ordre, dans sa discussion.</li>
+    <li>Écran rouge <span class="ui">« Arrêt de jeu »</span> : cessez le feu, lisez le message de l'orga et touchez <span class="ui">« Bien reçu »</span>. L'app annonce la reprise.</li>
   </ol>
   <h2>Donner un ordre <span class="tag">chefs</span></h2>
   <ol class="steps">
@@ -802,7 +803,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <div class="kicker">Chapitre 20</div>
   <h1>Compte et console</h1>
   <ol class="steps">
-    <li>Accueil → <span class="ui">« Console orga »</span> : connectez-vous, ou créez un compte.</li>
+    <li>Accueil → <span class="ui">« Console orga »</span> : connectez-vous, ou créez un compte. <span class="ui">« Mot de passe oublié ? »</span> envoie à votre adresse un lien, valable une heure, pour en choisir un nouveau ; vos appareils sont alors déconnectés.</li>
     <li><span class="ui">« Mes parties »</span> liste vos parties et leur statut, et <span class="ui">« Replays »</span> celles qui ont commencé : chaque orga ne voit que les parties dont il est orga. Le super-admin voit seulement les siennes, sauf s'il coche <span class="ui">« Voir aussi les parties des autres orgas (super-admin) »</span> (choix gardé sur l'appareil).</li>
     <li><span class="ui">« Nouvelle partie »</span> : un nom, puis <span class="ui">« Créer »</span> ; si vous avez des terrains enregistrés, vous pouvez partir de l'un d'eux. La partie naît en <b>brouillon</b>.</li>
     <li>Une carte par partie : <span class="ui">« Ouvrir »</span>, puis <span class="ui">« Invitations »</span> avant le jeu ou <span class="ui">« Replay »</span> dès qu'elle a commencé. L'appareil photo, sur la carte, choisit une photo de la partie (vue des orgas seulement) ; la corbeille la retire et le terrain dessiné revient.</li>
@@ -928,6 +929,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Signalements »</td><td>Les contenus signalés par les joueurs (pastille rouge : à traiter), avec le motif, l'extrait et l'auteur. <span class="ui">« Retirer le contenu »</span> (le message est remplacé partout, l'élément est supprimé), <span class="ui">« Retirer le joueur »</span> (son accès est coupé) ou <span class="ui">« Classer »</span>.</td></tr>
   </table>
   <ul>
+    <li><b><span class="ui">« Arrêt de jeu »</span></b>, en tête : écrivez le message (« Cessez le feu et restez sur place » est proposé), puis <span class="ui">« Arrêter le jeu »</span>. La partie passe en pause et l'alerte couvre l'écran de tous les joueurs, avec bips et vibration, jusqu'à <span class="ui">« Bien reçu »</span>. Le compte des reçus montre qui manque. <span class="ui">« Reprendre le jeu »</span> relance la partie. Un téléphone sans réseau n'est pas prévenu : gardez le signal sonore du terrain.</li>
     <li><b>Perks en cours</b> : la liste avec leur phase (en route, actif, brouillé) et <span class="ui">« Arrêter »</span>.</li>
     <li><b>Anomalie GPS</b> : un saut de position impossible est signalé et ignoré.</li>
     <li>La roue (clic droit) marche comme chez le joueur. Les marqueurs de l'orga se partagent à <span class="ui">« Toutes les équipes »</span>, à une équipe, ou <span class="ui">« Orgas seulement »</span>.</li>
@@ -1058,6 +1060,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Grades qui peuvent capturer »</td><td>Les autres voient « Votre grade ne permet pas… ».</td></tr>
     <tr><td>« Grades qui bloquent une capture adverse »</td><td>Leur présence dans la zone met une capture ennemie en pause.</td></tr>
     <tr><td>« Afficher la ligne de front »</td><td>Une ligne de front sépare les drapeaux tenus par chaque équipe et avance à chaque prise, sur la carte de tous (et dans le replay). Les drapeaux neutres ne comptent pas ; elle apparaît dès que deux équipes tiennent chacune un drapeau.</td></tr>
+    <tr><td>« Limites de la ligne de front »</td><td><span class="ui">« Libre (sans zone) »</span>, ou une zone vue de toutes les équipes : la ligne s'arrête à ses bords et chaque équipe y remplit sa part de sa couleur. <span class="ui">« Couleur des équipes dans la zone »</span> règle l'opacité ; à 0 %, seule la ligne s'affiche.</td></tr>
     <tr><td>« Délai de capture » : « Durée (secondes) », « Diamètre de la zone (m) »</td><td>Après le scan, rester dans le cercle tout ce temps. Sortir annule ; un ennemi présent ou un verrou met en pause.</td></tr>
   </table>
   <h2>« Points et victoire »</h2>
@@ -1122,6 +1125,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Accélération plafonnée à »</td><td>Au-delà de cet écart, la barre ne va plus plus vite.</td></tr>
     <tr><td>« Des défenseurs plus nombreux font redescendre la barre »</td><td>Décoché : la barre s'arrête seulement.</td></tr>
     <tr><td>« Temps de jeu pour la défense (min) », « À la victoire »</td><td>Comme pour l'escorte.</td></tr>
+    <tr><td>« Limites de la ligne de front »</td><td>Libre, ou collée à une zone que chaque camp remplit de sa couleur : comme pour les drapeaux.</td></tr>
   </table>
   <p>L'attaque gagne quand le dernier secteur tombe ; la défense, à la fin du temps ou de la partie. En direct (onglet <span class="ui">« Ruée »</span> de la vue Direct), chaque secteur montre sa barre et le nombre d'attaquants et de défenseurs présents, que les joueurs ne voient pas. Arbitrage : sous chaque secteur, <span class="ui">« Donner à … »</span> le donne aux attaquants (pris tout de suite, sans points de commandement) et <span class="ui">« Rendre à … »</span> le rend à la défense (à reprendre, barre à zéro ; le front recule si besoin). Tout le monde est prévenu et le journal le note. <span class="ui">« Remettre la Ruée à zéro »</span> recommence tout.</p>
 

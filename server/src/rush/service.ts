@@ -113,6 +113,8 @@ export class RushService {
       enabled: (g?.on ?? false) && rules.attackerTeamId !== null && sectors.length > 0,
       attackerTeamId: rules.attackerTeamId,
       baseZoneId: rules.baseZoneId,
+      frontZoneId: rules.frontZoneId,
+      frontFill: rules.frontFill,
       sectors: sectors.map((s, i) => {
         const on = active.includes(s.zoneId);
         const l = on ? live?.get(s.zoneId) : undefined;

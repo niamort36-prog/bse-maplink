@@ -5,6 +5,7 @@ import { sectorLines, type RushRules, type RushState, type Team, type Zone, type
 import { mmss } from '../perks/PerkBar';
 import { Choice, ModePanel, moveItem, useReorder } from '../console/mode-ui';
 import { Icon } from '../ui/Icon';
+import { FrontZoneFields } from './FrontZoneFields';
 
 const MAX_SECTORS = 15;
 
@@ -152,6 +153,9 @@ export function RushEditor({
         </ModePanel>
       </div>
       <div className="stack">
+        <ModePanel icon="ranks" title={t('front.title')}>
+          <FrontZoneFields value={rules} zones={zones} disabled={disabled} onChange={set} />
+        </ModePanel>
         <ModePanel icon="flag" title={t('flags.modesVictory')}>
           <label className="rule">
             {t('escort.timeLimit')} <span>{num(rules.timeLimitMin, 1, 1440, (v) => set({ timeLimitMin: v }), true, t('escort.timeLimit'))}</span>

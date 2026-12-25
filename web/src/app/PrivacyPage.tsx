@@ -31,7 +31,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
     {
       title: 'Organisateurs',
       body: [
-        "Le compte organisateur demande une adresse e-mail et un mot de passe (enregistré sous forme chiffrée irréversible). L'adresse sert seulement à se connecter.",
+        "Le compte organisateur demande une adresse e-mail et un mot de passe (enregistré sous forme chiffrée irréversible). L'adresse sert seulement à se connecter et à recevoir, si vous le demandez, le lien de changement de mot de passe, envoyé par notre fournisseur d'e-mail.",
         "Vous pouvez supprimer votre compte à tout moment depuis la console (« Supprimer mon compte », mot de passe demandé) : le compte, vos terrains et QR de drapeaux, et les parties dont vous êtes le seul organisateur sont effacés aussitôt.",
       ],
     },
@@ -105,7 +105,7 @@ const EN: typeof FR = {
     {
       title: 'Organisers',
       body: [
-        'An organiser account requires an email address and a password (stored irreversibly hashed). The address is only used to sign in.',
+        'An organiser account requires an email address and a password (stored irreversibly hashed). The address is only used to sign in and, if you ask for it, to receive the password reset link, sent through our email provider.',
         'You can delete your account at any time from the console ("Delete my account", password required): the account, your terrains and flag QR codes, and the games where you are the only organiser are deleted immediately.',
       ],
     },

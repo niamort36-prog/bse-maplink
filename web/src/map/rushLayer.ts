@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { RushState, Zone } from '@bse/shared';
-import { circlePolygon, type LonLat } from '../objects/geometry';
-import { frontInput, frontLines, type FrontInput } from '../rush/front';
+import type { LonLat } from '../objects/geometry';
+import { frontInput, frontLines, frontSeeds, type FrontInput } from '../rush/front';
+import { zoneFront, zoneRing } from '../rush/zoneFront';
 import { whenStyleReady } from './whenReady';
+import { underZones } from './zonesLayer';
 import { pulse } from './power';
 
 const SOURCE = 'rush';
 const LAYERS = {
+  area: 'rush-front-area',
   fill: 'rush-sector-fill',
   outline: 'rush-sector-outline',
   current: 'rush-sector-current',
@@ -21,18 +24,12 @@ const GOLD = '#FFD24D';
 const SLIDE_MS = 2_500;
 const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
 
-function ring(z: Zone): LonLat[] | null {
-  const g = z.geometry;
-  if (g.type === 'Point') return circlePolygon(g.coordinates as LonLat, z.style.radius ?? 10);
-  if (g.type === 'Polygon') return g.coordinates[0] as LonLat[];
-  return null;
-}
-
 /**
  * Ruée sur la carte (D87) : secteurs pris aux couleurs des attaquants, secteurs
  * à prendre en or qui pulsent, secteurs à venir en pointillé aux couleurs de la
  * défense, et la ligne de front entre les deux camps. Quand une ligne tombe, le
- * front glisse jusqu'à sa nouvelle place au lieu de sauter. Retracé à chaque
+ * front glisse jusqu'à sa nouvelle place au lieu de sauter. Rattaché à une zone (D143),
+ * il s'arrête à ses bords et chaque camp y remplit sa part. Retracé à chaque
  * changement de fond.
  */
 export function useRushLayer(map: maplibregl.Map | null, state: RushState | null, zones: readonly Zone[], colors: { attackers: string; defenders: string }) {
@@ -93,16 +90,24 @@ export function useRushLayer(map: maplibregl.Map | null, state: RushState | null
     const draw = () => {
       if (!whenStyleReady(map, draw)) return;
       const { state: s, zones: z, colors: c } = data.current;
-      const features: Array<{ type: 'Feature'; properties: Record<string, string>; geometry: { type: 'Polygon'; coordinates: LonLat[][] } | { type: 'LineString'; coordinates: LonLat[] } }> = [];
+      const features: Array<{ type: 'Feature'; properties: Record<string, string | number>; geometry: { type: 'Polygon'; coordinates: LonLat[][] } | { type: 'MultiPolygon'; coordinates: LonLat[][][] } | { type: 'LineString'; coordinates: LonLat[] } }> = [];
       if (s?.enabled) {
         for (const sec of s.sectors) {
           const zone = z.find((x) => x.id === sec.zoneId);
-          const r = zone && ring(zone);
+          const r = zone && zoneRing(zone);
           if (!r) continue;
           const role = sec.capturedAt ? 'taken' : s.active.includes(sec.zoneId) ? 'current' : 'next';
           features.push({ type: 'Feature', properties: { role, color: role === 'taken' ? c.attackers : role === 'current' ? GOLD : c.defenders }, geometry: { type: 'Polygon', coordinates: [r] } });
         }
-        if (shown.current) for (const line of frontLines(shown.current, z)) features.push({ type: 'Feature', properties: { role: 'front' }, geometry: { type: 'LineString', coordinates: line } });
+        if (shown.current) {
+          const zone = s.frontZoneId ? z.find((x) => x.id === s.frontZoneId) : undefined;
+          const { att, def } = frontSeeds(shown.current, z);
+          const glued = zone ? zoneFront(zone, [att, def]) : null;
+          glued?.areas.forEach((coordinates, i) => {
+            if (coordinates.length && s.frontFill > 0) features.push({ type: 'Feature', properties: { role: 'area', color: i === 0 ? c.attackers : c.defenders, opacity: s.frontFill }, geometry: { type: 'MultiPolygon', coordinates } });
+          });
+          for (const line of glued ? glued.lines[0]! : frontLines(shown.current, z)) features.push({ type: 'Feature', properties: { role: 'front' }, geometry: { type: 'LineString', coordinates: line } });
+        }
       }
       const fc = { type: 'FeatureCollection', features } as maplibregl.GeoJSONSourceSpecification['data'];
       const src = map.getSource(SOURCE) as maplibregl.GeoJSONSource | undefined;
@@ -115,9 +120,10 @@ export function useRushLayer(map: maplibregl.Map | null, state: RushState | null
       map.addSource(SOURCE, { type: 'geojson', data: fc });
       const before = map.getLayer(BELOW) ? BELOW : undefined;
       const role = (r: string) => ['==', ['get', 'role'], r] as maplibregl.FilterSpecification;
-      const isSector = ['==', ['geometry-type'], 'Polygon'] as maplibregl.FilterSpecification;
+      const isSector = ['in', ['get', 'role'], ['literal', ['taken', 'current', 'next']]] as maplibregl.FilterSpecification;
+      map.addLayer({ id: LAYERS.area, type: 'fill', source: SOURCE, filter: role('area'), paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'opacity'], 'fill-antialias': false } }, underZones(map));
       map.addLayer({ id: LAYERS.fill, type: 'fill', source: SOURCE, filter: isSector, paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', ['==', ['get', 'role'], 'taken'], 0.22, ['==', ['get', 'role'], 'current'], 0.12, 0.05] } }, before);
-      map.addLayer({ id: LAYERS.outline, type: 'line', source: SOURCE, filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!=', ['get', 'role'], 'current']] as maplibregl.FilterSpecification, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-dasharray': [2, 2] } }, before);
+      map.addLayer({ id: LAYERS.outline, type: 'line', source: SOURCE, filter: ['in', ['get', 'role'], ['literal', ['taken', 'next']]] as maplibregl.FilterSpecification, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-dasharray': [2, 2] } }, before);
       map.addLayer({ id: LAYERS.current, type: 'line', source: SOURCE, filter: role('current'), paint: { 'line-color': GOLD, 'line-width': 4 } }, before);
       // Ligne de front : liseré sombre, trait aux couleurs de l'attaque, tirets de la défense par-dessus.
       map.addLayer({ id: LAYERS.frontCasing, type: 'line', source: SOURCE, filter: role('front'), layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0A0F0F', 'line-width': 9, 'line-opacity': 0.55, 'line-blur': 2 } }, before);

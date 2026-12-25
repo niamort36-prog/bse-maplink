@@ -206,6 +206,41 @@ describe('ordres (§4.9)', () => {
   });
 });
 
+describe('arrêt de jeu (D142)', () => {
+  const stop = (gameId: string, h: Headers, body: object) => app.inject({ method: 'POST', url: `/api/v1/games/${gameId}/stop`, headers: h, payload: body });
+  const status = (gameId: string, to: string) => app.inject({ method: 'POST', url: `/api/v1/games/${gameId}/status`, headers: orga, payload: { status: to } });
+  const orders = async (gameId: string, h: Headers) => (await app.inject({ method: 'GET', url: `/api/v1/games/${gameId}/orders`, headers: h })).json();
+
+  it('pause la partie, prévient les deux équipes et les Marshalls, suit les accusés, puis s\'efface à la reprise', async () => {
+    const s = await scenario();
+    const token = (await createInvite(app, orga, s.gameId, { marshal: true, level: 5 })).json().token;
+    const marshal = (await join(app, token, 'Arbitre')).headers!;
+    const body = { id: randomUUID(), body: 'Arrêt de jeu.' };
+    expect((await stop(s.gameId, orga, body)).statusCode).toBe(409);
+    await status(s.gameId, 'running');
+    const [blue, red, mp] = [await client(s.a.headers), await client(s.r.headers), await client(marshal)];
+    expect((await stop(s.gameId, s.cdt.headers, body)).statusCode).toBe(403);
+
+    const res = await stop(s.gameId, orga, body);
+    expect(res.json()).toMatchObject({ kind: 'stop', teamId: null, body: 'Arrêt de jeu.' });
+    expect(res.json().recipients).toHaveLength(7);
+    await settle();
+    for (const c of [blue, red, mp]) {
+      expect(c.of('order:new').map((o) => o.kind)).toEqual(['stop']);
+      expect(c.of('game:status').at(-1).status).toBe('paused');
+    }
+    const ack = await app.inject({ method: 'POST', url: `/api/v1/games/${s.gameId}/orders/${body.id}/ack`, headers: s.r.headers });
+    expect(ack.statusCode).toBe(204);
+    expect((await orders(s.gameId, orga)).at(-1).recipients.filter((r: { ackAt: string | null }) => r.ackAt)).toHaveLength(1);
+
+    // Le jeu reprend : plus rien à accuser ; le même envoi refait ne remet pas en pause.
+    expect((await status(s.gameId, 'running')).statusCode).toBe(200);
+    expect((await orders(s.gameId, s.a.headers)).at(-1).kind).toBe('stopEnded');
+    expect((await stop(s.gameId, orga, body)).json().kind).toBe('stopEnded');
+    expect((await app.inject({ method: 'GET', url: `/api/v1/games/${s.gameId}`, headers: orga })).json().status).toBe('running');
+  });
+});
+
 describe('ordres dans une discussion (D122)', () => {
   const giveIn = (gameId: string, h: Headers, body: object) => app.inject({ method: 'POST', url: `/api/v1/games/${gameId}/channel-orders`, headers: h, payload: body });
   const list = async (gameId: string, h: Headers) =>

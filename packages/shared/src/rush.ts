@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { frontFields } from './front.js';
 
 /*
  * Mode « Ruée » (D87) : capture de zones par présence. L'orga prépare des
@@ -29,6 +30,7 @@ export const rushRulesSchema = z.object({
   /** Temps de jeu au bout duquel la défense gagne (null = pas de limite). */
   timeLimitMin: z.number().int().min(1).max(1440).nullable().default(null),
   onVictory: z.enum(['notify', 'end']).default('notify'),
+  ...frontFields,
 });
 export type RushRules = z.infer<typeof rushRulesSchema>;
 export const DEFAULT_RUSH_RULES: RushRules = rushRulesSchema.parse({});
@@ -69,6 +71,7 @@ export const rushStateSchema = z.object({
   enabled: z.boolean(),
   attackerTeamId: z.uuid().nullable(),
   baseZoneId: z.uuid().nullable(),
+  ...frontFields,
   sectors: z.array(rushSectorStateSchema),
   /** Secteurs à prendre maintenant (ceux de la ligne active encore debout). */
   active: z.array(z.uuid()),
@@ -113,7 +116,7 @@ export function activeSectors(sectors: readonly { zoneId: string; withPrevious?:
  * (`rush_captured`, depuis la dernière remise à zéro), barres inconnues (0).
  */
 export function rushAt(
-  rules: Pick<RushRules, 'attackerTeamId' | 'baseZoneId' | 'sectors'> | null,
+  rules: (Pick<RushRules, 'attackerTeamId' | 'baseZoneId' | 'sectors'> & Partial<Pick<RushRules, 'frontZoneId' | 'frontFill'>>) | null,
   events: readonly { type: string; occurredAt: string; payload: Record<string, unknown> }[],
   t: number,
 ): RushState | null {
@@ -139,6 +142,8 @@ export function rushAt(
     enabled: true,
     attackerTeamId: rules.attackerTeamId,
     baseZoneId: rules.baseZoneId,
+    frontZoneId: rules.frontZoneId ?? null,
+    frontFill: rules.frontFill ?? 0,
     sectors: rules.sectors.map((s, i) => ({ zoneId: s.zoneId, line: lines[i]!, capturedAt: captured.get(s.zoneId) ?? null, progress: 0, contested: false, counts: null })),
     active: victory ? [] : activeSectors(rules.sectors, done),
     line,

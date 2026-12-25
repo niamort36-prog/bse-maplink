@@ -2136,3 +2136,32 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 
 - Demande du propriétaire : à la souris, la colonne de droite (messages, ORBAT, réglages…) s'étend davantage vers la gauche, 42 % de l'écran et
   680 px au plus au lieu de 440. La carte et ses boutons se décalent d'autant. Tablettes et vue live de la console inchangées.
+
+## D141 — Mot de passe oublié
+
+- Demande du propriétaire. Console → « Mot de passe oublié ? » : un lien par e-mail, valable une heure et une seule fois, fait choisir un nouveau
+  mot de passe ; tous les appareils du compte sont alors déconnectés.
+- Le lien est un jeton signé qui contient l'empreinte du mot de passe actuel : le changer l'annule. Pas de table à purger. Il est placé après
+  un `#`, donc absent des journaux du serveur et du site.
+- La réponse est la même que l'adresse existe ou non ; un e-mail par compte toutes les deux minutes au plus.
+- Envoi par SMTP (`nodemailer`), au compte d'envoi choisi par le propriétaire (`SMTP_URL`, docs/DEPLOY.md). Sans lui, la page dit que l'envoi
+  n'est pas réglé sur ce serveur.
+
+## D142 — Arrêt de jeu
+
+- Demande du propriétaire. Console → Direct → « Arrêt de jeu » : la partie passe en pause et le message de l'orga couvre l'écran de tous les
+  joueurs des deux équipes, sans équipe et Marshalls compris, avec bips et vibration répétés jusqu'à « Bien reçu ». L'orga voit qui a reçu.
+- C'est un ordre d'un genre à part (`orders.kind = 'stop'`, sans équipe) : accusés, file hors ligne et notification sont ceux des ordres. Une
+  app pas encore à jour l'affiche comme un ordre ordinaire.
+- « Reprendre le jeu », ou tout changement de statut hors pause, retire l'alerte de qui n'a pas accusé : elle ne vaut plus.
+- L'alerte passe par la liaison temps réel : un téléphone sans réseau, ou dont l'app est fermée, ne la reçoit qu'à son retour. Le signal
+  sonore du terrain reste indispensable.
+
+## D143 — Ligne de front collée à une zone, terrain rempli
+
+- Demande du propriétaire, pour la Ruée et les drapeaux. « Limites de la ligne de front » : « Libre » (comme avant) ou une zone de la partie. Dans
+  une zone, la ligne s'arrête aux bords et chaque équipe remplit sa part de sa couleur, d'opacité réglable de 0 à 80 % (0 = ligne seule).
+- Zones proposées : celles que toutes les équipes voient, hors ligne et quadrillage ; sinon le tracé trahirait une zone cachée. Zone effacée : la
+  ligne redevient libre.
+- Une seule équipe tient des drapeaux : toute la zone est à elle. Calculé sur l'appareil, replay compris ; rien de plus n'est envoyé.
+- Le remplissage passe sous les zones, les noms et les dessins. Mode drapeaux coupé : sa ligne de front ne s'affiche plus.

@@ -15,6 +15,8 @@ export async function applyGameStatus(app: FastifyInstance, game: { id: string; 
   // Fin de partie : départ de la durée de conservation (§9). Une partie archivée sans avoir été jouée part de l'archivage.
   const ended = to === 'ended' || (to === 'archived' && !game.endedAt) ? { endedAt: now } : {};
   await app.db.update(games).set({ status: to, updatedAt: now, ...ended }).where(eq(games.id, game.id));
+  // Avant de prévenir : un téléphone qui relit ses ordres ne doit pas retrouver l'arrêt.
+  if (to !== 'paused') await app.chat.endStops(game.id);
   app.live.gameStatusChanged(game.id, to);
   // Repère du replay (§3.8 : début et fin de phase).
   await logEvent(app, { gameId: game.id, type: 'game_status', payload: { from: game.status, status: to }, isKeyEvent: true });

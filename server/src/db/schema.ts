@@ -17,7 +17,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import { GAME_STATUSES, type MissionIcon, type MissionLaunch, type MissionPhase, type MissionReport } from '@bse/shared';
+import { GAME_STATUSES, type MissionIcon, type MissionLaunch, type MissionPhase, type MissionReport, type Order } from '@bse/shared';
 import { geometry } from './geometry.js';
 
 /*
@@ -405,7 +405,9 @@ export const orders = pgTable(
   {
     id: uuid('id').primaryKey(),
     gameId: uuid('game_id').notNull().references(() => games.id, { onDelete: 'cascade' }),
-    teamId: uuid('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+    /** null : toute la partie (arrêt de jeu, D142). */
+    teamId: uuid('team_id').references(() => teams.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<Order['kind']>().notNull().default('order'),
     unitId: uuid('unit_id').references(() => units.id, { onDelete: 'set null' }),
     /** Discussion où l'ordre a été donné (D122) ; null : nœud de l'arbre. */
     channel: text('channel'),

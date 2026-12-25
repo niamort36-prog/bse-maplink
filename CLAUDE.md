@@ -87,7 +87,7 @@ packages/shared/src   règles pures testées (roles, affiliation, game, orbat, i
 server/src
   app.ts              assemblage Fastify : CORS, rate-limit, OpenAPI, erreurs, routes /api/v1
   access/games.ts     qui est orga de quelle partie ; partie archivée = lecture seule
-  auth/               comptes orga, sessions opaques (hachées), garde preHandler
+  auth/               comptes orga, sessions opaques (hachées), garde preHandler ; mot de passe oublié (D141) : reset.ts (jeton signé), mail.ts (SMTP)
   games/              parties, statuts, équipes, grades, unités, membres ; purge.ts (suppression, purge après conservation, D68)
   invites/            jetons signés (token.ts), émission hiérarchique, adhésion
   players/            profil joueur (/me), déconnexion d'un appareil
@@ -96,7 +96,8 @@ server/src
   live/               temps réel : rooms.ts (QUI voit quoi), service.ts (positions,
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
-  chat/               messages (canaux, privés, accusés de lecture) et ordres (dans une discussion, D122, aux groupes choisis de sa branche, D123, ou à un nœud de l'arbre ; destinataires figés, accusés)
+  chat/               messages (canaux, privés, accusés de lecture) et ordres (dans une discussion, D122, aux groupes choisis de sa branche, D123, ou à un nœud de l'arbre ; destinataires figés, accusés ;
+                      arrêt de jeu, `kind: 'stop'`, D142)
   moderation/         signalements (D108) : service.ts (signaler ce qu'on voit, traiter : retirer le contenu ou le joueur), routes.ts
   orbat/              unités, chefs, placement des joueurs (droits hiérarchiques, reconnexion forcée D34)
   stance/             dispositif du groupe (D121) : service.ts (places calculées par shared/stance.ts, en mémoire, suivent le chef à chaque
@@ -199,7 +200,7 @@ web/src
                       (joueur), FlagCodePage (/f/CODE) ; couche carte map/flagsLayer.ts
   escort/             useEscort (synchro + cache), model (flèches de l'ordre ; pur, testé), EscortEditor + EscortStatus
                       (console), EscortChip (joueur) ; couche carte map/escortLayer.ts
-  rush/               useRush (synchro + cache), front (ligne de front ; pur, testé), RushPanels (éditeur, état console,
+  rush/               useRush (synchro + cache), front (ligne de front ; pur, testé), zoneFront (front collé à une zone et parts remplies, D143 ; pur, testé), RushPanels (éditeur, état console,
                       pastille joueur) ; couche carte map/rushLayer.ts
   br/                 useBr (synchro + cache + avertissement hors zone), BrPanels (réglages, suivi orga, pastille joueur,
                       bandeau hors zone avec bips) ; couche carte map/brLayer.ts ; bips dans platform/sound.ts
@@ -415,6 +416,10 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   phases non atteintes, le départ prévu et le contenu du compte rendu. Un nouveau champ réservé à l'orga s'y retire.
 - **Dispositif du groupe** (D121) : une nouvelle formation s'ajoute à `FORMATIONS` et à `stanceLayout` (shared/stance.ts ; le test vérifie
   qu'aucun secteur ne couvre un équipier), avec son dessin dans `FormationIcon`. La rotation se règle dans `followLeader`, jamais sur l'appareil.
+- **Arrêt de jeu** (D142) : un ordre peut être sans équipe (`teamId` nul). Tout ce qui affiche ou trie des ordres regarde `kind` ; `applyGameStatus`
+  clôt les arrêts (`endStops`), le client fait de même sur `game:status`.
+- **Ligne de front** (D91, D143) : un réglage commun aux deux modes va dans `frontFields` (shared/front.ts) ; les parts remplies se posent sous
+  `underZones(map)`. Un nouveau mode à ligne de front réutilise `zoneFront`.
 - **Batterie** (D105) : une minuterie de couche carte passe par `visibleInterval` (map/power.ts), un clignotement
   décoratif par `pulse` (fixe en économie). L'écran joueur ne doit pas se recalculer chaque seconde sans raison :
   horloge par `useClock(actif)`, jamais de `setInterval` qui fait un `setState` permanent.
@@ -475,5 +480,6 @@ sur un vrai téléphone.
 | 18. BravoSierraMortar | ✅ connecteur (D79) : session BSM liée depuis « Intégrations », mortier sur la carte de son équipe, trajectoire et obus en vol pour l'équipe qui tire, zone d'impact pour tous, alerte « touché » (et statut en option), journal, webhook ; vérifié contre une fausse base, jamais contre la vraie session Firebase |
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
 | 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté ; depuis une partie (D126) : invités de l'ORBAT, partie en transparence et en pointillé, import des dessins choisis au retour ; carte imprimée ou en PDF (D127) : feuilles A4 / A3 à cocher, du 1:2 500 au 1:50 000, marqueurs au choix ; pas encore essayé sur de vrais téléphones |
+| 28. Arrêt de jeu, compte, front | ✅ arrêt de jeu en plein écran à accuser (D142), mot de passe oublié par e-mail (D141 ; demande `SMTP_URL` sur la VM), front collé à une zone avec terrain rempli (D143) ; pas encore essayé sur de vrais téléphones |
 | 27. Mes parties | ✅ accueil sans quitter la partie, deux parties et deux sandbox à la fois, parties terminées avec compte à rebours, replay du joueur (deux équipes, rien de l'orga), enregistré sur l'appareil, export vers ordinateur (D128) ; pas encore essayé sur de vrais téléphones |
 | 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |

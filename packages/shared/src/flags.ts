@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { frontFields } from './front.js';
 
 /*
  * Modes de jeu (D71) : registre de règles qui s'ajoutent à une partie. L'orga
@@ -24,6 +25,7 @@ export const flagRulesSchema = z.object({
   captureLevels: z.array(z.number().int().min(2).max(5)).min(1).max(4).default([2, 3, 4, 5]),
   /** Ligne de front entre les drapeaux tenus par chaque équipe, tracée sur la carte de tous (D91). */
   frontLine: z.boolean().default(false),
+  ...frontFields,
   /** Niveaux dont la présence dans la zone bloque une capture adverse (délai activé). */
   contestLevels: z.array(z.number().int().min(2).max(5)).min(1).max(4).default([2, 3, 4, 5]),
   captureDelay: z

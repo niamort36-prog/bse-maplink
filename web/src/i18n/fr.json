@@ -40,7 +40,15 @@
     "deleteHint": "Supprime définitivement votre compte organisateur, vos terrains et QR de drapeaux, et les parties dont vous êtes le seul orga (avec leurs replays). Les parties partagées restent à leurs autres orgas. Irréversible.",
     "deletePassword": "Mot de passe, pour confirmer",
     "deleteConfirm": "Supprimer définitivement mon compte",
-    "deleted": "Compte supprimé."
+    "deleted": "Compte supprimé.",
+    "forgot": "Mot de passe oublié ?",
+    "forgotHint": "Nous envoyons à votre adresse un lien pour choisir un nouveau mot de passe, valable une heure.",
+    "forgotSend": "Recevoir le lien",
+    "forgotSent": "Si un compte existe avec cette adresse, le lien arrive dans quelques instants. Pensez aux courriers indésirables.",
+    "reset": "Nouveau mot de passe",
+    "resetSubmit": "Enregistrer le mot de passe",
+    "resetDone": "Mot de passe changé. Vos appareils ont été déconnectés : connectez-vous avec le nouveau.",
+    "resetNoToken": "Ce lien est incomplet. Demandez-en un nouveau."
   },
   "console": {
     "title": "Console orga",
@@ -284,6 +292,8 @@
     "FORBIDDEN": "Action non autorisée.",
     "NOT_FOUND": "Introuvable.",
     "EMAIL_TAKEN": "Un compte existe déjà avec cet e-mail.",
+    "MAIL_OFF": "L'envoi d'e-mails n'est pas réglé sur ce serveur : contactez son administrateur.",
+    "RESET_INVALID": "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.",
     "BAD_CREDENTIALS": "E-mail ou mot de passe incorrect.",
     "RATE_LIMITED": "Trop de tentatives, réessayez dans une minute.",
     "INTERNAL": "Erreur du serveur.",
@@ -580,6 +590,28 @@
     "allGroups": "Tous",
     "sendTo_one": "Envoyer l'ordre à {{count}} joueur",
     "sendTo_other": "Envoyer l'ordre à {{count}} joueurs"
+  },
+  "stop": {
+    "title": "Arrêt de jeu",
+    "message": "Message aux joueurs",
+    "defaultBody": "Arrêt de jeu. Cessez le feu et restez sur place.",
+    "hint": "La partie passe en pause. L'alerte couvre l'écran de chaque joueur jusqu'à « Bien reçu ».",
+    "send": "Arrêter le jeu",
+    "stopped": "Jeu arrêté",
+    "again": "Nouveau message",
+    "resume": "Reprendre le jeu",
+    "resumed": "Le jeu reprend",
+    "waiting": "Arrêt de jeu : {{body}}",
+    "everyone": "Tous les joueurs"
+  },
+  "front": {
+    "title": "Ligne de front",
+    "zone": "Limites de la ligne de front",
+    "free": "Libre (sans zone)",
+    "fill": "Couleur des équipes dans la zone : {{n}} %",
+    "zoneHint": "La ligne s'arrête aux bords de la zone et chaque équipe y colore sa partie. À 0 %, seule la ligne s'affiche.",
+    "freeHint": "Choisissez une zone pour y limiter la ligne et colorer la partie tenue par chaque équipe.",
+    "noZone": "Pour limiter la ligne à une zone, tracez d'abord une zone visible par toutes les équipes (Direct → Zones)."
   },
   "orbat": {
     "title": "ORBAT",

@@ -129,6 +129,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -249,6 +251,197 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/auth/forgot-password:
+    post:
+      summary: "Mot de passe oublié : envoyer un lien par e-mail (D141)"
+      tags:
+        - auth
+      description: Même réponse que l'adresse ait un compte ou non. Lien valable une
+        heure, une seule fois.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+              required:
+                - email
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "503":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/auth/reset-password:
+    post:
+      summary: Choisir un nouveau mot de passe avec le lien reçu (D141)
+      tags:
+        - auth
+      description: Déconnecte tous les appareils du compte.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  minLength: 10
+                  maxLength: 200
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+              required:
+                - password
+                - token
+      responses:
+        "204":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: string
+                nullable: true
+                enum:
+                  - null
+        "400":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -343,6 +536,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -436,6 +631,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -630,6 +827,17 @@ paths:
                         frontLine:
                           default: false
                           type: boolean
+                        frontZoneId:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        frontFill:
+                          default: 0.25
+                          type: number
+                          minimum: 0
+                          maximum: 0.8
                         contestLevels:
                           default:
                             - 2
@@ -730,6 +938,8 @@ paths:
                       required:
                         - captureLevels
                         - frontLine
+                        - frontZoneId
+                        - frontFill
                         - contestLevels
                         - captureDelay
                         - scoring
@@ -859,6 +1069,17 @@ paths:
                           enum:
                             - notify
                             - end
+                        frontZoneId:
+                          default: null
+                          nullable: true
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        frontFill:
+                          default: 0.25
+                          type: number
+                          minimum: 0
+                          maximum: 0.8
                       required:
                         - attackerTeamId
                         - baseZoneId
@@ -868,6 +1089,8 @@ paths:
                         - defendersDrain
                         - timeLimitMin
                         - onVictory
+                        - frontZoneId
+                        - frontFill
                       additionalProperties: false
                     brRules:
                       type: object
@@ -1375,6 +1598,17 @@ paths:
                       frontLine:
                         default: false
                         type: boolean
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                       contestLevels:
                         default:
                           - 2
@@ -1475,6 +1709,8 @@ paths:
                     required:
                       - captureLevels
                       - frontLine
+                      - frontZoneId
+                      - frontFill
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -1604,6 +1840,17 @@ paths:
                         enum:
                           - notify
                           - end
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                     required:
                       - attackerTeamId
                       - baseZoneId
@@ -1613,6 +1860,8 @@ paths:
                       - defendersDrain
                       - timeLimitMin
                       - onVictory
+                      - frontZoneId
+                      - frontFill
                     additionalProperties: false
                   brRules:
                     type: object
@@ -2098,6 +2347,17 @@ paths:
                       frontLine:
                         default: false
                         type: boolean
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                       contestLevels:
                         default:
                           - 2
@@ -2198,6 +2458,8 @@ paths:
                     required:
                       - captureLevels
                       - frontLine
+                      - frontZoneId
+                      - frontFill
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -2327,6 +2589,17 @@ paths:
                         enum:
                           - notify
                           - end
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                     required:
                       - attackerTeamId
                       - baseZoneId
@@ -2336,6 +2609,8 @@ paths:
                       - defendersDrain
                       - timeLimitMin
                       - onVictory
+                      - frontZoneId
+                      - frontFill
                     additionalProperties: false
                   brRules:
                     type: object
@@ -2712,6 +2987,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -2865,6 +3142,17 @@ paths:
                     frontLine:
                       default: false
                       type: boolean
+                    frontZoneId:
+                      default: null
+                      nullable: true
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    frontFill:
+                      default: 0.25
+                      type: number
+                      minimum: 0
+                      maximum: 0.8
                     contestLevels:
                       default:
                         - 2
@@ -3057,6 +3345,17 @@ paths:
                       enum:
                         - notify
                         - end
+                    frontZoneId:
+                      default: null
+                      nullable: true
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    frontFill:
+                      default: 0.25
+                      type: number
+                      minimum: 0
+                      maximum: 0.8
                 brRules:
                   type: object
                   properties:
@@ -3450,6 +3749,17 @@ paths:
                       frontLine:
                         default: false
                         type: boolean
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                       contestLevels:
                         default:
                           - 2
@@ -3550,6 +3860,8 @@ paths:
                     required:
                       - captureLevels
                       - frontLine
+                      - frontZoneId
+                      - frontFill
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -3679,6 +3991,17 @@ paths:
                         enum:
                           - notify
                           - end
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                     required:
                       - attackerTeamId
                       - baseZoneId
@@ -3688,6 +4011,8 @@ paths:
                       - defendersDrain
                       - timeLimitMin
                       - onVictory
+                      - frontZoneId
+                      - frontFill
                     additionalProperties: false
                   brRules:
                     type: object
@@ -4087,6 +4412,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -4274,6 +4601,17 @@ paths:
                       frontLine:
                         default: false
                         type: boolean
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                       contestLevels:
                         default:
                           - 2
@@ -4374,6 +4712,8 @@ paths:
                     required:
                       - captureLevels
                       - frontLine
+                      - frontZoneId
+                      - frontFill
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -4503,6 +4843,17 @@ paths:
                         enum:
                           - notify
                           - end
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                     required:
                       - attackerTeamId
                       - baseZoneId
@@ -4512,6 +4863,8 @@ paths:
                       - defendersDrain
                       - timeLimitMin
                       - onVictory
+                      - frontZoneId
+                      - frontFill
                     additionalProperties: false
                   brRules:
                     type: object
@@ -4888,6 +5241,210 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
+                          - RATE_LIMITED
+                          - CONFLICT
+                          - GAME_ARCHIVED
+                          - GAME_RUNNING
+                          - BAD_TRANSITION
+                          - GAME_NOT_JOINABLE
+                          - INVITE_INVALID
+                          - INVITE_EXPIRED
+                          - INVITE_REVOKED
+                          - INVITE_EXHAUSTED
+                          - INVITE_FORBIDDEN
+                          - GAME_NOT_RUNNING
+                          - FLAG_CODE
+                          - FLAG_OWN
+                          - FLAG_LOCKED
+                          - FLAG_PREREQUISITES
+                          - FLAG_NOT_OWNED
+                          - FLAG_LEVEL
+                          - FLAG_TOO_FAR
+                          - FLAG_BUSY
+                          - MESH_STALE
+                          - MODE_DISABLED
+                          - PERK_LEVEL
+                          - PERK_QUOTA
+                          - PERK_COOLDOWN
+                          - PERK_POINTS
+                          - JAMMED
+                          - API_SCOPE
+                          - NO_POSITION
+                          - NO_TEAMMATE
+                          - UPSTREAM
+                          - INTERNAL
+                      message:
+                        type: string
+                    required:
+                      - code
+                      - message
+                    additionalProperties: false
+                required:
+                  - error
+                additionalProperties: false
+  /api/v1/games/{gameId}/stop:
+    post:
+      summary: "Arrêt de jeu : pause et alerte plein écran à tous les joueurs, à
+        accuser comme un ordre (D142)"
+      tags:
+        - parties
+      description: "Le jeu reprend en repassant la partie « en cours ». Déjà en pause
+        : seule l'alerte part."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - id
+                - body
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          in: path
+          name: gameId
+          required: true
+      security: *a1
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  gameId:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  teamId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  kind:
+                    default: order
+                    type: string
+                    enum:
+                      - order
+                      - stop
+                      - stopEnded
+                  unitId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  unitName:
+                    nullable: true
+                    type: string
+                  channel:
+                    nullable: true
+                    type: string
+                    enum:
+                      - team
+                      - unit
+                      - command
+                      - dm
+                  senderMembershipId:
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  senderName:
+                    type: string
+                  body:
+                    type: string
+                  position:
+                    nullable: true
+                    type: object
+                    properties:
+                      lon:
+                        type: number
+                        minimum: -180
+                        maximum: 180
+                      lat:
+                        type: number
+                        minimum: -90
+                        maximum: 90
+                    required:
+                      - lon
+                      - lat
+                    additionalProperties: false
+                  createdAt:
+                    type: string
+                  recipients:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        membershipId:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        name:
+                          type: string
+                        ackAt:
+                          nullable: true
+                          type: string
+                      required:
+                        - membershipId
+                        - name
+                        - ackAt
+                      additionalProperties: false
+                required:
+                  - id
+                  - gameId
+                  - teamId
+                  - kind
+                  - unitId
+                  - unitName
+                  - channel
+                  - senderMembershipId
+                  - senderName
+                  - body
+                  - position
+                  - createdAt
+                  - recipients
+                additionalProperties: false
+        "409":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                          - VALIDATION
+                          - UNAUTHENTICATED
+                          - FORBIDDEN
+                          - NOT_FOUND
+                          - EMAIL_TAKEN
+                          - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -4968,6 +5525,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -5066,6 +5625,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -5126,6 +5687,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -5209,6 +5772,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -5753,6 +6318,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -6027,6 +6594,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -6087,6 +6656,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -6378,6 +6949,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -6438,6 +7011,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -6498,6 +7073,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -6724,6 +7301,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -6971,6 +7550,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -7276,6 +7857,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -7564,6 +8147,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -7665,6 +8250,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -7725,6 +8312,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -7785,6 +8374,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -7894,6 +8485,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -7954,6 +8547,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8014,6 +8609,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8092,6 +8689,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8192,6 +8791,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8252,6 +8853,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8312,6 +8915,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8585,6 +9190,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8645,6 +9252,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8705,6 +9314,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -8967,6 +9578,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9027,6 +9640,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9087,6 +9702,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9181,6 +9798,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9241,6 +9860,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9301,6 +9922,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9579,6 +10202,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9694,6 +10319,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9754,6 +10381,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -9998,6 +10627,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -10058,6 +10689,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -10118,6 +10751,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -10178,6 +10813,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -10502,6 +11139,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11027,6 +11666,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11087,6 +11728,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11147,6 +11790,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11207,6 +11852,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11318,6 +11965,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11378,6 +12027,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11438,6 +12089,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11498,6 +12151,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -11992,6 +12647,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12052,6 +12709,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12112,6 +12771,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12172,6 +12833,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12262,6 +12925,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12322,6 +12987,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12382,6 +13049,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12442,6 +13111,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12555,6 +13226,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12615,6 +13288,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12675,6 +13350,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12735,6 +13412,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -12832,6 +13511,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13024,6 +13705,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13303,6 +13986,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13363,6 +14048,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13423,6 +14110,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13483,6 +14172,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13569,6 +14260,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13830,6 +14523,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13890,6 +14585,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -13950,6 +14647,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14010,6 +14709,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14099,6 +14800,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14159,6 +14862,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14219,6 +14924,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14279,6 +14986,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14443,6 +15152,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14659,6 +15370,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14719,6 +15432,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14779,6 +15494,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14839,6 +15556,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14939,6 +15658,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -14999,6 +15720,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15059,6 +15782,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15119,6 +15844,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15193,9 +15920,17 @@ paths:
                       format: uuid
                       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                     teamId:
+                      nullable: true
                       type: string
                       format: uuid
                       pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    kind:
+                      default: order
+                      type: string
+                      enum:
+                        - order
+                        - stop
+                        - stopEnded
                     unitId:
                       nullable: true
                       type: string
@@ -15262,6 +15997,7 @@ paths:
                     - id
                     - gameId
                     - teamId
+                    - kind
                     - unitId
                     - unitName
                     - channel
@@ -15291,6 +16027,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15409,9 +16147,17 @@ paths:
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   teamId:
+                    nullable: true
                     type: string
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  kind:
+                    default: order
+                    type: string
+                    enum:
+                      - order
+                      - stop
+                      - stopEnded
                   unitId:
                     nullable: true
                     type: string
@@ -15478,6 +16224,7 @@ paths:
                   - id
                   - gameId
                   - teamId
+                  - kind
                   - unitId
                   - unitName
                   - channel
@@ -15507,6 +16254,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15567,6 +16316,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15627,6 +16378,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15687,6 +16440,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15818,9 +16573,17 @@ paths:
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                   teamId:
+                    nullable: true
                     type: string
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  kind:
+                    default: order
+                    type: string
+                    enum:
+                      - order
+                      - stop
+                      - stopEnded
                   unitId:
                     nullable: true
                     type: string
@@ -15887,6 +16650,7 @@ paths:
                   - id
                   - gameId
                   - teamId
+                  - kind
                   - unitId
                   - unitName
                   - channel
@@ -15916,6 +16680,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -15976,6 +16742,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16036,6 +16804,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16096,6 +16866,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16187,6 +16959,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16247,6 +17021,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16307,6 +17083,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16367,6 +17145,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16550,6 +17330,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16610,6 +17392,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16670,6 +17454,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16820,6 +17606,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16880,6 +17668,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -16940,6 +17730,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17112,6 +17904,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17172,6 +17966,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17232,6 +18028,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17357,6 +18155,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17533,6 +18333,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17593,6 +18395,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17653,6 +18457,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17713,6 +18519,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17893,6 +18701,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -17953,6 +18763,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18013,6 +18825,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18073,6 +18887,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18164,6 +18980,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18224,6 +19042,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18284,6 +19104,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18344,6 +19166,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18449,6 +19273,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18509,6 +19335,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18569,6 +19397,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18629,6 +19459,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -18865,6 +19697,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -19134,6 +19968,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -19194,6 +20030,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -19254,6 +20092,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -19314,6 +20154,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -19397,6 +20239,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -19814,6 +20658,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -20521,6 +21367,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -20581,6 +21429,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -20641,6 +21491,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -20701,6 +21553,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -20835,6 +21689,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -20895,6 +21751,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -20955,6 +21813,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -21015,6 +21875,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -21694,6 +22556,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -21754,6 +22618,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -21814,6 +22680,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -21874,6 +22742,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -21964,6 +22834,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22024,6 +22896,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22084,6 +22958,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22144,6 +23020,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22265,6 +23143,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22457,6 +23337,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22730,6 +23612,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22790,6 +23674,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22850,6 +23736,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -22910,6 +23798,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23181,6 +24071,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23241,6 +24133,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23301,6 +24195,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23361,6 +24257,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23451,6 +24349,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23511,6 +24411,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23571,6 +24473,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23631,6 +24535,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23909,6 +24815,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -23969,6 +24877,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24029,6 +24939,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24089,6 +25001,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24174,6 +25088,17 @@ paths:
                       frontLine:
                         default: false
                         type: boolean
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
                       contestLevels:
                         default:
                           - 2
@@ -24274,6 +25199,8 @@ paths:
                     required:
                       - captureLevels
                       - frontLine
+                      - frontZoneId
+                      - frontFill
                       - contestLevels
                       - captureDelay
                       - scoring
@@ -24415,6 +25342,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24577,6 +25506,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24637,6 +25568,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24697,6 +25630,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24757,6 +25692,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24892,6 +25829,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -24952,6 +25891,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25012,6 +25953,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25072,6 +26015,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25174,6 +26119,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25284,6 +26231,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25344,6 +26293,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25404,6 +26355,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25464,6 +26417,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25568,6 +26523,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25628,6 +26585,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25688,6 +26647,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25748,6 +26709,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25839,6 +26802,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25899,6 +26864,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -25959,6 +26926,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -26019,6 +26988,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -26224,6 +27195,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -26425,6 +27398,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -26485,6 +27460,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -26545,6 +27522,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -26624,6 +27603,17 @@ paths:
                     type: string
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  frontZoneId:
+                    default: null
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  frontFill:
+                    default: 0.25
+                    type: number
+                    minimum: 0
+                    maximum: 0.8
                   sectors:
                     type: array
                     items:
@@ -26726,6 +27716,8 @@ paths:
                   - enabled
                   - attackerTeamId
                   - baseZoneId
+                  - frontZoneId
+                  - frontFill
                   - sectors
                   - active
                   - line
@@ -26754,6 +27746,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -26830,6 +27824,17 @@ paths:
                     type: string
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  frontZoneId:
+                    default: null
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  frontFill:
+                    default: 0.25
+                    type: number
+                    minimum: 0
+                    maximum: 0.8
                   sectors:
                     type: array
                     items:
@@ -26932,6 +27937,8 @@ paths:
                   - enabled
                   - attackerTeamId
                   - baseZoneId
+                  - frontZoneId
+                  - frontFill
                   - sectors
                   - active
                   - line
@@ -26960,6 +27967,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -27020,6 +28029,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -27080,6 +28091,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -27180,6 +28193,17 @@ paths:
                     type: string
                     format: uuid
                     pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  frontZoneId:
+                    default: null
+                    nullable: true
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  frontFill:
+                    default: 0.25
+                    type: number
+                    minimum: 0
+                    maximum: 0.8
                   sectors:
                     type: array
                     items:
@@ -27282,6 +28306,8 @@ paths:
                   - enabled
                   - attackerTeamId
                   - baseZoneId
+                  - frontZoneId
+                  - frontFill
                   - sectors
                   - active
                   - line
@@ -27310,6 +28336,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -27370,6 +28398,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -27430,6 +28460,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -27811,6 +28843,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -28200,6 +29234,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -28260,6 +29296,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -28320,6 +29358,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -28709,6 +29749,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -28769,6 +29811,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -28829,6 +29873,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29206,6 +30252,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29266,6 +30314,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29326,6 +30376,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29487,6 +30539,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29667,6 +30721,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29727,6 +30783,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29787,6 +30845,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -29847,6 +30907,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30049,6 +31111,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30248,6 +31312,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30308,6 +31374,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30427,6 +31495,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30487,6 +31557,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30547,6 +31619,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30607,6 +31681,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30717,6 +31793,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30816,6 +31894,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30876,6 +31956,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30936,6 +32018,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -30996,6 +32080,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31111,6 +32197,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31171,6 +32259,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31231,6 +32321,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31291,6 +32383,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31527,6 +32621,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31664,6 +32760,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31724,6 +32822,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31784,6 +32884,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31844,6 +32946,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -31946,6 +33050,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32006,6 +33112,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32066,6 +33174,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32126,6 +33236,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32321,6 +33433,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32381,6 +33495,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32441,6 +33557,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32501,6 +33619,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32592,6 +33712,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32652,6 +33774,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32712,6 +33836,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32772,6 +33898,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -32927,6 +34055,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33098,6 +34228,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33158,6 +34290,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33218,6 +34352,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33278,6 +34414,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33460,6 +34598,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33520,6 +34660,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33580,6 +34722,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33640,6 +34784,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33737,6 +34883,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33797,6 +34945,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33857,6 +35007,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -33917,6 +35069,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34008,6 +35162,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34068,6 +35224,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34128,6 +35286,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34188,6 +35348,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34285,6 +35447,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34345,6 +35509,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34405,6 +35571,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34465,6 +35633,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34601,6 +35771,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34661,6 +35833,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34721,6 +35895,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34781,6 +35957,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34876,6 +36054,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -34936,6 +36116,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35070,6 +36252,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35130,6 +36314,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35190,6 +36376,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35250,6 +36438,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35411,6 +36601,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35471,6 +36663,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35531,6 +36725,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35591,6 +36787,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35835,6 +37033,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35895,6 +37095,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -35955,6 +37157,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -36015,6 +37219,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -36880,6 +38086,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -38020,6 +39228,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -38080,6 +39290,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -38140,6 +39352,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -38200,6 +39414,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39347,6 +40563,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39407,6 +40625,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39467,6 +40687,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39527,6 +40749,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39617,6 +40841,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39677,6 +40903,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39737,6 +40965,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -39797,6 +41027,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -40700,6 +41932,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -40760,6 +41994,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -40820,6 +42056,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -40880,6 +42118,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -41749,6 +42989,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -41809,6 +43051,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -41869,6 +43113,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -41929,6 +43175,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -42817,6 +44065,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -42877,6 +44127,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -42937,6 +44189,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -42997,6 +44251,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -43899,6 +45155,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -43959,6 +45217,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -44019,6 +45279,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -44079,6 +45341,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -44170,6 +45434,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -44230,6 +45496,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -44290,6 +45558,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -44350,6 +45620,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -45244,6 +46516,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -45304,6 +46578,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -45364,6 +46640,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -45424,6 +46702,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -45989,6 +47269,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46049,6 +47331,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46109,6 +47393,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46169,6 +47455,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46676,6 +47964,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46736,6 +48026,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46796,6 +48088,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46856,6 +48150,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46939,6 +48235,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -46999,6 +48297,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47059,6 +48359,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47119,6 +48421,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47273,6 +48577,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47333,6 +48639,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47393,6 +48701,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47453,6 +48763,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47586,6 +48898,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47646,6 +48960,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47706,6 +49022,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47766,6 +49084,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -47896,6 +49216,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48082,6 +49404,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48142,6 +49466,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48226,6 +49552,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48286,6 +49614,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48440,6 +49770,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48500,6 +49832,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48560,6 +49894,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48620,6 +49956,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48828,6 +50166,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48888,6 +50228,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -48948,6 +50290,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49008,6 +50352,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49209,6 +50555,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49269,6 +50617,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49329,6 +50679,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49389,6 +50741,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49479,6 +50833,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49539,6 +50895,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49599,6 +50957,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49659,6 +51019,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49760,6 +51122,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49820,6 +51184,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49880,6 +51246,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -49940,6 +51308,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50071,6 +51441,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50131,6 +51503,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50191,6 +51565,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50300,6 +51676,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50360,6 +51738,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50420,6 +51800,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50510,6 +51892,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50570,6 +51954,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50630,6 +52016,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50739,6 +52127,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50799,6 +52189,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50859,6 +52251,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -50957,6 +52351,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51017,6 +52413,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51077,6 +52475,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51183,6 +52583,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51243,6 +52645,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51303,6 +52707,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51363,6 +52769,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51493,6 +52901,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51553,6 +52963,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51613,6 +53025,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -51673,6 +53087,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -52855,6 +54271,17 @@ paths:
                             enum:
                               - notify
                               - end
+                          frontZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          frontFill:
+                            default: 0.25
+                            type: number
+                            minimum: 0
+                            maximum: 0.8
                         required:
                           - attackerTeamId
                           - baseZoneId
@@ -52864,6 +54291,8 @@ paths:
                           - defendersDrain
                           - timeLimitMin
                           - onVictory
+                          - frontZoneId
+                          - frontFill
                         additionalProperties: false
                     required:
                       - rules
@@ -53149,6 +54578,26 @@ paths:
                   flagFront:
                     default: false
                     type: boolean
+                  flagFrontZone:
+                    default: null
+                    nullable: true
+                    type: object
+                    properties:
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
+                    required:
+                      - frontZoneId
+                      - frontFill
+                    additionalProperties: false
                   messages:
                     type: array
                     items:
@@ -53250,6 +54699,7 @@ paths:
                   - br
                   - overlays
                   - flagFront
+                  - flagFrontZone
                   - messages
                 additionalProperties: false
         "400":
@@ -53271,6 +54721,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53331,6 +54783,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53391,6 +54845,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53502,6 +54958,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53562,6 +55020,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53622,6 +55082,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53682,6 +55144,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53800,6 +55264,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53860,6 +55326,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -53920,6 +55388,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -55105,6 +56575,17 @@ paths:
                                 enum:
                                   - notify
                                   - end
+                              frontZoneId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              frontFill:
+                                default: 0.25
+                                type: number
+                                minimum: 0
+                                maximum: 0.8
                             required:
                               - attackerTeamId
                               - baseZoneId
@@ -55114,6 +56595,8 @@ paths:
                               - defendersDrain
                               - timeLimitMin
                               - onVictory
+                              - frontZoneId
+                              - frontFill
                             additionalProperties: false
                         required:
                           - rules
@@ -55399,6 +56882,26 @@ paths:
                       flagFront:
                         default: false
                         type: boolean
+                      flagFrontZone:
+                        default: null
+                        nullable: true
+                        type: object
+                        properties:
+                          frontZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          frontFill:
+                            default: 0.25
+                            type: number
+                            minimum: 0
+                            maximum: 0.8
+                        required:
+                          - frontZoneId
+                          - frontFill
+                        additionalProperties: false
                       messages:
                         type: array
                         items:
@@ -55500,6 +57003,7 @@ paths:
                       - br
                       - overlays
                       - flagFront
+                      - flagFrontZone
                       - messages
                     additionalProperties: false
                   tracks:
@@ -55539,6 +57043,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -55599,6 +57105,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -55659,6 +57167,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -55762,6 +57272,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -55822,6 +57334,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -55882,6 +57396,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -57046,6 +58562,17 @@ paths:
                             enum:
                               - notify
                               - end
+                          frontZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          frontFill:
+                            default: 0.25
+                            type: number
+                            minimum: 0
+                            maximum: 0.8
                         required:
                           - attackerTeamId
                           - baseZoneId
@@ -57055,6 +58582,8 @@ paths:
                           - defendersDrain
                           - timeLimitMin
                           - onVictory
+                          - frontZoneId
+                          - frontFill
                         additionalProperties: false
                     required:
                       - rules
@@ -57340,6 +58869,26 @@ paths:
                   flagFront:
                     default: false
                     type: boolean
+                  flagFrontZone:
+                    default: null
+                    nullable: true
+                    type: object
+                    properties:
+                      frontZoneId:
+                        default: null
+                        nullable: true
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      frontFill:
+                        default: 0.25
+                        type: number
+                        minimum: 0
+                        maximum: 0.8
+                    required:
+                      - frontZoneId
+                      - frontFill
+                    additionalProperties: false
                   messages:
                     type: array
                     items:
@@ -57441,6 +58990,7 @@ paths:
                   - br
                   - overlays
                   - flagFront
+                  - flagFrontZone
                   - messages
                 additionalProperties: false
         "401":
@@ -57462,6 +59012,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -57522,6 +59074,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -57582,6 +59136,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -57691,6 +59247,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -57751,6 +59309,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -57811,6 +59371,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -57871,6 +59433,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -59047,6 +60611,17 @@ paths:
                                 enum:
                                   - notify
                                   - end
+                              frontZoneId:
+                                default: null
+                                nullable: true
+                                type: string
+                                format: uuid
+                                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                              frontFill:
+                                default: 0.25
+                                type: number
+                                minimum: 0
+                                maximum: 0.8
                             required:
                               - attackerTeamId
                               - baseZoneId
@@ -59056,6 +60631,8 @@ paths:
                               - defendersDrain
                               - timeLimitMin
                               - onVictory
+                              - frontZoneId
+                              - frontFill
                             additionalProperties: false
                         required:
                           - rules
@@ -59341,6 +60918,26 @@ paths:
                       flagFront:
                         default: false
                         type: boolean
+                      flagFrontZone:
+                        default: null
+                        nullable: true
+                        type: object
+                        properties:
+                          frontZoneId:
+                            default: null
+                            nullable: true
+                            type: string
+                            format: uuid
+                            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                          frontFill:
+                            default: 0.25
+                            type: number
+                            minimum: 0
+                            maximum: 0.8
+                        required:
+                          - frontZoneId
+                          - frontFill
+                        additionalProperties: false
                       messages:
                         type: array
                         items:
@@ -59442,6 +61039,7 @@ paths:
                       - br
                       - overlays
                       - flagFront
+                      - flagFrontZone
                       - messages
                     additionalProperties: false
                   tracks:
@@ -59481,6 +61079,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -59541,6 +61141,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED
@@ -59601,6 +61203,8 @@ paths:
                           - NOT_FOUND
                           - EMAIL_TAKEN
                           - BAD_CREDENTIALS
+                          - MAIL_OFF
+                          - RESET_INVALID
                           - RATE_LIMITED
                           - CONFLICT
                           - GAME_ARCHIVED

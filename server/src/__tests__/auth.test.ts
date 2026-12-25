@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { resetToken, verifyReset } from '../auth/reset.js';
 import { SUPERADMIN, testApp, uniqueEmail } from './helpers.js';
 
 let app: FastifyInstance;
@@ -121,5 +122,43 @@ describe('authentification orga', () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { authorization: 'Bearer nimportequoi' } });
     expect(res.statusCode).toBe(401);
     expect(res.json().error.code).toBe('UNAUTHENTICATED');
+  });
+});
+
+describe('mot de passe oublié (D141)', () => {
+  const post = (url: string, payload: object) => app.inject({ method: 'POST', url: `/api/v1/auth/${url}`, remoteAddress: '10.9.8.7', payload });
+
+  it('sans serveur d\'envoi : refus clair', async () => {
+    app.mail = null;
+    expect((await post('forgot-password', { email: uniqueEmail() })).json().error.code).toBe('MAIL_OFF');
+  });
+
+  it('un lien change le mot de passe une seule fois et déconnecte les appareils ; rien ne dit si l\'adresse existe', async () => {
+    const sent: Array<{ to: string; text: string }> = [];
+    app.mail = async (m) => void sent.push(m);
+    const email = uniqueEmail();
+    const session = (await register(email)).json().token;
+    expect((await post('forgot-password', { email: uniqueEmail() })).statusCode).toBe(204);
+    expect(sent).toHaveLength(0);
+    expect((await post('forgot-password', { email })).statusCode).toBe(204);
+    expect((await post('forgot-password', { email })).statusCode).toBe(204);
+    expect(sent.map((m) => m.to)).toEqual([email]);
+
+    const token = /\/console\/reset#(\S+)/.exec(sent[0]!.text)![1]!;
+    const password = 'nouveau-mot-de-passe';
+    expect((await post('reset-password', { token: `${token.slice(0, -2)}xx`, password })).json().error.code).toBe('RESET_INVALID');
+    expect((await post('reset-password', { token, password })).statusCode).toBe(204);
+    expect((await post('reset-password', { token, password: 'encore-un-autre' })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { authorization: `Bearer ${session}` } })).statusCode).toBe(401);
+    expect((await post('login', { email, password: 'motdepasse-solide' })).statusCode).toBe(401);
+    expect((await post('login', { email, password })).statusCode).toBe(200);
+  });
+
+  it('un lien expire', () => {
+    const account = { id: '11111111-1111-4111-8111-111111111111', passwordHash: 'x' };
+    const token = resetToken('s', account, 0);
+    expect(verifyReset('s', account, token, 59 * 60_000)).toBe(true);
+    expect(verifyReset('s', account, token, 61 * 60_000)).toBe(false);
+    expect(verifyReset('s', { ...account, passwordHash: 'y' }, token, 0)).toBe(false);
   });
 });

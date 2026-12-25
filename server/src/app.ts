@@ -75,6 +75,7 @@ import { WebhookService } from './integrations/webhooks/service.js';
 import { webhookRoutes } from './integrations/webhooks/routes.js';
 import { exportRoutes } from './integrations/exports/routes.js';
 import { externalRefRoutes } from './integrations/refs/routes.js';
+import { createMailer, type SendMail } from './auth/mail.js';
 import { replayRoutes } from './replay/routes.js';
 import { ReplayService } from './replay/service.js';
 
@@ -82,6 +83,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     db: Db;
     config: Config;
+    /** Envoi d'e-mails ; null si SMTP_URL est vide. */
+    mail: SendMail | null;
     io: LiveServer;
     live: LiveService;
     objects: ObjectService;
@@ -123,6 +126,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
   const { db, sql } = createDb(config.DATABASE_URL);
   app.decorate('db', db);
   app.decorate('config', config);
+  app.decorate('mail', createMailer(config));
   app.decorateRequest('principal', null);
   app.addHook('onClose', async () => {
     await sql.end();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message, Order } from '@bse/shared';
-import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, orderGroups, orderTargets, ordersToAck, threadOf, threadOfOrder } from './model';
+import { applyAck, applyRead, endStops, isUnread, mergeMessages, mergeOrders, orderGroups, orderTargets, ordersToAck, threadOf, threadOfOrder } from './model';
 
 const msg = (over: Partial<Message>): Message => ({
   id: 'm1', gameId: 'g', channel: 'team', teamId: 'A', unitId: null, recipientMembershipId: null,
@@ -32,12 +32,19 @@ describe('file hors ligne', () => {
 
 describe('ordres', () => {
   const order: Order = {
+    kind: 'order',
     id: 'o', gameId: 'g', teamId: 'A', unitId: null, unitName: null, channel: null, senderMembershipId: 'cdt', senderName: 'Cdt',
     body: 'Go', position: null, createdAt: '2026-01-01T10:00:00Z', recipients: [{ membershipId: 'me', name: 'Moi', ackAt: null }],
   };
   it('accusé de réception', () => {
     expect(ordersToAck([order], 'me')).toHaveLength(1);
     expect(ordersToAck(applyAck([order], { orderId: 'o', membershipId: 'me', ackAt: 'now' }), 'me')).toHaveLength(0);
+  });
+  it('arrêt de jeu : à accuser jusqu\'à la reprise (D142)', () => {
+    const stop: Order = { ...order, kind: 'stop', teamId: null, senderMembershipId: null };
+    expect(ordersToAck([stop], 'me')).toHaveLength(1);
+    expect(ordersToAck(endStops([order, stop]), 'me')).toEqual([order]);
+    expect(threadOfOrder(stop, 'me', ['team', 'orga'])).toBe('orga');
   });
   it('chaque ordre se range dans sa discussion (D122)', () => {
     const tabs = ['team', 'unit', 'orga', 'dm'];

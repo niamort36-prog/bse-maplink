@@ -40,7 +40,15 @@
     "deleteHint": "Permanently deletes your organiser account, your terrains and flag QR codes, and the games where you are the only organiser (with their replays). Shared games stay with their other organisers. Cannot be undone.",
     "deletePassword": "Password, to confirm",
     "deleteConfirm": "Permanently delete my account",
-    "deleted": "Account deleted."
+    "deleted": "Account deleted.",
+    "forgot": "Forgot your password?",
+    "forgotHint": "We email you a link to choose a new password, valid for one hour.",
+    "forgotSend": "Send me the link",
+    "forgotSent": "If an account exists for this address, the link will arrive shortly. Check your spam folder too.",
+    "reset": "New password",
+    "resetSubmit": "Save the password",
+    "resetDone": "Password changed. Your devices have been signed out: sign in with the new one.",
+    "resetNoToken": "This link is incomplete. Request a new one."
   },
   "console": {
     "title": "Organiser console",
@@ -284,6 +292,8 @@
     "FORBIDDEN": "Action not allowed.",
     "NOT_FOUND": "Not found.",
     "EMAIL_TAKEN": "An account already exists with this email.",
+    "MAIL_OFF": "Email is not set up on this server: contact its administrator.",
+    "RESET_INVALID": "This link has expired or was already used. Request a new one.",
     "BAD_CREDENTIALS": "Wrong email or password.",
     "RATE_LIMITED": "Too many attempts, try again in a minute.",
     "INTERNAL": "Server error.",
@@ -580,6 +590,28 @@
     "allGroups": "All",
     "sendTo_one": "Send the order to {{count}} player",
     "sendTo_other": "Send the order to {{count}} players"
+  },
+  "stop": {
+    "title": "Game stop",
+    "message": "Message to players",
+    "defaultBody": "Game stopped. Cease fire and stay where you are.",
+    "hint": "The game is paused. The alert covers every player's screen until they tap “Roger”.",
+    "send": "Stop the game",
+    "stopped": "Game stopped",
+    "again": "New message",
+    "resume": "Resume the game",
+    "resumed": "The game resumes",
+    "waiting": "Game stop: {{body}}",
+    "everyone": "All players"
+  },
+  "front": {
+    "title": "Front line",
+    "zone": "Front line limits",
+    "free": "Free (no zone)",
+    "fill": "Team colours inside the zone: {{n}}%",
+    "zoneHint": "The line stops at the zone's edges and each team colours its part. At 0%, only the line shows.",
+    "freeHint": "Choose a zone to keep the line inside it and colour the part each team holds.",
+    "noZone": "To keep the line inside a zone, first draw a zone visible to all teams (Live → Zones)."
   },
   "orbat": {
     "title": "ORBAT",

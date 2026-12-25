@@ -45,7 +45,7 @@ import { captureMap } from '../map/capture';
 import { useSettings } from '../state/settings';
 import { describeEntry } from '../zones/JournalPanel';
 import type { UnitDisplay, Viewer } from '../live/features';
-import { arrowNames } from '../flags/model';
+import { arrowNames, frontOf } from '../flags/model';
 import { UnitFilterPanel } from '../live/UnitFilterPanel';
 import { elapsed, MARKER_COLORS, Timeline, type TimelineMarker } from './Timeline';
 
@@ -209,7 +209,8 @@ export function ReplayView({ meta, tracks, version, loading, ensure, ensureAll, 
     [view, colors, meta.teams, tr],
   );
   const flagLocks = useMemo(() => new Set(activePerks.filter((a) => a.perkId === 'flagLock' && a.flagId && !(a.neutralizedAt && Date.parse(a.neutralizedAt) <= t)).map((a) => a.flagId!)), [activePerks, t]);
-  useFlagsLayer(map, flags, flagViewer, flagLocks, undefined, { captures: [], zoneDiameter: null, front: meta.flagFront });
+  const frontZone = useMemo(() => frontOf(meta.flagFrontZone, meta.flagFrontZone?.frontZoneId ? zonesAt(meta.zones, t) : []), [meta.flagFrontZone, meta.zones, t]);
+  useFlagsLayer(map, flags, flagViewer, flagLocks, undefined, { captures: [], zoneDiameter: null, front: meta.flagFront, ...frontZone });
   // Ruée (D87) : secteurs pris et ligne de front à l'instant affiché, d'après le journal.
   const rush = useMemo(() => (layers.rush ? rushAt(meta.rush?.rules ?? null, meta.events, t) : null), [meta.rush, meta.events, t, layers.rush]);
   const rushZones = useMemo(() => (rush ? zonesAt(meta.zones, t) : []), [rush, meta.zones, t]);

@@ -8,7 +8,7 @@ import { newId, RETRY_MS } from '../objects/outbox';
 import { readCache, writeCache } from '../offline/localCache';
 import { visibleInterval } from '../map/power';
 import { notify, vibrate } from '../platform/notify';
-import { applyAck, applyRead, isUnread, mergeMessages, mergeOrders, ordersToAck, threadOf, upsertMessage, upsertOrder, type PendingSend, type ThreadKey } from './model';
+import { applyAck, applyRead, endStops, isUnread, mergeMessages, mergeOrders, ordersToAck, threadOf, upsertMessage, upsertOrder, type PendingSend, type ThreadKey } from './model';
 
 /** File hors ligne des messages et ordres (§7) : persistée, envoyée dans l'ordre. */
 const usePending = create<{ list: PendingSend[]; push: (p: PendingSend) => void; done: (p: PendingSend) => void }>()(
@@ -28,7 +28,7 @@ interface Options {
   as: Identity;
   me: { membershipId: string | null; name: string; teamId: string | null; unitId: string | null };
   /** Libellés des notifications (déjà traduits). */
-  labels: { order: string };
+  labels: { order: string; stop?: string };
 }
 
 /**
@@ -112,12 +112,16 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
       setOrders((l) => upsertOrder(l, o));
       if (o.recipients.some((r) => r.membershipId === meId)) {
         vibrate([200, 100, 200]);
-        void notify(`${labels.order} — ${o.senderName}`, o.body, `order-${o.id}`);
+        void notify(`${o.kind === 'stop' ? (labels.stop ?? labels.order) : labels.order} — ${o.senderName}`, o.body, `order-${o.id}`);
       }
     };
     const onRead = (r: { messageId: string; membershipId: string }) => setMessages((l) => applyRead(l, r));
     const onAck = (a: { orderId: string; membershipId: string; ackAt: string }) => setOrders((l) => applyAck(l, a));
+    const onStatus = (s: { gameId: string; status: string }) => {
+      if (s.gameId === gameId && s.status !== 'paused') setOrders(endStops);
+    };
     socket.on('connect', onConnect);
+    socket.on('game:status', onStatus);
     socket.on('message:new', onMessage);
     socket.on('message:read', onRead);
     socket.on('order:new', onOrder);
@@ -126,13 +130,14 @@ export function useChat({ socket, gameId, as, me, labels }: Options) {
     window.addEventListener('online', onConnect);
     return () => {
       socket.off('connect', onConnect);
+      socket.off('game:status', onStatus);
       socket.off('message:new', onMessage);
       socket.off('message:read', onRead);
       socket.off('order:new', onOrder);
       socket.off('order:ack', onAck);
       window.removeEventListener('online', onConnect);
     };
-  }, [socket, gameId, as, meId, flush, refresh, labels.order]);
+  }, [socket, gameId, as, meId, flush, refresh, labels.order, labels.stop]);
 
   const send = useCallback(
     (body: Omit<SendMessage, 'id'>): string | null => {

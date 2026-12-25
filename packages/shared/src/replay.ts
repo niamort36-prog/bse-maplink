@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { frontFields } from './front.js';
 import { distanceMeters } from './geo.js';
 import { liveTeamSchema, liveUnitSchema, type LiveMember, type LiveSnapshot, type LiveUnit, type PlayerStatus } from './live.js';
 import { mapObjectSchema, type MapObject } from './map-objects.js';
@@ -93,6 +94,8 @@ export const replayMetaSchema = z.object({
   overlays: z.array(overlaySchema).default([]),
   /** Ligne de front des drapeaux affichée pendant la partie (D91). */
   flagFront: z.boolean().default(false),
+  /** Zone et remplissage de cette ligne (D143). Absents des exports plus anciens. */
+  flagFrontZone: z.object(frontFields).nullable().default(null),
   messages: z.array(messageSchema),
 });
 export type ReplayMeta = z.infer<typeof replayMetaSchema>;

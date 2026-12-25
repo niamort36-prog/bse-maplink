@@ -11,9 +11,11 @@ import {
   gameListItemSchema,
   gameSchema,
   memberSchema,
+  orderSchema,
   rankSchema,
   ranksInputSchema,
   statusChangeSchema,
+  stopGameSchema,
   teamInputSchema,
   teamPatchSchema,
   teamSchema,
@@ -154,6 +156,30 @@ export const gameRoutes: FastifyPluginAsyncZod = async (app) => {
       }
       await applyGameStatus(app, game, to);
       return loadGame(app.db, game.id);
+    },
+  );
+
+  app.post(
+    '/games/:gameId/stop',
+    {
+      preHandler: requireAccount,
+      schema: {
+        tags: ['parties'],
+        summary: 'Arrêt de jeu : pause et alerte plein écran à tous les joueurs, à accuser comme un ordre (D142)',
+        description: 'Le jeu reprend en repassant la partie « en cours ». Déjà en pause : seule l\'alerte part.',
+        security,
+        params: gameParams,
+        body: stopGameSchema,
+        response: { 200: orderSchema, 409: apiErrorSchema },
+      },
+    },
+    async (req) => {
+      const game = await requireGameOrga(app.db, req.principal, req.params.gameId);
+      if (game.status !== 'running' && game.status !== 'paused') throw new HttpError(409, 'BAD_TRANSITION', "La partie n'est pas en cours.");
+      const order = await app.chat.stopGame(game.id, req.body);
+      // Renvoi d'un ancien arrêt, le jeu ayant repris depuis : on ne remet pas en pause.
+      if (game.status === 'running' && order.kind === 'stop') await applyGameStatus(app, game, 'paused');
+      return order;
     },
   );
 

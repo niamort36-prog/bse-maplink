@@ -419,7 +419,10 @@ export class FlagService {
 
   async rules(gameId: string) {
     const [g] = await this.db.select({ settings: games.settings }).from(games).where(eq(games.id, gameId));
-    return flagRulesOf((g?.settings as { flagRules?: unknown } | null)?.flagRules);
+    const settings = (g?.settings ?? {}) as { flagRules?: unknown; modes?: string[] };
+    const rules = flagRulesOf(settings.flagRules);
+    // Mode coupé : ni ligne de front ni terrain rempli par-dessus un autre mode.
+    return { ...rules, frontLine: rules.frontLine && !!settings.modes?.includes('flags') };
   }
 
   /** Captures en cours de la partie, vues par cet appelant (reprise après reconnexion). */
