@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, type LiveMember, type LiveUnit, type MapGeometry, type MapObject } from '@bse/shared';
-import { destination, distance, translate, type LonLat } from '@web/objects/geometry';
+import { bearing, destination, distance, translate, type LonLat } from '@web/objects/geometry';
 import { plain } from './emergency';
 import { insideLimits, insideRing, zoneRing } from './limits';
 import type { CampState, Limits, Plan } from './protocol';
@@ -38,7 +38,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('say'), channel: z.enum(['team', 'command', 'dm', 'discord']), to, text: z.string() }),
   z.object({ type: z.literal('order'), unit: z.string(), text: z.string(), place: place.nullable() }),
   z.object({ type: z.literal('addMarker'), icon: z.enum(ICON_KEYS), affiliation, label: z.string(), comment: z.string(), place, to }),
-  z.object({ type: z.literal('addDrawing'), shape: z.enum(['arrow', 'line', 'circle']), places: z.array(place).min(1).max(6), radiusM: z.number().nullable(), label: z.string(), affiliation, to }),
+  z.object({ type: z.literal('addDrawing'), shape: z.enum(['arrow', 'line', 'circle', 'polygon']), places: z.array(place).min(1).max(8), radiusM: z.number().nullable(), label: z.string(), affiliation, to }),
   z.object({ type: z.literal('moveMarker'), ref: z.string(), place }),
   z.object({ type: z.literal('removeMarker'), ref: z.string() }),
   z.object({ type: z.literal('remember'), text: z.string() }),
@@ -46,7 +46,7 @@ export const actionSchema = z.discriminatedUnion('type', [
 ]);
 export type Action = z.infer<typeof actionSchema>;
 /** `reason` d'abord : le modèle pèse la situation avant d'agir, et l'orga lit pourquoi. */
-export const replySchema = z.object({ reason: z.string(), actions: z.array(actionSchema).min(1).max(3) });
+export const replySchema = z.object({ reason: z.string(), actions: z.array(actionSchema).min(1).max(4) });
 
 export interface Context {
   state: CampState;
@@ -98,7 +98,10 @@ function refIn({ state, refs }: Context, text: string): string {
   const ref = /^[UMZFLPS]\d+\b/.exec(t)?.[0];
   if (ref) return ref;
   const named = (state.live?.units ?? []).filter((u) => u.name.toLowerCase() === t.toLowerCase());
-  return named.length === 1 ? refs.of('U', named[0]!.id) : t;
+  if (named.length === 1) return refs.of('U', named[0]!.id);
+  // « Bravo-1 », le joueur, au lieu de « Bravo », son unité.
+  const who = (state.live?.members ?? []).filter((m) => m.unitId && [m.callsign, m.nickname].some((n) => n?.toLowerCase() === t.toLowerCase()));
+  return who.length === 1 ? refs.of('U', who[0]!.unitId!) : t;
 }
 
 /** Unité nommée en tête d'un texte : « Alpha 1, avancez » désigne Alpha 1, pas Alpha. */
@@ -170,6 +173,22 @@ export function discordProblem(state: CampState, text: string): string | null {
   if (/ case [a-z]{1,2} ?\d{1,3} /.test(t)) return 'sur Discord, aucune case du quadrillage';
   const copied = state.messages.some((m) => m.senderMembershipId !== me && plain(m.body).trim().split(' ').length >= COPIED_WORDS && t.includes(plain(m.body)));
   return copied ? 'sur Discord, aucune copie d\'un message de joueur' : null;
+}
+
+const MIN_AREA_M2 = 200;
+/** Sommets rangés autour du centre : donnés dans le désordre par le modèle, ils feraient une zone croisée. */
+function around(points: readonly LonLat[]): LonLat[] {
+  const center: LonLat = [points.reduce((a, p) => a + p[0], 0) / points.length, points.reduce((a, p) => a + p[1], 0) / points.length];
+  return [...points].sort((a, b) => bearing(center, a) - bearing(center, b));
+}
+function areaOf(points: readonly LonLat[]): number {
+  const ring = around(points);
+  const o = ring[0]!;
+  const xy = ring.map((p) => {
+    const [d, b] = [distance(o, p), (bearing(o, p) * Math.PI) / 180];
+    return [d * Math.sin(b), d * Math.cos(b)] as const;
+  });
+  return Math.abs(xy.reduce((sum, [x, y], i) => sum + x * xy[(i + 1) % xy.length]![1] - xy[(i + 1) % xy.length]![0] * y, 0)) / 2;
 }
 
 /** Transforme une action de l'IA en envoi prêt pour MapLink, ou dit pourquoi elle est refusée. */
@@ -290,15 +309,21 @@ function plan(a: Action, ctx: Context): Plan {
       const color = { friend: '#3B82F6', hostile: '#EF4444', neutral: '#22C55E', unknown: '#FFD24D' }[a.affiliation];
       const circle = a.shape === 'circle';
       if (circle && points.length !== 1) refuse('un cercle n\'a qu\'un lieu');
+      const zone = a.shape === 'polygon';
+      if (zone && points.length < 3) refuse('une zone demande au moins trois lieux');
       if (!circle && points.length < 2) refuse('un trait demande au moins deux lieux');
+      if (zone && areaOf(points) < MIN_AREA_M2) refuse('cette zone est trop petite ou plate : écartez ses lieux');
       const radius = circle ? (a.radiusM ?? 0) : null;
       if (radius !== null && (radius < 5 || radius > MAX_OFFSET_M)) refuse(`rayon de ${radius} m impossible`);
       const goal = a.shape === 'arrow' && a.affiliation === 'friend' ? goalAt(a.places.at(-1)!, points.at(-1)!) : null;
-      const crossing = circle ? null : pathProblem(ctx, points);
+      // Le chemin de l'ennemi et le bord d'une zone n'envoient personne à travers une zone interdite.
+      const walked = !circle && !zone && a.affiliation !== 'hostile';
+      const crossing = walked ? pathProblem(ctx, points) : null;
       if (crossing) refuse(crossing);
-      const geometry: MapGeometry = circle ? { type: 'Point', coordinates: points[0]! } : { type: 'LineString', coordinates: points };
+      const ring = zone ? around(points) : [];
+      const geometry: MapGeometry = circle ? { type: 'Point', coordinates: points[0]! } : zone ? { type: 'Polygon', coordinates: [[...ring, ring[0]!]] } : { type: 'LineString', coordinates: points };
       const style = mapObjectStyleSchema.parse({ affiliation: a.affiliation, color, radius });
-      return { ...base, path: 'objects', body: { id, kind: a.shape, geometry, style, label, ...share(a.to) }, text: `${{ arrow: 'Flèche', line: 'Ligne', circle: 'Cercle' }[a.shape]}${label ? ` « ${label} »` : ''}`, points, isPath: !circle, goal };
+      return { ...base, path: 'objects', body: { id, kind: a.shape, geometry, style, label, ...share(a.to) }, text: `${{ arrow: 'Flèche', line: 'Ligne', circle: 'Cercle', polygon: 'Zone' }[a.shape]}${label ? ` « ${label} »` : ''}`, points, isPath: walked, goal };
     }
     case 'moveMarker': {
       canDraw();

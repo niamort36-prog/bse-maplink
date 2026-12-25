@@ -55,6 +55,19 @@ describe('actions de l\'IA', () => {
     const arrow = (places: ReturnType<typeof at>[]): Action => ({ type: 'addDrawing', shape: 'arrow', places, radiusM: null, label: '', affiliation: 'friend', to: null });
     expect(refusal(arrow([at('U1'), at('U1', 90, 900)]))).toContain('zone interdite');
     expect(ok(arrow([at('U1'), at('Z1')])).body).toMatchObject({ kind: 'arrow', shareScope: 'team' });
+    // Un ennemi, lui, peut venir par une zone interdite.
+    expect(ok({ ...arrow([at('U1'), at('Z1')]), affiliation: 'hostile' } as Action)).toMatchObject({ isPath: false });
+    // Coins donnés dans le désordre : la zone est fermée et ne se croise pas.
+    const zone = (places: ReturnType<typeof at>[]): Action => ({ type: 'addDrawing', shape: 'polygon', places, radiusM: null, label: 'Secteur', affiliation: 'friend', to: null });
+    const { geometry } = ok(zone([45, 225, 135, 315].map((b) => at('U1', b, 40)))).body as { geometry: { type: string; coordinates: number[][][] } };
+    expect(geometry.type).toBe('Polygon');
+    const ring = geometry.coordinates[0]!;
+    expect(ring).toHaveLength(5);
+    expect(ring[4]).toEqual(ring[0]);
+    const right = ring.slice(0, 4).map((p, i) => p[0]! > ring[(i + 2) % 4]![0]!);
+    expect(right.filter(Boolean)).toHaveLength(2);
+    expect(refusal(zone([at('U1'), at('U1', 90, 50)]))).toContain('au moins trois lieux');
+    expect(refusal(zone([at('U1'), at('U1', 90, 50), at('U1', 90, 80)]))).toContain('trop petite');
   });
 
   it('donne un ordre à une unité ou à toute l\'équipe, avec sa position', () => {

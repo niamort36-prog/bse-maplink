@@ -2317,3 +2317,16 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Une négation n'écarte plus que son morceau de phrase : « pick-up à 200 m, ils ne nous ont pas vus » est un signalement.
 - « Blessé » et « hémorragie » restent traités en urgence réelle : choix antérieur, inchangé.
 - Limites : une tournure hors des listes n'est pas reconnue ; un tir autorisé dans une tournure inconnue ne serait pas bloqué.
+
+## D158 — Commandant IA : officier, zones et axes d'attaque
+
+- Dix nouveaux comptes rendus types : 6 appels sur 13 par « QG » ou « Commandement » ignorés, un prisonnier laissé seul 5 fois sur 5, un chef hors
+  combat pris pour une équipe perdue, un véhicule suspect inventé à partir d'une clairière inondée.
+- Le nom du poste (QG, commandement, commandant, PC, TOC) appelle l'IA seulement quand on s'adresse à lui : « on est au QG » ne l'appelle pas.
+- Nouvelles situations dans `cases.ts` : tireur isolé, prisonnier, intrusion radio, panne, chef hors combat, carte fausse, fatigue, documents trouvés.
+  Le code trace lui-même ce qui presse, avant l'appel à l'IA : zone battue par le tireur, zone de danger de 100 m autour d'un piège, axe ennemi,
+  véhicule immobilisé, lieu impraticable et nouveau lieu. Un ordre qui mène dans la zone battue est refusé.
+- L'IA dessine aussi des zones (`polygon`, 3 à 8 lieux, sommets remis en ordre par le code). Un ordre d'attaque avec un lieu trace son axe, une fois.
+  Ce sont des dessins d'équipe, pas des zones de l'orga : `server/` et `web/` inchangés. Ils sont retirés après 30 min.
+- « Sonné », « incohérent », « désorienté » rejoignent les mots d'urgence réelle : dans le doute, c'est réel.
+- Limites : une situation hors des listes n'est pas entendue sans appeler l'IA ; le modèle reste parfois maladroit dans ses manœuvres.

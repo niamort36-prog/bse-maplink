@@ -1,9 +1,12 @@
 import type { LiveUnit } from '@bse/shared';
 import { destination, distance } from '@web/objects/geometry';
 import { describe, expect, it } from 'vitest';
+import { calls } from '../profile';
+import { asksDrawing } from '../tactics';
+import { DEFAULT_EMERGENCY_WORDS, isEmergency } from '../emergency';
 import { clears, forbidden, grantsFire, handle, holdsFire, kindsOf, type Case, type Env, type Open } from '../cases';
 import { readReport } from '../reports';
-import { CENTER, member, message, NOW, state, uuid } from './helpers';
+import { CENTER, marker, member, message, NOW, state, uuid } from './helpers';
 
 const unit = (n: number, name: string, symbol = 'infantry'): LiveUnit => ({ ...state().live!.units[0]!, id: uuid(n), name, symbol, leaderMembershipId: null });
 const at = (deg: number, m: number) => {
@@ -15,7 +18,7 @@ const camp = (units: Array<[LiveUnit, ReturnType<typeof at> | null]>) => {
   s.live = { ...s.live!, units: units.map(([u]) => u), members: units.map(([u, position], i) => member(i + 1, { callsign: `${u.name}-1`, unitId: u.id, position })) };
   return s;
 };
-const env = (s: ReturnType<typeof camp>): Env => ({ s, now: NOW, ref: (u) => `U${s.live!.units.indexOf(s.live!.units.find((x) => x.id === u.id)!) + 1}`, landmark: () => 'la crête', rally: () => ({ ref: 'P9', name: 'le bois' }), taken: new Set() });
+const env = (s: ReturnType<typeof camp>): Env => ({ s, now: NOW, ref: (u) => `U${s.live!.units.indexOf(s.live!.units.find((x) => x.id === u.id)!) + 1}`, landmark: () => 'la crête', mark: () => 'M1', rally: () => ({ ref: 'P9', name: 'le bois' }), taken: new Set() });
 const said = (s: ReturnType<typeof camp>, body: string): Case => {
   const who = s.live!.members[0]!;
   const m = { ...message(1, body), senderMembershipId: who.membershipId, senderName: who.callsign! };
@@ -35,13 +38,18 @@ describe('situations reconnues sans appeler le commandant', () => {
       ['On a perdu le visuel et le tracking MapLink de Charlie-1 depuis 12 minutes', 'lost'], ['Bravo ne répond plus', 'lost'],
       ['On est passés en BLACK sur les fumigènes et RED sur les munitions', 'ammo'],
       ['Le GPS nous affiche dans la mer, on est aveugles sur la carte', 'jam'],
+      ['Alpha-1 est touché, hors jeu. Je prends le lead ou j\'attends ?', 'leader'],
+      ['Un tir isolé a ricoché. On est cloués derrière un muret', 'sniper'], ['On a un adverse qui a jeté son arme et lève les mains', 'prisoner'],
+      ['Un individu demande la position de Charlie-2 avec un vieil indicatif. Possible écoute', 'intrusion'], ['On vient de crever, le véhicule est immobilisé sur la route', 'breakdown'],
+      ['Un objet cylindrique métallique relié à un boîtier numérique', 'trap'], ['Il n\'arrive plus à suivre la cadence', 'fatigue'],
+      ['Sur MapLink la clairière paraît dégagée, mais en réalité elle est inondée', 'terrain'], ['On a trouvé une caisse et une carte papier annotée', 'intel'],
     ] as const) expect(kindsOf(body)[0], body).toBe(kind);
     expect(kindsOf('Véhicule civil blanc à 200 m. On demande la conduite à tenir.')).toEqual(['request']);
     expect(kindsOf('Convoi ennemi arrive, direction le bunker d\'Alpha')).toEqual(['threat']);
   });
 
   it('rien dans une conversation ordinaire', () => {
-    for (const body of ['Bien reçu', 'On fait mouvement vers le nord', 'Aucun civil ici', 'Notre drone survole la ferme', 'On a perdu le contact avec l\'ennemi', 'C\'est juste un promeneur', 'On demande à Bravo de venir', 'Il fait noir', 'Quelqu\'un a une batterie ?', 'Une bonne embuscade, bravo']) expect(kindsOf(body), body).toEqual([]);
+    for (const body of ['Bien reçu', 'On fait mouvement vers le nord', 'Aucun civil ici', 'Notre drone survole la ferme', 'On a perdu le contact avec l\'ennemi', 'C\'est juste un promeneur', 'On demande à Bravo de venir', 'Il fait noir', 'Quelqu\'un a une batterie ?', 'Une bonne embuscade, bravo', 'On se rend au point rouge', 'Notre sniper est en place', 'Il ne répond plus de façon claire', 'J\'ai trouvé mes gants']) expect(kindsOf(body), body).toEqual([]);
   });
 });
 
@@ -124,5 +132,68 @@ describe('marche à suivre', () => {
     e.taken = new Set([uuid(50), uuid(51)]);
     expect(handle(alpha, e).must).toMatchObject([{ unit: { name: 'Bravo' }, ref: 'U1' }]);
     expect(handle(charlie, e).must).toMatchObject([{ unit: { name: 'Alpha' }, text: expect.stringContaining('dans 3 min') as unknown }, { unit: { name: 'Charlie' } }]);
+  });
+
+  it('tireur isolé : zone battue tracée, personne n\'y est envoyé', () => {
+    const s = camp([[unit(50, 'Bravo'), at(0, 0)], [unit(51, 'Alpha'), at(270, 300)]]);
+    const c = said(s, 'Un tir isolé a ricoché derrière nous, probablement depuis le clocher à 400 mètres au Sud. On est cloués derrière un muret');
+    const h = handle({ ...c, at: CENTER }, env(s));
+    expect(h.draw).toMatchObject([{ action: { shape: 'polygon', affiliation: 'hostile' } }, { action: { label: 'Tireur probable', affiliation: 'unknown' } }]);
+    expect(h.draw[0]!.points).toHaveLength(4);
+    const open: Open[] = [{ kind: 'sniper', c: { ...c, at: CENTER }, at: NOW }];
+    const go = (to: ReturnType<typeof destination>) => forbidden(open, s, 'Avancez', { unitId: uuid(51), from: null, to });
+    expect(go(destination(CENTER, 180, 200))).toContain('zone battue');
+    expect(go(destination(CENTER, 270, 200))).toBeNull();
+  });
+
+  it('prisonnier : jamais laissé seul', () => {
+    const s = camp([[unit(50, 'Alpha'), at(0, 0)], [unit(51, 'Bravo'), at(270, 200)]]);
+    const h = handle(said(s, 'Un adverse a jeté son arme et lève les mains. On en fait quoi ?'), env(s));
+    expect(h.must).toMatchObject([{ unit: { name: 'Alpha' }, ref: null }, { unit: { name: 'Bravo' }, ref: 'U1' }]);
+    for (const t of [' laissez le sur place ', ' ne perdez pas de temps avec lui ']) expect(h.ban!.re.test(t), t).toBe(true);
+    for (const t of [' laissez le assis ', ' ne le laissez pas seul ']) expect(h.ban!.re.test(t), t).toBe(false);
+  });
+
+  it('débordement : flèche de l\'ennemi, le menacé fait face, le guetteur guide, un autre prend de côté', () => {
+    const s = camp([[unit(50, 'Charlie'), at(20, 260)], [unit(51, 'Alpha'), at(0, 0)], [unit(52, 'Bravo'), at(270, 150)]]);
+    s.objects = [marker(1, destination(CENTER, 0, 200), { style: { ...marker(1, CENTER).style, affiliation: 'hostile' } })];
+    const h = handle(said(s, 'Les hostiles se replient non pas vers la vallée, mais vers le flanc droit d\'Alpha. Alpha ne peut pas les voir. Au contact d\'Alpha dans moins de 2 minutes !'), env(s));
+    expect(h.must.map((m) => m.unit.name)).toEqual(['Alpha', 'Charlie', 'Bravo']);
+    expect(h.must[0]!.text).toMatch(/dans 2 min.*flanc droit/);
+    expect(h.draw).toMatchObject([{ action: { shape: 'arrow', affiliation: 'hostile', label: 'Axe ennemi vers Alpha' } }]);
+  });
+
+  it('la carte est fausse : ancien lieu impraticable, nouveau lieu calculé, aucun véhicule inventé', () => {
+    const s = camp([[unit(50, 'Echo'), at(0, 0)]]);
+    s.objects = [];
+    const c = said(s, 'Sur MapLink la clairière au point d\'extraction paraît dégagée, mais en réalité elle est inondée et traversée par des lignes électriques. Impossible d\'y faire poser un véhicule. On a un champ sec à 300 mètres au Nord-Ouest, mais moins abrité.');
+    expect(c.report).toBeNull();
+    const h = handle({ ...c, at: CENTER }, env(s));
+    expect(h.draw.map((d) => ('label' in d.action ? d.action.label : ''))).toEqual(['Impraticable (vu sur place)', 'Extraction : nouveau lieu, à reconnaître']);
+    expect(Math.round(distance(CENTER, h.must[0]!.at!))).toBe(300);
+    expect(h.text).toContain('danger');
+  });
+
+  it('chef hors combat : celui qui parle commande ; un joueur sonné reste une urgence réelle', () => {
+    const s = camp([[unit(50, 'Alpha'), at(0, 0)], [unit(51, 'Bravo'), at(270, 150)]]);
+    const h = handle(said(s, 'Alpha-2 est touché, hors jeu. Je prends le lead ou j\'attends ?'), env(s));
+    expect(h.must[0]!.text).toContain('Alpha-1 prend le commandement');
+    expect(h.fallback).toContain('vous prenez le commandement');
+    expect(isEmergency('il est sonné et ne répond plus de façon cohérente', DEFAULT_EMERGENCY_WORDS)).toBe(true);
+    expect(isEmergency('la cloche sonne', DEFAULT_EMERGENCY_WORDS)).toBe(false);
+  });
+});
+
+describe('demande de tracé', () => {
+  it('reconnaît une zone ou un axe à dessiner', () => {
+    for (const t of ['Tracez-nous une zone à tenir', 'Mettez sur la carte la zone à éviter', 'Trace les axes d\'attaque', 'Dessine une flèche vers le nord']) expect(asksDrawing(t), t).toBe(true);
+    for (const t of ['On est dans la zone', 'Bravo tient le secteur nord', 'On demande un marqueur hostile sur la carte']) expect(asksDrawing(t), t).toBe(false);
+  });
+});
+
+describe('appelé par le nom de son poste', () => {
+  it('QG, commandement, PC : seulement quand on lui parle', () => {
+    for (const t of ['QG, ici Delta-1. On a trouvé un hangar', 'Commandement, on fait quoi ?', 'QG de Bravo-1, on est en place', 'Commandement ici Alpha', 'Alpha-1 pour QG, on bouge', 'On fait quoi maintenant, QG ?', 'vautour on arrive']) expect(calls(t, 'Vautour'), t).toBe(true);
+    for (const t of ['On est au QG', 'On s\'est posés au QG dans le hangar', 'Le commandement a dit non', 'Alpha-1 de Bravo-1, je suis en place']) expect(calls(t, 'Vautour'), t).toBe(false);
   });
 });

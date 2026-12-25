@@ -138,13 +138,16 @@ manuels publics :
 - Vous jouez ? « Masquer » le camp adverse, et passez-le en Autonome : ses ordres attendraient sinon un clic que vous ne voyez pas.
 
 **À dire aux joueurs**
-- Pour lui parler : son indicatif dans « Équipe », une question dans « Commandement », ou un message privé. **Il ne lit pas le canal d'une unité.**
+- Pour lui parler : son indicatif, ou « QG, », « Commandement, », « PC, » en s'adressant à lui, dans « Équipe » (« on est au QG » ne l'appelle pas), une question dans « Commandement », ou un message privé. **Il ne lit pas le canal d'une unité.**
 - Pour signaler un indice : « je vois une lumière à 300 m, azimut 276 » dans « Équipe », sans l'appeler. Le point est calculé depuis **la position
   du joueur sur la carte**, marqué « à vérifier », et une seule unité va voir. S'il manque la distance ou l'azimut, l'IA les demande.
 - Envoyés voir quelque chose : répondez dans « Équipe », sans l'appeler. Il demande ce que vous voyez à votre arrivée, relance toutes les 2 min
   (3 messages au plus), et attend si vous écrivez « attendez ». « Bien reçu » ne compte pas comme un compte rendu.
 - Situations entendues sans l'appeler, dans « Équipe » : demande de tir, civils, « touché » sous le feu, équipe coincée, piège, drone, équipe perdue,
-  munitions, brouillage, ennemi en approche. Dites-le avec ces mots simples, en nommant l'unité concernée.
+  munitions, brouillage, ennemi en approche, tireur isolé, prisonnier, intrusion radio, véhicule en panne, chef hors combat, carte fausse, homme épuisé,
+  documents ennemis trouvés. Dites-le avec ces mots simples, en nommant l'unité concernée.
+- « Tracez-nous une zone à tenir », « mettez les axes d'attaque sur la carte » : il dessine zones, cercles, flèches. Un ordre d'attaque avec un lieu
+  trace son axe tout seul. Ses zones durent 30 min ; ce ne sont pas des zones officielles, que seul l'orga peut créer.
 - **Demande de tir** : il refuse tant que vous n'avez pas dit qui c'est (« identifiés, ce sont des ennemis »). Vous pouvez toujours riposter.
 - C'est une IA, qui raisonne sur une carte parfois ancienne. Ce que vous voyez sur place a raison contre elle : ne suivez jamais un ordre
   dangereux.

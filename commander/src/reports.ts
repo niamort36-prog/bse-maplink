@@ -1,9 +1,10 @@
 import type { LiveMember, LiveUnit, Message } from '@bse/shared';
 import { destination, distance, type LonLat } from '@web/objects/geometry';
-import { clauses, TRAP } from './cases';
+import { kindsOf, type Kind } from './cases';
 import { plain } from './emergency';
 import { fatigueOf, maneuverUnits, menOf } from './forces';
 import { TIRED } from './fatigue';
+import { clauses, geometry, TRAP } from './radio';
 import type { CampState } from './protocol';
 
 /*
@@ -41,31 +42,20 @@ const WHAT: ReadonlyArray<[RegExp, string]> = [
 ];
 const HOSTILE = /\b(?:contacts?|ennemis?|ennemies?|hostiles?)\b/;
 const SEEN = /\b(?:vois|voit|voyons|apercois|apercoit|entends|entend|entendons|repere|observe|observons|remarque|signale|distingue|detecte|il y a|(?:j ai|on a|nous avons) (?:une?|du|des|de la|vu|vue|entendu|repere|apercu))\b/;
-const NOT_SEEN = /\b(?:ne|n|pas(?! (?:loin|tres loin))|aucune?|rien|zero)\b/;
-const SIDES: Record<string, number> = { nord: 0, 'nord est': 45, est: 90, 'sud est': 135, sud: 180, 'sud ouest': 225, ouest: 270, 'nord ouest': 315 };
-/** « À 300 m de la ferme » part de la ferme, pas du joueur. */
-const ELSEWHERE = '(?! (?:de|du|d|des) (?!moi|nous|notre|ma|mon|nos))';
-const MAX_M = 2000;
+const NOT_SEEN = /\b(?:ne|n|pas(?! (?:loin|tres loin))|aucune?|rien|zero|impossible)\b/;
 
-function geometry(text: string): { distanceM: number | null; bearingDeg: number | null } {
-  // « 1,5 km » et « 276° » : avant que `plain` n'efface la virgule et le degré.
-  const t = plain(text.replace(/(\d)[.,](\d)/g, '$1virgule$2').replace(/°/g, ' degres ').replace(/(\d)(?=(?:k?m|m[eè]tres?|kilom)\b)/gi, '$1 '));
-  const d = new RegExp(` (\\d+(?:virgule\\d+)?) (km|kilometres?|m|metres?)\\b${ELSEWHERE}`).exec(t);
-  const meters = d && Number(d[1]!.replace('virgule', '.')) * (d[2]!.startsWith('k') ? 1000 : 1);
-  const a = /\b(?:azimuts?|azimuth|cap)(?: (?:a|au|de|du|le))? (\d{1,3})\b/.exec(t) ?? / (\d{1,3}) degres?\b/.exec(t) ?? / dans (?:mon|le|notre|son) (\d{3})(?! (?:m|metres?|km)\b)\b/.exec(t) ?? / au (\d{3})(?! (?:m|metres?|km)\b)\b/.exec(t);
-  const side = new RegExp(` (?:au|a l|plein|cote|direction|vers le|vers l) ((?:nord|sud)(?: est| ouest)?|est|ouest)\\b${ELSEWHERE}`).exec(t);
-  const deg = a ? Number(a[1]) : side ? SIDES[side[1]!]! : null;
-  return { distanceM: meters && meters <= MAX_M ? meters : null, bearingDeg: deg !== null && deg <= 360 ? deg % 360 : null };
-}
+/** Ces messages citent des choses vues sans signaler un contact : `cases.ts` les marque à sa façon. */
+const ELSEHOW: readonly Kind[] = ['terrain', 'intel', 'prisoner', 'breakdown', 'intrusion'];
 
 const FRESH_MS = 3 * 60_000;
 
 /** Signalement contenu dans un message, ou null. `before` : les précédents, qu'un « 300 m, azimut 276 » peut compléter. */
 export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId' | 'senderName'>, sender: LiveMember | undefined, before: readonly Report[], now: number): Report | null {
-  if (!sender || !m.senderMembershipId) return null;
+  if (!sender || !m.senderMembershipId || kindsOf(m.body).some((k) => ELSEHOW.includes(k))) return null;
   const t = plain(m.body);
   const where = geometry(m.body);
   // Une négation ne vaut que pour son morceau de phrase : « pick-up à 200 m, ils ne nous ont pas vus » reste un signalement.
+  // La distance compte dans la phrase qui dit la chose vue : « impossible d'y poser un véhicule. Un champ à 300 m » ne signale rien.
   const seen = clauses(m.body).filter((c) => !NOT_SEEN.test(c));
   const enemy = seen.some((c) => HOSTILE.test(c));
   const what = WHAT.find(([re]) => seen.some((c) => re.test(c)))?.[1] ?? (enemy ? 'Contact' : undefined);
@@ -74,7 +64,11 @@ export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId'
     where.distanceM ??= 0;
     where.bearingDeg ??= 0;
   }
-  const told = !!what && (what === 'Piège' || seen.some((c) => SEEN.test(c)) || (where.distanceM !== null && where.bearingDeg !== null)) && !(/\?\s*$/.test(m.body) && !/\b(?:je|j|on|nous)\b/.test(t));
+  const described = enemy ? where.distanceM !== null && where.bearingDeg !== null : m.body.split(/(?<=[.!?])\s+/).some((s) => {
+    const g = geometry(s);
+    return g.distanceM !== null && g.bearingDeg !== null && clauses(s).some((c) => !NOT_SEEN.test(c) && WHAT.some(([re]) => re.test(c)));
+  });
+  const told = !!what && (what === 'Piège' || described || seen.some((c) => SEEN.test(c))) && !(/\?\s*$/.test(m.body) && !/\b(?:je|j|on|nous)\b/.test(t));
   const open = before.filter((r) => r.byId === sender.membershipId && !r.p && now - r.at < FRESH_MS).at(-1);
   const completes = !what && open && (where.distanceM !== null || where.bearingDeg !== null);
   if (!told && !completes) return null;

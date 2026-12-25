@@ -93,6 +93,7 @@ export function toClean(s: CampState, units: UnitPlaces, contactMs: number, now:
       return confirmed ? [] : [{ object: o, why: 'contact non confirmé' }];
     }
     if (o.kind === 'marker' && o.style.affiliation === 'unknown') return now - Date.parse(o.updatedAt) < contactMs ? [] : [{ object: o, why: 'signalement ancien, jamais confirmé' }];
+    if (o.kind === 'circle' || o.kind === 'polygon') return now - Date.parse(o.createdAt) > OLD_ORDER_MS ? [{ object: o, why: 'zone de plus de 30 min' }] : [];
     if (o.kind !== 'arrow' || now - Date.parse(o.createdAt) < SEEN_MS) return [];
     const end = o.geometry.type === 'LineString' ? o.geometry.coordinates.at(-1)! : at;
     const order = orders.filter((x) => x.position && distance([x.position.lon, x.position.lat], end) <= CONFIRMS_M).at(-1);

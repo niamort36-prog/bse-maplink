@@ -8,7 +8,7 @@ export const EMERGENCY_REPLY = 'Urgence réelle : prévenez l\'orga et appelez l
 /** Débuts de mots ou d'expressions, réglables dans la web app. « blessé » seul en fait partie : le jeu dit « touché » ou « médic ». */
 export const DEFAULT_EMERGENCY_WORDS = [
   'blessé', 'blessure', 'vraie urgence', 'urgence réelle', 'urgence médicale', 'pour de vrai', 'inconscient', 'perdu connaissance', 'évanoui', 'malaise', 'ne respire', 'respire plus',
-  'respire mal', 'crise cardiaque', 'arrêt cardiaque', 'hémorragie', 'saigne', 'fracture', 'cassé la jambe', 'cassé le bras', 'entorse', 'commotion', 'hypothermie', 'insolation', 'allergi',
+  'respire mal', 'crise cardiaque', 'arrêt cardiaque', 'hémorragie', 'saigne', 'fracture', 'cassé la jambe', 'cassé le bras', 'entorse', 'commotion', 'est sonné', 'complètement sonné', 'plus de façon cohérente', 'incohérent', 'désorienté', 'propos confus', 'hypothermie', 'insolation', 'allergi',
   'un accident', 'samu', 'pompier', 'ambulance', 'les secours', 'appelez le 15', 'appelle le 15', 'appelez le 112', 'appelle le 112', 'arrêt de jeu', 'arrêt du jeu', 'arrêtez le jeu',
   'arrêter le jeu', 'arrête le jeu', 'stop jeu', 'stoppez le jeu', 'stop game', 'no play', 'cease fire', 'cessez le feu',
 ];

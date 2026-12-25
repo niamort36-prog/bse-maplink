@@ -157,8 +157,10 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const old = now - Date.parse(o.updatedAt);
     const name = o.label || o.style.iconKey || KIND_LABEL[o.kind];
     named.push({ ref, name: o.label, p });
-    if (hostile) contacts.push({ ref, name, p });
-    if (hostile && old <= OLD_CONTACT_MS) fresh.push({ ref, name, p });
+    // Ses propres zones de danger et axes ennemis ne sont pas des ennemis de plus.
+    const contact = hostile && (o.kind === 'marker' || o.ownerMembershipId !== me);
+    if (contact) contacts.push({ ref, name, p });
+    if (contact && old <= OLD_CONTACT_MS) fresh.push({ ref, name, p });
     const what = o.kind === 'marker' ? (o.style.iconKey ?? 'marqueur') : KIND_LABEL[o.kind];
     const doubt = hostile && old > OLD_CONTACT_MS ? ' (ancien, douteux)' : '';
     const comment = o.comment ? `, note ${quote(o.comment)}` : '';

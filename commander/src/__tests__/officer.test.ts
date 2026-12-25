@@ -988,6 +988,22 @@ describe('situations traitées sans appel', () => {
     expect(sent('blue', 'orders')).toEqual([]);
   });
 
+  it('ordre d\'attaque : son axe est tracé une seule fois, et un tracé oublié est redemandé', async () => {
+    await here();
+    const place = { ref: 'U1', bearingDeg: 0, distanceM: 90 };
+    const arrow = { type: 'addDrawing', shape: 'arrow', places: [{ ref: 'U1', bearingDeg: null, distanceM: null }, place], radiusM: null, label: 'Axe', affiliation: 'friend', to: null };
+    answer = () => act({ type: 'order', unit: 'Alpha', text: 'Attaquez la crête, à couvert.', place }, arrow);
+    camps.all.A.talk('Alpha attaque la crête');
+    await until(() => expect(sent('blue', 'objects')).toMatchObject([{ kind: 'arrow', label: 'Axe d\'attaque Alpha', style: { affiliation: 'friend' } }]));
+    await until(() => expect(camps.all.A.view().thinking).toBe(false));
+    expect(sent('blue', 'objects')).toHaveLength(1);
+    const corners = [45, 135, 225, 315].map((bearingDeg) => ({ ref: 'Joueur1', bearingDeg, distanceM: 40 }));
+    answer = (p) => (p.includes('Il manque le tracé demandé') ? act({ ...arrow, shape: 'polygon', places: corners, label: 'À tenir' }) : act(speak('Je trace.')));
+    camps.all.A.talk('Trace une zone à tenir autour d\'Alpha');
+    await until(() => expect(sent('blue', 'objects').at(-1)).toMatchObject({ kind: 'polygon', label: 'À tenir' }));
+    expect(said().filter((t) => t === 'Je trace.')).toHaveLength(1);
+  });
+
   it('IA en panne : la réponse part quand même', async () => {
     await here();
     answer = () => 'pas du JSON';
