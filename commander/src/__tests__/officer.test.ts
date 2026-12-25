@@ -824,6 +824,50 @@ describe('signalement d\'un joueur', () => {
     expect(prompts).toHaveLength(1);
   });
 
+  it('attend le compte rendu : demande à l\'arrivée, relance, écoute la réponse sans être appelé', async () => {
+    here();
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    const act = (...actions: object[]) => JSON.stringify({ reason: 'r', actions });
+    const speak = (text: string) => ({ type: 'say', channel: 'team', to: null, text });
+    answer = (p) =>
+      p.includes('compte rendu que vous attendiez') ? act(speak('Un campeur, parfait.'), order('all'))
+      : p.includes('sans rien vous dire') ? act({ type: 'none', reason: 'rien' })
+      : p.includes('arrive près de') ? act(speak('Alpha, que voyez-vous ?'), order('Alpha'))
+      : act(speak('Une lumière ? Fixe ou mobile ?'), { ...order('Alpha'), place: { ref: 'S1', bearingDeg: null, distanceM: null } });
+    tell('blue', REPORT);
+    const said = () => sent('blue', 'messages').map((m) => m.body);
+    await until(() => expect(said()).toContain('Alpha, que voyez-vous ?'));
+    expect(sent('blue', 'orders')).toMatchObject([{ body: 'Observez ce point. Votre compte rendu dans « Équipe ».' }]);
+    // Relance : le modèle se tait, la question part quand même.
+    await until(() => expect(said()).toContain('Alpha, vous y êtes. Qu\'est-ce que vous voyez ?'));
+    const calls = prompts.length;
+    tell('blue', 'Bien reçu');
+    tell('blue', 'C\'est un campeur avec une lampe');
+    await until(() => expect(said()).toContain('Un campeur, parfait.'));
+    const last = prompts.at(-1)!.messages[1]!.content;
+    expect(prompts.length).toBeLessThanOrEqual(calls + 2);
+    expect(last.slice(last.indexOf('À TRAITER MAINTENANT'))).not.toContain('Bien reçu');
+    // Un compte rendu ne met pas toute l'équipe en marche, et plus rien n'est relancé.
+    expect(sent('blue', 'orders')).toHaveLength(1);
+    const total = said().length;
+    await pause(600);
+    expect(said()).toHaveLength(total);
+  });
+
+  it('en Validation, l\'attente ne commence qu\'au clic', async () => {
+    here();
+    await enter('A', 'blue', 'Faucon');
+    answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'say', channel: 'team', to: null, text: 'Vu.' }, { ...order('Alpha'), place: { ref: 'S1', bearingDeg: null, distanceM: null } }] });
+    tell('blue', REPORT);
+    const waiting = () => camps.all.A.view().proposals.find((p) => p.plan.path === 'orders');
+    await until(() => expect(waiting()).toBeDefined());
+    await pause(150);
+    expect(prompts).toHaveLength(1);
+    await camps.all.A.decide(waiting()!.id, true);
+    await until(() => expect(journal().some((e) => e.text === 'Suivi : Alpha, arrivé sur place')).toBe(true));
+  });
+
   it('en Validation, le marqueur attend le clic ; en Muet, rien', async () => {
     here();
     await enter('A', 'blue', 'Faucon');

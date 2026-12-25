@@ -32,7 +32,7 @@ describe('signalements des joueurs', () => {
     expect(read('Je vois une lumière à 300 m de la ferme')).toMatchObject({ distanceM: null, p: null });
     const old = member(1, { callsign: 'Loup', position: { ...loup.position!, recordedAt: ago(10) } });
     expect(read('je vois une lumière à 300m azimut 276', [], old)).toMatchObject({ distanceM: 300, p: null });
-    expect(instructions(half, null, null, null, 'dm')).toMatch(/Une seule action[^]*"dm" à Loup[^]*demandez la distance/);
+    expect(instructions(half, null, null, null, 'dm')).toMatch(/Une seule action[^]*"dm" à Loup[^]*vous manque la distance/);
   });
 
   it('envoie voir la reco, sinon la plus proche, jamais une unité fatiguée ni celle qui regarde déjà', () => {

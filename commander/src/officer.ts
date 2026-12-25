@@ -12,10 +12,11 @@ import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
 import { TIRED } from './fatigue';
 import { fatigueOf, reliefs } from './forces';
+import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
 import { instructions, readReport, reportName, scout, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
 import { middle, quote } from './summary';
-import type { Alert, CampView, Entry, Plan, Proposal, Side } from './protocol';
+import type { Alert, CampState, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import type { Ground } from './terrain/ground';
 
@@ -33,6 +34,9 @@ export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watch
 const MAX_SENDS_PER_MINUTE = 12;
 const MAX_JOURNAL = 200;
 const MAX_REPORTS = 10;
+const MAX_MISSIONS = 5;
+/** Après un compte rendu, la conversation reste ouverte : le commandant a pu poser une question. */
+const TALK_MS = 5 * 60_000;
 /** En dessous, deux signalements parlent de la même chose. */
 const SAME_REPORT_M = 60;
 const MAX_NOTES = 12;
@@ -78,6 +82,13 @@ export class Officer {
   /** Unités dont la fatigue est déjà signalée, jusqu'à ce qu'elles aient récupéré. */
   private tired = new Set<string>();
   private effortSavedAt = 0;
+  /** Unités envoyées voir quelque chose, dont il attend le compte rendu. */
+  private missions: Mission[] = [];
+  /** Ordres de ce genre pas encore partis (ils attendent peut-être un clic), par identifiant. */
+  private recon = new Map<string, Pick<Mission, 'what' | 'target' | 'goal' | 'unitName'>>();
+  private followUps: Array<{ mission: Mission; why: Exclude<Nudge, 'lost'> }> = [];
+  /** Messages d'une unité envoyée, par identifiant de message. */
+  private answers = new Map<string, { mission: Mission; answer: Answer }>();
 
   constructor(
     readonly side: Side,
@@ -214,6 +225,9 @@ export class Officer {
     this.discordAsked = [];
     this.events = [];
     this.proposals = [];
+    this.recon.clear();
+    this.followUps = [];
+    this.answers.clear();
   }
 
   /** Partie quittée ou équipe changée : rien ne doit suivre le bot de l'autre côté. Les alertes, elles, restent. */
@@ -228,6 +242,7 @@ export class Officer {
     this.cleaned.clear();
     this.tired.clear();
     this.commander.reports = [];
+    this.missions = [];
     this.last = null;
     this.reportDue = false;
     this.initiativeAt = 0;
@@ -279,7 +294,9 @@ export class Officer {
       const asked = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const report = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.note(m) : null;
-      if (!asked && !(report && !report.hostile && this.ready && this.fresh(report))) {
+      const answered = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.answer(m) : null;
+      if (answered && !asked && (answered === 'ack' || answered === 'wait')) continue;
+      if (!asked && !answered && !(report && !report.hostile && this.ready && this.fresh(report))) {
         const event = report && !report.hostile ? null : chatEvent(m);
         if (event) this.notice(event);
         continue;
@@ -291,6 +308,42 @@ export class Officer {
         continue;
       }
       this.messages.push(m);
+      this.schedule(this.pace.groupMs);
+    }
+  }
+
+  /** Message d'une unité envoyée voir quelque chose : il est entendu sans appeler le commandant. */
+  private answer(m: Message): Answer | null {
+    const { state } = this.commander;
+    const mission = this.ready && state ? missionOf(this.missions, state, m.senderMembershipId) : null;
+    if (!mission) return null;
+    const now = Date.now() + this.commander.clockSkew;
+    const answer = readAnswer(m.body);
+    mission.heardAt = now;
+    if (answer === 'arrived') mission.arrivedAt ??= now;
+    // Il a parlé : plus de relance, mais la suite de la conversation est encore entendue.
+    if (answer === 'report') mission.nudges = MAX_NUDGES + 1;
+    this.followUps = this.followUps.filter((f) => f.mission !== mission);
+    if (answer !== 'ack' && answer !== 'wait') this.answers.set(m.id, { mission, answer });
+    return answer;
+  }
+
+  /** Demande le compte rendu à l'arrivée, relance, puis laisse tomber. */
+  private followMissions(state: CampState, now: number): void {
+    const { haste } = this.pace;
+    this.missions = this.missions.filter((m) => (now - m.sentAt) * haste < MISSION_MS && !(m.nudges > MAX_NUDGES && (now - m.heardAt) * haste > TALK_MS) && !replaced(m, state.orders));
+    for (const mission of this.missions) {
+      const why = nudge(mission, isThere(mission, state), now, haste);
+      if (!why) continue;
+      mission.heardAt = now;
+      mission.nudges++;
+      if (why === 'lost') {
+        this.log('decided', `${mission.unitName} n'a pas rendu compte après ${MAX_NUDGES} relances : le commandant cesse de relancer.`);
+        continue;
+      }
+      if (why === 'arrived') mission.arrivedAt = now;
+      this.log('received', `Suivi : ${mission.unitName}, ${why === 'arrived' ? 'arrivé sur place' : why === 'waiting' ? 'sur place, toujours sans compte rendu' : 'pas encore sur place'}`);
+      this.followUps.push({ mission, why });
       this.schedule(this.pace.groupMs);
     }
   }
@@ -455,6 +508,7 @@ export class Officer {
     if (!state || !this.ready) return;
     const serverNow = Date.now() + this.commander.clockSkew;
     for (const e of this.unacked()) this.notice(e);
+    this.followMissions(state, serverNow);
     for (const { unit, text } of reliefs(this.commander.situation().state!, serverNow)) {
       if (this.tired.has(unit.id)) continue;
       this.tired.add(unit.id);
@@ -522,12 +576,19 @@ export class Officer {
     const asked = [...directives, ...messages.map((m) => m.body), ...discord.map((m) => m.text)];
     // Des inconnus de Discord seuls à parler : la réponse reste sur Discord, quoi qu'ils demandent.
     const outsiders = discord.length > 0 && !directives.length && !messages.length && !events.length && !discord.some((m) => m.leader);
-    const hints = messages.flatMap((m) => this.commander.reports.filter((r) => r.id === m.id && !r.hostile).map((r) => ({ r, channel: m.channel as string })));
-    const onlyReport = hints.length > 0 && hints.length === messages.length && !directives.length && !events.length && !discord.length;
+    const follow = this.followUps.splice(0).filter((f) => this.ready && this.missions.includes(f.mission));
+    const answers = messages.flatMap((m) => {
+      const a = this.answers.get(m.id);
+      this.answers.delete(m.id);
+      return a ? [{ ...a, m, hostile: chatEvent({ ...m, channel: 'team' }) !== null }] : [];
+    });
+    const hints = messages.filter((m) => !answers.some((a) => a.m === m)).flatMap((m) => this.commander.reports.filter((r) => r.id === m.id && !r.hostile).map((r) => ({ r, channel: m.channel as string })));
+    /** Rien que des indices et leurs suites : une réponse, une seule unité, pas de manœuvre. */
+    const calm = messages.length + follow.length > 0 && hints.length + answers.length === messages.length && !answers.some((a) => a.hostile) && !directives.length && !events.length && !discord.length && !moved.length;
     // « surveiller » : les positions d'observation passent en premier.
-    this.commander.focus({ texts: onlyReport ? [`surveiller ${reportName(hints.at(-1)!.r)}`] : [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
+    this.commander.focus({ texts: calm && hints.length ? [`surveiller ${reportName(hints.at(-1)!.r)}`] : [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
     const { state, summary, terrain, refs, ground } = this.commander.situation();
-    if (!state || this.silence() || !(asked.length || events.length || moved.length)) {
+    if (!state || this.silence() || !(asked.length || events.length || moved.length || follow.length)) {
       this.commander.focus(null);
       if (this.events.length) this.scheduleInitiative();
       return;
@@ -536,9 +597,13 @@ export class Officer {
     const reports = hints.map(({ r, channel }) => {
       const ref = r.p && refs.of('S', r.id);
       const look = ref && ground?.askedRef === ref ? (terrain.asked.map((x) => /^(P\d+) observation/.exec(x)?.[1]).find((x) => x) ?? null) : null;
-      return instructions(r, ref, scout(state, r, serverNow), look, channel);
+      return instructions(r, ref, scout(state, r, serverNow, (u) => busy(this.missions, u)), look, channel, this.autonomous);
     });
-    const request = { reports, onlyReport, messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
+    for (const { m, mission, answer } of answers) {
+      const mark = mission.target && state.objects.find((o) => o.ownerMembershipId === state.profile.membershipId && o.style.affiliation === 'unknown' && distance(middle(o.geometry), mission.target!) < SAME_REPORT_M);
+      reports.push(answerText(mission, answer, m.senderName, m.channel, mark ? refs.of('M', mark.id) : null, this.whereIs(m.senderMembershipId)));
+    }
+    const request = { reports, calm, follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
     if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
     this.thinking = mine;
@@ -549,14 +614,29 @@ export class Officer {
       /** Second essai après un refus partiel : seul l'ordre manquant est attendu. */
       let partial = false;
       let said = false;
+      const fallbacks = [
+        ...hints.map(({ r, channel }) => ({ by: r.by, channel, text: `Bien reçu ${r.by}. Restez à couvert et observez.` })),
+        ...answers.map(({ m, mission, answer }) => ({ by: m.senderName, channel: m.channel as string, text: answer === 'report' ? `Merci ${m.senderName}, c'est noté.` : nudgeFallback(mission, 'arrived') })),
+        ...follow.map((f) => ({ by: '', channel: 'team', text: nudgeFallback(f.mission, f.why) })),
+      ];
+      const reported = answers.filter((a) => a.answer === 'report').map((a) => a.mission.unitId);
+      const tooMuch = (a: Action, plan: Plan | null): string | null => {
+        if (a.type === 'say') return null;
+        if (a.type === 'removeMarker' && reported.length) return null;
+        if (a.type !== 'order' || ordered.size) return 'un simple indice, une seule unité va voir';
+        if (hints.length) return null;
+        return !reported.length ? 'une question ne donne pas d\'ordre' : plan && !reported.includes(unitOf(plan) ?? '') ? 'un compte rendu ne déplace que l\'unité qui l\'a fait' : null;
+      };
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const reply = await this.brain.ask(this.side, directives.length ? 2 : asked.length ? 1 : 0, turns, replySchema, mine.signal);
+        const reply = await this.brain.ask(this.side, directives.length ? 2 : asked.length || follow.length ? 1 : 0, turns, replySchema, mine.signal);
         if (mine.signal.aborted) return;
         this.log('decided', reply.reason);
         const refusals: string[] = [];
         const accepted: string[] = [];
         let lostOrder = false;
-        for (const action of reply.actions) {
+        for (const raw of reply.actions) {
+          const looks = raw.type === 'order' && raw.place !== null && raw.unit !== 'all' && ((calm && hints.length > 0) || isRecon(raw.text));
+          const action = looks ? { ...raw, text: asksReport(raw.text) } : raw;
           const silence = this.silence();
           if (silence) return this.log('refused', `Rien n'est envoyé : ${silence}`);
           // Relu à chaque action : le terrain a pu changer pendant que le modèle réfléchissait.
@@ -565,8 +645,9 @@ export class Officer {
           const ctx = { ...now, state: now.state, discord: this.channelId !== null, now: Date.now() + this.commander.clockSkew, asked: directives };
           const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : null;
           const result = barred ? { refused: barred } : planAction(action, ctx);
-          if (onlyReport && ((action.type !== 'say' && action.type !== 'order') || (action.type === 'order' && ordered.size))) {
-            this.log('refused', `${describe(action)} : un simple indice, une seule unité va voir`);
+          const extra = calm ? tooMuch(action, 'plan' in result ? result.plan : null) : null;
+          if (extra) {
+            if (action.type !== 'none') this.log('refused', `${describe(action)} : ${extra}`);
             continue;
           }
           if (partial && (action.type !== 'order' || ('plan' in result && ordered.has(unitOf(result.plan))))) continue;
@@ -581,15 +662,22 @@ export class Officer {
             accepted.push(result.plan.text);
             if (action.type === 'order') ordered.add(unitOf(result.plan));
             said ||= action.type === 'say';
+            if (looks && action.type === 'order' && result.plan.points[0]) {
+              const r = hints.at(-1)?.r;
+              this.recon.set(result.plan.id, {
+                what: r ? `ce que ${r.by} a signalé (${r.what.toLowerCase()})` : `ce point (votre ordre : ${quote(raw.type === 'order' ? raw.text : '')})`, target: r?.p ?? null, goal: result.plan.points[0],
+                unitName: state.live?.units.find((u) => u.id === unitOf(result.plan))?.name ?? action.unit,
+              });
+            }
             await this.execute(result.plan);
           }
           if (mine.signal.aborted) return;
         }
         // Qui signale reçoit toujours une réponse, même si le modèle n'a pensé qu'à l'ordre.
-        for (const { r, channel } of onlyReport && !said ? hints : []) {
+        for (const { by, channel, text } of calm && !said ? fallbacks : []) {
           said = true;
           const now = this.commander.situation();
-          const reply = now.state && planAction({ type: 'say', channel: channel as 'team' | 'command' | 'dm', to: channel === 'dm' ? r.by : null, text: `Bien reçu ${r.by}. Restez à couvert et observez.` }, { ...now, state: now.state });
+          const reply = now.state && planAction({ type: 'say', channel: channel as 'team' | 'command' | 'dm', to: channel === 'dm' ? by : null, text }, { ...now, state: now.state });
           if (reply && 'plan' in reply) await this.execute(reply.plan);
           if (mine.signal.aborted) return;
         }
@@ -597,11 +685,13 @@ export class Officer {
         if (refusals.length < reply.actions.length) {
           if (moved.length) this.last = current;
           // Un ordre refusé parmi d'autres laisserait la manœuvre sans son assaut : il est redemandé, une fois.
-          if (!lostOrder || (!ordered.size && !onlyReport)) return;
+          if (!lostOrder || (!ordered.size && !calm)) return;
           partial = true;
           turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}\nCes ordres sont refusés :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRedonnez seulement les ordres refusés, corrigés d'après la raison. Si l'un d'eux n'est plus utile, "none".` });
           continue;
         }
+        // La réponse est déjà partie : seul un ordre peut encore manquer.
+        if (said) partial = true;
         turns.push({ role: 'user', content: `Vos actions viennent d'être refusées et rien n'est parti :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRecommencez autrement, en répondant à ce qui est à traiter.` });
       }
     } catch (err) {
@@ -614,7 +704,7 @@ export class Officer {
         this.commander.focus(null);
         this.restUntil = Date.now() + this.pace.restMs;
         this.onChange();
-        if (this.messages.length || this.directives.length || this.discordAsked.length) this.schedule(this.pace.groupMs);
+        if (this.messages.length || this.directives.length || this.discordAsked.length || this.followUps.length) this.schedule(this.pace.groupMs);
         else if (this.events.length) this.scheduleInitiative();
       }
     }
@@ -656,6 +746,16 @@ export class Officer {
     }
   }
 
+  /** L'ordre d'aller voir est parti : le compte rendu est attendu à partir de maintenant. */
+  private expectReport(plan: Plan): void {
+    const recon = this.recon.get(plan.id);
+    const unitId = unitOf(plan);
+    this.recon.delete(plan.id);
+    if (!recon || !unitId) return;
+    const now = Date.now() + this.commander.clockSkew;
+    this.missions = [...this.missions.filter((m) => m.unitId !== unitId), { ...recon, id: plan.id, unitId, sentAt: now, arrivedAt: null, heardAt: now, nudges: 0 }].slice(-MAX_MISSIONS);
+  }
+
   private async send(plan: Plan): Promise<'sent' | 'refused' | 'offline'> {
     this.sends = this.sends.filter((t) => Date.now() - t < 60_000);
     if (this.sends.length >= MAX_SENDS_PER_MINUTE) {
@@ -688,7 +788,10 @@ export class Officer {
       try {
         await this.commander.request(plan.path!, { method: plan.method, body: plan.body ?? undefined });
         this.log('sent', plan.text);
-        if (plan.path === 'orders') void this.tellPeers(plan);
+        if (plan.path === 'orders') {
+          void this.tellPeers(plan);
+          this.expectReport(plan);
+        }
         return 'sent';
       } catch (err) {
         const status = err instanceof ApiError ? err.status : 0;

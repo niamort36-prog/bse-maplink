@@ -81,26 +81,26 @@ export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId'
 export const reportName = (r: Report) => `${r.what} de ${r.by}`;
 
 /** Unité à envoyer voir : une reco d'abord, puis la plus proche ; jamais une unité fatiguée, ni celle qui regarde déjà s'il y en a une autre. */
-export function scout(s: CampState, r: Report, now: number): LiveUnit | null {
+export function scout(s: CampState, r: Report, now: number, busy: (u: LiveUnit) => boolean = () => false): LiveUnit | null {
   const watching = s.live?.members.find((m) => m.membershipId === r.byId)?.unitId;
   const far = (u: LiveUnit) => {
     const at = r.p && menOf(s, u.id).flatMap((m) => (m.position && m.status !== 'out' ? [distance([m.position.lon, m.position.lat], r.p!)] : []));
     return at?.length ? Math.min(...at) : Infinity;
   };
-  const rank = (u: LiveUnit) => (u.id === watching ? 2 : u.symbol === 'recon' ? 0 : 1);
+  const rank = (u: LiveUnit) => (busy(u) ? 3 : u.id === watching ? 2 : u.symbol === 'recon' ? 0 : 1);
   return maneuverUnits(s, now).filter((u) => (fatigueOf(s, u.id) ?? 0) < TIRED).sort((a, b) => rank(a) - rank(b) || far(a) - far(b))[0] ?? null;
 }
 
 /** Quoi faire d'un simple indice, en clair : essayé, sans cela le modèle conclut à l'ennemi et déplace toute l'équipe. */
-export function instructions(r: Report, ref: string | null, unit: LiveUnit | null, position: string | null, channel: string): string {
+export function instructions(r: Report, ref: string | null, unit: LiveUnit | null, position: string | null, channel: string, sure = false): string {
   const missing = [r.distanceM === null && 'la distance', r.bearingDeg === null && 'l\'azimut'].filter(Boolean).join(' et ');
-  const ask = missing ? `demandez ${missing} depuis sa position` : 'demandez si c\'est fixe ou mobile';
+  const ask = missing ? `Il vous manque ${missing} depuis sa position : demandez-le` : 'Posez-lui une question utile, une seule (fixe ou mobile ? combien ? depuis quand ?)';
   const to = channel === 'dm' ? `"say" en "dm" à ${r.by}` : `"say" en "${channel === 'command' ? 'command' : 'team'}"`;
   return [
-    `${r.by} signale : ${r.what.toLowerCase()}${ref ? `, au point ${ref}. Le code le marque sur la carte : ne posez ni marqueur ni dessin` : ', à un endroit encore inconnu'}.`,
+    `SIGNALEMENT À VÉRIFIER. ${r.by} signale : ${r.what.toLowerCase()}${ref ? `, au point ${ref}. Le code le marque sur la carte : ne posez ni marqueur ni dessin` : ', à un endroit encore inconnu'}.`,
     'On ne sait PAS ce que c\'est : allié, habitant, voiture ou adversaire. Dites « à identifier », jamais « ennemi » ni « contact ».',
     ref && unit ? 'Exactement deux actions :' : 'Une seule action :',
-    `1. ${to} : bien reçu ${r.by}, restez à couvert et observez ; ${ask}.`,
-    ...(ref && unit ? [`2. "order" à ${unit.name}, seule : aller observer ce point à distance, sans tirer, et rendre compte. "place" : {"ref":"${position ?? ref}","bearingDeg":null,"distanceM":null}. Les autres unités ne bougent pas.`] : []),
+    `1. ${to}, à ${r.by} : réagissez à ce qu'il voit ou entend, dites-lui de rester à couvert. ${ask}.${ref && unit ? (sure ? ` Dites-lui que ${unit.name} va voir, sans parler à ${unit.name} ici.` : ' Ne dites pas encore qui va voir : l\'orga doit valider.') : ''}`,
+    ...(ref && unit ? [`2. "order" à ${unit.name}, seule : aller observer ce point à distance, sans tirer. Dites ce que vous voulez savoir dans leur compte rendu (ce que c'est, et s'il y a quelqu'un : combien, ce qu'ils font). "place" : {"ref":"${position ?? ref}","bearingDeg":null,"distanceM":null}. Les autres unités ne bougent pas.`] : []),
   ].join('\n');
 }

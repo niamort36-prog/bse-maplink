@@ -2281,3 +2281,13 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   code refuse le reste. « Contact » ou « ennemi » garde la manœuvre normale, avec le point exact en plus. En Validation, marqueur et ordre attendent
   le clic. Le marqueur part comme un contact non confirmé, avec le même délai.
 - Limites : l'azimut est pris par rapport au nord de la carte ; une tournure hors de la liste n'est pas reconnue.
+
+## D155 — Commandant IA : attendre le compte rendu, parler moins robotique
+
+- Demande du propriétaire. `missions.ts` suit chaque unité envoyée observer ou vérifier : question à l'arrivée (60 m du poste, ou 120 m de ce
+  qu'il faut regarder), relance après 2 min de silence, « où en êtes-vous ? » après 6 min sans arriver, 3 messages au plus, oubli après 20 min
+  ou au premier ordre plus récent. Délais choisis, à régler à l'usage. En Validation, l'attente ne commence qu'au clic.
+- Le code tient l'attente et trie les réponses (accusé, « attendez », question, compte rendu) ; le modèle parle. S'il se tait, une phrase fixe part.
+  Un compte rendu ne déplace que l'unité qui l'a fait, sauf si elle annonce un contact. L'attente est en mémoire : un redémarrage l'oublie.
+- Ton : consigne de parler comme un chef humain, et ses trois derniers messages montrés pour qu'il change de tournure.
+- « C'est où ? » : distance et azimut sont calculés depuis celui qui demande ; le modèle donnait le poste d'observation à la place.
