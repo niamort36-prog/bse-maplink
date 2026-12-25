@@ -2224,3 +2224,13 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - `tick()` ne fait rien si un tour est déjà en cours. La vraie boucle (1 s) tournant aussi pendant les tests, un tour demandé était parfois
   ignoré, et le test échouait au hasard (CI du 25/12/2026, missions). Les tests passent par `runTick`, qui attend la fin du tour en cours.
 - Seuls les tests changent, pas le serveur. Vérifié avec une boucle de 5 ms : l'ancien test échoue 2 fois sur 3, le nouveau jamais sur 3.
+
+## D149 — Commandant IA : types d'unités, rôles et effectifs
+
+- Demande du propriétaire. `forces.ts` lit l'ORBAT en direct : niveau, icône, spécialistes, effectif en jeu. L'emploi de chaque unité est placé
+  à côté de la demande et passe avant la manœuvre du style. Sans lui, gemma4:26b envoyait l'équipe medic à l'assaut (2 fois sur 2) ; avec, jamais
+  (essayé sur les mêmes appels).
+- Le style engage une part des unités : on compte les équipes de feu, sans leur groupe en plus, sans le soutien ni les unités vides.
+- Le total des hommes est compté par le code : le modèle additionne mal.
+- L'IA désigne une unité par son nom : elle confondait la référence U1 (Alpha) et l'unité « Alpha 1 ». Un ordre qui nomme une autre unité que
+  celle visée est refusé, avec sa raison.

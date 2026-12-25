@@ -1,5 +1,6 @@
 import { gridCellAt, gridLayout, type LiveMember, type LiveUnit, type MapObject, type PlayerStatus, type Zone } from '@bse/shared';
 import { anchorOf, bearing, distance, type LonLat } from '@web/objects/geometry';
+import { kindOf, menOf, specialists, strength } from './forces';
 import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
@@ -208,18 +209,24 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const parent = u.parentId ? ` (dans ${unitRef(u.parentId)})` : '';
     const leader = members.find((m) => m.membershipId === u.leaderMembershipId);
     const chief = leader ? `chef ${nameOf(leader)}` : 'sans chef';
-    if (!own.length) return `${ref} ${u.name}${parent} : ${chief}, aucun homme en propre`;
-    const where = whereabouts(own);
+    const all = menOf(s, u.id);
+    const teams = units.filter((x) => x.parentId === u.id && menOf(s, x.id).length).map((x) => unitRef(x.id));
+    const head = `${ref} ${u.name}${parent} : ${[kindOf(u), chief].filter(Boolean).join(', ')}`;
+    if (!all.length) return `${head}, aucun homme`;
+    const total = teams.length ? [`${all.length} homme${all.length > 1 ? 's' : ''} en tout avec ${teams.join(', ')} (${headcount(all)}) ; un ordre à ${ref} vaut pour tous`] : [];
+    // Un groupe dont tous les hommes sont dans ses équipes se trouve au milieu d'elles.
+    const where = whereabouts(own.length ? own : all);
     if (where.p) {
       places.set(ref, where.p);
-      unitSpots.push({ ref, name: u.name, p: where.p });
+      if (own.length) unitSpots.push({ ref, name: u.name, p: where.p });
     }
-    return `${ref} ${u.name}${parent} : ${chief}, ${headcount(own)}, ${where.text}`;
+    return [head, ...total, own.length ? `${teams.length ? 'en propre : ' : ''}${headcount(own)}` : 'aucun homme en propre', specialists(own), where.text].filter(Boolean).join(', ');
   };
 
   const section = (title: string, list: readonly string[], empty: string) => lines.push('', `${title} :`, ...(list.length ? list : [empty]));
   const loose = members.filter((m) => !m.unitId || !units.some((u) => u.id === m.unitId));
-  section('UNITÉS', [...units.map(describe), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
+  const total = strength(s);
+  section('UNITÉS', [...(total ? [total] : []), ...units.map(describe), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
   section('ZONES', zoneLines, 'aucune');
   if (flagLines.length) section('DRAPEAUX', flagLines, 'aucun');
   section('MARQUEURS ET DESSINS', objectLines, 'aucun');

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, type LiveMember, type MapGeometry, type MapObject } from '@bse/shared';
+import { hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, type LiveMember, type LiveUnit, type MapGeometry, type MapObject } from '@bse/shared';
 import { destination, distance, translate, type LonLat } from '@web/objects/geometry';
 import { plain } from './emergency';
 import { insideLimits, insideRing, zoneRing } from './limits';
@@ -93,6 +93,12 @@ function refIn({ state, refs }: Context, text: string): string {
   if (ref) return ref;
   const named = (state.live?.units ?? []).filter((u) => u.name.toLowerCase() === t.toLowerCase());
   return named.length === 1 ? refs.of('U', named[0]!.id) : t;
+}
+
+/** Unité nommée en tête d'un texte : « Alpha 1, avancez » désigne Alpha 1, pas Alpha. */
+function addressed(text: string, units: readonly LiveUnit[]): LiveUnit | null {
+  const t = plain(text).replace(/^ (?:equipe|groupe|section|unite) /, ' ');
+  return units.filter((u) => t.startsWith(plain(u.name))).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
 }
 
 export function resolvePlace(ctx: Context, p: Place): LonLat {
@@ -227,6 +233,9 @@ function plan(a: Action, ctx: Context): Plan {
       const all = a.unit === 'all';
       const units = state.live?.units ?? [];
       const unit = all ? null : (units.find((u) => u.id === refs.idOf(refIn(ctx, a.unit))) ?? refuse(`unité inconnue : ${a.unit}`));
+      // gemma4:26b confond la référence U1 et l'unité « Alpha 1 » : l'ordre partirait à une autre unité que celle qu'il nomme.
+      const named = unit && [a.unit.replace(/^U\d+/, ''), a.text].map((t) => addressed(t, units)).find((u) => u && !isInSubtree(units, u.id, unit.id));
+      if (named) refuse(`l'ordre est pour ${unit.name}, mais il nomme ${named.name} : mettez dans "unit" le nom exact de l'unité voulue`);
       const targets = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && (!unit || (m.unitId !== null && isInSubtree(units, unit.id, m.unitId))));
       if (!targets.length) refuse('personne dans cette unité');
       // gemma4:26b écrit souvent "ref": "null" pour dire « sans lieu ».

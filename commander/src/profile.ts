@@ -117,7 +117,7 @@ export function personaText(p: Persona, unitCount: number): string {
   ].filter(Boolean);
   return [
     `Style de jeu : ${d.label}. ${d.conduct}`,
-    unitCount ? `Règle de votre style : ${engaged} unité${engaged > 1 ? 's' : ''} engagée${engaged > 1 ? 's' : ''} au plus sur ${unitCount}, et ${d.standoffM} m au moins entre vos positions et un contact ennemi connu, sauf assaut voulu.` : '',
+    unitCount ? `Règle de votre style : ${engaged} unité${engaged > 1 ? 's' : ''} engagée${engaged > 1 ? 's' : ''} au plus sur ${unitCount}, sans compter le soutien (medic, radio, drone, commandement), et ${d.standoffM} m au moins entre vos positions et un contact ennemi connu, sauf assaut voulu.` : '',
     `Caractère : ${traits.length ? traits.join(' ; ') : 'équilibré'}.`,
     p.voice && `Façon de parler : ${p.voice}`,
     p.role &&

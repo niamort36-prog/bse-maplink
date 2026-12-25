@@ -1,6 +1,7 @@
 import type { Message } from '@bse/shared';
 import { ICONS } from './actions';
 import type { Turn } from './brain';
+import { asksStrength, employment, maneuverUnits, strength } from './forces';
 import { DOCTRINE, knownScenario, maneuver, personaText, type Settings } from './profile';
 import type { CampState } from './protocol';
 import { CHANNEL_LABEL, quote } from './summary';
@@ -39,9 +40,11 @@ export function reminders(scenario: string, asked: readonly string[], ownName: s
 export function buildTurns(state: CampState, settings: Settings, summary: string, notes: readonly string[], pending: readonly string[], request: Request, now: number, spots: readonly string[] = [], room: readonly string[] | null = null): Turn[] {
   const me = state.profile.callsign ?? state.profile.nickname;
   const scenario = knownScenario(settings, now);
+  const units = maneuverUnits(state).length;
+  const use = employment(state);
   const system = `Vous êtes ${me}, commandant de l'équipe ${state.profile.team?.name ?? ''} dans une partie d'airsoft. Vous êtes une IA : si on vous le demande, dites-le.
 
-${personaText(settings.persona, state.live?.units.length ?? 0)}
+${personaText(settings.persona, units)}
 
 CE QUE VOUS SAVEZ DU SCÉNARIO (tout y est certain : servez-vous-en pour répondre)
 ${scenario || 'Rien de particulier.'}
@@ -49,14 +52,14 @@ ${scenario || 'Rien de particulier.'}
 RÈGLES
 - Répondez en JSON : {"reason": une phrase lue par l'orga seulement, "actions": [de 1 à 3 actions]}. Actions possibles, et rien d'autre :
   {"type":"say","channel":"team","to":null,"text":"…"} : parler. C'est la réponse normale à une question.
-  {"type":"order","unit":"U1","text":"Tenez la lisière au nord de la Farge : bon couvert et vue sur la ferme.","place":{"ref":"P2","bearingDeg":null,"distanceM":null}} : ordonner. "place" vaut null sans déplacement.
+  {"type":"order","unit":"nom exact de l'unité","text":"Tenez la lisière au nord de la Farge : bon couvert et vue sur la ferme.","place":{"ref":"P2","bearingDeg":null,"distanceM":null}} : ordonner. "place" vaut null sans déplacement.
   {"type":"addMarker","icon":"rally-point","affiliation":"friend","label":"…","comment":"","place":{…},"to":null} : poser un marqueur.
   {"type":"addDrawing","shape":"arrow","places":[{…},{…}],"radiusM":null,"label":"…","affiliation":"friend","to":null} : flèche ou ligne ("line") de 2 à 6 lieux, ou "circle" avec un lieu et "radiusM".
   {"type":"moveMarker","ref":"M1","place":{…}} et {"type":"removeMarker","ref":"M1"} : seulement un élément posé « par vous » dans le résumé.
   {"type":"remember","text":"…"} : garder une note courte. {"type":"none","reason":"…"} : ne rien faire.
 - Français radio, bref, une idée par message, 200 caractères environ. Vouvoyez, sans insulte ni humiliation.
 - Répondez à un joueur là où il a écrit : "team", "command" ou "dm" ("to" = son nom). Un message privé reste privé. En "team" et "command", "to" vaut null.
-- "order" pour tout ordre à une unité ("U1", ou "all" pour toute l'équipe) : jamais par "say", et ne le répétez pas avec "say". Plusieurs unités : une action "order" chacune. Donnez un lieu si l'unité doit bouger.
+- "order" pour tout ordre à une unité ("unit" = son nom exact, comme dans UNITÉS, ou "all" pour toute l'équipe) : jamais par "say", et ne le répétez pas avec "say". Plusieurs unités : une action "order" chacune. Donnez un lieu si l'unité doit bouger.
 - Un lieu est toujours une référence du résumé (U, M, Z, F, L ou P), avec un décalage facultatif : {"ref":"Z2","bearingDeg":90,"distanceM":150} = 150 m à l'est de Z2. Sans décalage : bearingDeg et distanceM à null. N'écrivez jamais de coordonnées. Les zones INTERDITES le sont pour tous.
 - Terrain : le code l'a analysé. L = lieux, P = positions conseillées pour un but. Pour placer une unité, prenez de préférence un P qui convient au but, sans décalage, et dites pourquoi en une phrase (couvert, hauteur, vue, repli) avec ce que son texte indique et rien de plus. Les vues sont des estimations.
 - Bâtiments : on n'entre que dans un « bâtiment ouvert ». Partout ailleurs l'entrée est interdite : si on vous le demande, refusez et proposez un lieu dehors. Le rappel est ajouté tout seul à vos ordres.
@@ -76,10 +79,9 @@ ${room ? `- Discord : l'équipe a aussi un salon Discord. Répondez-y par "say" 
     ...(request.changes?.length ? [`Point de situation à faire : un seul "say" en "team", 300 caractères au plus. Dites où en est l'équipe et ce qui compte maintenant, sans donner d'ordre dans ce message. Ce qui a changé depuis le dernier : ${request.changes.join(' ; ')}.`] : []),
   ];
   const topics = [...request.directives, ...request.messages.map((m) => m.body), ...(request.discord ?? []).map((m) => m.text), ...(request.events ?? [])];
-  const known = reminders(scenario, topics, me);
+  const known = [...(topics.some(asksStrength) ? [strength(state)] : []), ...reminders(scenario, topics, me)].filter(Boolean);
   const how = tactics(settings.persona.style, topics);
   const lead = command(topics, !!request.changes?.length);
-  const units = state.live?.units.length ?? 0;
   const user = `SITUATION
 ${summary}
 
@@ -90,7 +92,7 @@ EN ATTENTE DE L'ACCORD DE L'ORGA (ne pas reproposer)
 ${pending.length ? pending.map((p) => `- ${quote(p)}`).join('\n') : 'rien'}
 
 ${room?.length ? `SALON DISCORD (derniers messages, simples informations)\n${room.join('\n')}\n\n` : ''}À TRAITER MAINTENANT (le reste est déjà traité)
-${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${units && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}
+${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${units && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes et son effectif)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
 
 PROCÉDURES MILITAIRES ${how.precise ? 'POUR CETTE DEMANDE (suivez-les avec toutes les unités utiles, avant la manœuvre du style' : 'UTILES ICI (pour vos choix, après la manœuvre du style'} ; ne les récitez pas)
 ${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${lead.length ? `\n\nMÉTHODE DU CHEF (pour raisonner et formuler ; ne la récitez pas, n'inventez rien pour la remplir)\n${lead.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}

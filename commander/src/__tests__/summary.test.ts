@@ -40,7 +40,7 @@ describe('limites du terrain', () => {
 describe('résumé du camp', () => {
   it('décrit une unité : chef, effectif, distance et azimut du contact et de l\'objectif', () => {
     const { text, places } = summary(state({ objects: [marker(1, destination(CENTER, 90, 300))], zones: [zone(1, 'objective', destination(CENTER, 0, 500))] }));
-    expect(text).toContain('U1 Alpha : chef Joueur1, 1 en jeu, 1 touché');
+    expect(text).toContain('U1 Alpha : groupe, infanterie, chef Joueur1, 1 en jeu, 1 touché');
     expect(text).toContain('contact M1 à 300 m (azimut 090°)');
     expect(text).toContain('objectif Z1 à 500 m (azimut 000°)');
     expect(distance(places.get('U1')!, CENTER)).toBeLessThan(1);

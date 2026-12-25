@@ -21,7 +21,14 @@ if (!email || !password) throw new Error('DEV_ORGA_EMAIL et DEV_ORGA_PASSWORD so
 
 /** Campagne limousine : bois, champs, hameaux. */
 const CENTER: LonLat = [1.615, 45.81];
-const PER_UNIT = 4;
+/** De quoi voir l'emploi des types et des rôles : un groupe à deux équipes de feu, une reco, un groupe medic, un appui. */
+const ORBAT = [
+  { name: 'Alpha', kind: 'squad', symbol: 'infantry', parent: null, roles: ['leader', 'radio'] },
+  { name: 'Alpha 1', kind: 'team', symbol: 'infantry', parent: 'Alpha', roles: ['leader', 'rifleman', 'rifleman', 'rifleman'] },
+  { name: 'Alpha 2', kind: 'team', symbol: 'infantry', parent: 'Alpha', roles: ['leader', 'mg', 'rifleman', 'rifleman'] },
+  { name: 'Bravo', kind: 'team', symbol: 'recon', parent: null, roles: ['leader', 'recon', 'sniper'] },
+  { name: 'Charlie', kind: 'team', symbol: 'medic', parent: null, roles: ['medic', 'medic'] },
+] as const;
 const STEP_MS = 3_000;
 const { token } = await api<{ token: string }>(API, '/auth/login', { method: 'POST', body: { email, password } });
 const orga = <T>(path: string, body: unknown, method = 'POST') => api<T>(API, path, { method, body, token });
@@ -43,20 +50,23 @@ const sockets: Socket[] = [];
 const walkers: Array<{ socket: Socket; p: LonLat; bearing: number }> = [];
 for (const side of [{ name: 'Bleus', color: '#3B82F6', from: 270 }, { name: 'Rouges', color: '#EF4444', from: 90 }]) {
   const team = await orga<{ id: string }>(`${path}/teams`, { name: side.name, color: side.color });
-  const units = [];
-  for (const name of ['Alpha', 'Bravo']) units.push({ name, id: (await orga<{ id: string }>(`${path}/units`, { teamId: team.id, name, kind: 'squad' })).id });
+  const units: Array<{ id: string; name: string; roles: readonly string[] }> = [];
+  for (const { parent, roles, ...unit } of ORBAT) {
+    const parentId = units.find((u) => u.name === parent)?.id ?? null;
+    units.push({ name: unit.name, roles, id: (await orga<{ id: string }>(`${path}/units`, { ...unit, teamId: team.id, parentId })).id });
+  }
   if (side.from === 270) await orga(`${path}/status`, { status: 'open' });
   await orga(`${path}/flags`, { name: `Drapeau ${side.name}`, position: destination(CENTER, side.from, 500), ownerTeamId: team.id });
   const base = destination(CENTER, side.from, 700);
   for (const [u, unit] of units.entries()) {
-    const invite = await orga<{ token: string }>(`${path}/invites`, { teamId: team.id, unitId: unit.id, level: LEVEL.player, maxUses: PER_UNIT });
-    for (let i = 0; i < PER_UNIT; i++) {
+    const invite = await orga<{ token: string }>(`${path}/invites`, { teamId: team.id, unitId: unit.id, level: LEVEL.player, maxUses: unit.roles.length });
+    for (const [i, individualRole] of unit.roles.entries()) {
       const callsign = `${unit.name}-${i + 1}`;
-      const joined = await api<{ token: string }>(API, `/invites/${invite.token}/accept`, { method: 'POST', body: { nickname: `${side.name} ${callsign}`, callsign, individualRole: i ? 'rifleman' : 'leader' } });
+      const joined = await api<{ token: string }>(API, `/invites/${invite.token}/accept`, { method: 'POST', body: { nickname: `${side.name} ${callsign}`, callsign, individualRole } });
       const socket = io(API, { path: '/realtime', auth: { token: joined.token }, transports: ['websocket'] });
       sockets.push(socket);
-      walkers.push({ socket, p: destination(base, 45 + 90 * i, 15 + 200 * u), bearing: side.from + 180 });
-      if (i) continue;
+      walkers.push({ socket, p: destination(base, 45 + 90 * i, 15 + 80 * u), bearing: side.from + 180 });
+      if (i || u > 1) continue;
       await api(API, `${path}/messages`, { method: 'POST', token: joined.token, body: { id: randomUUID(), channel: 'team', body: `${callsign} en place, on avance vers le hameau.` } });
       const contact = { id: randomUUID(), kind: 'marker', geometry: { type: 'Point', coordinates: destination(CENTER, side.from + 160 + 40 * u, 250) }, style: { iconKey: 'infantry', affiliation: 'hostile' }, label: 'Contact', shareScope: 'team' };
       await api(API, `${path}/objects`, { method: 'POST', token: joined.token, body: contact });

@@ -59,6 +59,22 @@ Le terrain (IGN et relief) est alors téléchargé et analysé, puis gardé sur 
   « Il croit à tort » (jamais sur la sécurité).
 - **Initiatives** : temps entre deux points de situation, et durée de vie d'un contact non confirmé.
 
+**Vos unités et vos hommes.** L'IA lit l'ORBAT de MapLink en direct : niveau (section, groupe, équipe de feu), icône de l'unité, chef, effectif en
+jeu, et rôle de chaque joueur. Changer une icône ou un rôle pendant la partie suffit. Elle en tire l'emploi :
+
+| Icône ou rôle | Emploi |
+|---|---|
+| Medic | derrière l'unité engagée, jamais à l'assaut |
+| Reco, éclaireur | part devant et observe |
+| Tireur d'élite | observation ou appui, de loin |
+| Mitrailleur | son unité est choisie pour l'appui |
+| Radio, commandement | à couvert, en retrait |
+| Drone | loin derrière ; il regarde avant qu'on avance |
+| Génie | prépare et tient une défense, couvert par une autre unité |
+
+Deux équipes de feu d'un même groupe se couvrent l'une l'autre. Une unité de deux hommes ou moins n'attaque pas seule. Plus l'ORBAT est juste,
+meilleurs sont les ordres : un medic laissé « fusilier » est employé comme un fusilier.
+
 **Procédures militaires.** L'IA s'appuie sur dix fiches courtes : pris à partie, décrocher, embuscade, tenir, attaquer, interdire, reconnaître,
 appuyer, se déplacer, bien commander. Le code lui donne celle que la demande appelle (« Prenez le hameau » → attaquer), sinon celles de son
 style. Sept autres fiches lui apprennent à raisonner en chef de poste de commandement :
