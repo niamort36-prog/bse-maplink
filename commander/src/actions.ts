@@ -229,13 +229,15 @@ function plan(a: Action, ctx: Context): Plan {
       const unit = all ? null : (units.find((u) => u.id === refs.idOf(refIn(ctx, a.unit))) ?? refuse(`unité inconnue : ${a.unit}`));
       const targets = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && (!unit || (m.unitId !== null && isInSubtree(units, unit.id, m.unitId))));
       if (!targets.length) refuse('personne dans cette unité');
-      const p = a.place && resolvePlace(ctx, a.place);
+      // gemma4:26b écrit souvent "ref": "null" pour dire « sans lieu ».
+      const place = a.place?.ref.trim().toLowerCase() === 'null' ? null : a.place;
+      const p = place && resolvePlace(ctx, place);
       if (!p && ctx.limits.source && sendsAway(a.text)) refuse('ordre de mouvement sans lieu : donnez dans "place" le L, le P ou la référence où aller');
       // Rappel ajouté par le code : la sécurité ne dépend pas de ce que le modèle pense à écrire.
       const inside = p !== null && ctx.ground?.setting(p) === 'bâtiment';
       if (sendsIndoors(a.text) && !inside) refuse('on n\'entre que dans un « bâtiment ouvert », donné comme lieu de l\'ordre');
       // Le joueur lit le texte et suit la carte : les deux doivent dire la même chose. 500 m : on peut surveiller un lieu d'un peu loin.
-      const elsewhere = p && !staysPut(ctx, a.place!) ? (ctx.ground?.otherPlace(a.text, p, inside ? 400 : 500) ?? null) : null;
+      const elsewhere = p && !staysPut(ctx, place!) ? (ctx.ground?.otherPlace(a.text, p, inside ? 400 : 500) ?? null) : null;
       if (elsewhere) refuse(inside ? `le texte parle de « ${elsewhere} », mais ce bâtiment ouvert est ailleurs : aucun n'est ouvert là-bas` : `le texte parle de « ${elsewhere} », mais le lieu donné en est à plus de 500 m : prenez le L ou le P de cet endroit`);
       const warn = !p ? '' : inside ? ` Seul bâtiment permis : ${ctx.ground!.landmark(p) ?? 'celui marqué sur la carte'}.` : ctx.ground?.nearClosed(p) && !plain(a.text).includes('entrez dans aucun batiment') ? ' N\'entrez dans aucun bâtiment.' : '';
       const body = words(a.text.trim() && a.text.trim() + warn, MAX_TEXT, 'ordre');
@@ -245,7 +247,7 @@ function plan(a: Action, ctx: Context): Plan {
         body: { id, unitId: unit?.id ?? null, body, position: p && { lon: p[0], lat: p[1] } },
         text: `Ordre à ${unit ? unit.name : 'toute l\'équipe'} : ${body}`,
         points: p ? [p] : [],
-        goal: p && goalAt(a.place!, p),
+        goal: p && goalAt(place!, p),
         from: unit ? (ctx.places.get(refs.of('U', unit.id)) ?? null) : null,
       };
     }

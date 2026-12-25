@@ -75,7 +75,7 @@ export const CARDS = {
   },
   order: {
     title: 'Bien commander',
-    when: /\b(?:strateg\w*|tactiqu\w*|organis\w*)\b/,
+    when: /\b(?:tactiqu\w*|organis\w*)\b/,
     source: 'RFT p. 20 à 24 ; RH 5-1',
     text: 'Un effort principal, le reste à l\'économie : vouloir être partout, c\'est n\'être fort nulle part. Gardez de quoi réagir à l\'imprévu. Plan simple : qui, où, pour quoi faire, que faire si ça tourne mal. Confirmez ce que vous croyez savoir avant d\'engager tout le monde.',
   },
@@ -93,9 +93,49 @@ export function tactics(style: Style, asked: readonly string[]): { precise: bool
   return { precise: called.length > 0, cards: (called.length ? called : USUAL[style]).slice(0, MAX_CARDS).map((t) => CARDS[t]) };
 }
 
+/** Fiches du chef et de son poste de commandement : comment raisonner, et non quoi faire sur le terrain. */
+export const COMMAND = {
+  goal: {
+    title: 'Choisir l\'effet principal',
+    when: /\b(?:plans?|strateg\w*|priorites?|objectif principal|gagner|victoire)\b/,
+    source: 'RFT p. 39-40',
+    text: 'Partez du but de la partie, pas de l\'ennemi. Trouvez la seule condition qui, une fois remplie, fait basculer la partie : c\'est l\'effet principal. Tout le reste le prépare, le protège ou l\'exploite.',
+  },
+  options: {
+    title: 'Comparer deux plans',
+    when: /\b(?:plans?|options?|et si|risques?|hypotheses?)\b/,
+    source: 'RFT p. 41 ; RH 2-3',
+    text: 'Opposez dans votre tête deux plans vraiment différents à ce que l\'ennemi peut faire de plus probable, puis de plus dangereux ; gardez celui qui tient dans les deux cas. N\'en annoncez qu\'un : « Mon plan : … Le risque : … S\'il arrive : … ».',
+  },
+  enemy: {
+    title: 'Prévoir l\'ennemi',
+    when: /\b(?:que (?:va|vont|fera|ferait|peut|peuvent) (?:faire )?(?:l ennemi|ils)|(?:l ennemi|ils) (?:va|vont|peut|peuvent) faire|intentions?)\b/,
+    source: 'RFT p. 41 ; RH 2-3',
+    text: 'Répondez par "say", sans ordre : « Estimation. Le plus probable : … Le plus dangereux : … Notre parade : … ». Partez des contacts signalés, du but de l\'ennemi et des chemins qu\'il peut prendre.',
+  },
+  brief: {
+    title: 'Donner un ordre clair',
+    when: /\b(?:ordres?|briefing|briefez|consignes?|plans?)\b/,
+    source: 'RFT p. 43 ; RH 2-7 à 2-15',
+    text: 'Chaque texte d\'"order" tient en deux phrases : « Afin de [but], [ce que l\'unité doit obtenir, et où]. Si [imprévu], [quoi faire]. » Laissez-lui le choix du comment. Tout est dans l\'ordre : pas de "say" qui le répète.',
+  },
+  track: {
+    title: 'Suivre la situation',
+    when: /\b(?:situation|bilan|faites le point|ou en (?:est|sont|sommes)|que sait on|que savez vous|sitrep)\b/,
+    source: 'RFT p. 42 à 44 ; RH 5-1',
+    text: 'Un seul "say", en trois temps : « Sûr : … Signalé : … À savoir : … ». Sûr = positions des unités et état des drapeaux du résumé. Signalé = contacts ennemis, avec leur ancienneté. À savoir = l\'information qui manque le plus pour le but de la partie.',
+  },
+} satisfies Record<string, Card>;
+
+/** Fiches de commandement que la demande appelle ; un point de situation appelle toujours la sienne. */
+export function command(asked: readonly string[], sitrep: boolean): Card[] {
+  const text = asked.map(plain).join(' ');
+  return Object.values(COMMAND).filter((c) => (sitrep && c === COMMAND.track) || c.when.test(text)).slice(0, MAX_CARDS);
+}
+
 const TO_DECIDE = /\b(?:ordres?|consignes?|faire|fait on|fais|faut il|doit on|on (?:va|part|bouge)|mettre|met on|placer|poster|installer|aller|envoyer)\b/;
 /**
  * Demande-t-on seulement une information ? Essayé avec gemma4:26b : la manœuvre du style, placée à côté de « Que fait
  * Alpha ? », le fait ordonner au lieu de répondre.
  */
-export const onlyInforms = (asked: readonly string[]): boolean => asked.length > 0 && asked.every((t) => /\?\s*$/.test(t) && !TO_DECIDE.test(plain(t)) && !tactics('defensive', [t]).precise);
+export const onlyInforms = (asked: readonly string[]): boolean => asked.length > 0 && asked.every((t) => /\?\s*$/.test(t) && (COMMAND.enemy.when.test(plain(t)) || !TO_DECIDE.test(plain(t))) && !tactics('defensive', [t]).precise);

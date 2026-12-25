@@ -2207,3 +2207,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Comparé avec et sans fiches, sur les mêmes appels au vrai modèle : net pour « pris à partie » et « attaquer » (fixer de face, passer par le
   flanc), plus faible pour l'embuscade, presque nul pour tenir et reconnaître, que l'IA faisait déjà bien.
 - Une simple question (« Que fait Alpha ? ») ne reçoit ni manœuvre ni fiche : l'IA donnait des ordres au lieu de répondre.
+
+## D147 — Commandant IA : méthode du chef
+
+- Suite de D146, au niveau du poste de commandement : cinq fiches (effet principal, deux plans, prévoir l'ennemi, ordre clair, suivi de la
+  situation), tirées du RFT 3.2.1 (p. 39 à 44) et du Ranger Handbook. Elles accompagnent aussi une simple question, sans la manœuvre.
+- Un principe abstrait ne change rien aux réponses de gemma4:26b ; une forme de réponse concrète (« Mon plan : … Le risque : … ») si (essayé
+  sur les mêmes appels, avec et sans).
+- Un contact d'un joueur est « signalé », jamais « supposé » : un joueur sur place a raison.
+- Le modèle écrit parfois le lieu `"null"` en texte : lu comme « sans lieu ». Un ordre de mouvement sans lieu reste refusé.

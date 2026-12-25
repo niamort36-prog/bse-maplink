@@ -61,7 +61,16 @@ Le terrain (IGN et relief) est alors téléchargé et analysé, puis gardé sur 
 
 **Procédures militaires.** L'IA s'appuie sur dix fiches courtes : pris à partie, décrocher, embuscade, tenir, attaquer, interdire, reconnaître,
 appuyer, se déplacer, bien commander. Le code lui donne celle que la demande appelle (« Prenez le hameau » → attaquer), sinon celles de son
-style. Rien à régler ; elles sont dans `commander/src/tactics.ts`. Ce sont des résumés adaptés à l'airsoft, sans armement ni explosifs, tirés de
+style. Cinq autres fiches lui apprennent à raisonner en chef de poste de commandement :
+
+| Vous demandez | Elle répond |
+|---|---|
+| « Quel est votre plan ? » | Mon plan, le risque, ce qu'on fait s'il arrive |
+| « Que va faire l'ennemi ? » | Une estimation : le plus probable, le plus dangereux, la parade |
+| « Où en est-on ? », et les points automatiques | Ce qui est sûr, ce qui est signalé, ce qu'il faut savoir |
+| « Vos ordres ? » | Des ordres qui disent leur but et quoi faire en cas d'imprévu |
+
+Rien à régler ; elles sont dans `commander/src/tactics.ts`. Ce sont des résumés adaptés à l'airsoft, sans armement ni explosifs, tirés de
 manuels publics :
 
 - [Précis de tactique générale](https://www.terre.defense.gouv.fr/sites/default/files/ccf/RFT%203-2-1%20-%20Pr%C3%A9cis%20de%20tactique%20g%C3%A9n%C3%A9rale%202022.pdf),

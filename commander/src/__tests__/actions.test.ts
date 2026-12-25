@@ -5,7 +5,7 @@ import { bearing, destination, distance, type LonLat } from '@web/objects/geomet
 import { ICONS, planAction, planProblem, sendsIndoors, type Action, type Context } from '../actions';
 import { DEFAULT_EMERGENCY_WORDS, isEmergency } from '../emergency';
 import { limitsOf } from '../limits';
-import { CARDS, onlyInforms, tactics } from '../tactics';
+import { CARDS, COMMAND, command, onlyInforms, tactics } from '../tactics';
 import { calls, DEFAULT_SETTINGS, knownScenario, maneuver, personaText, settingsSchema } from '../profile';
 import { reminders } from '../prompt';
 import type { CampState } from '../protocol';
@@ -60,6 +60,8 @@ describe('actions de l\'IA', () => {
   it('donne un ordre à une unité ou à toute l\'équipe, avec sa position', () => {
     expect(ok(order()).body).toMatchObject({ unitId: uuid(50), position: { lon: expect.any(Number) as number } });
     expect(ok(order({ unit: 'all', text: 'Tenez.', place: null })).body).toMatchObject({ unitId: null, position: null });
+    expect(ok(order({ unit: 'all', text: 'Tenez.', place: at('null') })).body).toMatchObject({ position: null });
+    expect(refusal(order({ text: 'Avancez vers le bois.', place: at('null') }))).not.toBeNull();
     expect(ok(order({ unit: 'U1 Alpha', place: at('Alpha') })).points[0]).toEqual(context().places.get('U1'));
     expect(ok(order({ unit: 'alpha' }))).toMatchObject({ body: { unitId: uuid(50) }, from: expect.any(Array) as LonLat });
     expect(refusal(order({ unit: 'U7' }))).toBe('unité inconnue : U7');
@@ -164,10 +166,20 @@ describe('profil et scénario', () => {
     expect(titles('Vos ordres ?')).toEqual(['Tenir un point', 'Bien commander']);
     expect(titles('Vos ordres ?', 'guerrilla')).toEqual(['Embuscade', 'Décrocher']);
     // Une fiche ne doit ni pousser dans un bâtiment, ni être prise pour une urgence si l'IA la reprend.
-    for (const c of Object.values(CARDS)) expect([sendsIndoors(c.text), isEmergency(c.text, DEFAULT_EMERGENCY_WORDS), c.text.length < 450], c.title).toEqual([false, false, true]);
+    for (const c of [...Object.values(CARDS), ...Object.values(COMMAND)]) expect([sendsIndoors(c.text), isEmergency(c.text, DEFAULT_EMERGENCY_WORDS), c.text.length < 450], c.title).toEqual([false, false, true]);
+  });
+  it('méthode du chef : pour un plan, un ordre ou un point de situation, sinon rien', () => {
+    const titles = (text: string, sitrep = false) => command(text ? [text] : [], sitrep).map((c) => c.title);
+    expect(titles('Quel est votre plan ?')).toEqual(['Choisir l\'effet principal', 'Comparer deux plans']);
+    expect(titles('Que va faire l\'ennemi ?')).toEqual(['Prévoir l\'ennemi']);
+    expect(titles('Et si on perd le drapeau ?')).toEqual(['Comparer deux plans']);
+    expect(titles('Vos ordres ?')).toEqual(['Donner un ordre clair']);
+    expect(titles('Où en est-on ?')).toEqual(['Suivre la situation']);
+    expect(titles('', true)).toEqual(['Suivre la situation']);
+    expect(titles('Prenez le hameau.')).toEqual([]);
   });
   it('une simple question ne reçoit pas de manœuvre, une demande de décision oui', () => {
-    for (const q of ['Que fait Alpha ?', 'Où est l\'ennemi ?', 'Combien sommes-nous ?', 'Quel est votre plan ?']) expect(onlyInforms([q]), q).toBe(true);
+    for (const q of ['Que fait Alpha ?', 'Où est l\'ennemi ?', 'Combien sommes-nous ?', 'Quel est votre plan ?', 'Que va faire l\'ennemi ?']) expect(onlyInforms([q]), q).toBe(true);
     for (const q of ['Vos ordres ?', 'Que faire ?', 'On fait quoi, on va où ?', 'Où se mettre ?', 'Où placer Bravo ?', 'On attaque ?', 'Où se mettre pour surveiller la ferme ?', 'Contact au nord']) expect(onlyInforms([q]), q).toBe(false);
     expect(onlyInforms(['Que fait Alpha ?', 'Contact ennemi signalé par Bravo-1'])).toBe(false);
     expect(onlyInforms([])).toBe(false);

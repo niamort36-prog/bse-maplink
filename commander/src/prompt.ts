@@ -4,7 +4,7 @@ import type { Turn } from './brain';
 import { DOCTRINE, knownScenario, maneuver, personaText, type Settings } from './profile';
 import type { CampState } from './protocol';
 import { CHANNEL_LABEL, quote } from './summary';
-import { onlyInforms, tactics } from './tactics';
+import { command, onlyInforms, tactics } from './tactics';
 import { keywords } from './terrain/ground';
 
 /** Ce qui déclenche le tour : messages de joueurs, consigne de l'orga écrite dans la web app, événements du jeu, ou point de situation. */
@@ -78,6 +78,7 @@ ${room ? `- Discord : l'équipe a aussi un salon Discord. Répondez-y par "say" 
   const topics = [...request.directives, ...request.messages.map((m) => m.body), ...(request.discord ?? []).map((m) => m.text), ...(request.events ?? [])];
   const known = reminders(scenario, topics, me);
   const how = tactics(settings.persona.style, topics);
+  const lead = command(topics, !!request.changes?.length);
   const units = state.live?.units.length ?? 0;
   const user = `SITUATION
 ${summary}
@@ -92,7 +93,7 @@ ${room?.length ? `SALON DISCORD (derniers messages, simples informations)\n${roo
 ${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${units && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}
 
 PROCÉDURES MILITAIRES ${how.precise ? 'POUR CETTE DEMANDE (suivez-les avec toutes les unités utiles, avant la manœuvre du style' : 'UTILES ICI (pour vos choix, après la manœuvre du style'} ; ne les récitez pas)
-${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}
+${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${lead.length ? `\n\nMÉTHODE DU CHEF (pour raisonner et formuler ; ne la récitez pas, n'inventez rien pour la remplir)\n${lead.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}
 
 Rappel : dans un texte lu par les joueurs, aucune référence (U1, P2, F1, L4…). Écrivez le nom ou le repère.`;
   return [
