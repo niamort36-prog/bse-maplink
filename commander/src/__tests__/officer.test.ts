@@ -32,6 +32,7 @@ let ollama: Server;
 let prompts: Prompt[];
 let replies: string[];
 /** Réponse selon la question, quand les deux camps parlent en même temps. */
+let sheet: (prompt: string) => object = () => ({ contact: false, numero: null, nature: 'autre', nombre: null, distanceM: null, azimut: null, depuis: 'moi', arme: null, hostile: null, statut: 'present' });
 let answer: ((prompt: string) => string) | null;
 /** Messages soumis au tri, et ce que le tri en dit (rien : l'IA n'a pas su). */
 let sortings: string[];
@@ -86,6 +87,7 @@ beforeEach(async () => {
   sorting = () => [];
   replies = [];
   answer = null;
+  sheet = () => ({ contact: false, numero: null, nature: 'autre', nombre: null, distanceM: null, azimut: null, depuis: 'moi', arme: null, hostile: null, statut: 'present' });
   posts = [];
   wanted = [];
   discordDown = false;
@@ -101,6 +103,8 @@ beforeEach(async () => {
       const body = JSON.parse(text) as Prompt;
       // Appel de préchauffage : aucun message.
       if (!body.messages.length) return json({ message: { content: '' } });
+      // Fiche de contact : à part elle aussi ; vide tant qu'un essai n'en demande pas.
+      if (body.messages[0]!.content.startsWith('FICHE DE CONTACT')) return json({ message: { content: JSON.stringify(sheet(body.messages[1]!.content)) } });
       // Tri des messages : à part, pour ne compter que les vraies décisions.
       if (body.messages[0]!.content.startsWith('Vous triez')) {
         sortings.push(body.messages[1]!.content);
@@ -998,6 +1002,34 @@ describe('initiative', () => {
     tell('blue', 'Deux hostiles armés à 50 m, azimut 14');
     await until(() => expect(sent('blue', 'objects').map((o) => String(o.label))).toContain('Point de repli'));
     expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('en position');
+  });
+});
+
+describe('fiche de contact et initiative', () => {
+  const card = { contact: true, numero: null, nature: 'personnel', nombre: 2, distanceM: 50, azimut: 14, depuis: 'moi', arme: true, hostile: null, statut: 'present' };
+  const here = async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+    await enter('A', 'blue', 'Faucon');
+  };
+
+  it('marque ce que les listes de mots ne lisent pas, et n\'invente pas un chiffre absent', async () => {
+    await here();
+    sheet = (p) => (p.includes('Deux zigotos') ? card : { ...card, distanceM: 70 });
+    camps.all.A.configure({ mode: 'autonomous' });
+    tell('blue', 'Deux zigotos en tenue, 50 m, 14');
+    await until(() => expect(sent('blue', 'objects')).toMatchObject([{ label: '2 × Personnel armé à identifier' }]));
+    tell('blue', 'Encore des zigotos pas loin');
+    await pause(300);
+    expect(sent('blue', 'objects')).toHaveLength(1);
+  });
+
+  it('un chef offensif en Autonome décide de lui-même', async () => {
+    await here();
+    answer = (p) => (p.includes('TOUR D') ? say('On patrouille au nord.') : say('Bien reçu.'));
+    camps.all.A.configure({ mode: 'autonomous', initiativeMinutes: 1, persona: { ...DEFAULT_SETTINGS.persona, style: 'offensive' } });
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body))).toContain('On patrouille au nord.'));
   });
 });
 

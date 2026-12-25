@@ -2410,3 +2410,7 @@ Même essai, ensuite :
 - « Confirmé comme ennemi » ou « passez les marqueurs en hostiles » change la marque et lève un doute « possiblement civil » du même joueur.
 - « Il est parti » retire sa marque ; « mission accomplie » retire aussi l'embuscade, le point de repli et l'itinéraire.
 - Chef offensif, initiative : sur un ennemi armé et situé, il prépare sans qu'on le demande l'embuscade et le point de repli, puis attend « en position ».
+- Fiche de contact : à chaque message, l'IA dit dans des cases fixes qui, combien, où, armé, ennemi ou parti ; le code refuse un chiffre ou un « ennemi » absent du message, puis marque. Les listes de mots restent le secours.
+- La liste des contacts en cours est donnée à l'IA : elle ne les re-marque pas.
+- Tour d'initiative : réglable, 0 par défaut. En Autonome, un chef offensif reprend la situation et donne au plus un ordre à la fois.
+- 20 envois par minute au lieu de 12, retraits non comptés : remplacer des marqueurs faisait taire le commandant.

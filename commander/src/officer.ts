@@ -21,6 +21,7 @@ import { fatigueOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
 import { geometry } from './radio';
 import { insideRing } from './limits';
+import { checked, sheetSchema, sheetTurns, symbolFor, type Known } from './sheet';
 import { instructions, countOf, readReport, reportName, scout, symbolOf, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
 import { asksGear, bulletins, gearOf, gearReply, readGear, sunProblem } from './sky';
@@ -41,7 +42,7 @@ export interface Pace {
   haste: number;
 }
 export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watchMs: 10_000, haste: 1 };
-const MAX_SENDS_PER_MINUTE = 12;
+const MAX_SENDS_PER_MINUTE = 20;
 const MAX_JOURNAL = 200;
 const MAX_REPORTS = 10;
 /** Faits montrés dans la web app. */
@@ -66,6 +67,8 @@ const ROUTE = 'Itinéraire conseillé';
 /** Un itinéraire vers l'ennemi s'arrête à cette distance. */
 const STANDOFF_M = 60;
 const AWAY_M = 150;
+const MAX_KNOWN = 6;
+const INITIATIVE = 'TOUR D\'INITIATIVE : personne ne vous demande rien. Reprenez la situation et décidez vous-même la suite, en chef offensif : patrouille ou nouveau point à contrôler, approche, appui, contournement ou repli. Donnez UN ordre à une équipe sur le terrain, avec son lieu, et UN message court qui dit ce que vous décidez et pourquoi. Ne répétez pas un ordre déjà donné ; si rien ne change, une seule action "none". Aucun tir sur des gens non identifiés.';
 const AMBUSH = 'Embuscade';
 const RALLY = 'Point de repli';
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
@@ -143,6 +146,10 @@ export class Officer {
   /** Dernier feu vert donné à chaque joueur : on le confirme, on ne le répète pas en entier. */
   private cleared = new Map<string, number>();
   private planned = new Map<string, number>();
+  private initiativeDue = false;
+  private nextInitiative = 0;
+  private seenByInitiative = '';
+  private heardAt = 0;
 
   constructor(
     readonly side: Side,
@@ -377,6 +384,7 @@ export class Officer {
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
       if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m))) continue;
+      if (talk && this.settings.contactSheet) void this.readSheet(m).catch((err: unknown) => (err instanceof BrainError ? undefined : console.error(err)));
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
       const report = talk && !geared ? this.note(m) : null;
@@ -387,6 +395,7 @@ export class Officer {
       if (report && this.takeInitiative(m, report)) continue;
       const kinds = m.channel === 'orga' ? [] : this.follow(m, report);
       if (geared?.reply && !kinds.length) this.sequels.set(m.id, geared.reply);
+      this.heardAt = Date.now();
       if (talk && this.greenLight(m)) continue;
       // « Peux-tu tracer l'itinéraire ? », sans appeler le commandant : la demande est pour lui.
       const asked = called || (this.ready && (kinds.length > 0 || this.sequels.has(m.id) || (talk && asksDrawing(m.body))));
@@ -798,6 +807,63 @@ export class Officer {
     return report;
   }
 
+  /** Les contacts en cours, tels qu'on les donne à l'IA : numérotés, situés depuis `from`. */
+  private contacts(from: LonLat | null): Known[] {
+    return this.commander.reports.filter((r) => r.p && r.what !== 'Piège').slice(-MAX_KNOWN).map((r) => ({
+      r,
+      text: `${symbolFor(r)?.label ?? r.what}${symbolFor(r)?.armed ? ' armé' : ''}${r.hostile ? ' ennemi' : ' à identifier'}${r.count ? `, ${r.count}` : ''}${from ? `, ${Math.round(distance(from, r.p!) / 10) * 10} m au ${Math.round(bearing(from, r.p!)) % 360}° de ${r.by}` : ''}`,
+    }));
+  }
+
+  /**
+   * La fiche remplie par l'IA complète ce que les mots ont compris : un contact qu'ils ont manqué, une précision, un départ.
+   * Le code vérifie chaque case avant de toucher à la carte.
+   */
+  private async readSheet(m: Message): Promise<void> {
+    const sender = this.commander.state?.live?.members.find((x) => x.membershipId === m.senderMembershipId);
+    if (!sender || !m.senderMembershipId || !this.ready) return;
+    const now = () => Date.now() + this.commander.clockSkew;
+    const from = this.positionOf(m.senderMembershipId, now());
+    const known = this.contacts(from);
+    const s = checked(await this.brain.ask(this.side, 1, sheetTurns(m.body, known), sheetSchema, new AbortController().signal, { temperature: 0, measured: false }), m.body, known.length);
+    if (!s.contact || !this.ready || this.silence()) return;
+    const state = this.commander.state!;
+    const reports = this.commander.reports;
+    const read = reports.find((r) => r.id === m.id);
+    const old = s.numero === null ? undefined : reports.find((r) => r.id === known[s.numero! - 1]!.r.id);
+    const me = state.profile.membershipId;
+    const unmark = (at: LonLat) => {
+      const ctx = this.commander.situation();
+      for (const o of state.objects.filter((o) => o.ownerMembershipId === me && o.kind === 'marker' && o.style.affiliation !== 'friend' && distance(middle(o.geometry), at) < SAME_REPORT_M)) {
+        const plan = planAction({ type: 'removeMarker', ref: ctx.refs.of('M', o.id) }, { ...ctx, state: ctx.state! });
+        if ('plan' in plan) void this.execute(plan.plan);
+      }
+    };
+    if (s.statut !== 'present') {
+      if (!old?.p) return;
+      unmark(old.p);
+      this.commander.reports = reports.filter((r) => r !== old);
+      return;
+    }
+    let target = read ?? old;
+    if (!read && from && s.distanceM !== null && s.azimut !== null) {
+      const base = s.depuis === 'contact' && old?.p ? old.p : from;
+      const p = destination(base, s.azimut, s.distanceM);
+      // Le même contact vu ailleurs : sa marque le suit. Parti de lui : un nouveau, l'ancien reste.
+      if (old?.p && s.depuis === 'moi' && distance(old.p, p) >= SAME_REPORT_M) unmark(old.p);
+      const moved: Report = { ...(s.depuis === 'moi' ? old : undefined), id: m.id, at: now(), what: old?.what ?? 'Présence', hostile: old?.hostile ?? false, by: sender.callsign || sender.nickname, byId: m.senderMembershipId, distanceM: distance(from, p), bearingDeg: bearing(from, p), p, text: m.body };
+      this.commander.reports = [...reports.filter((r) => !(s.depuis === 'moi' && r === old)), moved].slice(-MAX_REPORTS);
+      target = moved;
+    }
+    if (!target?.p) return;
+    if (s.hostile) target.hostile = true;
+    if (s.arme !== null) target.armed = s.arme || target.armed;
+    // Ce que les mots ont lu et découpé (un groupe qui se sépare) garde son compte.
+    if (s.nombre !== null && s.depuis === 'moi' && (!read || (!old && countOf(m.body) === null))) target.count = s.nombre;
+    if (!target.nature || ['lumiere', 'bruit', 'autre', 'vehicule'].includes(target.nature)) target.nature = s.nature;
+    this.mark(target, now());
+  }
+
   /** Marque un signalement avec le symbole APP-6 qui lui va, et remplace la marque moins précise posée avant. */
   private mark(report: Report, now: number): void {
     const { state } = this.commander;
@@ -808,14 +874,14 @@ export class Officer {
     const own = near.filter((o) => o.ownerMembershipId === me);
     // Un joueur l'a déjà marqué : on n'ajoute rien.
     if (near.some((o) => o.ownerMembershipId !== me && (!report.hostile || o.style.affiliation === 'hostile') && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) return;
-    const symbol = report.what === 'Piège' ? null : symbolOf(report.text ?? '');
+    const symbol = report.what === 'Piège' ? null : symbolFor(report);
     const points = ['contact-point', 'interest-point'];
     // Jamais de recul : ni d'ennemi vers inconnu, ni d'un symbole d'unité vers un simple point.
     const hostile = report.hostile || own.some((o) => o.style.affiliation === 'hostile');
     if (!symbol && own.some((o) => !points.includes(o.style.iconKey ?? ''))) return;
     const icon = symbol?.icon ?? (hostile ? 'contact-point' : 'interest-point');
     const affiliation = hostile ? 'hostile' : 'unknown';
-    const count = symbol ? countOf(report.text ?? '') : null;
+    const count = symbol ? (report.count ?? countOf(report.text ?? '')) : null;
     const label = symbol
       ? `${count && count > 1 ? `${count} × ` : ''}${symbol.label}${symbol.armed ? ' armé' : ''}${hostile ? ' : hostile' : ' à identifier'}`
       : report.what === 'Piège' ? 'Piège signalé' : report.what === 'Contact' ? 'Contact signalé' : hostile ? `${report.what} : hostile signalé` : `${report.what} à vérifier`;
@@ -1115,6 +1181,24 @@ export class Officer {
     this.schedule(Math.max(this.pace.groupMs, this.initiativeAt - Date.now()));
   }
 
+  /**
+   * Un chef offensif reprend la situation de lui-même. Pas pendant qu'on lui parle, et seulement si quelque chose a
+   * changé, sinon au bout de trois périodes : sans cela il répéterait le même ordre.
+   */
+  private initiativeTime(): boolean {
+    const { initiativeMinutes, persona } = this.settings;
+    const { state } = this.commander;
+    if (!initiativeMinutes || !state || !this.autonomous || !this.ready || this.silence() || this.thinking || (persona.style !== 'offensive' && persona.boldness < 7)) return false;
+    const period = (initiativeMinutes * 60_000) / this.pace.haste;
+    const now = Date.now();
+    if (now < this.nextInitiative || now - this.heardAt < period / 2 || !state.live?.members.some((x) => x.membershipId !== state.profile.membershipId && x.position)) return false;
+    const seen = JSON.stringify(this.commander.reports.map((r) => [r.id, r.hostile, r.p && r.p.map((v) => v.toFixed(3))]));
+    if (seen === this.seenByInitiative && now < this.nextInitiative + 2 * period) return false;
+    this.seenByInitiative = seen;
+    this.nextInitiative = now + period;
+    return true;
+  }
+
   private planSitrep(): void {
     this.sitrepAt = Date.now() + (this.settings.sitrepMinutes * 60_000) / this.pace.haste;
   }
@@ -1168,6 +1252,9 @@ export class Officer {
     if (!this.last) {
       this.last = sitrep(state, units);
       this.planSitrep();
+    } else if (this.initiativeTime()) {
+      this.initiativeDue = true;
+      this.schedule(this.pace.groupMs);
     } else if (this.settings.sitrepMinutes && Date.now() >= this.sitrepAt) {
       this.planSitrep();
       if (changes(this.last, sitrep(state, units), state.profile.team?.id ?? null).length) {
@@ -1200,6 +1287,8 @@ export class Officer {
   }
 
   private async turn(): Promise<void> {
+    const initiative = this.initiativeDue && this.ready;
+    this.initiativeDue = false;
     const report = this.reportDue && this.ready;
     this.reportDue = false;
     const messages = this.messages.splice(0);
@@ -1236,7 +1325,7 @@ export class Officer {
     // « surveiller » : les positions d'observation passent en premier.
     this.commander.focus({ texts: calm && hints.length ? [`surveiller ${reportName(hints.at(-1)!.r)}`] : [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
     const { state, summary, terrain, refs, ground } = this.commander.situation();
-    if (!state || this.silence() || !(asked.length || events.length || moved.length || follow.length)) {
+    if (!state || this.silence() || !(asked.length || events.length || moved.length || follow.length || initiative)) {
       this.commander.focus(null);
       if (this.events.length) this.scheduleInitiative();
       return;
@@ -1272,6 +1361,9 @@ export class Officer {
 - Zone autour d'un lieu : {"type":"addDrawing","shape":"polygon","places":[{"ref":"${ref}","bearingDeg":45,"distanceM":100},{"ref":"${ref}","bearingDeg":135,"distanceM":100},{"ref":"${ref}","bearingDeg":225,"distanceM":100},{"ref":"${ref}","bearingDeg":315,"distanceM":100}],"radiusM":null,"label":"Zone à tenir","affiliation":"friend","to":null}. Zone à éviter : "affiliation":"hostile", autour du lieu dangereux.
 - Axe ou flèche : "shape":"arrow", "places" du départ vers l'arrivée ; "friend" pour les nôtres, "hostile" pour l'ennemi, "label" clair (« Axe d'attaque Alpha »).`);
     }
+    const open = this.contacts(this.whereIs(messages.at(-1)?.senderMembershipId ?? null));
+    if (open.length && !calm && !cases.length) reports.push(`CONTACTS EN COURS (déjà sur la carte, ne les re-marquez pas) : ${open.map((k, i) => `${i + 1}. ${k.text}`).join(' ; ')}.`);
+    if (initiative) reports.push(INITIATIVE);
     const request = { reports, calm: calm || only || (sequels.length > 0 && sequels.length + cases.length === messages.length), follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
     if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
@@ -1297,7 +1389,9 @@ export class Officer {
     let settle: () => Promise<void> = () => Promise.resolve();
     try {
       const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null, this.chronicle);
-      for (const x of cases) for (const d of x.h.draw) await draw(d);
+      // Un contact déjà situé sur la carte : un second marqueur à la place du joueur tromperait.
+      const spotted = this.settings.contactSheet && this.commander.reports.some((r) => r.p);
+      for (const x of cases) for (const d of x.h.draw) if (!(spotted && d.action.type === 'addMarker' && d.action.affiliation === 'unknown' && d.action.label.includes('(vu d\'ici)'))) await draw(d);
       if (mine.signal.aborted) return;
       const ordered = new Set<string | null>();
       /** Second essai après un refus partiel : seul l'ordre manquant est attendu. */
@@ -1346,6 +1440,10 @@ export class Officer {
         for (const raw of reply.actions) {
           const looks = raw.type === 'order' && raw.place !== null && raw.unit !== 'all' && ((calm && hints.length > 0) || isRecon(raw.text));
           const action = looks ? { ...raw, text: asksReport(raw.text) } : raw;
+          // Les contacts sont marqués par le code : un second marqueur du modèle ne ferait que doubler.
+          if (this.settings.contactSheet && action.type === 'addMarker' && action.affiliation !== 'friend' && this.commander.reports.length && !asked.some(asksDrawing)) continue;
+          // De lui-même, un seul ordre à la fois.
+          if (initiative && !asked.length && !events.length && action.type === 'order' && ordered.size) continue;
           const silence = this.silence();
           if (silence) return this.log('refused', `Rien n'est envoyé : ${silence}`);
           // Relu à chaque action : le terrain a pu changer pendant que le modèle réfléchissait.
@@ -1511,11 +1609,13 @@ export class Officer {
 
   private async send(plan: Plan): Promise<'sent' | 'refused' | 'offline'> {
     this.sends = this.sends.filter((t) => Date.now() - t < 60_000);
-    if (this.sends.length >= MAX_SENDS_PER_MINUTE) {
+    // Retirer ses propres marques ne coûte rien : remplacer un marqueur ne doit pas faire taire le commandant.
+    const free = plan.method === 'DELETE';
+    if (!free && this.sends.length >= MAX_SENDS_PER_MINUTE) {
       this.log('refused', `${plan.text} : trop d'envois en une minute`);
       return 'refused';
     }
-    this.sends.push(Date.now());
+    if (!free) this.sends.push(Date.now());
     for (let attempt = 1; ; attempt++) {
       if (plan.path === 'discord') {
         // Relu à l'envoi : le salon a pu changer pendant que la proposition attendait.

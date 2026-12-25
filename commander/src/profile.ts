@@ -52,6 +52,10 @@ export const discordSchema = z.object({
 export const MODES = ['mute', 'validation', 'autonomous'] as const;
 export const settingsSchema = z.object({
   mode: z.enum(MODES),
+  /** L'IA remplit une fiche pour chaque message, en plus des listes de mots. */
+  contactSheet: z.boolean(),
+  /** Minutes entre deux tours d'initiative d'un chef offensif en Autonome ; 0 : jamais. */
+  initiativeMinutes: z.number().int().min(0).max(30),
   /** Minutes entre deux points de situation ; 0 : jamais. */
   sitrepMinutes: z.number().int().min(0).max(60),
   /** Minutes avant de retirer un contact qu'il a posé et que rien ne confirme. */
@@ -70,6 +74,8 @@ export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   mode: 'validation',
+  contactSheet: true,
+  initiativeMinutes: 0,
   sitrepMinutes: 5,
   contactMinutes: 10,
   discord: { channelId: '', listen: 'mention', roleId: '', bound: '' },

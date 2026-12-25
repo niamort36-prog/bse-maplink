@@ -6,7 +6,7 @@ import { send, useCommand } from './client';
 export function InitiativeForm({ side, settings }: { side: Side; settings: Settings }) {
   const id = useId();
   const { busy, error, run } = useCommand();
-  const [draft, setDraft] = useState<{ sitrepMinutes?: string; contactMinutes?: string }>({});
+  const [draft, setDraft] = useState<{ initiativeMinutes?: string; sitrepMinutes?: string; contactMinutes?: string }>({});
   const save = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
@@ -24,6 +24,7 @@ export function InitiativeForm({ side, settings }: { side: Side; settings: Setti
 
   return (
     <form onSubmit={save}>
+      {minutes('initiativeMinutes', 'Tour d\'initiative (minutes)', 0, 30, 'En Autonome, un chef offensif reprend la situation et décide seul. 0 : jamais.')}
       {minutes('sitrepMinutes', 'Point de situation (minutes)', 0, 60, 'Envoyé à l\'équipe seulement si quelque chose a changé. 0 : jamais.')}
       {minutes('contactMinutes', 'Durée d\'un contact non confirmé (minutes)', 1, 120, 'Un contact ennemi posé par l\'IA est retiré après ce délai si personne ne le confirme.')}
       <button className="btn btn-primary" disabled={busy || !Object.keys(draft).length}>Enregistrer</button>

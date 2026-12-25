@@ -26,6 +26,10 @@ export interface Report {
   bearingDeg: number | null;
   /** Ce que le joueur a écrit, pour choisir le symbole. */
   text?: string;
+  /** Cases de la fiche de contact (`sheet.ts`), quand l'IA l'a remplie. */
+  nature?: import('./sheet').Sheet['nature'];
+  armed?: boolean;
+  count?: number;
   /** null : il manque la distance, l'azimut ou la position du joueur. */
   p: LonLat | null;
 }
