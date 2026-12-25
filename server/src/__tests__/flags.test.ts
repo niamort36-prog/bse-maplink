@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
-import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
+import { createInvite, type Headers, join, newOrga, openGameWithTeams, runTick, testApp } from './helpers.js';
 
 let app: FastifyInstance;
 let base: string;
@@ -173,17 +173,17 @@ describe('capture de drapeaux (D71)', () => {
     expect(await pts(s.blueId)).toBe(10);
     // Une minute de jeu, par pas de 5 s : Bleu 10 × 2 / min, Rouge 10 × 1 / min.
     const t0 = Date.now();
-    await app.scores.tick(t0);
-    for (let i = 1; i <= 12; i++) await app.scores.tick(t0 + i * 5000);
+    await runTick(app.scores, t0);
+    for (let i = 1; i <= 12; i++) await runTick(app.scores, t0 + i * 5000);
     expect(await pts(s.blueId)).toBeCloseTo(30);
     expect(await pts(s.redId)).toBeCloseTo(10);
     expect((await board()).playedMs).toBe(60_000);
     // En pause, rien ne s'ajoute, même longtemps après.
     await s.setStatus('paused');
-    await app.scores.tick(t0 + 600_000);
+    await runTick(app.scores, t0 + 600_000);
     await s.setStatus('running');
-    await app.scores.tick(t0 + 601_000);
-    await app.scores.tick(t0 + 602_000);
+    await runTick(app.scores, t0 + 601_000);
+    await runTick(app.scores, t0 + 602_000);
     expect(await pts(s.blueId)).toBeCloseTo(30 + 20 / 60);
     // Pénalité de l'orga, notée au journal et visible des joueurs ; un joueur ne peut pas corriger.
     const adj = (h: Record<string, string>, body: object) => app.inject({ method: 'POST', url: `${G(s)}/flag-score/adjust`, headers: h, payload: body });
@@ -327,21 +327,21 @@ describe('capture de drapeaux (D71)', () => {
     expect(state.rules.captureDelay).toEqual({ enabled: true, durationSec: 5, diameter: 40 });
     expect(state.captures).toEqual([expect.objectContaining({ flagId: f.id, by: null })]);
     const t0 = Date.now();
-    await app.flags.tick(t0 + 2000);
+    await runTick(app.flags, t0 + 2000);
     // Un ennemi entre : la capture s'arrête.
     await emit(cr.socket, 'position', { lon: 2.3501, lat: 48.85, accuracy: 5 });
     await settle();
-    await app.flags.tick(t0 + 3000);
+    await runTick(app.flags, t0 + 3000);
     const [paused] = app.flags.currentCaptures(s.gameId, { kind: 'orga' });
     expect(paused).toMatchObject({ paused: 'contested' });
-    await app.flags.tick(t0 + 30_000);
+    await runTick(app.flags, t0 + 30_000);
     expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })[0]!.progressMs).toBe(paused!.progressMs);
     // Il est touché : on est de nouveau seul, la capture reprend puis aboutit.
     await emit(cr.socket, 'status', { status: 'out' });
     await settle();
-    await app.flags.tick(t0 + 31_000);
+    await runTick(app.flags, t0 + 31_000);
     expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })[0]!.paused).toBeNull();
-    await app.flags.tick(t0 + 35_000);
+    await runTick(app.flags, t0 + 35_000);
     expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })).toEqual([]);
     const after = (await app.inject({ method: 'GET', url: `${G(s)}/flags`, headers: s.r })).json();
     expect(after[0].ownerTeamId).toBe(s.blueId);
@@ -355,12 +355,12 @@ describe('capture de drapeaux (D71)', () => {
     expect((await s.capture(s.r, f.id, t.code)).json().capture).toMatchObject({ teamId: s.redId });
     expect((await app.inject({ method: 'POST', url: `${G(s)}/perks/flagLock/activate`, headers: s.a, payload: { center: [0, 0], flagId: f.id } })).statusCode).toBe(201);
     const t1 = Date.now();
-    await app.flags.tick(t1 + 500);
+    await runTick(app.flags, t1 + 500);
     expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })[0]).toMatchObject({ paused: 'locked' });
     await settle(1100);
     await emit(cr.socket, 'position', { lon: 2.3505, lat: 48.85, accuracy: 5 });
     await settle();
-    await app.flags.tick(Date.now());
+    await runTick(app.flags, Date.now());
     expect(app.flags.currentCaptures(s.gameId, { kind: 'orga' })).toEqual([]);
     await settle();
     expect(cr.of('flag:captureEnded').at(-1)).toMatchObject({ result: 'cancelled', reason: 'left' });

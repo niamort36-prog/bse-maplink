@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
-import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
+import { createInvite, type Headers, join, newOrga, openGameWithTeams, runTick, testApp } from './helpers.js';
 
 let app: FastifyInstance;
 let base: string;
@@ -192,10 +192,10 @@ describe('missions (D94)', () => {
     expect((await get(first)).remainingMs).toBeGreaterThan(590_000);
     await setStatus(s, 'running');
     // La boucle du serveur tourne aussi : on attend le résultat plutôt que de compter les tours.
-    await app.missions.tick(Date.now() + 11 * 60_000);
+    await runTick(app.missions, Date.now() + 11 * 60_000);
     await vi.waitFor(async () => expect((await get(first)).status).toBe('failure'), 5_000);
     await vi.waitFor(async () => expect((await get(second)).status).toBe('assigned'), 5_000);
-    await app.missions.tick(Date.now() + 6 * 60_000);
+    await runTick(app.missions, Date.now() + 6 * 60_000);
     await vi.waitFor(async () => expect(await get(second)).toMatchObject({ status: 'assigned', dueAt: null, remainingMs: 0 }), 5_000);
   });
 
@@ -213,7 +213,7 @@ describe('missions (D94)', () => {
     const id = (await post(s, '', orga, { title: 'Embuscade', zoneId: zone, launch })).json().id as string;
     await setStatus(s, 'running');
     const ca = await client(s.a1.headers);
-    await app.missions.tick();
+    await runTick(app.missions);
     expect(ca.of('mission:upserted')).toEqual([]);
     await ca.socket.emitWithAck('position', { lon: 2.35, lat: 48.85, accuracy: 5, recordedAt: new Date().toISOString() });
     await vi.waitFor(() => expect(ca.of('mission:upserted')).toHaveLength(1), 8_000);

@@ -60,3 +60,13 @@ export async function join(app: FastifyInstance, token: string, nickname = 'Joue
   const res = await app.inject({ method: 'POST', url: `/api/v1/invites/${token}/accept`, payload: { nickname } });
   return { res, headers: res.statusCode === 200 ? { authorization: `Bearer ${res.json().token}` } : null };
 }
+
+/**
+ * Un tour de boucle à l'heure voulue. La vraie boucle du serveur tourne aussi : si elle est en plein tour, `tick` ne fait
+ * rien et le test échoue au hasard. On attend donc qu'elle ait fini.
+ */
+export async function runTick(service: { tick(now?: number): Promise<void> }, now?: number) {
+  const busy = () => (service as unknown as { ticking: boolean }).ticking;
+  while (busy()) await new Promise((r) => setTimeout(r, 1));
+  await service.tick(now);
+}

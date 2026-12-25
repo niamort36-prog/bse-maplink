@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
 import { sql } from 'drizzle-orm';
-import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
+import { createInvite, type Headers, join, newOrga, openGameWithTeams, runTick, testApp } from './helpers.js';
 
 let app: FastifyInstance;
 let base: string;
@@ -59,7 +59,7 @@ async function scenario() {
   let t = Date.now();
   const tick = async (ms: number) => {
     t += ms;
-    await app.br.tick(t);
+    await runTick(app.br, t);
   };
   return { ...ids, b1, b2, r1, b1Id: await me(b1), b2Id: await me(b2), r1Id: await me(r1), rules, state, status, tick };
 }

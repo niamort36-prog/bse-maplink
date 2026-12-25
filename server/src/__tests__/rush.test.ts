@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
 import { sql } from 'drizzle-orm';
-import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
+import { createInvite, type Headers, join, newOrga, openGameWithTeams, runTick, testApp } from './helpers.js';
 
 let app: FastifyInstance;
 let base: string;
@@ -77,7 +77,7 @@ describe('Ruée (D87)', () => {
     let t = Date.now();
     const tick = async (ms: number) => {
       t += ms;
-      await app.rush.tick(t);
+      await runTick(app.rush, t);
     };
 
     // Deux attaquants seuls dans Alpha : 2 × 1 s / 10 s par seconde.
@@ -147,7 +147,7 @@ describe('Ruée (D87)', () => {
     const tick = async (n: number) => {
       for (let i = 0; i < n; i++) {
         t += 1000;
-        await app.rush.tick(t);
+        await runTick(app.rush, t);
       }
     };
     await place(s.gameId, s.b1Id, 2.3505);
@@ -224,7 +224,7 @@ describe('Ruée (D87)', () => {
     let t = Date.now();
     for (let i = 0; i < 14; i++) {
       t += 5000;
-      await app.rush.tick(t);
+      await runTick(app.rush, t);
     }
     expect((await s.state(s.b1)).victory).toMatchObject({ side: 'defenders', teamId: s.redId, reason: 'time' });
   });

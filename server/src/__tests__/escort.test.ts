@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
 import { sql } from 'drizzle-orm';
-import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
+import { createInvite, type Headers, join, newOrga, openGameWithTeams, runTick, testApp } from './helpers.js';
 
 let app: FastifyInstance;
 let base: string;
@@ -82,7 +82,7 @@ describe('escorte (D77)', () => {
     let t = t0;
     const tick = async (ms: number) => {
       t += ms;
-      await app.escort.tick(t);
+      await runTick(app.escort, t);
     };
 
     // Bravo d'abord : hors ordre, rien ne compte.
@@ -158,7 +158,7 @@ describe('escorte (D77)', () => {
     const cv = await client(s.vip);
     const at = (lon: number) => place(s.gameId, s.vipId, lon);
     let t = Date.now();
-    const tick = async (ms: number) => app.escort.tick((t += ms));
+    const tick = async (ms: number) => runTick(app.escort, (t += ms));
     // L'arrivée d'abord : pas encore.
     await at(2.3565);
     await tick(0);

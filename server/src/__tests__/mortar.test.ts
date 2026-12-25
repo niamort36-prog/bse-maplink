@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
 import { sql } from 'drizzle-orm';
-import { createInvite, join, newOrga, openGameWithTeams, testApp, type Headers } from './helpers.js';
+import { createInvite, type Headers, join, newOrga, openGameWithTeams, runTick, testApp } from './helpers.js';
 
 /** Fausse base Firebase de BSM : `GET /<session>/positions.json` et `/<session>/shots.json`. */
 const bsm: Record<string, { positions?: object; shots?: Record<string, object> }> = {};
@@ -79,7 +79,7 @@ describe('BravoSierraMortar (D79)', () => {
     const cb = await client(blue);
     const cr = await client(red);
 
-    await app.mortars.tick(t0);
+    await runTick(app.mortars, t0);
     // Le mortier bleu : visible des Bleus, pas des Rouges.
     const blueView = (await app.inject({ method: 'GET', url: `${G(s)}/mortars`, headers: blue })).json();
     expect(blueView.mortars).toEqual([expect.objectContaining({ bsmTeam: 'blue', teamId: s.blueId, position: [2.35, 48.85] })]);
@@ -90,7 +90,7 @@ describe('BravoSierraMortar (D79)', () => {
     await place(s.gameId, await me(red), 2.3601, 48.8601);
     await place(s.gameId, await me(redFar), 2.37, 48.87);
     bsm[session]!.shots = { ...bsm[session]!.shots, k1: { role: 'blue', start: { lat: 48.85, lng: 2.35 }, end: { lat: 48.86, lng: 2.36 }, tnt: 2, time: 8, firedAt: t0, by: 'Servant' } };
-    await app.mortars.tick(t0 + 2000);
+    await runTick(app.mortars, t0 + 2000);
     await settle();
     expect(cb.of('mortar:shot')).toEqual([expect.objectContaining({ start: [2.35, 48.85], end: [2.36, 48.86], radius: 40, by: 'Servant' })]);
     expect(cr.of('mortar:shot')).toEqual([]);
@@ -98,7 +98,7 @@ describe('BravoSierraMortar (D79)', () => {
     expect(cr.of('zone:alert')).toEqual([]);
 
     // Impact (8 s après le tir) : le joueur dans la zone est prévenu, pas celui qui est loin.
-    await app.mortars.tick(t0 + 9000);
+    await runTick(app.mortars, t0 + 9000);
     await settle();
     expect(cr.of('zone:alert')).toEqual([expect.objectContaining({ message: 'Touché par un tir de mortier !' })]);
     const impact = cr.of('mortar:impact');
@@ -113,7 +113,7 @@ describe('BravoSierraMortar (D79)', () => {
     const hit = journal.find((e: { type: string }) => e.type === 'mortar_impact');
     expect(hit.payload.hits.map((h: { name: string }) => h.name)).toEqual(['Cible']);
     // Le vieux tir n'a ni alerte ni affichage ; un tir n'est lu qu'une fois.
-    await app.mortars.tick(t0 + 12_000);
+    await runTick(app.mortars, t0 + 12_000);
     expect((await app.inject({ method: 'GET', url: `${G(s)}/mortars`, headers: orga })).json().shots).toHaveLength(1);
     expect(requests.some((r) => r.includes('limitToLast'))).toBe(true);
   });
@@ -128,8 +128,8 @@ describe('BravoSierraMortar (D79)', () => {
     await app.inject({ method: 'PATCH', url: G(s), headers: orga, payload: { mortarLink: { enabled: true, session, teams: { red: s.redId }, hitSetsStatus: true } } });
     await app.inject({ method: 'POST', url: `${G(s)}/status`, headers: orga, payload: { status: 'running' } });
     await place(s.gameId, redId, 2.36, 48.86);
-    await app.mortars.tick(t0 + 100);
-    await app.mortars.tick(t0 + 2000);
+    await runTick(app.mortars, t0 + 100);
+    await runTick(app.mortars, t0 + 2000);
     const members = (await app.inject({ method: 'GET', url: `${G(s)}/members`, headers: orga })).json();
     expect(members.find((m: { membershipId: string }) => m.membershipId === redId).status).toBe('hit');
 
