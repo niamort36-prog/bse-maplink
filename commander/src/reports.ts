@@ -97,7 +97,7 @@ export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId'
   };
 }
 
-const ARMED = /\b(?:armee?s?|armes?|repliques?|fusils?|pistolets?|holsters?)\b/;
+const ARMED = /\b(?:armee?s?|armes?|armements?|repliques?|fusils?|pistolets?|holsters?)\b/;
 const PEOPLE = /\b(?:silhouettes?|personnes?|hommes?|femmes?|gars|types?|individus?|quelqu un|des gens|du monde|groupe|combattants?|tireurs?|conducteur|passagers?)\b/;
 const FOE = /\b(?:opfor|ennemis?|ennemies?|hostiles?)\b/;
 const VEHICLE = /\b(?:pick ?up|vehicules?|voitures?|camions?|fourgons?|quads?|motos?|jeeps?|4x4)\b/;
