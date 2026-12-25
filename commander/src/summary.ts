@@ -1,7 +1,11 @@
 import { gridCellAt, gridLayout, type LiveMember, type LiveUnit, type MapObject, type PlayerStatus, type Zone } from '@bse/shared';
 import { anchorOf, bearing, distance, type LonLat } from '@web/objects/geometry';
 import { zoneRing } from './limits';
-import type { CampState, Limits } from './protocol';
+import type { CampState, Limits, SpotView } from './protocol';
+import type { Style } from './profile';
+import type { Ground } from './terrain/ground';
+import { placeTitle } from './terrain/places';
+import type { Position } from './terrain/positions';
 
 /*
  * Résumé texte d'un camp (§ « Ce que l'IA reçoit ») : ce que le serveur lui a laissé voir, distances et azimuts déjà
@@ -21,7 +25,7 @@ export class Refs {
   private readonly byRef = new Map<string, string>();
   private readonly count = new Map<string, number>();
 
-  of(prefix: 'U' | 'M' | 'Z' | 'F', id: string): string {
+  of(prefix: 'U' | 'M' | 'Z' | 'F' | 'L' | 'P', id: string): string {
     const known = this.byId.get(id);
     if (known) return known;
     const n = (this.count.get(prefix) ?? 0) + 1;
@@ -78,9 +82,11 @@ export interface Summary {
   text: string;
   /** Où se trouve chaque référence du texte : le code seul connaît les coordonnées. */
   places: Map<string, LonLat>;
+  /** Lieux du terrain et positions conseillées, pour la carte de l'orga. */
+  terrain: { places: SpotView[]; positions: SpotView[]; /** Positions pour le lieu dont parle la question en cours. */ asked: string[] };
 }
 
-export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Track, now: number): Summary {
+export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Track, now: number, ground: { on: Ground; style: Style } | null = null): Summary {
   const lines: string[] = [];
   const places = new Map<string, LonLat>();
   const me = s.profile.membershipId;
@@ -106,6 +112,13 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   /* Zones, drapeaux et contacts d'abord calculés : les unités s'y mesurent. */
   const objectives: Place[] = [];
   const contacts: Place[] = [];
+  /** Contacts encore crédibles : eux seuls pèsent sur les positions conseillées. */
+  const fresh: Place[] = [];
+  const named: Place[] = [];
+  const setting = (p: LonLat) => {
+    const s = ground?.on.setting(p);
+    return s ? `, ${s}` : '';
+  };
 
   const zoneLines = s.zones
     .filter((z) => z.type !== 'grid' && z.type !== 'playArea')
@@ -113,6 +126,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
       const ref = refs.of('Z', z.id);
       const p = middle(z.geometry);
       places.set(ref, p);
+      named.push({ ref, name: z.name, p });
       if (z.type === 'objective') objectives.push({ ref, name: z.name, p });
       const ring = zoneRing(z);
       const size = ring ? `, ${meters(2 * Math.max(...ring.map((q) => distance(p, q))))} de large` : '';
@@ -124,6 +138,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const ref = refs.of('F', f.id);
     places.set(ref, f.position);
     objectives.push({ ref, name: f.name, p: f.position });
+    named.push({ ref, name: f.name, p: f.position });
     const owner = f.ownerTeamId === null ? 'à personne' : f.ownerTeamId === team ? 'à nous' : "à l'ennemi";
     return `${ref} ${f.name} : ${owner}${f.orgaLocked ? ', verrouillé' : ''}${f.capturedAt ? `, pris il y a ${age(now - Date.parse(f.capturedAt))}` : ''}${cell(f.position)}`;
   });
@@ -137,11 +152,13 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const hostile = o.style.affiliation === 'hostile';
     const old = now - Date.parse(o.updatedAt);
     const name = o.label || o.style.iconKey || KIND_LABEL[o.kind];
+    named.push({ ref, name: o.label, p });
     if (hostile) contacts.push({ ref, name, p });
+    if (hostile && old <= OLD_CONTACT_MS) fresh.push({ ref, name, p });
     const what = o.kind === 'marker' ? (o.style.iconKey ?? 'marqueur') : KIND_LABEL[o.kind];
     const doubt = hostile && old > OLD_CONTACT_MS ? ' (ancien, douteux)' : '';
     const comment = o.comment ? `, note ${quote(o.comment)}` : '';
-    return `${ref} ${o.label ? quote(o.label) : 'sans nom'} : ${what}, ${AFFILIATION_LABEL[o.style.affiliation]}, par ${o.ownerMembershipId === me ? 'vous' : o.ownerName}, il y a ${age(old)}${doubt}${cell(p)}${comment}`;
+    return `${ref} ${o.label ? quote(o.label) : 'sans nom'} : ${what}, ${AFFILIATION_LABEL[o.style.affiliation]}, par ${o.ownerMembershipId === me ? 'vous' : o.ownerName}, il y a ${age(old)}${doubt}${cell(p)}${setting(p)}${comment}`;
   });
   if (objects.length > MAX_OBJECTS) objectLines.push(`(et ${objects.length - MAX_OBJECTS} plus anciens, non listés)`);
 
@@ -166,7 +183,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const used = fresh.length ? fresh : located;
     const p = mean(used.map(at));
     const newest = Math.max(...used.map((m) => Date.parse(m.position!.recordedAt)));
-    const parts = [`position d'il y a ${age(now - newest)}${fresh.length ? '' : ' (ancienne, douteuse)'}${cell(p)}`];
+    const parts = [`position d'il y a ${age(now - newest)}${fresh.length ? '' : ' (ancienne, douteuse)'}${cell(p)}${setting(p)}`];
     if (fresh.length) {
       const moves = fresh.flatMap((m) => {
         const old = track.get(m.membershipId)?.find((t) => now - t.at <= MOVE_WINDOW_MS);
@@ -184,6 +201,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     return { p, text: [...parts, ...targets].join(', ') };
   };
 
+  const unitSpots: Place[] = [];
   const describe = (u: LiveUnit): string => {
     const own = members.filter((m) => m.unitId === u.id);
     const ref = unitRef(u.id);
@@ -192,7 +210,10 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const chief = leader ? `chef ${nameOf(leader)}` : 'sans chef';
     if (!own.length) return `${ref} ${u.name}${parent} : ${chief}, aucun homme en propre`;
     const where = whereabouts(own);
-    if (where.p) places.set(ref, where.p);
+    if (where.p) {
+      places.set(ref, where.p);
+      unitSpots.push({ ref, name: u.name, p: where.p });
+    }
     return `${ref} ${u.name}${parent} : ${chief}, ${headcount(own)}, ${where.text}`;
   };
 
@@ -224,5 +245,46 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     s.messages.slice(-MAX_MESSAGES).map((m) => `${clock(m.createdAt)} [${CHANNEL_LABEL[m.channel]}] ${m.senderMembershipId === me ? 'vous' : m.senderName} : ${quote(m.body)}`),
     'aucun',
   );
-  return { text: lines.join('\n'), places };
+  const terrain: Summary['terrain'] = { places: [], positions: [], asked: [] };
+  if (ground) {
+    const { on } = ground;
+    const spot = ({ ref, name, p }: Place) => ({ ref, name, at: p });
+    on.update(limits, s.zones, { units: unitSpots.map(spot), contacts: fresh.map(spot), objectives: objectives.map(spot), named: named.map(spot) }, ground.style, (p) => refs.of('L', p.id), now);
+    for (const l of on.places) {
+      const ref = refs.of('L', l.id);
+      places.set(ref, l.at);
+      const by = near(l.at, [...unitSpots, ...objectives], 1)[0];
+      terrain.places.push({ ref, at: l.at, text: `${on.describe(l)}${by ? `, ${by}` : ''}` });
+    }
+    /** Nom d'un lieu visé : le modèle recopie ce qu'il lit, et les joueurs ne connaissent pas les références. */
+    const nameOfRef = (ref: string) => {
+      const l = on.places.find((x) => refs.of('L', x.id) === ref);
+      const known = l ? placeTitle(l) : [...named, ...unitSpots].find((x) => x.ref === ref)?.name;
+      return known || 'le contact';
+    };
+    const refOf = (p: Position) => refs.of('P', p.id);
+    for (const p of on.positions) places.set(refOf(p), p.at);
+    const routes = new Set<string>();
+    for (const p of on.positions) {
+      const ref = refOf(p);
+      if (!p.route) {
+        const by = near(p.at, unitSpots, 1)[0];
+        terrain.positions.push({ ref, at: p.at, text: [`${p.kind} pour ${nameOfRef(p.target)}`, ...p.facts.filter(Boolean), on.landmark(p.at), by].filter(Boolean).join(', ') });
+        continue;
+      }
+      const steps = on.positions.filter((q) => q.route?.from === p.route!.from && q.target === p.target);
+      const key = `${p.route.from}>${p.target}`;
+      const text = routes.has(key) ? `étape ${p.route.step} du même itinéraire` : `itinéraire couvert de ${nameOfRef(p.route.from)} vers ${nameOfRef(p.target)}, à tracer avec ces lieux : ${[p.route.from, ...steps.map(refOf), ...on.positions.filter((q) => !q.route && q.target === p.target).slice(0, 1).map(refOf)].join(', puis ')}. ${meters(p.route.lengthM)}, ${Math.round(p.route.coveredShare * 100)} % à couvert`;
+      routes.add(key);
+      terrain.positions.push({ ref, at: p.at, text });
+    }
+    on.positions.forEach((p, n) => p.target === on.askedRef && terrain.asked.push(`${terrain.positions[n]!.ref} ${terrain.positions[n]!.text}`));
+    const list = (spots: readonly SpotView[]) => spots.map((x) => `${x.ref} ${x.text}`);
+    if (!on.grid) section('TERRAIN', [], 'pas encore analysé : n\'en dites rien');
+    else {
+      section(on.grid.data.reliefOnly ? 'LIEUX (relief seul, sol inconnu)' : 'LIEUX', list(terrain.places), 'aucun');
+      section('POSITIONS CONSEILLÉES (vues estimées)', list(terrain.positions), 'aucune');
+    }
+  }
+  return { text: lines.join('\n'), places, terrain };
 }

@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { ApiError } from './api';
-import { brainSettingsSchema, joinSchema, savePersonaSchema, type Camps } from './camps';
+import { brainSettingsSchema, buildingsSchema, joinSchema, savePersonaSchema, type Camps } from './camps';
 import { settingsSchema } from './profile';
 import { SIDES } from './protocol';
 
@@ -34,6 +34,12 @@ async function run(camps: Camps, side: (typeof SIDES)[number] | null, name: stri
         return camps.configure(brainSettingsSchema.parse(body));
       case 'personas':
         return camps.savePersona(savePersonaSchema.parse(body));
+      case 'buildings': {
+        const { ids, open } = buildingsSchema.parse(body);
+        return camps.terrain?.setOpen(ids, open);
+      }
+      case 'terrain':
+        return camps.terrain?.refresh();
     }
   } else {
     const officer = camps.all[side];
@@ -111,6 +117,7 @@ export function createWeb(camps: Camps, dirs: { ui: string; icons: string }): { 
         req.on('close', () => listeners.delete(res));
         return;
       }
+      if (pathname === '/api/terrain') return void res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(camps.terrain?.mapData() ?? null));
       if (pathname.startsWith('/icons/')) return sendFile(res, dirs.icons, decodeURIComponent(pathname.slice('/icons'.length)));
       return sendFile(res, dirs.ui, pathname === '/' ? '/index.html' : decodeURIComponent(pathname));
     }

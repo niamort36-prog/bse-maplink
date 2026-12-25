@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { BuildingsPage } from './BuildingsPage';
 import { CampsPage } from './CampsPage';
 import { send, useApp, useCommand } from './client';
 import { GamePage } from './GamePage';
 
 const PAGES = [
+  { id: 'buildings', label: 'Bâtiments' },
   { id: 'game', label: 'Partie' },
   { id: 'camps', label: 'Commandants' },
 ] as const;
@@ -48,7 +50,7 @@ export function App() {
           Le Commandant IA ne répond plus sur ce PC : relancez-le.
         </p>
       )}
-      {view && (page === 'game' ? <GamePage view={view} /> : <CampsPage view={view} />)}
+      {view && (page === 'game' ? <GamePage view={view} /> : page === 'buildings' ? <BuildingsPage view={view} /> : <CampsPage view={view} />)}
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * Ligne de vue (D86) : ce qui se voit depuis un point selon le relief. Calcul
  * local à l'appareil (comme les autres outils, D38), sur le modèle de terrain
  * déjà utilisé pour la 3D (tuiles terrarium, zoom 15). Terrain nu : ni arbres
- * ni bâtiments. Pur et testé ; le chargement des tuiles est dans useLineOfSight.
+ * ni bâtiments, sauf si on les fournit (`obstacles`). Pur et testé ; le chargement des tuiles est dans useLineOfSight.
  */
 
 /** Altitude d'un pixel terrarium, en mètres. */
@@ -31,6 +31,8 @@ export interface HeightGrid {
   heights: Float32Array;
   /** Taille d'une cellule, en mètres. */
   cell: number;
+  /** Hauteur de ce qui cache la vue sur chaque cellule (bâtiment, arbres), en plus du sol. Observateur et cible restent au sol. */
+  obstacles?: Float32Array;
 }
 
 /** Visibilité de chaque cellule : 0 hors rayon, 1 cachée, 2 visible. */
@@ -44,7 +46,7 @@ export const VISIBLE = 2;
  * terrain rencontrée avant elle. Courbure de la Terre et réfraction comprises.
  */
 export function viewshed(grid: HeightGrid, ox: number, oy: number, radius: number, observerH: number, targetH: number): Uint8Array {
-  const { width, height, heights, cell } = grid;
+  const { width, height, heights, cell, obstacles } = grid;
   const out = new Uint8Array(width * height);
   const at = (x: number, y: number) => heights[y * width + x]!;
   const eye = at(ox, oy) + observerH;
@@ -72,7 +74,7 @@ export function viewshed(grid: HeightGrid, ox: number, oy: number, radius: numbe
       const idx = y * width + x;
       if (slopeTarget >= maxSlope) out[idx] = VISIBLE;
       else if (out[idx] !== VISIBLE) out[idx] = HIDDEN;
-      const slopeGround = (ground - eye) / d;
+      const slopeGround = (ground + (obstacles ? obstacles[idx]! : 0) - eye) / d;
       if (slopeGround > maxSlope) maxSlope = slopeGround;
     }
   };

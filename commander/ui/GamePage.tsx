@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
-import { BASEMAP_IDS, type BasemapId } from '@bse/shared';
 import { arrowNames } from '@web/flags/model';
 import { useFlagsLayer } from '@web/map/flagsLayer';
 import { useLiveLayer } from '@web/map/liveLayer';
@@ -8,30 +7,21 @@ import { useObjectsLayer } from '@web/map/objectsLayer';
 import { boundsBox, TacticalMap } from '@web/map/TacticalMap';
 import { useZonesLayer } from '@web/map/zonesLayer';
 import { useSettings } from '@web/state/settings';
-import type { AppView, CampView, Side } from '../src/protocol';
+import type { AppView } from '../src/protocol';
 import { CampColumn } from './CampColumn';
+import { BasemapSelect, campName, useHiddenCamps } from './mapTools';
 import { mergeCamps } from './merge';
+import { useSpotsLayer } from './terrainLayers';
 
-const BASEMAP_LABEL: Record<BasemapId, string> = { 'ign-plan': 'Plan IGN', 'ign-ortho': 'Photo aérienne', 'ign-relief': 'Relief', osm: 'OSM (secours)' };
 const OMNISCIENT = { teamId: null, omniscient: true };
 const NO_LOCKS: ReadonlySet<string> = new Set();
 const noSelect = () => {};
 
-const HIDDEN_KEY = 'bse.commander.hidden';
-const readHidden = (): Side[] => {
-  try {
-    return JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]') as Side[];
-  } catch {
-    return [];
-  }
-};
-
-const campName = (c: CampView) => c.state?.profile.team?.name ?? `Commandant ${c.side}`;
 export function GamePage({ view }: { view: AppView }) {
   const [map, setMap] = useState<MlMap | null>(null);
-  const [hidden, setHidden] = useState<Side[]>(readHidden);
+  const [hidden, toggle] = useHiddenCamps();
+  const [spots, setSpots] = useState(false);
   const basemap = useSettings((s) => s.basemap);
-  const setSettings = useSettings((s) => s.set);
   const linked = view.camps.filter((c) => c.state);
   const shown = useMemo(() => view.camps.filter((c) => c.state && !hidden.includes(c.side)), [view, hidden]);
   const content = useMemo(() => mergeCamps(shown), [shown]);
@@ -41,6 +31,7 @@ export function GamePage({ view }: { view: AppView }) {
   useZonesLayer(map, content.zones);
   useFlagsLayer(map, content.flags, flagViewer, NO_LOCKS);
   useObjectsLayer(map, content.objects, null, noSelect);
+  useSpotsLayer(map, shown, spots);
   useLiveLayer(map, content.snapshot, OMNISCIENT, shown[0]?.clockSkew ?? 0);
 
   // Emprise en pointillés seulement si c'est elle qui sert de limite : une zone de jeu se dessine déjà comme zone.
@@ -57,23 +48,13 @@ export function GamePage({ view }: { view: AppView }) {
     map.fitBounds(boundsBox(area), { padding: 40, duration: 0 });
   }, [map, area, areasKey]);
 
-  const toggle = (side: Side) => {
-    const next = hidden.includes(side) ? hidden.filter((s) => s !== side) : [...hidden, side];
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
-    setHidden(next);
-  };
-
   return (
     <main className="game">
       <div className="game-map">
         <TacticalMap basemap={basemap} bounds={limits?.source === 'bounds' ? area : null} onReady={setMap} />
         <div className="game-tools">
-          <label className="field-inline">
-            Fond
-            <select value={basemap} onChange={(e) => setSettings({ basemap: e.target.value as BasemapId })}>
-              {BASEMAP_IDS.map((id) => <option key={id} value={id}>{BASEMAP_LABEL[id]}</option>)}
-            </select>
-          </label>
+          <BasemapSelect />
+          <button className="btn" aria-pressed={spots} onClick={() => setSpots(!spots)}>Lieux et positions</button>
           {linked.map((c) => (
             <button key={c.side} className="btn" aria-pressed={!hidden.includes(c.side)} onClick={() => toggle(c.side)}>
               {hidden.includes(c.side) ? 'Montrer' : 'Masquer'} {campName(c)}

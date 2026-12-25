@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Message } from '@bse/shared';
+import type { LonLat } from '@web/objects/geometry';
 import { planAction, planProblem, replySchema } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
@@ -9,6 +10,7 @@ import { calls, DEFAULT_SETTINGS, type Settings } from './profile';
 import { buildTurns } from './prompt';
 import type { Alert, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
+import type { Ground } from './terrain/ground';
 
 /** Messages rapprochés regroupés, et souffle entre deux réponses. */
 export interface Pace {
@@ -47,8 +49,9 @@ export class Officer {
     private readonly brain: Brain,
     private readonly onChange: () => void,
     private readonly pace: Pace = PACE,
+    ground: Ground | null = null,
   ) {
-    this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() });
+    this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
   }
 
   get settings(): Settings {
@@ -99,8 +102,8 @@ export class Officer {
     this.proposals = this.proposals.filter((x) => x !== p);
     this.onChange();
     if (!accept) return this.log('refused', `${p.plan.text} (refusé par vous)`);
-    const { state, limits } = this.commander.situation();
-    const problem = planProblem({ state: state!, limits }, p.plan);
+    const { state, limits, ground } = this.commander.situation();
+    const problem = planProblem({ state: state!, limits, ground }, p.plan);
     if (problem) {
       this.log('refused', `${p.plan.text} : ${problem}`);
       throw new ApiError(409, 'REFUSED', `Refusé : ${problem}.`);
@@ -247,13 +250,14 @@ export class Officer {
 
   private async turn(): Promise<void> {
     const request = { messages: this.messages.splice(0), directives: this.directives.splice(0) };
-    const { state, summary } = this.commander.situation();
-    if (!state || this.silence() || !(request.messages.length || request.directives.length)) return;
+    this.commander.focus({ texts: [...request.directives, ...request.messages.map((m) => m.body)], from: this.whereIs(request.messages.at(-1)?.senderMembershipId ?? null) });
+    const { state, summary, terrain } = this.commander.situation();
+    if (!state || this.silence() || !(request.messages.length || request.directives.length)) return this.commander.focus(null);
     const mine = new AbortController();
     this.thinking = mine;
     this.onChange();
     try {
-      const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now());
+      const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked);
       for (let attempt = 1; attempt <= 2; attempt++) {
         const reply = await this.brain.ask(this.side, request.directives.length ? 2 : 1, turns, replySchema, mine.signal);
         if (mine.signal.aborted) return;
@@ -283,11 +287,17 @@ export class Officer {
     } finally {
       if (this.thinking === mine) {
         this.thinking = null;
+        this.commander.focus(null);
         this.restUntil = Date.now() + this.pace.restMs;
         this.onChange();
         if (this.messages.length || this.directives.length) this.schedule(this.pace.groupMs);
       }
     }
+  }
+
+  private whereIs(membershipId: string | null): LonLat | null {
+    const p = this.commander.state?.live?.members.find((m) => m.membershipId === membershipId)?.position;
+    return p ? [p.lon, p.lat] : null;
   }
 
   private async execute(plan: Plan): Promise<void> {

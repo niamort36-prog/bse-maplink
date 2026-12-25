@@ -53,3 +53,18 @@ textarea:focus, .talk input:focus { border-color: var(--gold); outline: none; }
 .fold h3 { margin-top: 1.25rem; }
 .hidden-add { margin-top: 0.75rem; }
 .panel > .fold { border-top: 1px solid var(--line); }
+
+/* Phase 3 : terrain et bâtiments */
+.buildings { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.count { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.count strong { font: 700 2rem/1 var(--font-data); color: var(--ok); }
+.legend { display: flex; align-items: center; gap: 0.5rem; }
+.legend span { width: 18px; height: 18px; }
+.key-open { background: var(--ok); border: 2px solid #fff; }
+.key-closed { background: rgba(255, 77, 77, 0.3); border: 2px solid var(--danger); margin-left: 0.75rem; }
+.picked { border: 1px solid var(--gold); border-radius: var(--radius); padding: 0.75rem; margin-bottom: 1rem; }
+.picked p { margin: 0 0 0.5rem; }
+.maplibregl-popup-content { background: var(--bg-raised); color: var(--text); border: 1px solid var(--line); font: 500 0.95rem/1.4 var(--font-body); padding: 0.75rem 1.75rem 0.75rem 0.75rem; }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip, .maplibregl-popup-anchor-top-left .maplibregl-popup-tip, .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--line); }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip, .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--line); }
+.maplibregl-popup-close-button { color: var(--text); font-size: 1.25rem; min-width: 28px; }

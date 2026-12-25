@@ -5,6 +5,8 @@ import { Officer, type Pace } from './officer';
 import { personaSchema } from './profile';
 import { SIDES, type AppView, type Side } from './protocol';
 import { emergencyWords, type Store } from './store';
+import { Ground } from './terrain/ground';
+import type { Terrain } from './terrain/terrain';
 
 export const joinSchema = z.object({
   api: apiUrlSchema,
@@ -15,6 +17,7 @@ export const brainSettingsSchema = z
   .object({ model: z.string().max(200), emergencyWords: z.array(z.string().trim().min(2).max(60)).min(1, 'Gardez au moins un mot d\'urgence.').max(300) })
   .partial();
 const personaName = z.string().trim().min(1, 'Donnez un nom au profil.').max(60).refine((n) => n !== '__proto__', 'Nom refusé.');
+export const buildingsSchema = z.object({ ids: z.array(z.string().max(60)).min(1).max(2000), open: z.boolean() });
 export const savePersonaSchema = z.object({ name: personaName, persona: personaSchema.nullable() });
 
 const portraitSchema = z.object({ known: z.boolean(), sheet: z.string() });
@@ -30,8 +33,15 @@ export class Camps {
     private readonly defaultApi: string,
     private readonly onChange: () => void,
     pace?: Pace,
+    readonly terrain: Terrain | null = null,
+    maxSlope = 25,
   ) {
-    this.all = { A: new Officer('A', store, brain, onChange, pace), B: new Officer('B', store, brain, onChange, pace) };
+    const changed = () => {
+      terrain?.need(SIDES.map((s) => this.all[s].commander.limits));
+      onChange();
+    };
+    const officer = (side: Side) => new Officer(side, store, brain, changed, pace, terrain && new Ground(terrain, maxSlope));
+    this.all = { A: officer('A'), B: officer('B') };
   }
 
   resume(): void {
@@ -84,11 +94,12 @@ Interdits : citation, propos prêtés à la personne, idéologie de haine, apolo
 
   view(): AppView {
     const d = this.store.data;
-    return { api: d.api ?? this.defaultApi, brain: this.brain.view(), personas: d.personas ?? {}, emergencyWords: [...emergencyWords(d)], camps: SIDES.map((s) => this.all[s].view()) };
+    return { api: d.api ?? this.defaultApi, terrain: this.terrain?.view() ?? null, brain: this.brain.view(), personas: d.personas ?? {}, emergencyWords: [...emergencyWords(d)], camps: SIDES.map((s) => this.all[s].view()) };
   }
 
   stop(): void {
     for (const side of SIDES) this.all[side].stop();
     this.brain.stop();
+    this.terrain?.stop();
   }
 }

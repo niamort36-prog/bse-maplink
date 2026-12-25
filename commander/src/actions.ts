@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, type LiveMember, type MapGeometry, type MapObject } from '@bse/shared';
 import { destination, distance, translate, type LonLat } from '@web/objects/geometry';
+import { plain } from './emergency';
 import { insideLimits, insideRing, zoneRing } from './limits';
 import type { CampState, Limits, Plan } from './protocol';
 import { middle, nameOf, type Refs } from './summary';
+import type { Ground } from './terrain/ground';
 
 /*
  * Ce que l'IA peut faire, et rien d'autre. Elle ne donne que des références ; le code calcule les coordonnées et
@@ -51,6 +53,8 @@ export interface Context {
   refs: Refs;
   /** Lieux du dernier résumé. */
   places: ReadonlyMap<string, LonLat>;
+  /** Le terrain, s'il est analysé. */
+  ground?: Ground | null;
 }
 
 class Refusal extends Error {}
@@ -83,7 +87,7 @@ function pathProblem(ctx: Pick<Context, 'state' | 'limits'>, points: readonly Lo
 /** Référence écrite par le modèle : « U1 », mais aussi « U1 Alpha » ou le nom exact d'une seule unité. */
 function refIn({ state, refs }: Context, text: string): string {
   const t = text.trim();
-  const ref = /^[UMZF]\d+\b/.exec(t)?.[0];
+  const ref = /^[UMZFLP]\d+\b/.exec(t)?.[0];
   if (ref) return ref;
   const named = (state.live?.units ?? []).filter((u) => u.name.toLowerCase() === t.toLowerCase());
   return named.length === 1 ? refs.of('U', named[0]!.id) : t;
@@ -100,23 +104,40 @@ export function resolvePlace(ctx: Context, p: Place): LonLat {
 }
 
 /** Points d'un plan à recontrôler à l'envoi : l'orga a pu tracer une zone interdite entre-temps. */
-export function planProblem(ctx: Pick<Context, 'state' | 'limits'>, plan: Plan): string | null {
+export function planProblem(ctx: Pick<Context, 'state' | 'limits' | 'ground'>, plan: Plan): string | null {
   const problem = plan.points.map((p) => placeProblem(ctx, p)).find((x) => x) ?? (plan.isPath ? pathProblem(ctx, plan.points) : null);
   if (problem) return problem;
+  const ground = plan.goal && ctx.ground?.problem(plan.goal.at, plan.goal.chosen);
+  if (ground) return ground;
   if (plan.objectId && !ctx.state.objects.some((o) => o.id === plan.objectId)) return 'cet élément n\'existe plus';
   return null;
 }
 
-const textOf = (s: string, max: number, what: string): string => {
+const textOf = (s: string, max: number, what: string, refs: Refs): string => {
   const t = s.trim();
   if (!t) refuse(`${what} vide`);
   if (hasBannedWord(t)) refuse(`${what} insultant`);
   // Les joueurs ne connaissent pas les références du résumé.
-  const ref = /\b[UMZF]\d{1,3}\b/.exec(t);
+  // Seules celles qui existent : « P90 » ou « M4 » sont d'abord des répliques.
+  const ref = [...t.matchAll(/\b[UMZFLP]\d{1,3}\b/g)].find((m) => refs.idOf(m[0]));
   if (ref && what !== 'note') refuse(`${what} avec une référence interne (${ref[0]}), à remplacer par un nom ou une direction`);
   return t.length > max ? refuse(`${what} trop long (${t.length} caractères sur ${max})`) : t;
 };
-const optional = (s: string, max: number, what: string) => (s.trim() ? textOf(s, max, what) : '');
+
+/** Ordre donné sur la position d'une unité, sans décalage : elle reste où elle est. */
+const staysPut = (ctx: Context, p: Place) => !p.distanceM && refIn(ctx, p.ref).startsWith('U');
+
+const INDOORS = /\b(?:dans|(?:r)?entre[rz]?|penetre[rz]?|occupe[rz]?|investisse[rz]?|a l interieur|interieur)\b(?: \w+){0,4}? (?:batiment|maison|grange|hangar|garage|cabane|remise|bergerie|etable|ruine|chapelle|eglise|ecole|usine|moulin|chateau|immeuble|appartement|cave|grenier)s?\b/;
+const NEGATED = /\b(?:ne|n|pas|aucun|aucune|jamais|sans|interdit|interdite|interdits|interdites|interdiction|defense|hors|evitez)\b/;
+/**
+ * Le texte fait-il entrer des joueurs quelque part ? Une maison est privée et peut être dangereuse : le modèle en a déjà
+ * inventé une d'ouverte. Phrase par phrase, une négation suffit à lever le doute.
+ */
+export const sendsIndoors = (text: string): boolean => text.split(/[.!?;\n]+/).map((s) => plain(s)).some((s) => INDOORS.test(s) && !NEGATED.test(s));
+
+/** Un message qui commande une unité est un ordre : sans cela, il partirait sans l'accord de l'orga. */
+export const commands = (text: string, units: readonly string[]): boolean =>
+  text.split(/[.!?;\n]+/).map(plain).some((s) => /(?<!\b(?:vous|si) )\b(?!(?:assez|chez|nez|rez)\b)\w{2,}ez\b/.test(s) && [...units.map(plain), ' toute l equipe ', ' a tous '].some((u) => u.trim() && s.includes(u)));
 
 /** Transforme une action de l'IA en envoi prêt pour MapLink, ou dit pourquoi elle est refusée. */
 export function planAction(a: Action, ctx: Context): { plan: Plan } | { refused: string } {
@@ -132,8 +153,18 @@ function plan(a: Action, ctx: Context): Plan {
   const { state, refs } = ctx;
   const me = state.profile.membershipId;
   const id = randomUUID();
-  const base = { id, method: 'POST' as const, points: [] as LonLat[], isPath: false, from: null, objectId: null, needsClick: true };
+  const base = { id, method: 'POST' as const, points: [] as LonLat[], isPath: false, goal: null, from: null, objectId: null, needsClick: true };
 
+  const words = (s: string, max: number, what: string) => textOf(s, max, what, refs);
+  const optional = (s: string, max: number, what: string) => (s.trim() ? words(s, max, what) : '');
+  /** Des joueurs iront là : le sol compte. Une unité qui reste où elle est a raison contre la carte. */
+  const goalAt = (p: Place, at: LonLat): Plan['goal'] => {
+    const chosen = (p.distanceM ?? 0) > 0;
+    if (staysPut(ctx, p)) return null;
+    const problem = ctx.ground?.problem(at, chosen);
+    if (problem) refuse(`${problem} : choisissez un lieu L ou P`);
+    return { at, chosen };
+  };
   const player = (name: string): LiveMember => {
     const wanted = name.trim().toLowerCase();
     const found = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && [m.callsign, m.nickname].some((n) => n?.toLowerCase() === wanted));
@@ -156,9 +187,10 @@ function plan(a: Action, ctx: Context): Plan {
   switch (a.type) {
     case 'say': {
       const recipient = a.channel === 'dm' ? player(a.to ?? refuse('message privé sans destinataire')) : null;
-      const body = textOf(a.text, MAX_TEXT, 'texte');
+      const body = words(a.text, MAX_TEXT, 'texte');
+      if (sendsIndoors(body)) refuse('un message ne peut pas envoyer quelqu\'un dans un bâtiment : donnez un ordre vers un lieu « bâtiment ouvert », ou dites que l\'entrée est interdite');
       const where = { team: 'équipe', command: 'commandement', dm: `privé à ${recipient ? nameOf(recipient) : ''}` }[a.channel];
-      return { ...base, path: 'messages', body: { id, channel: a.channel, body, recipientMembershipId: recipient?.membershipId ?? null }, text: `[${where}] ${body}`, needsClick: false };
+      return { ...base, path: 'messages', body: { id, channel: a.channel, body, recipientMembershipId: recipient?.membershipId ?? null }, text: `[${where}] ${body}`, needsClick: commands(body, (state.live?.units ?? []).map((u) => u.name)) };
     }
     case 'order': {
       const all = a.unit === 'all';
@@ -166,14 +198,22 @@ function plan(a: Action, ctx: Context): Plan {
       const unit = all ? null : (units.find((u) => u.id === refs.idOf(refIn(ctx, a.unit))) ?? refuse(`unité inconnue : ${a.unit}`));
       const targets = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && (!unit || (m.unitId !== null && isInSubtree(units, unit.id, m.unitId))));
       if (!targets.length) refuse('personne dans cette unité');
-      const body = textOf(a.text, MAX_TEXT, 'ordre');
       const p = a.place && resolvePlace(ctx, a.place);
+      // Rappel ajouté par le code : la sécurité ne dépend pas de ce que le modèle pense à écrire.
+      const inside = p !== null && ctx.ground?.setting(p) === 'bâtiment';
+      if (sendsIndoors(a.text) && !inside) refuse('on n\'entre que dans un « bâtiment ouvert », donné comme lieu de l\'ordre');
+      // Le joueur lit le texte et suit la carte : les deux doivent dire la même chose. 500 m : on peut surveiller un lieu d'un peu loin.
+      const elsewhere = p && !staysPut(ctx, a.place!) ? (ctx.ground?.otherPlace(a.text, p, inside ? 400 : 500) ?? null) : null;
+      if (elsewhere) refuse(inside ? `le texte parle de « ${elsewhere} », mais ce bâtiment ouvert est ailleurs : aucun n'est ouvert là-bas` : `le texte parle de « ${elsewhere} », mais le lieu donné en est à plus de 500 m : prenez le L ou le P de cet endroit`);
+      const warn = !p ? '' : inside ? ` Seul bâtiment permis : ${ctx.ground!.landmark(p) ?? 'celui marqué sur la carte'}.` : ctx.ground?.nearClosed(p) ? ' N\'entrez dans aucun bâtiment.' : '';
+      const body = words(a.text.trim() && a.text.trim() + warn, MAX_TEXT, 'ordre');
       return {
         ...base,
         path: 'orders',
         body: { id, unitId: unit?.id ?? null, body, position: p && { lon: p[0], lat: p[1] } },
         text: `Ordre à ${unit ? unit.name : 'toute l\'équipe'} : ${body}`,
         points: p ? [p] : [],
+        goal: p && goalAt(a.place!, p),
         from: unit ? (ctx.places.get(refs.of('U', unit.id)) ?? null) : null,
       };
     }
@@ -181,8 +221,8 @@ function plan(a: Action, ctx: Context): Plan {
       room();
       const p = resolvePlace(ctx, a.place);
       const style = mapObjectStyleSchema.parse({ iconKey: a.icon, affiliation: a.affiliation });
-      const label = textOf(a.label, MAX_LABEL, 'nom');
-      return { ...base, path: 'objects', body: { id, kind: 'marker', geometry: { type: 'Point', coordinates: p }, style, label, comment: optional(a.comment, MAX_TEXT, 'commentaire'), ...share(a.to) }, text: `Marqueur « ${label} » (${ICONS[a.icon]})`, points: [p] };
+      const label = words(a.label, MAX_LABEL, 'nom');
+      return { ...base, path: 'objects', body: { id, kind: 'marker', geometry: { type: 'Point', coordinates: p }, style, label, comment: optional(a.comment, MAX_TEXT, 'commentaire'), ...share(a.to) }, text: `Marqueur « ${label} » (${ICONS[a.icon]})`, points: [p], goal: a.affiliation === 'friend' ? goalAt(a.place, p) : null };
     }
     case 'addDrawing': {
       room();
@@ -194,11 +234,12 @@ function plan(a: Action, ctx: Context): Plan {
       if (!circle && points.length < 2) refuse('un trait demande au moins deux lieux');
       const radius = circle ? (a.radiusM ?? 0) : null;
       if (radius !== null && (radius < 5 || radius > MAX_OFFSET_M)) refuse(`rayon de ${radius} m impossible`);
+      const goal = a.shape === 'arrow' && a.affiliation === 'friend' ? goalAt(a.places.at(-1)!, points.at(-1)!) : null;
       const crossing = circle ? null : pathProblem(ctx, points);
       if (crossing) refuse(crossing);
       const geometry: MapGeometry = circle ? { type: 'Point', coordinates: points[0]! } : { type: 'LineString', coordinates: points };
       const style = mapObjectStyleSchema.parse({ affiliation: a.affiliation, color, radius });
-      return { ...base, path: 'objects', body: { id, kind: a.shape, geometry, style, label, ...share(a.to) }, text: `${{ arrow: 'Flèche', line: 'Ligne', circle: 'Cercle' }[a.shape]}${label ? ` « ${label} »` : ''}`, points, isPath: !circle };
+      return { ...base, path: 'objects', body: { id, kind: a.shape, geometry, style, label, ...share(a.to) }, text: `${{ arrow: 'Flèche', line: 'Ligne', circle: 'Cercle' }[a.shape]}${label ? ` « ${label} »` : ''}`, points, isPath: !circle, goal };
     }
     case 'moveMarker': {
       canDraw();
@@ -220,7 +261,7 @@ function plan(a: Action, ctx: Context): Plan {
       return { ...base, method: 'DELETE', path: `objects/${o.id}`, body: null, text: `Retirer ${a.ref} ${o.label}`, from: middle(o.geometry), objectId: o.id };
     }
     case 'remember':
-      return { ...base, path: null, body: null, text: textOf(a.text, 300, 'note'), needsClick: false };
+      return { ...base, path: null, body: null, text: words(a.text, 300, 'note'), needsClick: false };
     case 'none':
       return { ...base, path: null, body: null, text: '', needsClick: false };
   }

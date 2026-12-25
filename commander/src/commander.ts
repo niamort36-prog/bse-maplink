@@ -6,8 +6,10 @@ import { api, ApiError, inviteToken } from './api';
 import { limitsOf } from './limits';
 import type { CampState, CampView, Limits, Link, Side } from './protocol';
 import { isEmergency } from './emergency';
+import { DEFAULT_SETTINGS } from './profile';
 import { emergencyWords, type SavedSession, type Store } from './store';
-import { buildSummary, Refs } from './summary';
+import { buildSummary, Refs, type Summary } from './summary';
+import type { Focus, Ground } from './terrain/ground';
 
 type LiveSocket = Socket<ServerEvents, ClientEvents>;
 
@@ -29,7 +31,7 @@ export interface Hooks {
   /** Partie lue en entier. */
   ready: () => void;
 }
-export type LinkView = Pick<CampView, 'side' | 'link' | 'error' | 'clockSkew' | 'state' | 'limits' | 'summary'>;
+export type LinkView = Pick<CampView, 'side' | 'link' | 'error' | 'clockSkew' | 'state' | 'limits' | 'summary' | 'places' | 'positions'>;
 
 /**
  * La liaison d'un commandant avec son camp : un joueur de niveau 2 parmi les autres (jamais une clé API), qui ne voit que ce que le
@@ -58,6 +60,8 @@ export class Commander {
     private readonly store: Store,
     private readonly onChange: () => void,
     private readonly hooks: Hooks,
+    /** Le terrain vu de ce camp ; null tant que rien ne l'analyse (essais). */
+    private readonly ground: Ground | null = null,
   ) {}
 
   /** Reprend la session gardée sur le disque. */
@@ -123,18 +127,26 @@ export class Commander {
     return this.skew;
   }
 
+  get limits(): Limits {
+    return limitsOf(this.state?.zones ?? [], this.state?.profile.game.bounds ?? null);
+  }
+  /** Question en cours : les positions conseillées se calculent autour d'elle. null : tour fini. */
+  focus(on: Focus | null): void {
+    this.ground?.hold(on);
+  }
+
   /** Situation du camp à cet instant, telle que l'IA la reçoit. Une urgence réelle n'y figure pas : elle regarde l'orga. */
-  situation(now = Date.now()): { state: CampState | null; limits: Limits; refs: Refs; summary: string; places: Map<string, LonLat> } {
-    const { state, refs } = this;
-    const limits = limitsOf(state?.zones ?? [], state?.profile.game.bounds ?? null);
-    if (!state) return { state, limits, refs, summary: '', places: new Map() };
+  situation(now = Date.now()): { state: CampState | null; limits: Limits; refs: Refs; summary: string; places: Map<string, LonLat>; terrain: Summary['terrain']; ground: Ground | null } {
+    const { state, refs, ground, limits } = this;
+    if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [] }, ground };
     const words = emergencyWords(this.store.data);
-    const { text, places } = buildSummary({ ...state, messages: state.messages.filter((m) => !isEmergency(m.body, words)) }, limits, refs, this.track, now + this.skew);
-    return { state, limits, refs, summary: text, places };
+    const style = (this.store.data.settings?.[this.side] ?? DEFAULT_SETTINGS).persona.style;
+    const { text, places, terrain } = buildSummary({ ...state, messages: state.messages.filter((m) => !isEmergency(m.body, words)) }, limits, refs, this.track, now + this.skew, ground && { on: ground, style });
+    return { state, limits, refs, summary: text, places, terrain, ground };
   }
 
   view(): LinkView {
-    const { limits, summary } = this.situation();
+    const { limits, summary, terrain } = this.situation();
     return {
       side: this.side,
       link: this.link,
@@ -143,6 +155,8 @@ export class Commander {
       state: this.state,
       limits,
       summary,
+      places: terrain.places,
+      positions: terrain.positions,
     };
   }
 

@@ -64,7 +64,8 @@ describe('actions de l\'IA', () => {
     expect(refusal(order({ unit: 'U7' }))).toBe('unité inconnue : U7');
     expect(refusal(order({ unit: 'Z1' }))).toBe('unité inconnue : Z1');
     expect(refusal(order({ text: 'a'.repeat(501) }))).toContain('trop long');
-    expect(refusal(order({ text: 'Allez vers M1.' }))).toContain('référence interne (M1)');
+    expect(refusal(order({ text: 'Rejoignez U1.' }))).toContain('référence interne (U1)');
+    expect(refusal(order({ text: 'Prenez le tireur au P90.' }))).toBeNull();
     const s = field();
     s.live!.members = [];
     expect(refusal(order({ place: null }), context(s))).toBe('personne dans cette unité');
@@ -93,6 +94,11 @@ describe('actions de l\'IA', () => {
     expect(refusal(say(null))).toContain('sans destinataire');
   });
 
+  it('un message qui commande une unité attend l\'accord de l\'orga, une réponse non', () => {
+    const click = (text: string) => ok({ type: 'say', channel: 'team', to: null, text }).needsClick;
+    for (const t of ['Alpha, progressez vers le bois.', 'Bien reçu. ALPHA : tenez la lisière !', 'À tous : repliez-vous.']) expect(click(t), t).toBe(true);
+    for (const t of ['Alpha est au bois, vous pouvez le rejoindre.', 'Bien reçu.', 'Je n\'ai pas ce renseignement, indiquez-moi votre position.']) expect(click(t), t).toBe(false);
+  });
   it('recontrôle une proposition : zone interdite tracée après coup, élément disparu', () => {
     const c = context();
     const p = ok(mark(), c);

@@ -40,6 +40,8 @@ export interface CampView {
   state: CampState | null;
   limits: Limits;
   summary: string;
+  places: SpotView[];
+  positions: SpotView[];
   settings: Settings;
   /** Fil du camp : reçu, décidé, proposé, envoyé, refusé et pourquoi. */
   journal: Entry[];
@@ -62,6 +64,8 @@ export interface Plan {
   /** Points à recontrôler à l'envoi ; `isPath` : le trait entre eux aussi. */
   points: LonLat[];
   isPath: boolean;
+  /** Où des joueurs sont envoyés : ce sol aussi est recontrôlé (bâtiment refermé entre-temps). */
+  goal: { at: LonLat; chosen: boolean } | null;
   /** Départ, pour montrer la proposition sur la carte. */
   from: LonLat | null;
   /** Objet du bot à déplacer ou retirer. */
@@ -101,7 +105,28 @@ export interface BrainView {
   error: string | null;
 }
 
+/** État de l'analyse du terrain, commune aux deux camps. */
+export interface TerrainView {
+  status: 'none' | 'loading' | 'ready' | 'error';
+  error: string | null;
+  /** Change quand `GET /api/terrain` est à relire. */
+  version: number;
+  fetchedAt: string | null;
+  /** Aucune donnée IGN ici (hors de France). */
+  reliefOnly: boolean;
+  /** Bâtiments dans les limites, et ceux où l'on peut entrer. */
+  buildings: number;
+  open: number;
+}
+/** Lieu L ou position P, tel que l'IA le reçoit. */
+export interface SpotView {
+  ref: string;
+  at: LonLat;
+  text: string;
+}
+
 export interface AppView {
+  terrain: TerrainView | null;
   brain: BrainView;
   /** Profils enregistrés, par nom. */
   personas: Record<string, Persona>;

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as maplibregl from 'maplibre-gl';
+import { HIDDEN, lonLatToWorld, metersPerPixel, terrariumHeight, VISIBLE, viewshed, visibleShare, worldToLonLat } from '@bse/shared';
 import { TERRAIN_LAYER } from '../map/basemaps';
 import { whenStyleReady } from '../map/whenReady';
 import type { LonLat } from '../objects/geometry';
 import { Icon } from '../ui/Icon';
-import { HIDDEN, lonLatToWorld, metersPerPixel, terrariumHeight, VISIBLE, viewshed, visibleShare, worldToLonLat } from './viewshed';
 
 const SOURCE = 'line-of-sight';
 const LAYER = 'line-of-sight';

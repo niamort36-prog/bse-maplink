@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HIDDEN, lonLatToWorld, metersPerPixel, terrariumHeight, VISIBLE, viewshed, visibleShare, worldToLonLat } from './viewshed';
+import { HIDDEN, lonLatToWorld, metersPerPixel, terrariumHeight, VISIBLE, viewshed, visibleShare, worldToLonLat } from '../viewshed.js';
 
 const flat = (w: number, h: number, z = 100) => ({ width: w, height: h, heights: new Float32Array(w * h).fill(z), cell: 5 });
 
@@ -34,5 +34,18 @@ describe('ligne de vue (D86)', () => {
     // Perché à 60 m, on voit par-dessus.
     const high = viewshed(g, 20, 20, 18, 60, 1.7);
     expect(high[20 * 41 + 30]).toBe(VISIBLE);
+  });
+});
+
+describe('ligne de vue avec obstacles', () => {
+  it('un bois cache ce qui est derrière lui ; l\'observateur et la cible restent au sol', () => {
+    const g = { ...flat(41, 41), obstacles: new Float32Array(41 * 41) };
+    for (let y = 0; y < 41; y++) g.obstacles[y * 41 + 25] = 12;
+    const v = viewshed(g, 20, 20, 18, 1.7, 1.7);
+    expect(v[20 * 41 + 25]).toBe(VISIBLE); // la lisière se voit
+    expect(v[20 * 41 + 30]).toBe(HIDDEN);
+    // Depuis la lisière elle-même, on voit dehors : ses propres arbres ne le hissent pas ni ne l'aveuglent.
+    const edge = viewshed(g, 25, 20, 15, 1.7, 1.7);
+    expect(edge[20 * 41 + 30]).toBe(VISIBLE);
   });
 });
