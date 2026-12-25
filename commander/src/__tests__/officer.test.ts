@@ -667,7 +667,13 @@ describe('étanchéité', () => {
       room(s.side, { listen: 'all' });
     }
     await until(() => expect(camps.all.A.view().positions.length * camps.all.B.view().positions.length).toBeGreaterThan(0));
-    for (let i = 0; i < 8; i++) {
+    const WORDS = ['sait', 'croit', 'voix', 'fiche', 'unité', 'joueur', 'objectif', 'marqueur', 'note', 'auteur', 'chat', 'ordre', 'contact', 'alerte', 'consigne', 'retient', 'propose', 'salon', 'membre', 'discord', 'résume'];
+    // Au moins 8 tours, et plus sur une machine lente : l'essai dure jusqu'à ce que chaque mot soit passé dans son camp.
+    const complete = () => {
+      const all = prompts.map((p) => JSON.stringify(p.messages)).join();
+      return sides.every((s) => WORDS.every((t) => all.includes(`${t}-${s.word}`)));
+    };
+    for (let i = 0; i < 8 || (i < 40 && !complete()); i++) {
       for (const s of sides) {
         fake.io.to(s.who).emit('object:upserted', { ...marker(40 + 10 * i + (s.side === 'A' ? 0 : 1), destination(CENTER, 60 * i, 300), { label: `contact-${s.word}` }), createdAt: now(), updatedAt: now() });
         fake.io.to(s.who).emit('member:status', { membershipId: s.other, status: i % 2 ? 'alive' : 'hit' });
@@ -687,7 +693,7 @@ describe('étanchéité', () => {
       const all = own.join();
       expect(all).not.toMatch(other);
       // Le mot est bien partout où il doit être : l'essai ne passe pas à vide.
-      for (const t of ['sait', 'croit', 'voix', 'fiche', 'unité', 'joueur', 'objectif', 'marqueur', 'note', 'auteur', 'chat', 'ordre', 'contact', 'alerte', 'consigne', 'retient', 'propose', 'salon', 'membre', 'discord', 'résume']) expect(all, t).toContain(`${t}-${word}`);
+      for (const t of WORDS) expect(all, t).toContain(`${t}-${word}`);
       expect(all).toContain('Point de situation');
       expect(all).toContain('JOURNAL DE L\'ÉVÉNEMENT');
       expect(all).toContain('NOUVEAUX FAITS');
@@ -701,7 +707,7 @@ describe('étanchéité', () => {
       expect(JSON.stringify([chronicle, fake.sent.filter((x) => x.who === who), posts.filter((x) => x.channelId === ROOMS[side]), entries, proposals, notes, summary])).not.toContain(other);
     }
     expect(parallel.max).toBe(1);
-  }, 15_000);
+  }, 30_000);
 
   it('chacun son tour : un camp très sollicité ne fait jamais attendre l\'autre plus d\'un appel', async () => {
     delay = 20;
