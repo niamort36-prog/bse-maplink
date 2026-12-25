@@ -60,6 +60,15 @@ export class Ground {
     this.positionsKey = '';
   }
 
+  /** Poste d'embuscade sur un but et point de repli, d'après le terrain ; une case vide : rien de convenable. Après `update`. */
+  ambush(from: LonLat, foe: LonLat): { post: LonLat | null; rally: LonLat | null } {
+    const { grid } = this.terrain;
+    if (!grid || this.mask.length !== grid.width * grid.height) return { post: null, rally: null };
+    const found = findPositions(grid, { target: { ref: 'but', at: foe }, units: [{ ref: 'eux', at: from }], contacts: [{ ref: 'but', at: foe }], mask: this.mask, maxSlope: this.maxSlope, style: 'guerrilla', standoffM: DOCTRINE.guerrilla.standoffM, all: true, first: 'embuscade' });
+    const at = (...kinds: PositionKind[]): LonLat | null => kinds.map((k) => found.find((p) => p.kind === k)?.at).find((x) => !!x) ?? null;
+    return { post: at('embuscade', 'appui', 'observation'), rally: at('regroupement') };
+  }
+
   /** Itinéraire favorable entre deux points ; null sans terrain analysé ou sans passage. Après `update`. */
   route(from: LonLat, to: LonLat, foes: readonly LonLat[]) {
     const { grid } = this.terrain;

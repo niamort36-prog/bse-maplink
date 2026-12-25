@@ -2404,3 +2404,6 @@ Même essai, ensuite :
   il s'arrête à 60 m.
 - « Deux personnes à 150 m, azimut 180 » ou « un pickup » sont des signalements, donc marqués.
 - L'unité du commandant IA, quand il y est seul, n'est personne : absente du résumé, et les phrases qui lui parlent ne partent pas.
+- La section de commandement (unité du commandant IA sans joueur en direct) n'est pas une équipe : ses hommes se comptent dans ses équipes.
+- Le marqueur dit combien ils sont ; « l'autre est parti à 100 m, azimut 85 de leur position » marque l'homme parti depuis le point connu.
+- « Préparez une embuscade avec point de repli » : le code choisit les deux sur le terrain, les marque et donne distance et azimut depuis le joueur.

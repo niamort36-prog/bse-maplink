@@ -37,15 +37,18 @@ const STATE: Record<LiveMember['status'], string> = { alive: '', hit: ' (touché
 
 /** Hommes d'une unité, avec ceux de ses équipes. Les commandants et les arbitres n'en sont pas. */
 export function menOf(s: CampState, unitId: string): LiveMember[] {
+  // Ce n'est pas une équipe de combat : ses hommes se comptent dans ses équipes.
+  if (ownUnit(s, unitId)) return [];
   const units = s.live?.units ?? [];
   const chiefs = new Set(peers(s).map((m) => m.membershipId));
   return (s.live?.members ?? []).filter((m) => m.membershipId !== s.profile.membershipId && !chiefs.has(m.membershipId) && !m.marshal && m.unitId !== null && isInSubtree(units, unitId, m.unitId));
 }
 
-/** L'unité du commandant IA, quand il y est seul : ce n'est personne sur le terrain. */
+/** La section de commandement : l'unité du commandant IA, où aucun joueur n'est directement. Ses équipes sont en dessous. */
 export function ownUnit(s: CampState, unitId: string): boolean {
-  const mine = s.live?.members.find((m) => m.membershipId === s.profile.membershipId)?.unitId;
-  return !!mine && isInSubtree(s.live?.units ?? [], unitId, mine) && !menOf(s, unitId).length;
+  const members = s.live?.members ?? [];
+  const mine = members.find((m) => m.membershipId === s.profile.membershipId)?.unitId;
+  return unitId === mine && !members.some((m) => m.unitId === mine && m.membershipId !== s.profile.membershipId && !m.marshal);
 }
 
 /** « groupe, MEDIC » */

@@ -20,7 +20,8 @@ import { TIRED } from './fatigue';
 import { fatigueOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
 import { geometry } from './radio';
-import { instructions, readReport, reportName, scout, symbolOf, type Report } from './reports';
+import { insideRing } from './limits';
+import { instructions, countOf, readReport, reportName, scout, symbolOf, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
 import { asksGear, bulletins, gearOf, gearReply, readGear, sunProblem } from './sky';
 import { middle, quote } from './summary';
@@ -64,6 +65,7 @@ const CLEAR_M = 200;
 const ROUTE = 'Itinéraire conseillé';
 /** Un itinéraire vers l'ennemi s'arrête à cette distance. */
 const STANDOFF_M = 60;
+const AWAY_M = 150;
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
@@ -371,7 +373,7 @@ export class Officer {
       const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
-      if (talk && (this.cleanUp(m) || this.plotRoute(m))) continue;
+      if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m))) continue;
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
       const report = talk && !geared ? this.note(m) : null;
@@ -444,6 +446,56 @@ export class Officer {
     const text = `${m.senderName}, bien reçu${done ? ', menace traitée' : ''}. ${list.length ? 'Je nettoie la carte.' : 'Je n\'ai aucune marque à moi à retirer.'}${done ? ' Restez vigilants et dites-moi ce que vous voyez.' : ''}`;
     const said = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, full);
     if ('plan' in said) void this.execute(said.plan);
+    this.record(`${m.senderName} : ${quote(m.body)}`);
+    return true;
+  }
+
+  /**
+   * « Préparez-moi une embuscade avec un point de repli » : le code choisit les deux sur le terrain et les marque. Sans
+   * signalement situé, l'IA répond comme d'habitude.
+   */
+  private plotAmbush(m: Message): boolean {
+    const { state, reports } = this.commander;
+    const t = plain(m.body);
+    if (!state || !this.ready || !/\b(?:embuscade|point de repli)\b/.test(t) || !/\b(?:prepar\w*|propos\w*|plac\w*|pose\w*|met\w*|donn\w*|indiqu\w*|marqu\w*|trouv\w*|besoin|demand\w*|pouvez|peux|peut)\b/.test(t)) return false;
+    const now = Date.now() + this.commander.clockSkew;
+    const from = this.positionOf(m.senderMembershipId, now);
+    const recent = reports.filter((r) => r.p && r.what !== 'Piège' && now - r.at < 20 * 60_000);
+    const foe = (recent.filter((r) => r.byId === m.senderMembershipId).at(-1) ?? recent.at(-1))?.p;
+    if (!from || !foe) return false;
+    const ctx = this.commander.situation();
+    if (!ctx.state) return false;
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const found = ctx.ground?.ambush(from, foe) ?? { post: null, rally: null };
+    // Sans terrain : le repli est derrière eux, à l'opposé de l'ennemi.
+    const marks = [
+      { at: found.post, icon: 'hide-point', label: 'Embuscade' },
+      // Près du bord de l'emprise, un repli plus court vaut mieux que rien.
+      { at: found.rally ?? [AWAY_M, AWAY_M / 2, AWAY_M / 4].map((d) => destination(from, bearing(foe, from), d)).find((p) => !ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) ?? null, icon: 'rally-point', label: 'Point de repli' },
+    ] as const;
+    const me = state.profile.membershipId;
+    const before = state.objects.filter((o) => o.ownerMembershipId === me && marks.some((x) => x.label === o.label));
+    const told: string[] = [];
+    for (const x of marks) {
+      if (!x.at) continue;
+      const full = { ...ctx, state: ctx.state, places: new Map([...ctx.places, ['X0', x.at] as const]) };
+      const plan = planAction({ type: 'addMarker', icon: x.icon, affiliation: 'friend', label: x.label, comment: '', place: { ref: 'X0', bearingDeg: null, distanceM: null }, to: null }, full);
+      if (!('plan' in plan)) {
+        this.log('refused', `${x.label} : ${plan.refused}`);
+        continue;
+      }
+      void this.execute(plan.plan);
+      told.push(`${x.label.toLowerCase()} à ${Math.round(distance(from, x.at) / 10) * 10} m, azimut ${Math.round(bearing(from, x.at)) % 360}`);
+    }
+    for (const o of before) {
+      const old = planAction({ type: 'removeMarker', ref: ctx.refs.of('M', o.id) }, { ...ctx, state: ctx.state });
+      if ('plan' in old) void this.execute(old.plan);
+    }
+    const text = told.length
+      ? `${m.senderName}, c'est sur la carte, depuis vous : ${told.join(' ; ')}.${found.post ? '' : ' Pas de poste d\'embuscade sûr trouvé : choisissez un couvert avec vue sur eux.'} Ouvrez le feu à mon ordre ou si vous êtes repérés, puis repli.`
+      : `${m.senderName}, je n'ai pas de point sûr à vous donner ici : choisissez un couvert et un repli à l'opposé d'eux.`;
+    const say = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, { ...ctx, state: ctx.state });
+    if ('plan' in say) void this.execute(say.plan);
     this.record(`${m.senderName} : ${quote(m.body)}`);
     return true;
   }
@@ -667,6 +719,12 @@ export class Officer {
       return null;
     }
     // Le même joueur précise ou répète : le dernier remplace le précédent.
+    // Un groupe qui se sépare : il en reste un de moins au point de départ.
+    const left = reports.filter((r) => r.byId === report.byId && r.p && r.what !== 'Piège').at(-1);
+    if (left && report.p && /^Une personne/.test(report.text ?? '') && (countOf(left.text ?? '') ?? 0) > 1) {
+      left.text = `${left.text}. ${countOf(left.text!)! - 1} personne`;
+      this.mark(left, now);
+    }
     const same = (r: Report) => r.byId === report.byId && r.what === report.what && (!r.p || !report.p || distance(r.p, report.p) < SAME_REPORT_M);
     this.commander.reports = [...reports.filter((r) => now - r.at < this.settings.contactMinutes * 60_000 && !same(r)), report].slice(-MAX_REPORTS);
     this.mark(report, now);
@@ -690,10 +748,11 @@ export class Officer {
     if (!symbol && own.some((o) => !points.includes(o.style.iconKey ?? ''))) return;
     const icon = symbol?.icon ?? (hostile ? 'contact-point' : 'interest-point');
     const affiliation = hostile ? 'hostile' : 'unknown';
-    if (own.some((o) => o.style.iconKey === icon && o.style.affiliation === affiliation)) return;
+    const count = symbol ? countOf(report.text ?? '') : null;
     const label = symbol
-      ? `${symbol.label}${symbol.armed ? ' armé' : ''}${hostile ? ' : hostile' : ' à identifier'}`
+      ? `${count && count > 1 ? `${count} × ` : ''}${symbol.label}${symbol.armed ? ' armé' : ''}${hostile ? ' : hostile' : ' à identifier'}`
       : report.what === 'Piège' ? 'Piège signalé' : report.what === 'Contact' ? 'Contact signalé' : hostile ? `${report.what} : hostile signalé` : `${report.what} à vérifier`;
+    if (own.some((o) => o.style.iconKey === icon && o.style.affiliation === affiliation && o.label === label)) return;
     const ctx = this.commander.situation();
     const full = { ...ctx, state: ctx.state! };
     const plan = planAction({

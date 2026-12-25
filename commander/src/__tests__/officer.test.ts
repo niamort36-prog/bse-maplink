@@ -951,6 +951,24 @@ describe('nettoyage de la carte', () => {
   });
 });
 
+describe('embuscade et séparation', () => {
+  it('marque le repli demandé et l\'homme parti depuis leur position', async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    const marks = () => sent('blue', 'objects').map((o) => String(o.label));
+    tell('blue', 'Deux personnes armées à 50 m, azimut 14');
+    await until(() => expect(marks()).toHaveLength(1));
+    expect(marks()[0]).toContain('2 ×');
+    tell('blue', 'L\'autre est parti à 70 m azimut 85 de leur position');
+    await until(() => expect(marks().length).toBeGreaterThanOrEqual(2));
+    tell('blue', 'Pouvez vous me préparer une embuscade avec point de repli');
+    await until(() => expect(marks()).toContain('Point de repli'));
+  });
+});
+
 describe('mémoire de l\'événement', () => {
   const facts = () => camps.all.A.view().chronicle.facts.map((f) => f.text);
 

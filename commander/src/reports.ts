@@ -1,5 +1,5 @@
 import type { LiveMember, LiveUnit, Message } from '@bse/shared';
-import { destination, distance, type LonLat } from '@web/objects/geometry';
+import { bearing, destination, distance, type LonLat } from '@web/objects/geometry';
 import type { ICONS } from './actions';
 import { kindsOf, type Kind } from './cases';
 import { plain } from './emergency';
@@ -63,6 +63,13 @@ export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId'
   // « Je me suis perdu en suivant un bruit » : c'est lui qu'il faut aider, pas le bruit.
   if (/\b(?:suis|sommes|est) (?:completement |tous )?perdue?s?\b/.test(t)) return null;
   const where = geometry(m.body);
+  // « L'autre est parti à 100 m azimut 85 de leur position » : on part du point déjà signalé, pas du joueur.
+  const base = before.filter((r) => r.byId === sender.membershipId && r.p && now - r.at < FOLLOW_MS).at(-1);
+  if (base && where.distanceM !== null && where.bearingDeg !== null && /\b(?:de (?:leurs?|sa|son) (?:position|emplacement|poste)|d eux|depuis (?:eux|leur position))\b/.test(t)) {
+    const p = destination(base.p!, where.bearingDeg, where.distanceM);
+    const me = sender.position && ([sender.position.lon, sender.position.lat] as LonLat);
+    return { ...base, id: m.id, at: now, p, distanceM: me ? distance(me, p) : where.distanceM, bearingDeg: me ? bearing(me, p) : where.bearingDeg, text: `Une personne${symbolOf(base.text ?? '')?.armed ? ' armée' : ''}` };
+  }
   // Ni distance ni direction : c'est le point qu'il a signalé avant, maintenant tenu pour ennemi.
   const spotted = before.filter((r) => r.byId === sender.membershipId && r.p && now - r.at < FOLLOW_MS).at(-1);
   const affirmed = m.body.split(/(?<=[.!?])\s+/).map((x) => (/\?\s*$/.test(x) ? x.slice(0, Math.max(0, x.lastIndexOf(','))) : x)).join(' ');
@@ -138,6 +145,13 @@ export interface Symbol {
 }
 
 /** Symbole APP-6 de MapLink qui correspond à ce que le joueur décrit ; null : ni personne ni engin. */
+/** Combien de personnes, d'après la dernière mention chiffrée ; null : pas dit. */
+export function countOf(body: string): number | null {
+  const words: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10 };
+  const last = [...plain(body).matchAll(/\b(\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix) (?:pax|personnes?|individus?|hommes?|hostiles?|ennemis?|silhouettes?|cibles?)\b/g)].at(-1)?.[1];
+  return last ? (words[last] ?? Number(last)) : null;
+}
+
 export function symbolOf(body: string): Symbol | null {
   const t = clauses(body).filter((c) => !NOT_SEEN.test(c)).join(' ');
   if (TRAP.test(t)) return null;

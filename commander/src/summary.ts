@@ -234,7 +234,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   const loose = members.filter((m) => !m.unitId || !units.some((u) => u.id === m.unitId));
   const total = strength(s, now);
   if (chiefs.length) lines.push(`Autre commandant de l'équipe : ${chiefs.map((m) => `${nameOf(m)}, ${whereabouts([m]).text}`).join(' ; ')}.`);
-  section('UNITÉS', [...(total ? [total] : []), ...units.filter((u) => !ownUnit(s, u.id)).map(describe), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
+  section('UNITÉS', [...(total ? [total] : []), ...units.map((u) => (ownUnit(s, u.id) ? `${u.name} : votre section de commandement, c'est vous. Ne lui donnez ni ordre ni message ; adressez-vous à ses équipes.` : describe(u))), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
   section('ZONES', zoneLines, 'aucune');
   if (flagLines.length) section('DRAPEAUX', flagLines, 'aucun');
   section('MARQUEURS ET DESSINS', objectLines, 'aucun');
