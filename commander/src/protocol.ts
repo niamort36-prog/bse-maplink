@@ -1,5 +1,6 @@
 import type { Flag, LiveSnapshot, MapObject, Message, Order, PlayerProfile, RevealedMember, Zone } from '@bse/shared';
 import type { LonLat } from '@web/objects/geometry';
+import type { Persona, Settings } from './profile';
 
 /* Ce que le module garde de chaque camp, et ce qu'il montre à sa web app. Jamais de jeton ici. */
 
@@ -39,8 +40,72 @@ export interface CampView {
   state: CampState | null;
   limits: Limits;
   summary: string;
+  settings: Settings;
+  /** Fil du camp : reçu, décidé, proposé, envoyé, refusé et pourquoi. */
+  journal: Entry[];
+  proposals: Proposal[];
+  alerts: Alert[];
+  notes: string[];
+  /** Pourquoi il se tait en ce moment (pause, arrêt de jeu…), ou null. */
+  silence: string | null;
+  thinking: boolean;
 }
+
+/** Un envoi prêt pour MapLink, déjà contrôlé. `path` null : rien à envoyer (note, ou rien à faire). */
+export interface Plan {
+  id: string;
+  method: 'POST' | 'PATCH' | 'DELETE';
+  path: string | null;
+  body: object | null;
+  /** Pour l'orga. */
+  text: string;
+  /** Points à recontrôler à l'envoi ; `isPath` : le trait entre eux aussi. */
+  points: LonLat[];
+  isPath: boolean;
+  /** Départ, pour montrer la proposition sur la carte. */
+  from: LonLat | null;
+  /** Objet du bot à déplacer ou retirer. */
+  objectId: string | null;
+  /** En mode Validation, attend le clic de l'orga. */
+  needsClick: boolean;
+}
+export interface Proposal {
+  id: string;
+  at: string;
+  plan: Plan;
+}
+export interface Entry {
+  id: string;
+  at: string;
+  kind: 'received' | 'decided' | 'proposed' | 'sent' | 'refused' | 'alert' | 'error';
+  text: string;
+}
+export interface Alert {
+  id: string;
+  at: string;
+  from: string;
+  text: string;
+  /** L'orga a-t-il été prévenu dans MapLink ? null : pas encore, ou inutile. */
+  warned: boolean | null;
+}
+
+export interface BrainView {
+  up: boolean;
+  model: string | null;
+  models: string[];
+  suggested: string;
+  gpuGb: number | null;
+  /** Durée du dernier appel, chargement du modèle compris. */
+  lastMs: number | null;
+  busy: boolean;
+  error: string | null;
+}
+
 export interface AppView {
+  brain: BrainView;
+  /** Profils enregistrés, par nom. */
+  personas: Record<string, Persona>;
+  emergencyWords: string[];
   api: string;
   camps: CampView[];
 }

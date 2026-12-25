@@ -4,8 +4,9 @@ import { applyLiveEvent, type LiveEvent } from '@web/live/reducer';
 import type { LonLat } from '@web/objects/geometry';
 import { api, ApiError, inviteToken } from './api';
 import { limitsOf } from './limits';
-import type { CampState, CampView, Link, Side } from './protocol';
-import type { SavedSession, Store } from './store';
+import type { CampState, CampView, Limits, Link, Side } from './protocol';
+import { isEmergency } from './emergency';
+import { emergencyWords, type SavedSession, type Store } from './store';
 import { buildSummary, Refs } from './summary';
 
 type LiveSocket = Socket<ServerEvents, ClientEvents>;
@@ -19,8 +20,19 @@ const MAX_MESSAGES = 300;
 const upsert = <T extends { id: string }>(list: readonly T[], item: T): T[] => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
 const without = <T extends { id: string }>(list: readonly T[], id: string): T[] => list.filter((x) => x.id !== id);
 
+/** Ce que la liaison signale au reste du module. */
+export interface Hooks {
+  /** Messages nouveaux, en direct ou retrouvés après une coupure (le même peut venir deux fois). */
+  messages: (list: readonly Message[]) => void;
+  /** Partie quittée ou équipe changée : tout ce qui en vient est à oublier. */
+  reset: () => void;
+  /** Partie lue en entier. */
+  ready: () => void;
+}
+export type LinkView = Pick<CampView, 'side' | 'link' | 'error' | 'clockSkew' | 'state' | 'limits' | 'summary'>;
+
 /**
- * Le commandant d'un camp : un joueur de niveau 2 parmi les autres (jamais une clé API), qui ne voit que ce que le
+ * La liaison d'un commandant avec son camp : un joueur de niveau 2 parmi les autres (jamais une clé API), qui ne voit que ce que le
  * serveur laisse voir à son équipe. Tout son état est ici : deux instances ne partagent rien du jeu.
  */
 export class Commander {
@@ -37,12 +49,15 @@ export class Commander {
   /** Événements reçus pendant une relecture complète : rejoués après elle, sinon elle les effacerait. */
   private held: Array<() => void> | null = null;
   private generation = 0;
+  /** Une lecture complète a déjà eu lieu : ce qui manque ensuite est nouveau. */
+  private read = false;
   state: CampState | null = null;
 
   constructor(
     readonly side: Side,
     private readonly store: Store,
     private readonly onChange: () => void,
+    private readonly hooks: Hooks,
   ) {}
 
   /** Reprend la session gardée sur le disque. */
@@ -101,8 +116,25 @@ export class Commander {
     this.socket = null;
   }
 
-  view(now = Date.now()): CampView {
-    const limits = limitsOf(this.state?.zones ?? [], this.state?.profile.game.bounds ?? null);
+  get offline(): boolean {
+    return this.link !== 'online';
+  }
+  get clockSkew(): number {
+    return this.skew;
+  }
+
+  /** Situation du camp à cet instant, telle que l'IA la reçoit. Une urgence réelle n'y figure pas : elle regarde l'orga. */
+  situation(now = Date.now()): { state: CampState | null; limits: Limits; refs: Refs; summary: string; places: Map<string, LonLat> } {
+    const { state, refs } = this;
+    const limits = limitsOf(state?.zones ?? [], state?.profile.game.bounds ?? null);
+    if (!state) return { state, limits, refs, summary: '', places: new Map() };
+    const words = emergencyWords(this.store.data);
+    const { text, places } = buildSummary({ ...state, messages: state.messages.filter((m) => !isEmergency(m.body, words)) }, limits, refs, this.track, now + this.skew);
+    return { state, limits, refs, summary: text, places };
+  }
+
+  view(): LinkView {
+    const { limits, summary } = this.situation();
     return {
       side: this.side,
       link: this.link,
@@ -110,7 +142,7 @@ export class Commander {
       clockSkew: this.skew,
       state: this.state,
       limits,
-      summary: this.state ? buildSummary(this.state, limits, this.refs, this.track, now + this.skew).text : '',
+      summary,
     };
   }
 
@@ -121,6 +153,7 @@ export class Commander {
     this.snapshot = null;
     this.refs = new Refs();
     this.track.clear();
+    this.hooks.reset();
     this.store.update((d) => delete d.sessions[this.side]);
     this.setLink(link, error);
   }
@@ -129,6 +162,11 @@ export class Commander {
     this.link = link;
     this.error = error;
     this.onChange();
+  }
+
+  /** Écrit dans la partie avec la session du bot : le serveur contrôle à son tour. */
+  request(path: string, init: { method: string; body?: unknown }): Promise<unknown> {
+    return this.call(`/games/${this.state?.profile.game.id}/${path}`, init);
   }
 
   private call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -142,6 +180,7 @@ export class Commander {
 
   private open(session: SavedSession, profile?: PlayerProfile): void {
     this.stop();
+    this.read = false;
     this.session = session;
     if (profile) this.reset(profile);
     this.setLink('connecting');
@@ -197,7 +236,10 @@ export class Commander {
     socket.on('flag:upserted', (f) => this.change((s) => ({ flags: upsert(s.flags, f) })));
     socket.on('flag:removed', ({ id }) => this.change((s) => ({ flags: without(s.flags, id) })));
     socket.on('flags:changed', () => void this.refresh());
-    socket.on('message:new', (m) => this.change((s) => ({ messages: upsert(s.messages, m).slice(-MAX_MESSAGES) })));
+    socket.on('message:new', (m) => {
+      this.change((s) => ({ messages: upsert(s.messages, m).slice(-MAX_MESSAGES) }));
+      this.hooks.messages([m]);
+    });
     socket.on('order:new', (o) => {
       this.change((s) => ({ orders: upsert(s.orders, o) }));
       this.acknowledgeStops([o]);
@@ -250,15 +292,21 @@ export class Commander {
       if (generation !== this.generation) return;
       // Changé d'équipe par l'orga : rien de l'ancienne ne doit rester, ni contacts, ni traces.
       const sameTeam = this.state?.profile.team?.id === profile.team?.id;
+      const known = this.read && sameTeam ? new Set(this.state?.messages.map((m) => m.id)) : null;
       if (!sameTeam) {
+        if (this.read) this.hooks.reset();
         this.refs = new Refs();
         this.track.clear();
       }
       this.state = { profile, live: this.snapshot, zones, objects, flags, messages, orders, droneContacts: sameTeam ? (this.state?.droneContacts ?? []) : [] };
       this.flush();
+      this.read = true;
       this.acknowledgeStops(this.state.orders);
       const fit = profile.level === LEVEL.commander && profile.team !== null;
       this.setLink('online', fit ? null : 'Ce joueur n\'est plus Commandant d\'une équipe : ses ordres seront refusés. Rendez-lui son grade dans la console.');
+      // Écrits pendant une coupure : une urgence ne doit pas y passer inaperçue. À l'arrivée, l'historique ne compte pas.
+      if (known) this.hooks.messages(messages.filter((m) => !known.has(m.id)));
+      this.hooks.ready();
     } catch (err) {
       if (generation !== this.generation) return;
       this.flush();

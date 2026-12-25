@@ -1,31 +1,24 @@
 import { useState, type FormEvent } from 'react';
 import type { AppView, CampView } from '../src/protocol';
-import { LINK_LABEL, linkStatus, send } from './client';
+import { BrainPanel } from './BrainPanel';
+import { LINK_LABEL, linkStatus, send, useCommand } from './client';
+import { PersonaForm } from './PersonaForm';
+import { ScenarioForm } from './ScenarioForm';
 
 const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise de la partie' } as const;
 
-function CampCard({ camp, api }: { camp: CampView; api: string }) {
+function CampCard({ camp, api, personas }: { camp: CampView; api: string; personas: AppView['personas'] }) {
   const [form, setForm] = useState({ api, link: '', callsign: '' });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, run } = useCommand();
   const profile = camp.state?.profile;
   const linked = camp.link !== 'none' && camp.link !== 'lost';
 
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      setForm((f) => ({ ...f, link: '' }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action impossible.');
-    } finally {
-      setBusy(false);
-    }
-  }
   const join = (e: FormEvent) => {
     e.preventDefault();
-    void run(() => send(camp.side, 'join', form));
+    void run(async () => {
+      await send(camp.side, 'join', form);
+      setForm((f) => ({ ...f, link: '' }));
+    });
   };
   const leave = () => {
     if (window.confirm(`Retirer ${profile?.callsign ?? 'ce commandant'} de la partie ? Il faudra une nouvelle invitation pour revenir.`)) void run(() => send(camp.side, 'leave'));
@@ -66,6 +59,14 @@ function CampCard({ camp, api }: { camp: CampView; api: string }) {
         </form>
       )}
       {error && <p className="error" role="alert">{error}</p>}
+      <details className="fold">
+        <summary>Comportement</summary>
+        <PersonaForm side={camp.side} saved={camp.settings.persona} personas={personas} />
+      </details>
+      <details className="fold">
+        <summary>Scénario</summary>
+        <ScenarioForm side={camp.side} settings={camp.settings} />
+      </details>
     </section>
   );
 }
@@ -77,8 +78,9 @@ export function CampsPage({ view }: { view: AppView }) {
         Dans la console de MapLink, créez une invitation de grade <strong>Commandant</strong> pour chaque équipe, puis collez son lien ici. Un seul commandant suffit. Cette page montre les deux
         camps : elle est réservée à l'orga.
       </p>
+      <BrainPanel view={view} />
       <div className="camps-grid">
-        {view.camps.map((c) => <CampCard key={c.side} camp={c} api={view.api} />)}
+        {view.camps.map((c) => <CampCard key={c.side} camp={c} api={view.api} personas={view.personas} />)}
       </div>
     </main>
   );

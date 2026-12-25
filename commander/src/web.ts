@@ -4,7 +4,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { ApiError } from './api';
-import { joinSchema, type Camps } from './camps';
+import { brainSettingsSchema, joinSchema, savePersonaSchema, type Camps } from './camps';
+import { settingsSchema } from './profile';
 import { SIDES } from './protocol';
 
 const TYPES: Record<string, string> = {
@@ -20,6 +21,43 @@ const TYPES: Record<string, string> = {
 };
 const PUSH_MS = 500;
 const sideSchema = z.enum(SIDES);
+const decisionSchema = z.object({ id: z.uuid(), accept: z.boolean() });
+const textSchema = z.object({ text: z.string().trim().min(1).max(500) });
+
+/** Commandes de la web app : `POST /api/<nom>`, ou `POST /api/camps/<A|B>/<nom>` pour un camp. */
+async function run(camps: Camps, side: (typeof SIDES)[number] | null, name: string, body: unknown): Promise<unknown> {
+  if (!side) {
+    switch (name) {
+      case 'mute':
+        return camps.mute();
+      case 'brain':
+        return camps.configure(brainSettingsSchema.parse(body));
+      case 'personas':
+        return camps.savePersona(savePersonaSchema.parse(body));
+    }
+  } else {
+    const officer = camps.all[side];
+    switch (name) {
+      case 'join':
+        return camps.join(side, joinSchema.parse(body));
+      case 'leave':
+        return officer.commander.leave();
+      case 'settings':
+        return officer.configure(settingsSchema.partial().parse(body));
+      case 'talk':
+        return officer.talk(textSchema.parse(body).text);
+      case 'decide': {
+        const { id, accept } = decisionSchema.parse(body);
+        return officer.decide(id, accept);
+      }
+      case 'dismiss':
+        return officer.dismissAlert(z.object({ id: z.uuid() }).parse(body).id);
+      case 'portrait':
+        return { sheet: await camps.portrait(side, z.object({ name: z.string().trim().min(2).max(80) }).parse(body).name) };
+    }
+  }
+  throw new ApiError(404, 'NOT_FOUND', 'Commande inconnue.');
+}
 
 async function sendFile(res: ServerResponse, root: string, path: string): Promise<void> {
   const file = resolve(root, `.${path}`);
@@ -76,13 +114,12 @@ export function createWeb(camps: Camps, dirs: { ui: string; icons: string }): { 
       if (pathname.startsWith('/icons/')) return sendFile(res, dirs.icons, decodeURIComponent(pathname.slice('/icons'.length)));
       return sendFile(res, dirs.ui, pathname === '/' ? '/index.html' : decodeURIComponent(pathname));
     }
-    const route = /^\/api\/camps\/([^/]+)\/(join|leave)$/.exec(pathname);
+    const route = /^\/api\/(?:camps\/([^/]+)\/)?([a-z]+)$/.exec(pathname);
     if (req.method !== 'POST' || !route) return void res.writeHead(404).end();
     const body = await readJson(req);
-    const side = sideSchema.parse(route[1]);
-    if (route[2] === 'join') await camps.join(side, joinSchema.parse(body));
-    else await camps.all[side].leave();
-    res.writeHead(204).end();
+    const result = await run(camps, route[1] ? sideSchema.parse(route[1]) : null, route[2]!, body);
+    if (result === undefined) return void res.writeHead(204).end();
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
   }
 
   const server = createServer((req, res) => {

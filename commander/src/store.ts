@@ -1,16 +1,26 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { DEFAULT_EMERGENCY_WORDS } from './emergency';
+import type { Persona, Settings } from './profile';
 import type { Side } from './protocol';
 
 /** Session d'un bot : de quoi revenir dans la partie après un redémarrage. */
 export interface SavedSession {
   api: string;
   token: string;
+  /** Mémoire courte du commandant, pour cette partie seulement. */
+  notes?: string[];
 }
 export interface Saved {
   api?: string;
   sessions: Partial<Record<Side, SavedSession>>;
+  settings?: Partial<Record<Side, Settings>>;
+  personas?: Record<string, Persona>;
+  model?: string;
+  emergencyWords?: string[];
 }
+
+export const emergencyWords = (d: Saved): readonly string[] => d.emergencyWords ?? DEFAULT_EMERGENCY_WORDS;
 
 /** Fichier local (commander/data, exclu de git) : il contient les jetons de session, jamais affichés. */
 export class Store {

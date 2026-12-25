@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { Brain } from './brain';
 import { Camps } from './camps';
 import { Store } from './store';
 import { createWeb } from './web';
@@ -7,7 +8,9 @@ const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const port = Number(process.env.COMMANDER_PORT ?? 4100);
 
 let changed = () => {};
-const camps = new Camps(new Store(path('../data/state.json')), process.env.MAPLINK_URL ?? 'http://localhost:3000', () => changed());
+const store = new Store(path('../data/state.json'));
+const brain = new Brain(process.env.OLLAMA_URL ?? 'http://127.0.0.1:11434', () => store.data.model, () => changed());
+const camps = new Camps(store, brain, process.env.MAPLINK_URL ?? 'http://localhost:3000', () => changed());
 const web = createWeb(camps, { ui: path('../dist/ui'), icons: path('../../web/public/icons') });
 changed = web.changed;
 
@@ -18,7 +21,7 @@ web.server.on('error', (err: NodeJS.ErrnoException) => {
 // Les sessions ne sont reprises qu'une fois le port obtenu : deux copies du programme tiendraient sinon la même.
 web.server.listen(port, '127.0.0.1', () => {
   console.log(`Commandant IA : http://127.0.0.1:${port}`);
-  camps.resume();
+  void brain.start().then(() => camps.resume());
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

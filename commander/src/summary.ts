@@ -18,6 +18,7 @@ const MAX_MESSAGES = 15;
 /** Référence courte (U1, M3…) d'un élément, gardée d'un résumé à l'autre. */
 export class Refs {
   private readonly byId = new Map<string, string>();
+  private readonly byRef = new Map<string, string>();
   private readonly count = new Map<string, number>();
 
   of(prefix: 'U' | 'M' | 'Z' | 'F', id: string): string {
@@ -25,8 +26,15 @@ export class Refs {
     if (known) return known;
     const n = (this.count.get(prefix) ?? 0) + 1;
     this.count.set(prefix, n);
-    this.byId.set(id, `${prefix}${n}`);
-    return `${prefix}${n}`;
+    const ref = `${prefix}${n}`;
+    this.byId.set(id, ref);
+    this.byRef.set(ref, id);
+    return ref;
+  }
+
+  /** Élément désigné par une référence déjà donnée. */
+  idOf(ref: string): string | undefined {
+    return this.byRef.get(ref);
   }
 }
 
@@ -37,15 +45,15 @@ const STATUS_LABEL: Record<PlayerStatus, string> = { alive: 'en jeu', hit: 'touc
 const ZONE_LABEL: Record<Zone['type'], string> = { visual: 'repère', playArea: 'zone de jeu', forbidden: 'INTERDITE', respawn: 'réapparition', objective: 'objectif', safe: 'zone neutre', grid: 'quadrillage' };
 const AFFILIATION_LABEL: Record<MapObject['style']['affiliation'], string> = { friend: 'ami', hostile: 'ENNEMI', neutral: 'neutre', unknown: 'inconnu' };
 const KIND_LABEL: Record<MapObject['kind'], string> = { marker: 'marqueur', line: 'ligne', arrow: 'flèche', polygon: 'surface', rectangle: 'rectangle', circle: 'cercle', photo: 'photo' };
-const CHANNEL_LABEL: Record<string, string> = { team: 'équipe', unit: 'escouade', command: 'commandement', orga: 'orga', dm: 'privé', staff: 'staff' };
+export const CHANNEL_LABEL: Record<string, string> = { team: 'équipe', unit: 'escouade', command: 'commandement', orga: 'orga', dm: 'privé', staff: 'staff' };
 const GAME_LABEL: Record<string, string> = { draft: 'en préparation', open: 'ouverte, pas commencée', running: 'en cours', paused: 'EN PAUSE', ended: 'terminée', archived: 'archivée' };
 
 export const nameOf = (m: Pick<LiveMember, 'callsign' | 'nickname'>) => m.callsign || m.nickname;
 const mean = (pts: readonly LonLat[]): LonLat => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
 const at = (m: LiveMember): LonLat => [m.position!.lon, m.position!.lat];
 const clock = (iso: string | number) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-/** Texte d'un joueur sur une seule ligne : il ne peut pas imiter une rubrique du résumé. */
-const quote = (s: string) => `« ${s.replace(/\s+/g, ' ').trim()} »`;
+/** Texte d'un joueur sur une seule ligne et sans guillemets : il ne peut ni imiter une rubrique, ni sortir de sa citation. */
+export const quote = (s: string) => `« ${s.replace(/[«»]/g, '"').replace(/\s+/g, ' ').trim()} »`;
 
 function age(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -56,7 +64,7 @@ const meters = (d: number) => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d
 const azimuth = (a: LonLat, b: LonLat) => `azimut ${String(Math.round(bearing(a, b)) % 360).padStart(3, '0')}°`;
 
 /** Milieu d'un objet ou d'une zone. */
-function middle(g: MapObject['geometry']): LonLat {
+export function middle(g: MapObject['geometry']): LonLat {
   return g.type === 'Point' ? g.coordinates : anchorOf(g.type === 'Polygon' ? g.coordinates[0]! : g.coordinates);
 }
 

@@ -27,3 +27,29 @@ body { font-size: 16px; }
 @media (max-width: 900px) {
   .game { grid-template-columns: 1fr; grid-template-rows: 55% 1fr; }
 }
+
+/* Phase 2 : commandes de l'IA */
+textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem; font: inherit; resize: vertical; }
+textarea:focus, .talk input:focus { border-color: var(--gold); outline: none; }
+.emergency { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; background: var(--danger); color: #fff; }
+.emergency p { margin: 0; overflow-wrap: anywhere; }
+.emergency .btn { flex: none; border-color: #fff; color: #fff; background: transparent; }
+.brain { max-width: 1100px; margin-bottom: 1rem; }
+.modes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.talk { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.talk input { flex: 1 1 160px; min-width: 0; min-height: var(--touch); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 0.6rem; font: inherit; }
+.proposals { margin: 0.75rem 0; border: 1px solid var(--gold); border-radius: var(--radius); }
+.proposals li { padding: 0.6rem 0.75rem; display: grid; gap: 0.5rem; overflow-wrap: anywhere; }
+.proposals li + li { border-top: 1px solid var(--line); }
+.feed [data-kind='refused'] strong { color: var(--gold); }
+.feed [data-kind='alert'] strong, .feed [data-kind='error'] strong { color: var(--danger); }
+.cursor { display: grid; grid-template-columns: 6.5rem 1fr 6.5rem; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
+.cursor input { accent-color: var(--gold); width: 100%; }
+.cursor span:first-child { text-align: right; }
+.reuse { margin-top: 1rem; }
+.secret-line { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.secret-line > span:first-child { flex: 1; min-width: 0; }
+.secret-line .row-actions { flex: none; flex-wrap: nowrap; }
+.fold h3 { margin-top: 1.25rem; }
+.hidden-add { margin-top: 0.75rem; }
+.panel > .fold { border-top: 1px solid var(--line); }

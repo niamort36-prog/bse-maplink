@@ -9,12 +9,10 @@ import { boundsBox, TacticalMap } from '@web/map/TacticalMap';
 import { useZonesLayer } from '@web/map/zonesLayer';
 import { useSettings } from '@web/state/settings';
 import type { AppView, CampView, Side } from '../src/protocol';
-import { LINK_LABEL, linkStatus } from './client';
+import { CampColumn } from './CampColumn';
 import { mergeCamps } from './merge';
 
 const BASEMAP_LABEL: Record<BasemapId, string> = { 'ign-plan': 'Plan IGN', 'ign-ortho': 'Photo aérienne', 'ign-relief': 'Relief', osm: 'OSM (secours)' };
-const CHANNEL_LABEL: Record<string, string> = { team: 'Équipe', unit: 'Escouade', command: 'Commandement', orga: 'Orga', dm: 'Privé', staff: 'Staff' };
-const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise' } as const;
 const OMNISCIENT = { teamId: null, omniscient: true };
 const NO_LOCKS: ReadonlySet<string> = new Set();
 const noSelect = () => {};
@@ -29,33 +27,6 @@ const readHidden = (): Side[] => {
 };
 
 const campName = (c: CampView) => c.state?.profile.team?.name ?? `Commandant ${c.side}`;
-const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-
-function CampColumn({ camp }: { camp: CampView }) {
-  const messages = camp.state?.messages.slice(-30).reverse() ?? [];
-  return (
-    <section className="panel camp">
-      <div className="topbar">
-        <h2>{campName(camp)}</h2>
-        <span className="badge" data-status={linkStatus(camp.link)}>{LINK_LABEL[camp.link]}</span>
-      </div>
-      <p className="dim small">Limites : {camp.limits.source ? LIMITS_LABEL[camp.limits.source] : 'aucune, à tracer dans la console de MapLink'}</p>
-      {camp.error && <p className="notice small">{camp.error}</p>}
-      <h3>Ce que l'IA recevra</h3>
-      <pre className="summary" tabIndex={0}>{camp.summary}</pre>
-      <h3>Messages reçus</h3>
-      <ul className="rows feed">
-        {messages.map((m) => (
-          <li key={m.id}>
-            <span className="data dim">{time(m.createdAt)} {CHANNEL_LABEL[m.channel]}</span> <strong>{m.senderName}</strong> {m.body}
-          </li>
-        ))}
-        {!messages.length && <li className="dim">Aucun message.</li>}
-      </ul>
-    </section>
-  );
-}
-
 export function GamePage({ view }: { view: AppView }) {
   const [map, setMap] = useState<MlMap | null>(null);
   const [hidden, setHidden] = useState<Side[]>(readHidden);

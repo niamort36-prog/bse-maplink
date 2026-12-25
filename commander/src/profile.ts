@@ -1,0 +1,92 @@
+import { z } from 'zod';
+import { isEmergency, plain } from './emergency';
+
+/* Réglages d'un commandant : comportement et scénario. Un par camp, jamais partagés. */
+
+export const STYLES = ['defensive', 'offensive', 'resistant', 'guerrilla'] as const;
+export type Style = (typeof STYLES)[number];
+
+/** Chaque style change le texte donné à l'IA et des valeurs calculées par le code (part des unités, distance au contact). */
+export const DOCTRINE: Record<Style, { label: string; conduct: string; engagedShare: number; standoffM: number }> = {
+  defensive: { label: 'Défensif', conduct: 'Tenez les points clés, gardez toujours une réserve, cherchez les hauteurs et les couverts. Contre-attaques courtes, puis retour en position.', engagedShare: 0.5, standoffM: 150 },
+  offensive: { label: 'Offensif', conduct: 'Gardez l\'initiative et concentrez vos forces sur un point : une unité fixe l\'ennemi de face, une autre le déborde par le flanc.', engagedShare: 1, standoffM: 50 },
+  resistant: { label: 'Résistant', conduct: 'Petit effectif qui connaît le terrain : cachez-vous, renseignez, tenez les villages et les bois. Évitez le choc frontal.', engagedShare: 0.34, standoffM: 200 },
+  guerrilla: { label: 'Guérilla', conduct: 'Embuscades et harcèlement, puis repli immédiat vers un point de regroupement. Dispersez-vous, ne tenez jamais le terrain.', engagedShare: 0.67, standoffM: 100 },
+};
+
+const cursor = z.number().int().min(0).max(10);
+export const personaSchema = z.object({
+  style: z.enum(STYLES),
+  /** 0 autoritaire … 10 à l'écoute. */
+  listening: cursor,
+  /** 0 prudent … 10 audacieux. */
+  boldness: cursor,
+  /** 0 froid … 10 chaleureux. */
+  warmth: cursor,
+  /** Tics de langage, humour, vocabulaire. */
+  voice: z.string().trim().max(1000),
+  /** Personne réelle dont il s'inspire, et la fiche relue par l'orga, qui fait foi. */
+  roleName: z.string().trim().max(80),
+  role: z.string().trim().max(3000),
+});
+export type Persona = z.infer<typeof personaSchema>;
+
+/** Une ligne d'« Il ignore » : elle ne part vers l'IA qu'une fois révélée, à la main ou à son heure. */
+export const hiddenLineSchema = z.object({ id: z.uuid(), text: z.string().trim().min(1).max(500), revealAt: z.iso.datetime().nullable(), revealed: z.boolean() });
+export type HiddenLine = z.infer<typeof hiddenLineSchema>;
+
+const SAFETY = ['sécurité', 'zone interdite', 'interdit', 'lunette', 'protection', 'joule', 'fps', 'secours'];
+
+export const MODES = ['mute', 'validation'] as const;
+export const settingsSchema = z.object({
+  mode: z.enum(MODES),
+  persona: personaSchema,
+  knows: z.string().trim().max(6000),
+  ignores: z.array(hiddenLineSchema).max(50),
+  believes: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((s) => !isEmergency(s, SAFETY), 'Une fausse information ne peut pas porter sur la sécurité (zones interdites, protections, puissance des répliques, secours).'),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const DEFAULT_SETTINGS: Settings = {
+  mode: 'validation',
+  persona: { style: 'defensive', listening: 5, boldness: 5, warmth: 5, voice: '', roleName: '', role: '' },
+  knows: '',
+  ignores: [],
+  believes: '',
+};
+
+export const isRevealed = (l: HiddenLine, now: number) => l.revealed || (l.revealAt !== null && Date.parse(l.revealAt) <= now);
+
+/** Tout ce que l'IA a le droit de savoir du scénario : le reste d'« Il ignore » n'en sort jamais, pas même son existence. */
+export const knownScenario = (s: Settings, now: number): string =>
+  [s.knows, ...s.ignores.filter((l) => isRevealed(l, now)).map((l) => l.text), s.believes].filter(Boolean).join('\n');
+
+const level = (v: number, low: string, high: string) => (v <= 3 ? low : v >= 7 ? high : null);
+
+/** Portrait donné à l'IA. Le caractère change le ton, jamais les contrôles. */
+export function personaText(p: Persona, unitCount: number): string {
+  const d = DOCTRINE[p.style];
+  const engaged = Math.max(1, Math.round(unitCount * d.engagedShare));
+  const traits = [
+    level(p.listening, 'autoritaire : vous tranchez vite et ne discutez pas', 'à l\'écoute : vous tenez compte des avis et expliquez'),
+    level(p.boldness, 'prudent : vous vérifiez avant d\'engager', 'audacieux : vous prenez des risques calculés'),
+    level(p.warmth, 'froid : factuel, sans familiarité', 'chaleureux : vous encouragez vos hommes'),
+  ].filter(Boolean);
+  return [
+    `Style de jeu : ${d.label}. ${d.conduct}`,
+    unitCount ? `Règle de votre style : ${engaged} unité${engaged > 1 ? 's' : ''} engagée${engaged > 1 ? 's' : ''} au plus sur ${unitCount}, et ${d.standoffM} m au moins entre vos positions et un contact ennemi connu, sauf assaut voulu.` : '',
+    `Caractère : ${traits.length ? traits.join(' ; ') : 'équilibré'}.`,
+    p.voice && `Façon de parler : ${p.voice}`,
+    p.role &&
+      `Façon de commander inspirée de ${p.roleName || 'une personne réelle'} :\n${p.role}\nVous n'êtes pas cette personne : n'inventez aucune citation, ne lui prêtez aucun propos, ne reprenez aucune idéologie de haine et rien de sa vie privée.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** Le joueur appelle-t-il ce commandant ? Indicatif reconnu en mot entier, sans accents ni casse. */
+export const calls = (text: string, callsign: string) => plain(callsign).trim() !== '' && plain(text).includes(plain(callsign));

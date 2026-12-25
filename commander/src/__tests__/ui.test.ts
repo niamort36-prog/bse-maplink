@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { mergeCamps } from '../../ui/merge';
+import { DEFAULT_SETTINGS } from '../profile';
 import type { CampView } from '../protocol';
 import { CENTER, state, zone } from './helpers';
 
@@ -15,7 +16,7 @@ describe('web app', () => {
   });
 
   it('ne dessine qu\'une fois ce que les deux camps voient', () => {
-    const camp = (side: 'A' | 'B'): CampView => ({ side, link: 'online', error: null, clockSkew: 0, state: state({ zones: [zone(1, 'objective', CENTER)] }), limits: { source: null, areas: [] }, summary: '' });
+    const camp = (side: 'A' | 'B'): CampView => ({ side, link: 'online', error: null, clockSkew: 0, state: state({ zones: [zone(1, 'objective', CENTER)] }), limits: { source: null, areas: [] }, summary: '', settings: DEFAULT_SETTINGS, journal: [], proposals: [], alerts: [], notes: [], silence: null, thinking: false });
     const merged = mergeCamps([camp('A'), camp('B')]);
     expect(merged.zones).toHaveLength(1);
     expect(merged.snapshot!.members).toHaveLength(2);

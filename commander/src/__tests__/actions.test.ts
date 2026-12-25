@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import iconFiles from '../../../web/src/generated/icon-files.json';
+import { buildCatalog } from '@web/icons/catalog';
+import { bearing, destination, distance, type LonLat } from '@web/objects/geometry';
+import { ICONS, planAction, planProblem, type Action, type Context } from '../actions';
+import { DEFAULT_EMERGENCY_WORDS, isEmergency } from '../emergency';
+import { limitsOf } from '../limits';
+import { calls, DEFAULT_SETTINGS, knownScenario, personaText, settingsSchema } from '../profile';
+import { reminders } from '../prompt';
+import type { CampState } from '../protocol';
+import { buildSummary, Refs } from '../summary';
+import { CENTER, marker, ME, member, NOW, square, state, uuid, zone } from './helpers';
+
+const play = zone(1, 'playArea', CENTER, { geometry: { type: 'Polygon', coordinates: [square(CENTER, 1000)] } });
+const goal = zone(2, 'objective', destination(CENTER, 0, 300));
+const pond = zone(3, 'forbidden', destination(CENTER, 90, 500), { name: 'Étang' });
+const field = (extra: Partial<CampState> = {}) => state({ zones: [play, goal, pond], ...extra });
+
+function context(s: CampState = field()): Context {
+  const limits = limitsOf(s.zones, null);
+  const refs = new Refs();
+  return { state: s, limits, refs, places: buildSummary(s, limits, refs, new Map(), NOW).places };
+}
+const at = (ref: string, bearingDeg: number | null = null, distanceM: number | null = null) => ({ ref, bearingDeg, distanceM });
+const mark = (extra: Partial<Extract<Action, { type: 'addMarker' }>> = {}): Action => ({ type: 'addMarker', icon: 'infantry', affiliation: 'hostile', label: 'Contact', comment: '', place: at('Z1'), to: null, ...extra });
+const order = (extra: Partial<Extract<Action, { type: 'order' }>> = {}): Action => ({ type: 'order', unit: 'U1', text: 'Avancez.', place: at('Z1'), ...extra });
+const refusal = (a: Action, c = context()) => {
+  const r = planAction(a, c);
+  return 'refused' in r ? r.refused : null;
+};
+const ok = (a: Action, c = context()) => {
+  const r = planAction(a, c);
+  if ('refused' in r) throw new Error(r.refused);
+  return r.plan;
+};
+
+describe('actions de l\'IA', () => {
+  it('calcule un lieu : référence, azimut et distance', () => {
+    const c = context();
+    const [p] = ok(mark({ place: at('Z1', 90, 150) }), c).points as [LonLat];
+    expect(distance(c.places.get('Z1')!, p)).toBeCloseTo(150, 0);
+    expect(bearing(c.places.get('Z1')!, p)).toBeCloseTo(90, 0);
+    expect(refusal(mark({ place: at('Z1', null, 150) }))).toContain('sans azimut');
+  });
+
+  it('refuse un lieu inconnu, hors limites ou en zone interdite', () => {
+    expect(refusal(mark({ place: at('Z9') }))).toBe('lieu inconnu : Z9');
+    expect(refusal(mark({ place: at('Z1', 0, 1500) }))).toContain('hors des limites');
+    expect(refusal(order({ place: at('Z2') }))).toBe('lieu dans la zone interdite « Étang »');
+    expect(refusal(mark(), context(state({ zones: [goal] })))).toContain('limites du terrain inconnues');
+  });
+
+  it('refuse un trait qui traverse une zone interdite', () => {
+    const arrow = (places: ReturnType<typeof at>[]): Action => ({ type: 'addDrawing', shape: 'arrow', places, radiusM: null, label: '', affiliation: 'friend', to: null });
+    expect(refusal(arrow([at('U1'), at('U1', 90, 900)]))).toContain('zone interdite');
+    expect(ok(arrow([at('U1'), at('Z1')])).body).toMatchObject({ kind: 'arrow', shareScope: 'team' });
+  });
+
+  it('donne un ordre à une unité ou à toute l\'équipe, avec sa position', () => {
+    expect(ok(order()).body).toMatchObject({ unitId: uuid(50), position: { lon: expect.any(Number) as number } });
+    expect(ok(order({ unit: 'all', place: null })).body).toMatchObject({ unitId: null, position: null });
+    expect(ok(order({ unit: 'U1 Alpha', place: at('Alpha') })).points[0]).toEqual(context().places.get('U1'));
+    expect(ok(order({ unit: 'alpha' }))).toMatchObject({ body: { unitId: uuid(50) }, from: expect.any(Array) as LonLat });
+    expect(refusal(order({ unit: 'U7' }))).toBe('unité inconnue : U7');
+    expect(refusal(order({ unit: 'Z1' }))).toBe('unité inconnue : Z1');
+    expect(refusal(order({ text: 'a'.repeat(501) }))).toContain('trop long');
+    expect(refusal(order({ text: 'Allez vers M1.' }))).toContain('référence interne (M1)');
+    const s = field();
+    s.live!.members = [];
+    expect(refusal(order({ place: null }), context(s))).toBe('personne dans cette unité');
+  });
+
+  it('ne touche qu\'à ses propres éléments', () => {
+    const mine = marker(1, CENTER, { ownerMembershipId: ME });
+    const c = context(field({ objects: [mine, marker(2, CENTER, { updatedAt: mine.createdAt.replace('T1', 'T0') })] }));
+    expect(ok({ type: 'removeMarker', ref: c.refs.of('M', mine.id) }, c).path).toBe(`objects/${mine.id}`);
+    expect(ok({ type: 'moveMarker', ref: c.refs.of('M', mine.id), place: at('Z1') }, c).method).toBe('PATCH');
+    expect(refusal({ type: 'removeMarker', ref: c.refs.of('M', uuid(302)) }, c)).toContain('pas à vous');
+  });
+
+  it('respecte le choix de l\'orga et le nombre d\'éléments', () => {
+    const off = field();
+    off.live = { ...off.live!, disabledFeatures: ['markers'] };
+    expect(refusal(mark(), context(off))).toContain('retiré les marqueurs');
+    const many = Array.from({ length: 15 }, (_, i) => marker(i, CENTER, { ownerMembershipId: ME }));
+    expect(refusal(mark(), context(field({ objects: many })))).toContain('déjà 15');
+  });
+
+  it('écrit en privé à un joueur de l\'équipe, et seulement à lui', () => {
+    const say = (to: string | null): Action => ({ type: 'say', channel: 'dm', to, text: 'Reçu.' });
+    expect(ok(say('joueur1')).body).toMatchObject({ recipientMembershipId: member(1).membershipId });
+    expect(refusal(say('Inconnu'))).toContain('joueur inconnu');
+    expect(refusal(say(null))).toContain('sans destinataire');
+  });
+
+  it('recontrôle une proposition : zone interdite tracée après coup, élément disparu', () => {
+    const c = context();
+    const p = ok(mark(), c);
+    expect(planProblem(c, p)).toBeNull();
+    const blocked = field({ zones: [play, zone(4, 'forbidden', destination(CENTER, 0, 300))] });
+    expect(planProblem({ state: blocked, limits: c.limits }, p)).toContain('zone interdite');
+    const mine = marker(1, CENTER, { ownerMembershipId: ME });
+    const c2 = context(field({ objects: [mine] }));
+    expect(planProblem(c, ok({ type: 'removeMarker', ref: 'M1' }, c2))).toContain('n\'existe plus');
+  });
+
+  it('ne propose que des icônes du catalogue', () => {
+    const keys = buildCatalog(iconFiles).map((e) => e.key);
+    expect(Object.keys(ICONS).filter((k) => !keys.includes(k))).toEqual([]);
+  });
+});
+
+describe('urgence réelle', () => {
+  it('reconnaît un vrai blessé ou un arrêt de jeu, quels que soient accents et casse', () => {
+    for (const t of ['On a un BLESSE ici', 'il est inconscient !!', 'Arrêt-de-jeu', 'no play no play', 'appelez le 15', 'Paul saigne beaucoup', 'il ne respire plus']) expect(isEmergency(t, DEFAULT_EMERGENCY_WORDS), t).toBe(true);
+  });
+  it('laisse passer les touchés du jeu', () => {
+    for (const t of ['Je suis touché', 'Besoin médic', 'Contact !', 'terrain accidenté au nord', 'azimut 112', 'RAS']) expect(isEmergency(t, DEFAULT_EMERGENCY_WORDS), t).toBe(false);
+  });
+});
+
+describe('profil et scénario', () => {
+  it('ne livre une ligne d\'« Il ignore » qu\'une fois révélée, à la main ou à son heure', () => {
+    const line = (n: number, revealAt: string | null, revealed = false) => ({ id: uuid(n), text: `secret${n}`, revealAt, revealed });
+    const s = { ...DEFAULT_SETTINGS, knows: 'briefing', ignores: [line(1, null), line(2, null, true), line(3, new Date(NOW).toISOString()), line(4, new Date(NOW + 1000).toISOString())], believes: 'faux' };
+    expect(knownScenario(s, NOW).split('\n')).toEqual(['briefing', 'secret2', 'secret3', 'faux']);
+  });
+  it('refuse une fausse information sur la sécurité', () => {
+    const believes = settingsSchema.shape.believes;
+    expect(believes.safeParse('La zone interdite est ouverte').success).toBe(false);
+    expect(believes.safeParse('Les Rouges sont au nord').success).toBe(true);
+  });
+  it('chaque style donne une conduite et des chiffres différents', () => {
+    const texts = (['defensive', 'offensive', 'resistant', 'guerrilla'] as const).map((style) => personaText({ ...DEFAULT_SETTINGS.persona, style }, 6));
+    expect(new Set(texts).size).toBe(4);
+    expect(texts[0]).toContain('3 unités engagées au plus sur 6');
+    expect(texts[1]).toContain('6 unités engagées au plus sur 6');
+  });
+  it('rappelle à côté de la question ce que le briefing en dit', () => {
+    const scenario = 'Prendre le hameau. Les Rouges sont 8.\nUne bombe est sous le pont\nFaucon commande les Bleus.';
+    expect(reminders(scenario, ['Faucon, combien de rouges ?'], 'Faucon')).toEqual(['Les Rouges sont 8.']);
+    expect(reminders(scenario, ['Que sais-tu du PONT ?'], 'Faucon')).toEqual(['Une bombe est sous le pont']);
+    expect(reminders(scenario, ['RAS'], 'Faucon')).toEqual([]);
+  });
+  it('reconnaît son indicatif en mot entier', () => {
+    expect(calls('faucon, où aller ?', 'Faucon')).toBe(true);
+    expect(calls('les fauconniers', 'Faucon')).toBe(false);
+  });
+});
