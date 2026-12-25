@@ -146,6 +146,21 @@ describe('lieux et positions d\'un camp', () => {
     const draw: Action = { type: 'addDrawing', shape: 'arrow', places: refs.map((r) => ({ ref: r, bearingDeg: null, distanceM: null })), radiusM: null, label: '', affiliation: 'friend', to: null };
     expect(planAction(draw, c)).toHaveProperty('plan');
   });
+  it('« le hameau » : la zone de l\'orga, dite à l\'IA et séparée du vrai hameau voisin', async () => {
+    const zones = [play(), zone(2, 'objective', go(60, 300), { name: 'Hameau' })];
+    source = () => data({ names: [{ kind: 'Lieu-dit habité', name: 'Malaval', at: go(270, 430) }], buildings: block('m', go(270, 430), 3, 25) });
+    const t = await open(zones);
+    const c = context(t, { zones }, 'defensive', 'Prenez le hameau.');
+    const line = c.summary.terrain.asked[0]!;
+    expect(line).toMatch(/^LE LIEU DEMANDÉ est Z\d « Hameau »/);
+    expect(line).toMatch(/Ce n'est PAS L\d+ .*« Malaval »/);
+    expect(line).toMatch(/donnez P\d+ comme lieu/);
+    // Le code le refuse, même si le modèle ne suit pas la mise en garde.
+    const [ref] = [...c.summary.terrain.twins.keys()];
+    expect(planAction({ type: 'order', unit: 'U1', text: 'Avancez.', place: { ref: ref!, bearingDeg: null, distanceM: null } }, { ...c, terrain: c.summary.terrain })).toMatchObject({ refused: expect.stringContaining('pas « Hameau »') as string });
+    // Le vrai hameau demandé par son nom : aucune mise en garde.
+    expect(context(t, { zones }, 'defensive', 'Prenez Malaval.').summary.terrain.asked.join()).not.toContain('LE LIEU DEMANDÉ');
+  });
   it('refuse un ordre dont le texte nomme un lieu loin de sa destination', async () => {
     source = () => data({ names: [{ kind: 'Lieu-dit habité', name: 'la Combe', at: go(270, 700) }] });
     const c = context(await open());
@@ -155,7 +170,7 @@ describe('lieux et positions d\'un camp', () => {
   });
   it('sans limites, ne donne ni lieu ni position ; une limite modifiée est suivie aussitôt', async () => {
     const t = await open();
-    expect(context(t, { zones: [goal] }).summary.terrain).toEqual({ places: [], positions: [], asked: [] });
+    expect(context(t, { zones: [goal] }).summary.terrain).toEqual({ places: [], positions: [], asked: [], twins: new Map() });
     const small = context(t, { zones: [play(150), goal] });
     for (const p of small.summary.terrain.places) expect(insideRing(p.at, box(CENTER, 150))).toBe(true);
   });

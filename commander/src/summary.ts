@@ -5,7 +5,7 @@ import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
 import { ownerText, peers } from './sharing';
-import type { Ground } from './terrain/ground';
+import { keywords, type Ground } from './terrain/ground';
 import { placeTitle } from './terrain/places';
 import type { Position } from './terrain/positions';
 
@@ -85,7 +85,7 @@ export interface Summary {
   /** Où se trouve chaque référence du texte : le code seul connaît les coordonnées. */
   places: Map<string, LonLat>;
   /** Lieux du terrain et positions conseillées, pour la carte de l'orga. */
-  terrain: { places: SpotView[]; positions: SpotView[]; /** Positions pour le lieu dont parle la question en cours. */ asked: string[] };
+  terrain: { places: SpotView[]; positions: SpotView[]; /** Positions pour le lieu dont parle la question en cours. */ asked: string[]; /** Lieux L qui portent le même mot que le lieu demandé, et pourquoi ce n'est pas eux. */ twins: Map<string, string> };
 }
 
 export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Track, now: number, ground: { on: Ground; style: Style } | null = null): Summary {
@@ -255,7 +255,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     s.messages.slice(-MAX_MESSAGES).map((m) => `${clock(m.createdAt)} [${CHANNEL_LABEL[m.channel]}] ${m.senderMembershipId === me ? 'vous' : m.senderName} : ${quote(m.body)}`),
     'aucun',
   );
-  const terrain: Summary['terrain'] = { places: [], positions: [], asked: [] };
+  const terrain: Summary['terrain'] = { places: [], positions: [], asked: [], twins: new Map() };
   if (ground) {
     const { on } = ground;
     const spot = ({ ref, name, p }: Place) => ({ ref, name, at: p });
@@ -289,6 +289,18 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
       terrain.positions.push({ ref, at: p.at, text });
     }
     on.positions.forEach((p, n) => p.target === on.askedRef && terrain.asked.push(`${terrain.positions[n]!.ref} ${terrain.positions[n]!.text}`));
+    // Essayé avec gemma4:26b : il prend l'objectif « Hameau » pour le hameau « Malaval », à 500 m, et y envoie l'assaut.
+    const wanted = named.find((x) => x.ref === on.askedRef);
+    if (wanted?.name && on.grid) {
+      const words = keywords(wanted.name);
+      const close = on.positions.map((p, n) => ({ p, ref: terrain.positions[n]!.ref })).find(({ p }) => p.target === wanted.ref && p.kind === 'défense');
+      const twins = on.places.filter((l) => keywords(`${l.kind} ${l.name}`).some((w) => words.includes(w)) && distance(l.at, wanted.p) > 150).sort((a, b) => distance(a.at, wanted.p) - distance(b.at, wanted.p));
+      for (const l of twins) terrain.twins.set(refs.of('L', l.id), `ce lieu est ${placeTitle(l)}, pas ${quote(wanted.name)} (${wanted.ref}) qu'on vous demande${close ? ` : prenez ${close.ref}` : ''}`);
+      const by = on.landmark(wanted.p);
+      terrain.asked.unshift(
+        `LE LIEU DEMANDÉ est ${wanted.ref} ${quote(wanted.name)}, marqué sur la carte de l'équipe${by ? `, ${by}` : ''}.${close ? ` Pour le prendre ou l'occuper, donnez ${close.ref} comme lieu.` : ''}${twins.length ? ` Ce n'est PAS ${twins.slice(0, 4).map((l) => `${refs.of('L', l.id)} ${placeTitle(l)}`).join(', ni ')} : n'y envoyez personne et n'écrivez pas ces noms.` : ''}`,
+      );
+    }
     const list = (spots: readonly SpotView[]) => spots.map((x) => `${x.ref} ${x.text}`);
     if (!on.grid) section('TERRAIN', [], 'pas encore analysé : n\'en dites rien');
     else {

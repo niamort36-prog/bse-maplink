@@ -277,6 +277,22 @@ describe('validation', () => {
     expect(prompts).toHaveLength(3);
   });
 
+  it('un ordre refusé parmi d\'autres est redemandé une fois, sans répéter ce qui est accepté', async () => {
+    await enter('A', 'blue', 'Faucon');
+    const order = (unit: string, text: string) => ({ type: 'order', unit, text, place: null });
+    const act = (...actions: object[]) => JSON.stringify({ reason: 'r', actions });
+    fake.io.to('blue').emit('units:changed', { teamId: state().live!.units[0]!.teamId, units: ['Alpha', 'Bravo'].map((name, i) => ({ ...state().live!.units[0]!, id: uuid(50 + i), name })) });
+    fake.io.to('blue').emit('member:joined', member(7, { unitId: uuid(51) }));
+    await until(() => expect(camps.all.A.commander.state!.live!.units).toHaveLength(2));
+    replies = [act(order('Alpha', 'Tenez ici.'), order('U8', 'Tenez le flanc.')), act(order('Alpha', 'Tenez encore.'), order('Bravo', 'Tenez le flanc.'), { type: 'say', channel: 'team', to: null, text: 'Répété.' })];
+    camps.all.A.talk('Vos ordres ?');
+    await until(() => expect(camps.all.A.view().proposals.map((p) => p.plan.text)).toEqual(['Ordre à Alpha : Tenez ici.', 'Ordre à Bravo : Tenez le flanc.']));
+    await until(() => expect(camps.all.A.view().thinking).toBe(false));
+    expect(prompts).toHaveLength(2);
+    expect(prompts[1]!.messages.at(-1)!.content).toMatch(/accepté[^]*Ordre à Alpha[^]*refusés[^]*unité inconnue : U8/);
+    expect(sent('blue', 'messages')).toEqual([]);
+  });
+
   it('une action refusée est journalisée avec sa raison', async () => {
     await enter('A', 'blue', 'Faucon');
     const bad = orderAlpha.replaceAll('U1', 'U8');

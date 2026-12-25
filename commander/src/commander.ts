@@ -162,7 +162,7 @@ export class Commander {
     const { refs, ground, limits } = this;
     const at = now + this.skew;
     const state = this.state && { ...this.state, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])) };
-    if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [] }, ground };
+    if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [], twins: new Map() }, ground };
     const words = emergencyWords(this.store.data);
     const style = (this.store.data.settings?.[this.side] ?? DEFAULT_SETTINGS).persona.style;
     const { text, places, terrain } = buildSummary({ ...state, messages: state.messages.filter((m) => !isEmergency(m.body, words)) }, limits, refs, this.track, at, ground && { on: ground, style });

@@ -500,11 +500,14 @@ export class Officer {
     this.onChange();
     try {
       const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null);
+      const ordered = new Set<string | null>();
       for (let attempt = 1; attempt <= 2; attempt++) {
         const reply = await this.brain.ask(this.side, directives.length ? 2 : asked.length ? 1 : 0, turns, replySchema, mine.signal);
         if (mine.signal.aborted) return;
         this.log('decided', reply.reason);
         const refusals: string[] = [];
+        const accepted: string[] = [];
+        let lostOrder = false;
         for (const action of reply.actions) {
           const silence = this.silence();
           if (silence) return this.log('refused', `Rien n'est envoyé : ${silence}`);
@@ -514,19 +517,29 @@ export class Officer {
           const ctx = { ...now, state: now.state, discord: this.channelId !== null, now: Date.now() + this.commander.clockSkew, asked: directives };
           const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : null;
           const result = barred ? { refused: barred } : planAction(action, ctx);
+          // Second essai après un refus partiel : seul l'ordre manquant est attendu.
+          if (ordered.size && attempt === 2 && (action.type !== 'order' || ('plan' in result && ordered.has(unitOf(result.plan))))) continue;
           if (action.type === 'none' && asked.length) {
             refusals.push('Ne rien faire : quelqu\'un attend votre réponse, même pour dire que vous ne savez pas');
             this.log('refused', refusals.at(-1)!);
           } else if ('refused' in result) {
             refusals.push(`${describe(action)} : ${result.refused}`);
             this.log('refused', refusals.at(-1)!);
-          } else await this.execute(result.plan);
+            lostOrder ||= action.type === 'order';
+          } else {
+            accepted.push(result.plan.text);
+            if (action.type === 'order') ordered.add(unitOf(result.plan));
+            await this.execute(result.plan);
+          }
           if (mine.signal.aborted) return;
         }
         // Tout est refusé : le joueur attendrait pour rien. L'IA apprend pourquoi et a droit à un seul autre essai.
         if (refusals.length < reply.actions.length) {
           if (moved.length) this.last = current;
-          return;
+          // Un ordre refusé parmi d'autres laisserait la manœuvre sans son assaut : il est redemandé, une fois.
+          if (!lostOrder || !ordered.size) return;
+          turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}\nCes ordres sont refusés :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRedonnez seulement les ordres refusés, corrigés d'après la raison. Si l'un d'eux n'est plus utile, "none".` });
+          continue;
         }
         turns.push({ role: 'user', content: `Vos actions viennent d'être refusées et rien n'est parti :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRecommencez autrement, en répondant à ce qui est à traiter.` });
       }

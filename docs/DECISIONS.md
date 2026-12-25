@@ -2261,3 +2261,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Avec ou sans zone, même calcul (`zoneFront` ; sans zone, un carré autour des drapeaux dont le bord n'est pas tracé). À trois équipes et plus, chaque
   frontière porte les couleurs des deux voisins. Une seule équipe et des neutres : son front s'affiche aussi. Ruée inchangée. Replay compris, même
   pour les parties déjà jouées ; rien de plus n'est envoyé.
+
+## D153 — Commandant IA : le lieu demandé et ses homonymes
+
+- « Prenez le hameau » : gemma4:26b prenait l'objectif « Hameau » de l'orga pour le vrai hameau « Malaval », 530 m plus loin. Le contrôle du lieu
+  refusait alors l'ordre d'assaut, à raison : l'assouplir l'aurait envoyé au mauvais endroit. Il n'a donc pas changé.
+- Le code dit maintenant au modèle quel est le lieu demandé, où il est et quel P donner. Un ordre vers un lieu qui en porte seulement le mot est
+  refusé (`terrain.twins`) : prévenu par le texte seul, le modèle y allait encore. Un lieu demandé par son vrai nom n'est pas concerné.
+- Un ordre refusé parmi d'autres acceptés est redemandé une fois, avec la raison : avant, la manœuvre partait sans lui.
+- Essai sur partie simulée : assaut donné à 37 m de l'objectif 7 fois sur 7, sans refus.

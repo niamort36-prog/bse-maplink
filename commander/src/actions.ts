@@ -58,6 +58,7 @@ export interface Context {
   ground?: Ground | null;
   /** Un salon Discord est relié à ce camp. */
   discord?: boolean;
+  terrain?: { twins: ReadonlyMap<string, string> };
   /** Heure du serveur. */
   now?: number;
   /** Consignes de l'orga traitées dans ce tour : elles peuvent rendre à l'IA une unité que l'autre commandant employait. */
@@ -253,6 +254,8 @@ function plan(a: Action, ctx: Context): Plan {
       if (theirs) refuse(theirs);
       // gemma4:26b écrit souvent "ref": "null" pour dire « sans lieu ».
       const place = a.place?.ref.trim().toLowerCase() === 'null' ? null : a.place;
+      const twin = place && ctx.terrain?.twins.get(refIn(ctx, place.ref));
+      if (twin) refuse(twin);
       const p = place && resolvePlace(ctx, place);
       if (!p && ctx.limits.source && sendsAway(a.text)) refuse('ordre de mouvement sans lieu : donnez dans "place" le L, le P ou la référence où aller');
       // Rappel ajouté par le code : la sécurité ne dépend pas de ce que le modèle pense à écrire.
@@ -260,7 +263,7 @@ function plan(a: Action, ctx: Context): Plan {
       if (sendsIndoors(a.text) && !inside) refuse('on n\'entre que dans un « bâtiment ouvert », donné comme lieu de l\'ordre');
       // Le joueur lit le texte et suit la carte : les deux doivent dire la même chose. 500 m : on peut surveiller un lieu d'un peu loin.
       const elsewhere = p && !staysPut(ctx, place!) ? (ctx.ground?.otherPlace(a.text, p, inside ? 400 : 500) ?? null) : null;
-      if (elsewhere) refuse(inside ? `le texte parle de « ${elsewhere} », mais ce bâtiment ouvert est ailleurs : aucun n'est ouvert là-bas` : `le texte parle de « ${elsewhere} », mais le lieu donné en est à plus de 500 m : prenez le L ou le P de cet endroit`);
+      if (elsewhere) refuse(inside ? `le texte parle de « ${elsewhere} », mais ce bâtiment ouvert est ailleurs : aucun n'est ouvert là-bas` : `le texte parle de « ${elsewhere} », mais le lieu donné en est à plus de 500 m : si c'est bien là que vous l'envoyez, prenez le L ou le P de cet endroit ; sinon retirez ce nom du texte`);
       const warn = !p ? '' : inside ? ` Seul bâtiment permis : ${ctx.ground!.landmark(p) ?? 'celui marqué sur la carte'}.` : ctx.ground?.nearClosed(p) && !plain(a.text).includes('entrez dans aucun batiment') ? ' N\'entrez dans aucun bâtiment.' : '';
       const body = words(a.text.trim() && a.text.trim() + warn, MAX_TEXT, 'ordre');
       return {
