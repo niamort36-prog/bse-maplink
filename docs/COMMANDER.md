@@ -1,0 +1,138 @@
+# Commandant IA : installer et s'en servir (Windows)
+
+Un ou deux commandants joués par une IA, un par équipe. Ils lisent le chat de leur équipe, répondent, donnent des ordres aux unités et
+posent des marqueurs dans MapLink, comme un joueur de grade Commandant. Tout tourne sur le PC de l'orga : l'IA (Ollama) est gratuite,
+rien n'est à ouvrir sur la box, et la web app ne s'ouvre que sur ce PC. Pourquoi c'est fait ainsi : D145 dans
+[DECISIONS.md](DECISIONS.md).
+
+## 1. Installer (une seule fois)
+
+1. **Node.js 22** ou plus récent : [nodejs.org](https://nodejs.org), version LTS.
+2. **Ollama** : [ollama.com/download](https://ollama.com/download). Il démarre avec Windows (icône près de l'horloge).
+3. **Le modèle**, selon la mémoire de la carte graphique. Dans PowerShell :
+
+   | Carte graphique | Commande |
+   |---|---|
+   | 22 Go et plus | `ollama pull gemma4:26b-a4b-it-qat` |
+   | 15 à 21 Go | `ollama pull gpt-oss:20b` |
+   | 11 à 14 Go | `ollama pull gemma4:12b` |
+   | moins, ou pas de carte NVIDIA | `ollama pull qwen3.5:4b` |
+
+   Seul `gemma4:26b-a4b-it-qat` a été essayé en partie simulée. Les autres sont des conseils : essayez-les avant le jour J.
+4. **Le programme**, dans le dossier du dépôt : `npx -y npm@11 install`. À refaire après chaque mise à jour (`git pull`).
+
+Réglages facultatifs : copier `commander/.env.example` en `commander/.env`. Ce fichier ne part jamais dans git.
+
+## 2. Lancer
+
+```powershell
+npm run commander
+```
+
+Puis ouvrir <http://127.0.0.1:4100>. La fenêtre PowerShell doit rester ouverte ; `Ctrl+C` arrête tout. Au lancement suivant, les
+commandants reprennent leur place dans la partie. Empêchez le PC de se mettre en veille pendant le jeu.
+
+## 3. Faire rejoindre un commandant
+
+1. Console de MapLink → la partie → « Invitations » → « Nouvelle invitation » : l'équipe, sans unité, grade **Commandant**, un seul usage.
+2. Vérifiez que la partie a une zone de type « zone de jeu », ou au moins une emprise. Sans l'une des deux, l'IA ne donne aucun lieu.
+3. Commandant IA → « Commandants » : l'adresse du serveur MapLink, le lien d'invitation, un indicatif (« Faucon »), « Rejoindre la partie ».
+4. Même chose pour l'autre équipe si vous voulez deux commandants. Un seul suffit.
+
+Le terrain (IGN et relief) est alors téléchargé et analysé, puis gardé sur le PC. Faites-le **la veille** : il resservira sans ces services.
+
+## 4. Préparer
+
+- **Bâtiments** : tous sont interdits au départ. Cliquez ceux où l'on peut entrer (vert), ou entourez-en plusieurs. Vos choix valent pour les
+  deux camps, restent sur ce PC et resservent à chaque partie au même endroit.
+- **Comportement** : style, caractère, façon de parler, et rôle inspiré d'une personne. La fiche proposée peut contenir des erreurs :
+  relisez-la, c'est votre version qui fait foi.
+
+  | Style | Ce qu'il fait de ses unités |
+  |---|---|
+  | Défensif | la moitié tient une position de défense ou d'appui, le reste en réserve ; laisse venir |
+  | Offensif | tout le monde sur le même point : une unité fixe, les autres débordent |
+  | Résistant | un tiers observe, caché ; le reste à couvert ; pas d'assaut |
+  | Guérilla | les deux tiers en embuscade, tir court puis repli vers un regroupement |
+
+- **Scénario** : « Il sait » (briefing, règles, objectifs), « Il ignore » (vos notes, jamais envoyées à l'IA tant que vous ne les révélez pas),
+  « Il croit à tort » (jamais sur la sécurité).
+- **Initiatives** : temps entre deux points de situation, et durée de vie d'un contact non confirmé.
+
+## 5. Pendant la partie
+
+| Mode | Effet |
+|---|---|
+| Muet | ne dit rien et ne lit rien, sauf une urgence réelle |
+| Validation (au départ) | parle seul ; chaque ordre et marqueur attend « Valider » |
+| Autonome | agit seul ; les contrôles du code restent les mêmes |
+
+- « Couper les IA », en haut, les fait taire toutes. Après un redémarrage ou un changement de partie, un commandant
+  Autonome repasse en Validation.
+- Le journal dit ce que l'IA a reçu, décidé, envoyé, et ce qui a été refusé et pourquoi. « Donner une consigne au commandant » lui parle
+  directement.
+- Vous jouez ? « Masquer » le camp adverse, et passez-le en Autonome : ses ordres attendraient sinon un clic que vous ne voyez pas.
+
+**À dire aux joueurs**
+- Pour lui parler : son indicatif dans « Équipe », une question dans « Commandement », ou un message privé. **Il ne lit pas le canal d'une unité.**
+- C'est une IA, qui raisonne sur une carte parfois ancienne. Ce que vous voyez sur place a raison contre elle : ne suivez jamais un ordre
+  dangereux.
+- Elle ne remplace ni l'orga ni les règles de sécurité.
+
+**Urgence réelle.** Un message qui contient un mot de la liste (« blessé », « malaise », « arrêt de jeu »…) ne va pas à l'IA. Le joueur reçoit
+« prévenez l'orga et appelez le 15 ou le 112 », le canal orga est prévenu et une alerte s'affiche. Fermez-la avec « C'est traité ». La liste se
+règle dans « Commandants » → « Mots d'urgence réelle ». C'est une aide : elle ne reconnaît que ces mots, et rien ne marche si le PC ou le
+réseau est coupé. La procédure d'urgence de l'orga reste la seule valable.
+
+## 6. Discord (facultatif)
+
+Un seul bot, un salon par équipe.
+
+1. [Portail développeur Discord](https://discord.com/developers/applications) → « New Application », puis rubrique **Bot** → « Reset Token » et
+   copier le jeton.
+2. Dans `commander/.env`, ligne `DISCORD_TOKEN=`, coller le jeton. C'est un mot de passe : ni dans un message, ni dans git. En cas de fuite,
+   refaire « Reset Token ».
+3. Rubrique **OAuth2** → « URL Generator » : cocher `bot`, puis « View Channels » et « Send Messages ». Ouvrir le lien obtenu et choisir le serveur.
+4. Sur le serveur, créer un salon **privé par équipe** et y ajouter le bot. **Un salon que l'adversaire peut lire lui donne vos plans** ; la web app
+   vous alerte si tout le serveur y a accès, mais elle ne sait pas qui est dans quelle équipe.
+5. Discord → Paramètres → Avancés → « Mode développeur ». Clic droit sur le salon → « Copier l'identifiant ».
+6. Relancer le programme, puis « Commandants » → le commandant → « Discord » : coller l'identifiant, « Enregistrer ».
+
+- « Quand on le mentionne » : rien de plus à régler. Il ne voit alors pas une urgence écrite sans le mentionner.
+- « Aux questions, en lisant tout le salon » : activer « Message Content Intent » dans la rubrique Bot du portail.
+- **Rôle qui donne des directives** : clic droit sur le rôle → « Copier l'identifiant ». Les autres membres ont une réponse, mais ne font donner
+  aucun ordre.
+- Seuls les textes de l'IA partent vers Discord. Un texte qui cite un joueur, une case de la carte ou un message est refusé.
+- Le salon est lié à une partie et à une équipe : à la partie suivante, « Confirmer ce salon ».
+
+## 7. Dépannage
+
+| Problème | Que faire |
+|---|---|
+| « Ollama ne répond pas » | Ouvrir Ollama depuis le menu Démarrer. Le commandant se tait en attendant, rien ne plante. |
+| « Aucun modèle installé » | Étape 1.3, puis recharger la page. |
+| Réponses très lentes | Fermer les jeux et logiciels qui prennent la carte graphique, ou choisir un modèle plus petit. Le délai mesuré est dans « Cerveau ». |
+| « Le port 4100 est déjà pris » | Il tourne déjà dans une autre fenêtre. Sinon, changer `COMMANDER_PORT` dans `commander/.env`. |
+| Invitation refusée | Elle a déjà servi ou a expiré : en créer une autre. « Quitter la partie » en demande aussi une nouvelle. |
+| « Ce joueur n'est plus Commandant d'une équipe » | Lui rendre son grade ou son équipe dans la console. |
+| Il ne donne aucun lieu | Tracer une zone de jeu ou une emprise dans la console. |
+| Il ne répond pas | Lire la ligne sous son mode : Muet, partie en pause ou pas commencée, urgence à l'écran. Le journal dit le reste. |
+| Il ne pose pas de marqueur | Validation : cliquer « Valider ». Ou les marqueurs sont retirés aux joueurs dans la console. |
+| « Jeton Discord refusé » | Refaire « Reset Token », corriger `commander/.env`, relancer. |
+| « Discord refuse la lecture de tout le salon » | Activer « Message Content Intent », ou choisir « Quand on le mentionne ». |
+| « Salon introuvable » | Vérifier l'identifiant, et que le bot est ajouté au salon privé. |
+| Repartir de zéro | Arrêter, puis supprimer `commander/data` : réglages, sessions **et choix de bâtiments** sont perdus. |
+
+## 8. Essayer sans joueurs
+
+Avec un serveur MapLink local ([CLAUDE.md](../CLAUDE.md)) et un compte orga d'essai dans `.env` (`DEV_ORGA_EMAIL`, `DEV_ORGA_PASSWORD`) :
+`npm run simulate --workspace commander` crée une partie à deux équipes qui marchent, et affiche les deux invitations. Jamais contre le vrai
+serveur.
+
+## Limites connues
+
+- Essayé avec des joueurs simulés, un serveur local et un faux Discord. **Pas encore sur un vrai terrain, avec de vrais joueurs, ni avec un vrai
+  compte Discord.** Pour une première, restez en Validation.
+- L'IA se trompe parfois : mauvais lieu, réponse à côté. Le code refuse ce qui est interdit ou impossible, pas ce qui est maladroit.
+- Hors de France, seul le relief est connu : ni bâtiments, ni bois, ni routes.
+- Les vues sont des estimations : arbres à hauteur moyenne, relief à quelques mètres près.

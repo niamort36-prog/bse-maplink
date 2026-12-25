@@ -5,7 +5,7 @@ import { bearing, destination, distance, type LonLat } from '@web/objects/geomet
 import { ICONS, planAction, planProblem, type Action, type Context } from '../actions';
 import { DEFAULT_EMERGENCY_WORDS, isEmergency } from '../emergency';
 import { limitsOf } from '../limits';
-import { calls, DEFAULT_SETTINGS, knownScenario, personaText, settingsSchema } from '../profile';
+import { calls, DEFAULT_SETTINGS, knownScenario, maneuver, personaText, settingsSchema } from '../profile';
 import { reminders } from '../prompt';
 import type { CampState } from '../protocol';
 import { buildSummary, Refs } from '../summary';
@@ -101,7 +101,7 @@ describe('actions de l\'IA', () => {
   });
   it('un ordre de mouvement dit où aller', () => {
     const text = (t: string) => ({ type: 'order', unit: 'U1', text: t, place: null }) as const;
-    expect(refusal(text('Suivez l\'itinéraire vers le contact.'))).toContain('sans lieu');
+    for (const t of ['Suivez l\'itinéraire vers le contact.', 'Engagez l\'assaut par le flanc.', 'Utilisez l\'itinéraire couvert vers le contact.']) expect(refusal(text(t)), t).toContain('sans lieu');
     for (const t of ['Tenez.', 'N\'avancez pas.', 'Repliez-vous !']) expect(ok(text(t)).body).toMatchObject({ position: null });
   });
   it('recontrôle une proposition : zone interdite tracée après coup, élément disparu', () => {
@@ -146,6 +146,13 @@ describe('profil et scénario', () => {
     expect(new Set(texts).size).toBe(4);
     expect(texts[0]).toContain('3 unités engagées au plus sur 6');
     expect(texts[1]).toContain('6 unités engagées au plus sur 6');
+  });
+  it('chaque style a sa manœuvre, avec sa part d\'unités, même pour une seule', () => {
+    const say = (n: number) => (['defensive', 'offensive', 'resistant', 'guerrilla'] as const).map((s) => maneuver(s, n));
+    expect(say(2)[0]).toMatch(/^1 unité sur une position de « défense ».*l'autre en réserve/);
+    expect(say(6)[2]).toMatch(/^2 unités cachées en « observation ».*les 4 autres à couvert/);
+    for (const n of [1, 2, 6]) expect(new Set(say(n)).size).toBe(4);
+    expect(say(1).join()).not.toMatch(/autre/);
   });
   it('rappelle à côté de la question ce que le briefing en dit', () => {
     const scenario = 'Prendre le hameau. Les Rouges sont 8.\nUne bombe est sous le pont\nFaucon commande les Bleus.';

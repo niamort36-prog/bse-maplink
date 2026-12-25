@@ -11,6 +11,7 @@ import type { Terrain } from './terrain';
 
 const REFRESH_MS = 15_000;
 const MAX_TARGETS = 3;
+const WATCH = /\b(?:surveill|observ|guet|garder un oeil)/;
 /** Distance à un bâtiment interdit en dessous de laquelle un ordre le rappelle. */
 const WARN_M = 50;
 
@@ -90,8 +91,9 @@ export class Ground {
       this.positionsKey = positionsKey;
       this.computedAt = now;
       const taken = new Set<string>();
+      const watch = this.focus?.texts.some((t) => WATCH.test(plain(t))) ?? false;
       this.positions = targets
-        .flatMap((target) => findPositions(grid, { target, units: anchors.units, contacts: anchors.contacts, mask: this.mask, maxSlope: this.maxSlope, style, standoffM: DOCTRINE[style].standoffM, all: this.focus !== null && target === targets[0] }))
+        .flatMap((target) => findPositions(grid, { target, units: anchors.units, contacts: anchors.contacts, mask: this.mask, maxSlope: this.maxSlope, style, standoffM: DOCTRINE[style].standoffM, all: this.focus !== null && target === targets[0], watch }))
         .filter((p) => !taken.has(p.id) && taken.add(p.id));
     }
     if (this.focus) this.held = true;

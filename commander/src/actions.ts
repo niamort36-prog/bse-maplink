@@ -137,7 +137,7 @@ const NEGATED = /\b(?:ne|n|pas|aucun|aucune|jamais|sans|interdit|interdite|inter
  */
 export const sendsIndoors = (text: string): boolean => text.split(/[.!?;\n]+/).map((s) => plain(s)).some((s) => INDOORS.test(s) && !NEGATED.test(s));
 
-const MOVES = /\b(?:progressez|avancez|rejoignez|rendez vous|dirigez vous|deplacez vous|gagnez|contournez|debordez|suivez|foncez|infiltrez|prenez position)\b/;
+const MOVES = /\b(?:progressez|avancez|rejoignez|rendez vous|dirigez vous|deplacez vous|gagnez|contournez|debordez|suivez|foncez|infiltrez|prenez position|attaquez|(?:engagez|lancez|donnez|montez a) l assaut|(?:utilisez|empruntez) l itineraire)\b/;
 /** Mouvement demandé : sans lieu, le joueur ne saurait pas où aller. « Repliez-vous » se passe de lieu. */
 const sendsAway = (text: string): boolean => text.split(/[.!?;\n]+/).map(plain).some((s) => MOVES.test(s) && !NEGATED.test(s));
 

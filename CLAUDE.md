@@ -16,6 +16,7 @@ Documents de référence :
   techniques (`D1`…). Toute nouvelle décision s'y ajoute.
 - [docs/openapi.yaml](docs/openapi.yaml) : API publique, générée (`npm run openapi`).
 - [docs/API.md](docs/API.md) : guide du développeur tiers (clés, droits, temps réel, webhooks, exports).
+- [docs/COMMANDER.md](docs/COMMANDER.md) : Commandant IA, installation et mode d'emploi pour l'orga.
 
 ## Stack
 
@@ -456,7 +457,7 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **Sandbox d'une partie** (D126) : ce qu'on y voit de la partie vient de la session de partie du joueur (identité `'waiting'`), jamais du
   sandbox. Un hook qui sert aux deux prend `as` ; une file d'envoi vérifie `speaksFor(as, gameId)` avant chaque envoi, sinon elle part avec le
   jeton de l'autre session. Un nouvel effet qui cache la carte aux joueurs doit aussi cacher les fantômes (`useWaitingGame`).
-- **Commandant IA** : l'IA ne reçoit que `buildTurns` (un camp, jamais « Il ignore ») et n'agit que par `planAction`. Une nouvelle action
+- **Commandant IA** (D145) : l'IA ne reçoit que `buildTurns` (un camp, jamais « Il ignore ») et n'agit que par `planAction`. Une nouvelle action
   s'ajoute au schéma, à `planAction` **et** aux exemples JSON de `prompt.ts` : Ollama impose le schéma sans le montrer au modèle, qui choisit
   alors une action au hasard. Un bâtiment est interdit tant que l'orga ne l'a pas ouvert :
   `Ground.problem` et `sendsIndoors` le contrôlent dans le code, lieu **et** texte. En Autonome, seul le clic de l'orga disparaît : tout contrôle
@@ -464,6 +465,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   `Officer` ou `Commander`, et tout nouveau contenu envoyé à l'IA s'ajoute au test « aucun mot ne passe » (`officer.test.ts`). Une urgence réelle (`emergency.ts`) ne passe jamais par l'IA et marche dans tous les modes.
   Vers Discord, seuls des textes de l'IA relus par `discordProblem` (ni nom, ni case, ni message recopié) ; un salon ne vaut que pour la partie
   et l'équipe où l'orga l'a choisi (`bound`), et sans le rôle prévu un message Discord n'obtient qu'une réponse sur Discord (`outsidersOnly`).
+  Une consigne qui doit vraiment changer la conduite du modèle se met **à côté de la demande** (`maneuver`, `reminders`), pas seulement en tête.
+  Changer un style : rejouer la même situation avec les quatre et comparer les ordres.
 - **Carte imprimée** (D127) : `print/render.ts` copie le style, les sources et les images de la carte affichée ; une nouvelle couche métier
   s'imprime donc toute seule. Une aide d'écran (sélection, brouillon de tracé) s'ajoute à `SCREEN_ONLY` ; pour être décochable, un élément
   porte un `id` dans une source de `FILTERED`. Le modèle magnétique WMM2025 vaut jusqu'à fin 2029 : mettre `geomagnetism` à jour ensuite.
@@ -509,6 +512,6 @@ sur un vrai téléphone.
 | 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté ; depuis une partie (D126) : invités de l'ORBAT, partie en transparence et en pointillé, import des dessins choisis au retour ; carte imprimée ou en PDF (D127) : feuilles A4 / A3 à cocher, du 1:2 500 au 1:50 000, marqueurs au choix ; pas encore essayé sur de vrais téléphones |
 | 28. Arrêt de jeu, compte, front | ✅ arrêt de jeu en plein écran à accuser (D142), mot de passe oublié par e-mail (D141 ; demande `SMTP_URL` sur la VM), front collé à une zone avec terrain rempli (D143) ; pas encore essayé sur de vrais téléphones |
 | 29. Notifications app fermée | 🟡 messages, ordres, arrêt de jeu, alertes de zone (D144) ; site essayé pour de vrai (page fermée), Android et iPhone contre de faux serveurs : clés Firebase et Apple à fournir |
-| 30. Commandant IA | 🟡 phase 6 sur 7 : un commandant par équipe rejoint par invitation, répond aux joueurs avec Ollama, propose ordres et marqueurs à valider dans la web app locale, connaît le terrain (IGN, relief) et conseille des positions, page « Bâtiments » ; réagit seul aux événements, fait le point, retire ses marqueurs périmés, mode Autonome ; deux camps à la fois, étanches, délai affiché par camp ; un salon Discord privé par camp, facultatif ; pas encore essayé avec un vrai compte Discord |
+| 30. Commandant IA | ✅ les 7 phases (D145, docs/COMMANDER.md) : un commandant par équipe rejoint par invitation, répond avec Ollama, connaît le terrain (IGN, relief), donne ordres et marqueurs (Muet, Validation, Autonome), réagit seul aux événements, quatre styles aux ordres distincts, deux camps étanches, salon Discord privé par camp ; essayé avec le vrai modèle et des joueurs simulés, pas encore avec de vrais joueurs ni un vrai compte Discord |
 | 27. Mes parties | ✅ accueil sans quitter la partie, deux parties et deux sandbox à la fois, parties terminées avec compte à rebours, replay du joueur (deux équipes, rien de l'orga), enregistré sur l'appareil, export vers ordinateur (D128) ; pas encore essayé sur de vrais téléphones |
 | 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |

@@ -109,6 +109,13 @@ describe('lieux et positions d\'un camp', () => {
       }
     }
   });
+  it('question sur un lieu : les positions du style passent en premier', async () => {
+    const t = await open();
+    const first = STYLES.map((style) => context(t, {}, style, 'L\'ennemi est près de la radio. Vos ordres ?').summary.terrain.positions[0]?.text.split(' ')[0]);
+    // Aucune embuscade possible dans ce décor : la guérilla passe à son regroupement.
+    expect(first).toEqual(['défense', 'appui', 'observation', 'regroupement']);
+  });
+
   it('les styles ne choisissent pas les mêmes positions', async () => {
     const t = await open();
     const texts = STYLES.map((style) => context(t, {}, style).summary.terrain.positions.map((p) => p.text).join());

@@ -11,6 +11,7 @@ qu'il n'a pas le droit de voir.
 
 Démarrage, commandes et architecture : [CLAUDE.md](CLAUDE.md).
 Cahier des charges : [docs/SPEC.md](docs/SPEC.md).
-Choix techniques : [docs/DECISIONS.md](docs/DECISIONS.md).
+Choix techniques : [docs/DECISIONS.md](docs/DECISIONS.md).  
+Commandant IA (orga, sur son PC) : [docs/COMMANDER.md](docs/COMMANDER.md).
 
 Fonds de carte © IGN Géoplateforme et © contributeurs OpenStreetMap.

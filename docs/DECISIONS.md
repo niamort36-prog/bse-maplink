@@ -2179,3 +2179,22 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Le texte passe par Google (Android) et Apple (iPhone), chiffré pour le site seulement : dit dans les règles de confidentialité. 200 caractères au
   plus ; abandonné après 10 minutes.
 - Android : sans `google-services.json`, le module n'est pas embarqué (il ferait planter l'app). Version native 6 (1.5).
+
+## D145 — Commandant IA
+
+- Demande du propriétaire. Un ou deux commandants joués par une IA, un par équipe. Programme à part (`commander/`), sur le PC de l'orga :
+  gratuit et sans quota (Ollama), aucun port ouvert, serveur et app inchangés. Mode d'emploi : docs/COMMANDER.md.
+- Le bot est un joueur de grade Commandant, invité comme un autre. Pas de clé API : elle voit les deux camps, ce serait tricher. Le serveur
+  filtre donc lui-même ce que l'IA sait. Contrepartie : il ne lit pas le canal des unités.
+- Un seul programme pour les deux camps, qui ne partagent que le modèle et l'analyse du terrain. Un test vérifie qu'aucun mot de l'un n'arrive
+  chez l'autre.
+- L'IA choisit, le code contrôle : huit actions existent, sans coordonnées, chacune vérifiée (limites, zones interdites, eau, pente,
+  bâtiments). Un refus est écrit au journal, jamais corrigé en silence. Départ en Validation : ordres et marqueurs attendent l'orga.
+- Bâtiments interdits tant que l'orga ne les a pas ouverts : la carte ne dit ni s'ils sont privés, ni s'ils sont dangereux. Ces choix restent
+  sur son PC.
+- Urgence réelle : le code répond et prévient l'orga, l'IA n'est jamais appelée. Dans le doute, c'est réel.
+- Styles : dits seulement en tête du texte, ils donnaient les mêmes ordres. Le code met donc en premier les positions du style et rappelle sa
+  manœuvre, part des unités comprise, à côté de chaque demande.
+- Discord facultatif, un salon privé par camp : n'y partent que les textes de l'IA, et seul un rôle choisi y donne des directives. Dit dans les
+  règles de confidentialité.
+- Écarté pour cette version : corriger le terrain à la main, ouvrir la web app depuis un autre appareil, voix, images, hébergement sur la VM.

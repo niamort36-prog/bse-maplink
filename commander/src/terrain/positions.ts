@@ -35,8 +35,10 @@ export interface Situation {
   maxSlope: number;
   style: Style;
   standoffM: number;
-  /** Tous les genres, pour répondre à une question sur ce lieu ; sinon ceux du style. */
+  /** Tous les genres, pour répondre à une question sur ce lieu, ceux du style en tête : le modèle prend souvent le premier. */
   all: boolean;
+  /** On demande de surveiller : l'observation passe avant les goûts du style. */
+  watch: boolean;
 }
 
 /** Ce que chaque style recherche : c'est ici que deux commandants ne choisissent pas les mêmes endroits. */
@@ -77,7 +79,7 @@ export function findPositions(grid: Grid, s: Situation): Position[] {
   const threats = contacts.filter((c) => gap(c, center) > 30 && gap(c, center) < 1500).slice(0, 3).map((c) => view(grid, c, REACH_M));
   const units = s.units.flatMap((u) => grid.index(u.at) ?? []);
   const taste = TASTE[s.style];
-  const kinds = s.all ? ALL_KINDS : taste.kinds;
+  const kinds = s.all && s.watch ? ALL_KINDS : s.all ? [...taste.kinds, ...ALL_KINDS.filter((k) => !taste.kinds.includes(k))] : taste.kinds;
   const wanted = new Set(kinds);
   const found = new Map<PositionKind, Candidate[]>();
   const add = (kind: PositionKind, i: number, score: number) => {

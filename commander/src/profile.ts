@@ -85,12 +85,31 @@ export const isRevealed = (l: HiddenLine, now: number) => l.revealed || (l.revea
 export const knownScenario = (s: Settings, now: number): string =>
   [s.knows, ...s.ignores.filter((l) => isRevealed(l, now)).map((l) => l.text), s.believes].filter(Boolean).join('\n');
 
+const engagedOf = (style: Style, unitCount: number) => Math.max(1, Math.round(unitCount * DOCTRINE[style].engagedShare));
+
+/**
+ * Manœuvre du style, rappelée à côté de la demande. Essayé avec gemma4:26b : dite seulement en tête du texte, les quatre
+ * styles donnaient les mêmes ordres.
+ */
+export function maneuver(style: Style, unitCount: number): string {
+  const n = engagedOf(style, unitCount);
+  const rest = unitCount - n;
+  const some = `${n} unité${n > 1 ? 's' : ''}`;
+  const others = rest > 0 ? `${rest === 1 ? 'l\'autre' : `les ${rest} autres`}` : '';
+  return {
+    defensive: `${some} sur une position de « défense » ou d'« appui » ; ${others ? `${others} en réserve, sur place, prête à contre-attaquer` : 'gardez de quoi vous replier'}. N'avancez pas sur l'ennemi : laissez-le venir.`,
+    offensive: `toutes les unités attaquent le même point : une en « appui » pour fixer l'ennemi, ${unitCount > 1 ? 'les autres le débordent par le flanc, par l\'« itinéraire couvert » s\'il y en a un' : 'puis assaut'}. Pas de simple observation, personne en attente.`,
+    resistant: `${some} cachée${n > 1 ? 's' : ''} en « observation » pour renseigner ; ${others ? `${others} à couvert à un « regroupement », loin de l'ennemi` : 'repli dès qu\'on vous voit'}. Aucun assaut, on ne tire que pour se dégager.`,
+    guerrilla: `${some} en « embuscade » : tir court, puis repli immédiat ; ${others ? `${others} au « regroupement » où tous se retrouvent` : 'donnez aussi le « regroupement » où se replier'}. Ne tenez aucune position.`,
+  }[style];
+}
+
 const level = (v: number, low: string, high: string) => (v <= 3 ? low : v >= 7 ? high : null);
 
 /** Portrait donné à l'IA. Le caractère change le ton, jamais les contrôles. */
 export function personaText(p: Persona, unitCount: number): string {
   const d = DOCTRINE[p.style];
-  const engaged = Math.max(1, Math.round(unitCount * d.engagedShare));
+  const engaged = engagedOf(p.style, unitCount);
   const traits = [
     level(p.listening, 'autoritaire : vous tranchez vite et ne discutez pas', 'à l\'écoute : vous tenez compte des avis et expliquez'),
     level(p.boldness, 'prudent : vous vérifiez avant d\'engager', 'audacieux : vous prenez des risques calculés'),
