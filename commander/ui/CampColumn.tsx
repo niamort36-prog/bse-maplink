@@ -5,7 +5,15 @@ import { LINK_LABEL, linkStatus, send, useCommand } from './client';
 
 const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise' } as const;
 const ENTRY_LABEL: Record<Entry['kind'], string> = { received: 'Reçu', decided: 'Décidé', proposed: 'Proposé', sent: 'Envoyé', refused: 'Refusé', alert: 'Urgence', error: 'Panne' };
-const MODE_LABEL: Record<Settings['mode'], string> = { mute: 'Muet', validation: 'Validation' };
+const MODE_LABEL: Record<Settings['mode'], string> = { mute: 'Muet', validation: 'Validation', autonomous: 'Autonome' };
+/** Ce qu'il fait en ce moment, en une phrase. */
+function statusText({ settings: { mode }, silence, thinking, alerts }: CampView): string {
+  if (mode === 'mute') return 'Il ne dit rien et ne lit rien, sauf une urgence réelle.';
+  if (silence) return `Il se tait : ${silence}.`;
+  if (alerts.length) return 'Urgence à l\'écran : il ne prend aucune initiative, et tout ordre attend votre clic, jusqu\'à ce que vous la fermiez.';
+  if (thinking) return 'Il réfléchit…';
+  return mode === 'autonomous' ? 'Il parle, ordonne et pose ses marqueurs seul, sans votre accord.' : 'Il parle seul ; ordres et marqueurs attendent votre clic.';
+}
 const time = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 export function CampColumn({ camp }: { camp: CampView }) {
@@ -36,7 +44,7 @@ export function CampColumn({ camp }: { camp: CampView }) {
         ))}
       </div>
       <p className="small dim">
-        {mode === 'mute' ? 'Il ne dit rien et ne lit rien, sauf une urgence réelle.' : camp.silence ? `Il se tait : ${camp.silence}.` : camp.thinking ? 'Il réfléchit…' : 'Il répond seul ; ordres et marqueurs attendent votre clic.'}
+        {statusText(camp)}
       </p>
 
       {camp.proposals.length > 0 && (
@@ -66,7 +74,7 @@ export function CampColumn({ camp }: { camp: CampView }) {
             <span className="data dim">{time(e.at)}</span> <strong>{ENTRY_LABEL[e.kind]}</strong> {e.text}
           </li>
         ))}
-        {!camp.journal.length && <li className="dim">Rien encore. Il répond si un joueur l'appelle par son indicatif, lui écrit en privé ou lui pose une question dans « Commandement ».</li>}
+        {!camp.journal.length && <li className="dim">Rien encore. Il répond si un joueur l'appelle par son indicatif, lui écrit en privé ou lui pose une question dans « Commandement », et réagit seul aux contacts, touchés, drapeaux et alertes.</li>}
       </ul>
       <details className="fold">
         <summary>Ce que l'IA reçoit</summary>

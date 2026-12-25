@@ -6,12 +6,12 @@ import { isEmergency, plain } from './emergency';
 export const STYLES = ['defensive', 'offensive', 'resistant', 'guerrilla'] as const;
 export type Style = (typeof STYLES)[number];
 
-/** Chaque style change le texte donné à l'IA et des valeurs calculées par le code (part des unités, distance au contact). */
-export const DOCTRINE: Record<Style, { label: string; conduct: string; engagedShare: number; standoffM: number }> = {
-  defensive: { label: 'Défensif', conduct: 'Tenez les points clés, gardez toujours une réserve, cherchez les hauteurs et les couverts. Contre-attaques courtes, puis retour en position.', engagedShare: 0.5, standoffM: 150 },
-  offensive: { label: 'Offensif', conduct: 'Gardez l\'initiative et concentrez vos forces sur un point : une unité fixe l\'ennemi de face, une autre le déborde par le flanc.', engagedShare: 1, standoffM: 50 },
-  resistant: { label: 'Résistant', conduct: 'Petit effectif qui connaît le terrain : cachez-vous, renseignez, tenez les villages et les bois. Évitez le choc frontal.', engagedShare: 0.34, standoffM: 200 },
-  guerrilla: { label: 'Guérilla', conduct: 'Embuscades et harcèlement, puis repli immédiat vers un point de regroupement. Dispersez-vous, ne tenez jamais le terrain.', engagedShare: 0.67, standoffM: 100 },
+/** Chaque style change le texte donné à l'IA et des valeurs calculées par le code (part des unités, distance au contact, temps entre deux initiatives). */
+export const DOCTRINE: Record<Style, { label: string; conduct: string; engagedShare: number; standoffM: number; initiativeMs: number }> = {
+  defensive: { label: 'Défensif', conduct: 'Tenez les points clés, gardez toujours une réserve, cherchez les hauteurs et les couverts. Contre-attaques courtes, puis retour en position.', engagedShare: 0.5, standoffM: 150, initiativeMs: 90_000 },
+  offensive: { label: 'Offensif', conduct: 'Gardez l\'initiative et concentrez vos forces sur un point : une unité fixe l\'ennemi de face, une autre le déborde par le flanc.', engagedShare: 1, standoffM: 50, initiativeMs: 45_000 },
+  resistant: { label: 'Résistant', conduct: 'Petit effectif qui connaît le terrain : cachez-vous, renseignez, tenez les villages et les bois. Évitez le choc frontal.', engagedShare: 0.34, standoffM: 200, initiativeMs: 120_000 },
+  guerrilla: { label: 'Guérilla', conduct: 'Embuscades et harcèlement, puis repli immédiat vers un point de regroupement. Dispersez-vous, ne tenez jamais le terrain.', engagedShare: 0.67, standoffM: 100, initiativeMs: 60_000 },
 };
 
 const cursor = z.number().int().min(0).max(10);
@@ -37,9 +37,13 @@ export type HiddenLine = z.infer<typeof hiddenLineSchema>;
 
 const SAFETY = ['sécurité', 'zone interdite', 'interdit', 'lunette', 'protection', 'joule', 'fps', 'secours'];
 
-export const MODES = ['mute', 'validation'] as const;
+export const MODES = ['mute', 'validation', 'autonomous'] as const;
 export const settingsSchema = z.object({
   mode: z.enum(MODES),
+  /** Minutes entre deux points de situation ; 0 : jamais. */
+  sitrepMinutes: z.number().int().min(0).max(60),
+  /** Minutes avant de retirer un contact qu'il a posé et que rien ne confirme. */
+  contactMinutes: z.number().int().min(1).max(120),
   persona: personaSchema,
   knows: z.string().trim().max(6000),
   ignores: z.array(hiddenLineSchema).max(50),
@@ -53,6 +57,8 @@ export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
   mode: 'validation',
+  sitrepMinutes: 5,
+  contactMinutes: 10,
   persona: { style: 'defensive', listening: 5, boldness: 5, warmth: 5, voice: '', roleName: '', role: '' },
   knows: '',
   ignores: [],

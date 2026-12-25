@@ -135,9 +135,18 @@ const NEGATED = /\b(?:ne|n|pas|aucun|aucune|jamais|sans|interdit|interdite|inter
  */
 export const sendsIndoors = (text: string): boolean => text.split(/[.!?;\n]+/).map((s) => plain(s)).some((s) => INDOORS.test(s) && !NEGATED.test(s));
 
+const MOVES = /\b(?:progressez|avancez|rejoignez|rendez vous|dirigez vous|deplacez vous|gagnez|contournez|debordez|suivez|foncez|infiltrez|prenez position)\b/;
+/** Mouvement demandé : sans lieu, le joueur ne saurait pas où aller. « Repliez-vous » se passe de lieu. */
+const sendsAway = (text: string): boolean => text.split(/[.!?;\n]+/).map(plain).some((s) => MOVES.test(s) && !NEGATED.test(s));
+
 /** Un message qui commande une unité est un ordre : sans cela, il partirait sans l'accord de l'orga. */
 export const commands = (text: string, units: readonly string[]): boolean =>
   text.split(/[.!?;\n]+/).map(plain).some((s) => /(?<!\b(?:vous|si) )\b(?!(?:assez|chez|nez|rez)\b)\w{2,}ez\b/.test(s) && [...units.map(plain), ' toute l equipe ', ' a tous '].some((u) => u.trim() && s.includes(u)));
+
+/** Retrait d'un objet du bot, décidé par l'IA ou par le ménage du code. */
+export const removal = (o: MapObject, text: string): Plan => ({
+  id: randomUUID(), method: 'DELETE', path: `objects/${o.id}`, body: null, text, points: [], isPath: false, goal: null, from: middle(o.geometry), objectId: o.id, needsClick: true,
+});
 
 /** Transforme une action de l'IA en envoi prêt pour MapLink, ou dit pourquoi elle est refusée. */
 export function planAction(a: Action, ctx: Context): { plan: Plan } | { refused: string } {
@@ -199,6 +208,7 @@ function plan(a: Action, ctx: Context): Plan {
       const targets = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && (!unit || (m.unitId !== null && isInSubtree(units, unit.id, m.unitId))));
       if (!targets.length) refuse('personne dans cette unité');
       const p = a.place && resolvePlace(ctx, a.place);
+      if (!p && ctx.limits.source && sendsAway(a.text)) refuse('ordre de mouvement sans lieu : donnez dans "place" le L, le P ou la référence où aller');
       // Rappel ajouté par le code : la sécurité ne dépend pas de ce que le modèle pense à écrire.
       const inside = p !== null && ctx.ground?.setting(p) === 'bâtiment';
       if (sendsIndoors(a.text) && !inside) refuse('on n\'entre que dans un « bâtiment ouvert », donné comme lieu de l\'ordre');
@@ -257,8 +267,7 @@ function plan(a: Action, ctx: Context): Plan {
       return problem ? refuse(problem) : moved;
     }
     case 'removeMarker': {
-      const o = mine(a.ref);
-      return { ...base, method: 'DELETE', path: `objects/${o.id}`, body: null, text: `Retirer ${a.ref} ${o.label}`, from: middle(o.geometry), objectId: o.id };
+      return removal(mine(a.ref), `Retirer ${a.ref} ${mine(a.ref).label}`);
     }
     case 'remember':
       return { ...base, path: null, body: null, text: words(a.text, 300, 'note'), needsClick: false };

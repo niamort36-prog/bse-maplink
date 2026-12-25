@@ -6,9 +6,10 @@ import { api, ApiError, inviteToken } from './api';
 import { limitsOf } from './limits';
 import type { CampState, CampView, Limits, Link, Side } from './protocol';
 import { isEmergency } from './emergency';
+import { contactEvent, flagEvent, hitEvent, type GameEvent } from './events';
 import { DEFAULT_SETTINGS } from './profile';
 import { emergencyWords, type SavedSession, type Store } from './store';
-import { buildSummary, Refs, type Summary } from './summary';
+import { buildSummary, quote, Refs, type Summary } from './summary';
 import type { Focus, Ground } from './terrain/ground';
 
 type LiveSocket = Socket<ServerEvents, ClientEvents>;
@@ -26,6 +27,8 @@ const without = <T extends { id: string }>(list: readonly T[], id: string): T[] 
 export interface Hooks {
   /** Messages nouveaux, en direct ou retrouvés après une coupure (le même peut venir deux fois). */
   messages: (list: readonly Message[]) => void;
+  /** Événement du jeu auquel le commandant peut réagir de lui-même. */
+  event: (e: GameEvent) => void;
   /** Partie quittée ou équipe changée : tout ce qui en vient est à oublier. */
   reset: () => void;
   /** Partie lue en entier. */
@@ -221,13 +224,18 @@ export class Commander {
     });
 
     const live = (e: LiveEvent) => this.live(e);
+    const me = () => this.state?.profile.membershipId ?? '';
+    const raise = (e: GameEvent | null) => e && this.state && this.hooks.event(e);
     socket.on('member:position', (p) => {
       const list = this.track.get(p.membershipId) ?? [];
       const at = Date.parse(p.position.recordedAt);
       this.track.set(p.membershipId, [...list.filter((t) => at - t.at <= TRACK_MS), { at, p: [p.position.lon, p.position.lat] }]);
       live({ type: 'position', ...p });
     });
-    socket.on('member:status', (p) => live({ type: 'status', ...p }));
+    socket.on('member:status', (p) => {
+      raise(hitEvent(this.state?.live ?? null, p.membershipId, p.status, me()));
+      live({ type: 'status', ...p });
+    });
     socket.on('member:presence', (p) => live({ type: 'presence', ...p }));
     socket.on('member:joined', (member) => live({ type: 'upsert', member }));
     socket.on('member:updated', (member) => live({ type: 'upsert', member }));
@@ -243,11 +251,20 @@ export class Commander {
       this.change((s) => ({ orders: s.orders.map((o) => (o.kind === 'stop' ? { ...o, kind: 'stopEnded' as const } : o)) }));
     });
 
-    socket.on('object:upserted', (o) => this.change((s) => ({ objects: upsert(s.objects, o) })));
+    socket.on('object:upserted', (o) => {
+      const before = this.state?.objects.find((x) => x.id === o.id);
+      this.change((s) => ({ objects: upsert(s.objects, o) }));
+      raise(contactEvent(o, before, me()));
+    });
     socket.on('object:removed', ({ id }) => this.change((s) => ({ objects: without(s.objects, id) })));
     socket.on('zone:upserted', (z) => this.change((s) => ({ zones: upsert(s.zones, z) })));
     socket.on('zone:removed', ({ id }) => this.change((s) => ({ zones: without(s.zones, id) })));
-    socket.on('flag:upserted', (f) => this.change((s) => ({ flags: upsert(s.flags, f) })));
+    socket.on('flag:upserted', (f) => {
+      raise(flagEvent(f, this.state?.flags.find((x) => x.id === f.id), this.state?.profile.team?.id ?? null));
+      this.change((s) => ({ flags: upsert(s.flags, f) }));
+    });
+    socket.on('flag:alarm', (a) => raise({ key: `alarm:${a.flagId}`, text: `Alarme : un ennemi approche du drapeau ${quote(a.flagName)}` }));
+    socket.on('zone:alert', (a) => raise({ key: `zone:${a.zoneId}:${a.event}`, text: `Alerte de zone${a.zoneName ? ` ${quote(a.zoneName)}` : ''} : ${quote(a.message)}` }));
     socket.on('flag:removed', ({ id }) => this.change((s) => ({ flags: without(s.flags, id) })));
     socket.on('flags:changed', () => void this.refresh());
     socket.on('message:new', (m) => {
@@ -261,13 +278,14 @@ export class Commander {
     socket.on('order:ack', ({ orderId, membershipId, ackAt }) =>
       this.change((s) => ({ orders: s.orders.map((o) => (o.id === orderId ? { ...o, recipients: o.recipients.map((r) => (r.membershipId === membershipId ? { ...r, ackAt } : r)) } : o)) })),
     );
-    socket.on('perk:reveal', ({ members }) =>
+    socket.on('perk:reveal', ({ members }) => {
+      if (members.length) raise({ key: 'drone', text: `Votre drone voit ${members.length} ennemi${members.length > 1 ? 's' : ''}` });
       this.change((s) => {
         const seenAt = new Date(Date.now() + this.skew).toISOString();
         const ids = new Set(members.map((m) => m.membershipId));
         return { droneContacts: [...s.droneContacts.filter((c) => !ids.has(c.membershipId)), ...members.map((m) => ({ ...m, seenAt }))] };
-      }),
-    );
+      });
+    });
   }
 
   private reset(profile: PlayerProfile): void {

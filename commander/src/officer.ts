@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { Message } from '@bse/shared';
 import type { LonLat } from '@web/objects/geometry';
-import { planAction, planProblem, replySchema } from './actions';
+import { planAction, planProblem, removal, replySchema, type Action } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
 import { Commander } from './commander';
 import { EMERGENCY_REPLY, isEmergency } from './emergency';
-import { calls, DEFAULT_SETTINGS, type Settings } from './profile';
+import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, type Sitrep, type UnitPlaces } from './events';
+import { calls, DEFAULT_SETTINGS, DOCTRINE, type Settings } from './profile';
 import { buildTurns } from './prompt';
 import type { Alert, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
@@ -17,8 +18,12 @@ export interface Pace {
   groupMs: number;
   restMs: number;
   retryMs: number;
+  /** Tour de garde : ordres sans accusé, ménage, point de situation. */
+  watchMs: number;
+  /** Divise le temps entre deux initiatives et entre deux points (essais). */
+  haste: number;
 }
-export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500 };
+export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watchMs: 10_000, haste: 1 };
 const MAX_SENDS_PER_MINUTE = 12;
 const MAX_JOURNAL = 200;
 const MAX_NOTES = 12;
@@ -27,6 +32,9 @@ const MAX_PROPOSALS = 20;
 const STALE_MS = 10 * 60_000;
 const OLD_QUESTION_MS = 3 * 60_000;
 const EMERGENCY_REPEAT_MS = 60_000;
+/** Un même événement est tu pendant ce temps ; un ordre sans accusé n'est relancé qu'une fois par fenêtre. */
+const EVENT_REPEAT_MS = 3 * 60_000;
+const ACK_REPEAT_MS = 10 * 60_000;
 
 /** Ce qui fait agir un commandant : écoute, décide, contrôle, propose, envoie. Un par camp, rien de commun entre eux que `brain`. */
 export class Officer {
@@ -39,7 +47,17 @@ export class Officer {
   private directives: string[] = [];
   private sends: number[] = [];
   private warned = new Map<string, number>();
-  private timer: NodeJS.Timeout | null = null;
+  private events: Array<GameEvent & { at: number }> = [];
+  private known = new Map<string, number>();
+  private timer: { due: number; id: NodeJS.Timeout } | null = null;
+  private readonly watch: NodeJS.Timeout;
+  /** Heure à partir de laquelle il peut agir sans qu'on l'appelle. */
+  private initiativeAt = 0;
+  /** Dernier point de situation, et heure du suivant. */
+  private last: Sitrep | null = null;
+  private sitrepAt = 0;
+  /** Retraits déjà tentés : un refus du serveur n'est pas répété à chaque tour de garde. */
+  private cleaned = new Map<string, number>();
   private thinking: AbortController | null = null;
   private restUntil = 0;
 
@@ -51,7 +69,8 @@ export class Officer {
     private readonly pace: Pace = PACE,
     ground: Ground | null = null,
   ) {
-    this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
+    this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), event: (e) => this.notice(e), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
+    this.watch = setInterval(() => this.patrol(), pace.watchMs);
   }
 
   get settings(): Settings {
@@ -59,6 +78,10 @@ export class Officer {
   }
   private get mode() {
     return this.settings.mode;
+  }
+  /** Sans clic de l'orga. Une urgence encore à l'écran le ramène à la Validation : on n'envoie pas de joueurs courir pendant ce temps. */
+  private get autonomous(): boolean {
+    return this.mode === 'autonomous' && !this.alerts.length;
   }
   private get notes(): string[] {
     return this.store.data.sessions[this.side]?.notes ?? [];
@@ -74,7 +97,15 @@ export class Officer {
       d.settings = { ...d.settings, [this.side]: { ...this.settings, ...patch } };
     });
     if (patch.mode === 'mute') this.silenceNow();
+    // Passer en Autonome n'accepte pas ce qui attendait un clic : l'IA le renverrait, et un clic ferait un doublon.
+    if (patch.mode === 'autonomous') for (const p of this.proposals.splice(0)) this.log('refused', `${p.plan.text} (abandonné : passage en Autonome)`);
+    if (patch.sitrepMinutes !== undefined) this.planSitrep();
     this.onChange();
+  }
+
+  /** Au lancement et dans une nouvelle partie, c'est l'orga qui redonne l'autonomie. */
+  validate(): void {
+    if (this.mode === 'autonomous') this.configure({ mode: 'validation' });
   }
 
   /** Consigne de l'orga, écrite dans la web app. */
@@ -122,18 +153,20 @@ export class Officer {
   }
 
   stop(): void {
+    clearInterval(this.watch);
     this.silenceNow();
     this.commander.stop();
   }
 
   /** Coupe tout de suite : ni appel en cours, ni réponse en attente, ni proposition. */
   private silenceNow(): void {
-    if (this.timer) clearTimeout(this.timer);
+    if (this.timer) clearTimeout(this.timer.id);
     this.timer = null;
     this.thinking?.abort();
     this.thinking = null;
     this.messages = [];
     this.directives = [];
+    this.events = [];
     this.proposals = [];
   }
 
@@ -144,6 +177,11 @@ export class Officer {
     this.seen.clear();
     this.sends = [];
     this.warned.clear();
+    this.known.clear();
+    this.cleaned.clear();
+    this.last = null;
+    this.initiativeAt = 0;
+    this.validate();
     this.store.update((d) => delete d.sessions[this.side]?.notes);
   }
 
@@ -186,7 +224,12 @@ export class Officer {
         continue;
       }
       const asked = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
-      if (!asked || m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
+      if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
+      if (!asked) {
+        const event = chatEvent(m);
+        if (event) this.notice(event);
+        continue;
+      }
       this.log('received', `${m.senderName} : ${m.body}`);
       const silence = this.silence();
       if (silence) {
@@ -237,29 +280,109 @@ export class Officer {
     return false;
   }
 
+  /* ---------- Initiatives ---------- */
+
+  /** Agit-il de lui-même en ce moment ? Jamais avant le début de la partie, ni pendant une urgence réelle. */
+  private get ready(): boolean {
+    return this.mode !== 'mute' && !this.alerts.length && !this.silence() && this.commander.state?.live?.gameStatus === 'running';
+  }
+
+  private notice(e: GameEvent): void {
+    if (!this.ready) return;
+    const now = Date.now();
+    if (now - (this.known.get(e.key) ?? 0) < (e.key.startsWith('ack:') ? ACK_REPEAT_MS : EVENT_REPEAT_MS)) return;
+    this.known.set(e.key, now);
+    this.log('received', `Événement : ${e.text}`);
+    this.events.push({ ...e, at: now });
+    this.scheduleInitiative();
+  }
+
+  private scheduleInitiative(): void {
+    this.schedule(Math.max(this.pace.groupMs, this.initiativeAt - Date.now()));
+  }
+
+  private planSitrep(): void {
+    this.sitrepAt = Date.now() + (this.settings.sitrepMinutes * 60_000) / this.pace.haste;
+  }
+
+  private unitPlaces(): UnitPlaces {
+    const { state, places, refs } = this.commander.situation();
+    return new Map((state?.live?.units ?? []).flatMap((u) => {
+      const p = places.get(refs.of('U', u.id));
+      return p ? [[u.id, p] as const] : [];
+    }));
+  }
+
+  private patrol(): void {
+    const { state } = this.commander;
+    if (!state || !this.ready) return;
+    const serverNow = Date.now() + this.commander.clockSkew;
+    for (const e of unackedEvents(state.orders, state.profile.membershipId, serverNow)) this.notice(e);
+
+    const units = this.unitPlaces();
+    // Ses propres objets, périmés : rien à demander à l'orga.
+    for (const { object, why } of toClean(state, units, this.settings.contactMinutes * 60_000, serverNow).slice(0, 3)) {
+      if (Date.now() - (this.cleaned.get(object.id) ?? 0) < 60_000) continue;
+      this.cleaned.set(object.id, Date.now());
+      void this.send(removal(object, `Retiré ${object.label ? `« ${object.label} »` : 'un élément'} : ${why}`));
+    }
+
+    // Le premier passage donne la référence : il n'y a encore rien à comparer.
+    if (!this.last) {
+      this.last = sitrep(state, units);
+      this.planSitrep();
+    } else if (this.settings.sitrepMinutes && Date.now() >= this.sitrepAt && !this.thinking && !this.timer) {
+      this.planSitrep();
+      if (changes(this.last, sitrep(state, units), state.profile.team?.id ?? null).length) void this.turn(true);
+    }
+  }
+
   /* ---------- Décision ---------- */
 
   private schedule(ms: number): void {
     if (this.thinking) return;
-    // Le premier message fixe l'échéance : une conversation nourrie ne la repousse pas sans fin.
-    this.timer ??= setTimeout(() => {
+    const due = Math.max(Date.now() + ms, this.restUntil);
+    // La première échéance tient : une conversation nourrie ne la repousse pas sans fin. Une question passe devant un événement.
+    if (this.timer && this.timer.due <= due) return;
+    if (this.timer) clearTimeout(this.timer.id);
+    const id = setTimeout(() => {
       this.timer = null;
       void this.turn();
-    }, Math.max(ms, this.restUntil - Date.now()));
+    }, due - Date.now());
+    this.timer = { due, id };
   }
 
-  private async turn(): Promise<void> {
-    const request = { messages: this.messages.splice(0), directives: this.directives.splice(0) };
-    this.commander.focus({ texts: [...request.directives, ...request.messages.map((m) => m.body)], from: this.whereIs(request.messages.at(-1)?.senderMembershipId ?? null) });
-    const { state, summary, terrain } = this.commander.situation();
-    if (!state || this.silence() || !(request.messages.length || request.directives.length)) return this.commander.focus(null);
+  /** `report` : le tour ne sert qu'au point de situation. */
+  private async turn(report = false): Promise<void> {
+    const messages = this.messages.splice(0);
+    const directives = this.directives.splice(0);
+    const fresh = this.events.splice(0).filter((e) => Date.now() - e.at < OLD_QUESTION_MS);
+    // Une question arrivée avant l'heure de l'initiative n'emporte pas les événements : ils attendent leur tour.
+    const early = Date.now() < this.initiativeAt;
+    // Accusé ou remplacé pendant l'attente : il n'y a plus rien à relancer.
+    const pending = new Set(unackedEvents(this.commander.state?.orders ?? [], this.commander.state?.profile.membershipId ?? '', Date.now() + this.commander.clockSkew).map((e) => e.key));
+    const events = early || !this.ready ? [] : fresh.filter((e) => !e.key.startsWith('ack:') || pending.has(e.key));
+    if (early) this.events = fresh;
+    const { state: before } = this.commander;
+    const current = before && sitrep(before, this.unitPlaces());
+    const moved = report && this.last && current ? changes(this.last, current, before.profile.team?.id ?? null) : [];
+    const asked = [...directives, ...messages.map((m) => m.body)];
+    this.commander.focus({ texts: [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
+    const { state, summary, terrain, refs } = this.commander.situation();
+    if (!state || this.silence() || !(asked.length || events.length || moved.length)) {
+      this.commander.focus(null);
+      if (this.events.length) this.scheduleInitiative();
+      return;
+    }
+    const request = { messages, directives, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
+    if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
     this.thinking = mine;
     this.onChange();
     try {
       const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked);
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const reply = await this.brain.ask(this.side, request.directives.length ? 2 : 1, turns, replySchema, mine.signal);
+        const reply = await this.brain.ask(this.side, directives.length ? 2 : messages.length ? 1 : 0, turns, replySchema, mine.signal);
         if (mine.signal.aborted) return;
         this.log('decided', reply.reason);
         const refusals: string[] = [];
@@ -269,7 +392,7 @@ export class Officer {
           // Relu à chaque action : le terrain a pu changer pendant que le modèle réfléchissait.
           const now = this.commander.situation();
           if (!now.state) return;
-          const result = planAction(action, { ...now, state: now.state });
+          const result = moved.length && !asked.length && !events.length ? reportOnly(action, () => planAction(action, { ...now, state: now.state! })) : planAction(action, { ...now, state: now.state });
           if ('refused' in result) {
             refusals.push(`${describe(action)} : ${result.refused}`);
             this.log('refused', refusals.at(-1)!);
@@ -277,7 +400,10 @@ export class Officer {
           if (mine.signal.aborted) return;
         }
         // Tout est refusé : le joueur attendrait pour rien. L'IA apprend pourquoi et a droit à un seul autre essai.
-        if (refusals.length < reply.actions.length) return;
+        if (refusals.length < reply.actions.length) {
+          if (moved.length) this.last = current;
+          return;
+        }
         turns.push({ role: 'user', content: `Vos actions viennent d'être refusées et rien n'est parti :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRecommencez autrement, en répondant à ce qui est à traiter.` });
       }
     } catch (err) {
@@ -291,6 +417,7 @@ export class Officer {
         this.restUntil = Date.now() + this.pace.restMs;
         this.onChange();
         if (this.messages.length || this.directives.length) this.schedule(this.pace.groupMs);
+        else if (this.events.length) this.scheduleInitiative();
       }
     }
   }
@@ -309,7 +436,7 @@ export class Officer {
       });
       return this.log('decided', `Note : ${plan.text}`);
     }
-    if (plan.needsClick) {
+    if (plan.needsClick && !this.autonomous) {
       if (this.proposals.length >= MAX_PROPOSALS) return this.log('refused', `${plan.text} : trop de propositions attendent déjà`);
       this.proposals = [...this.proposals, { id: plan.id, at: new Date().toISOString(), plan }];
       return this.log('proposed', plan.text);
@@ -334,7 +461,11 @@ export class Officer {
         const offline = status === 0 || status >= 500;
         if (offline && attempt < 3) {
           await new Promise((r) => setTimeout(r, this.pace.retryMs));
-          continue;
+          // Coupé ou mis en pause entre deux essais : l'envoi s'arrête là.
+          const silence = this.mode === 'mute' ? 'mode Muet' : this.silence();
+          if (!silence) continue;
+          this.log('refused', `${plan.text} : ${silence}`);
+          return 'refused';
         }
         this.log(offline ? 'error' : 'refused', `${plan.text} : ${err instanceof Error ? err.message : 'envoi impossible'}`);
         return offline ? 'offline' : 'refused';
@@ -343,8 +474,12 @@ export class Officer {
   }
 }
 
+/** Un point de situation informe : il ne donne ni ordre ni marqueur, même en Autonome. */
+const reportOnly = (a: Action, planned: () => ReturnType<typeof planAction>): ReturnType<typeof planAction> =>
+  (a.type === 'say' && a.channel !== 'dm') || a.type === 'none' || a.type === 'remember' ? planned() : { refused: 'un point de situation ne contient qu\'un message à l\'équipe' };
+
 /** Action refusée, en clair pour l'orga. */
-function describe(a: Parameters<typeof planAction>[0]): string {
+function describe(a: Action): string {
   switch (a.type) {
     case 'say':
       return `Message « ${a.text} »`;

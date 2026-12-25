@@ -28,6 +28,7 @@ export async function fakeMapLink() {
     gate: null as Promise<void> | null,
     /** Code renvoyé aux écritures, pour jouer une panne. */
     failWrites: 0,
+    failed: 0,
     teams: {
       blue: { invite: { level: 2, teamName: 'Bleus', gameName: 'Essai' }, profile: profile(), objects: [marker(1, CENTER)], zones: [zone(1, 'playArea', CENTER)], messages: [message(1, 'mot secret bleu')], orders: [] },
       red: { invite: { level: 2, teamName: 'Rouges', gameName: 'Essai' }, profile: red, objects: [], zones: [], messages: [], orders: [] },
@@ -56,7 +57,7 @@ export async function fakeMapLink() {
       if (req.method !== 'GET') {
         let text = '';
         for await (const c of req) text += String(c);
-        if (fake.failWrites) return json(fake.failWrites, { error: { code: 'X', message: 'Panne.' } });
+        if (fake.failWrites && ++fake.failed) return json(fake.failWrites, { error: { code: 'X', message: 'Panne.' } });
         calls.push(`${who} ${path}`);
         fake.sent.push({ who, method: req.method!, path: path.replace(`/games/${GAME}/`, ''), body: text ? (JSON.parse(text) as Record<string, unknown>) : null });
         return json(204);

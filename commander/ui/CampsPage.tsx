@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { AppView, CampView } from '../src/protocol';
 import { BrainPanel } from './BrainPanel';
 import { LINK_LABEL, linkStatus, send, useCommand } from './client';
+import { InitiativeForm } from './InitiativeForm';
 import { PersonaForm } from './PersonaForm';
 import { ScenarioForm } from './ScenarioForm';
 
@@ -66,6 +67,10 @@ function CampCard({ camp, api, personas }: { camp: CampView; api: string; person
       <details className="fold">
         <summary>Scénario</summary>
         <ScenarioForm side={camp.side} settings={camp.settings} />
+      </details>
+      <details className="fold">
+        <summary>Initiatives</summary>
+        <InitiativeForm side={camp.side} settings={camp.settings} />
       </details>
     </section>
   );

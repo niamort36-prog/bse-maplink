@@ -45,7 +45,10 @@ export class Camps {
   }
 
   resume(): void {
-    for (const side of SIDES) this.all[side].commander.resume();
+    for (const side of SIDES) {
+      this.all[side].validate();
+      this.all[side].commander.resume();
+    }
   }
 
   async join(side: Side, input: z.infer<typeof joinSchema>): Promise<void> {

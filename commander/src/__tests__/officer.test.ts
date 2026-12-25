@@ -11,7 +11,8 @@ import { EMERGENCY_REPLY } from '../emergency';
 import { DEFAULT_SETTINGS } from '../profile';
 import { Store } from '../store';
 import { fakeMapLink, type FakeMapLink } from './fakeMapLink';
-import { CENTER, message, order, uuid, zone } from './helpers';
+import { CENTER, marker, ME as fakeMe, message, order, uuid, zone } from './helpers';
+import { destination } from '@web/objects/geometry';
 
 /** Faux Ollama : garde ce qu'on lui envoie, rend ce qu'on lui dicte. */
 interface Prompt {
@@ -75,7 +76,7 @@ beforeEach(async () => {
   store = new Store(join(dir, 'state.json'));
   brain = new Brain(`http://127.0.0.1:${(ollama.address() as AddressInfo).port}`, () => store.data.model, () => {});
   await brain.poll();
-  camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5 });
+  camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 });
 });
 
 afterEach(async () => {
@@ -281,6 +282,148 @@ describe('urgence réelle', () => {
     fake.failWrites = 503;
     tell('blue', 'un vrai blessé ici');
     await until(() => expect(camps.all.A.view().alerts[0]).toMatchObject({ warned: false }));
+  });
+});
+
+describe('initiatives', () => {
+  const contact = (n: number, east: number, extra = {}) => ({ ...marker(n, destination(CENTER, 90, east)), createdAt: now(), updatedAt: now(), ...extra });
+  const spot = (o: object) => fake.io.to('blue').emit('object:upserted', o);
+  const mine = { ownerMembershipId: fakeMe };
+  const asked = (i = -1) => prompts.at(i)!.messages[1]!.content.split('À TRAITER MAINTENANT')[1]!;
+
+  it('réagit à un contact signalé, une seule fois, et jamais à son propre marqueur', async () => {
+    await enter('A', 'blue', 'Faucon');
+    spot(contact(5, 40, mine));
+    spot(contact(6, 60));
+    spot({ ...contact(6, 60), comment: 'corrigé' });
+    await until(() => expect(sent('blue', 'messages')).toHaveLength(1));
+    expect(asked()).toMatch(/Événement : Contact ennemi signalé par Joueur1 : « Contact » \(M\d+ dans le résumé\)/);
+    await pause(200);
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('homme touché, drapeau pris, alerte de zone, contact au chat : regroupés en un tour', async () => {
+    await enter('A', 'blue', 'Faucon');
+    const flag = { id: uuid(700), gameId: uuid(1), name: 'Pont', position: CENTER, ownerTeamId: null, orgaLocked: false, prerequisites: {}, tagId: null, hasQr: false, value: 1, capturedAt: null, updatedAt: now() };
+    fake.io.to('blue').emit('flag:upserted', flag);
+    fake.io.to('blue').emit('flag:upserted', { ...flag, ownerTeamId: uuid(9), updatedAt: `${now()}+` });
+    fake.io.to('blue').emit('member:status', { membershipId: uuid(101), status: 'hit' });
+    fake.io.to('blue').emit('zone:alert', { zoneId: uuid(201), zoneName: 'Ferme', event: 'enter', message: 'Intrusion', at: now() });
+    tell('blue', 'Contact au nord !');
+    tell('blue', 'pas de contact ici');
+    await until(() => expect(prompts).toHaveLength(1));
+    for (const t of ['« Pont » est pris par l\'ennemi', 'Homme touché', 'Alerte de zone « Ferme » : « Intrusion »', 'écrit : « Contact au nord ! »']) expect(asked()).toContain(t);
+    expect(asked()).not.toContain('pas de contact');
+  });
+
+  it('un joueur passe avant : l\'événement attend le délai du style', async () => {
+    await enter('A', 'blue', 'Faucon');
+    spot(contact(5, 0));
+    await until(() => expect(prompts).toHaveLength(1));
+    spot(contact(6, 400));
+    tell('blue', 'Faucon, la suite ?');
+    await until(() => expect(prompts).toHaveLength(3));
+    expect(asked(1)).toContain('la suite');
+    expect(asked(1)).not.toContain('Événement');
+    expect(asked(2)).toContain('Événement');
+  });
+
+  it('Muet, pause ou urgence à l\'écran : aucune initiative', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'mute' });
+    spot(contact(5, 0));
+    camps.all.A.configure({ mode: 'autonomous' });
+    fake.io.to('blue').emit('game:status', { status: 'paused' });
+    spot(contact(6, 400));
+    await until(() => expect(camps.all.A.view().silence).toBe('partie en pause'));
+    fake.io.to('blue').emit('game:status', { status: 'running' });
+    tell('blue', 'Paul est inconscient');
+    await until(() => expect(camps.all.A.view().alerts).toHaveLength(1));
+    spot(contact(7, 800));
+    await pause(150);
+    expect(prompts).toHaveLength(0);
+    // La consigne de l'orga passe, mais l'ordre attend son clic tant que l'alerte est là.
+    replies = [orderAlpha];
+    camps.all.A.talk('Alpha doit tenir');
+    await until(() => expect(camps.all.A.view().proposals).toHaveLength(1));
+    expect(sent('blue', 'orders')).toEqual([]);
+  });
+
+  it('Autonome : l\'ordre part sans clic, mais les contrôles restent ; retour en Validation au lancement et en quittant', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    replies = [orderAlpha];
+    camps.all.A.talk('Alpha doit tenir');
+    await until(() => expect(sent('blue', 'orders')).toMatchObject([{ body: 'Tenez la position.' }]));
+    fake.io.to('blue').emit('zone:upserted', zone(9, 'forbidden', CENTER));
+    await until(() => expect(camps.all.A.commander.state!.zones).toHaveLength(2));
+    replies = [orderAlpha, orderAlpha];
+    camps.all.A.talk('Encore');
+    await until(() => expect(journal().filter((e) => e.kind === 'refused' && e.text.includes('zone interdite'))).toHaveLength(2));
+    expect(sent('blue', 'orders')).toHaveLength(1);
+    camps.all.A.validate();
+    expect(camps.all.A.settings.mode).toBe('validation');
+    camps.all.A.configure({ mode: 'autonomous' });
+    await camps.all.A.commander.leave();
+    expect(camps.all.A.settings.mode).toBe('validation');
+  });
+
+  it('passer en Autonome n\'envoie pas ce qui attendait un clic', async () => {
+    await enter('A', 'blue', 'Faucon');
+    replies = [orderAlpha];
+    camps.all.A.talk('Alpha doit tenir');
+    await until(() => expect(camps.all.A.view().proposals).toHaveLength(1));
+    camps.all.A.configure({ mode: 'autonomous' });
+    expect(camps.all.A.view().proposals).toEqual([]);
+    await pause(50);
+    expect(sent('blue', 'orders')).toEqual([]);
+  });
+
+  it('Autonome : coupé pendant une panne, l\'ordre ne part pas au retour', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    replies = [orderAlpha];
+    fake.failWrites = 503;
+    camps.all.A.talk('Alpha doit tenir');
+    await vi.waitFor(() => expect(fake.failed).toBe(1), { interval: 1 });
+    camps.mute();
+    fake.failWrites = 0;
+    await pause(80);
+    expect(sent('blue', 'orders')).toEqual([]);
+  });
+
+  it('ordre sans accusé depuis deux minutes : signalé une fois', async () => {
+    const old = { ...order(1, 'order'), senderMembershipId: fakeMe, unitId: uuid(50), unitName: 'Alpha', createdAt: new Date(Date.now() - 130_000).toISOString() };
+    fake.teams.blue.orders = [old, { ...old, id: uuid(502), body: 'autre', recipients: [{ ...old.recipients[0]!, ackAt: now() }] }];
+    await enter('A', 'blue', 'Faucon');
+    await until(() => expect(prompts).toHaveLength(1));
+    expect(asked()).toContain('Votre ordre à Alpha n\'a aucun accusé');
+    await pause(150);
+    expect(prompts).toHaveLength(1);
+  });
+
+  it('retire seul son contact jamais confirmé, pas celui d\'un joueur', async () => {
+    const past = new Date(Date.now() - 11 * 60_000).toISOString();
+    fake.teams.blue.objects = [contact(5, 0, { ...mine, updatedAt: past, label: 'Le mien' }), contact(6, 500, { updatedAt: past })];
+    await enter('A', 'blue', 'Faucon');
+    await until(() => expect(fake.sent.filter((s) => s.method === 'DELETE').map((s) => s.path)).toEqual([`objects/${uuid(305)}`]));
+    await pause(100);
+    expect(fake.sent.filter((s) => s.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('point de situation : seulement si quelque chose a changé, et sans ordre même en Autonome', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous', sitrepMinutes: 1 });
+    await pause(400);
+    expect(prompts).toHaveLength(0);
+    replies = [orderAlpha, say('Alpha perd un homme.')];
+    // Un joueur hors jeu n'est pas un événement, seulement un changement.
+    fake.io.to('blue').emit('member:status', { membershipId: uuid(101), status: 'out' });
+    await until(() => expect(sent('blue', 'messages')).toMatchObject([{ body: 'Alpha perd un homme.' }]));
+    expect(asked(0)).toContain('Point de situation à faire');
+    expect(sent('blue', 'orders')).toEqual([]);
+    await pause(400);
+    expect(prompts).toHaveLength(2);
   });
 });
 

@@ -58,7 +58,7 @@ describe('actions de l\'IA', () => {
 
   it('donne un ordre à une unité ou à toute l\'équipe, avec sa position', () => {
     expect(ok(order()).body).toMatchObject({ unitId: uuid(50), position: { lon: expect.any(Number) as number } });
-    expect(ok(order({ unit: 'all', place: null })).body).toMatchObject({ unitId: null, position: null });
+    expect(ok(order({ unit: 'all', text: 'Tenez.', place: null })).body).toMatchObject({ unitId: null, position: null });
     expect(ok(order({ unit: 'U1 Alpha', place: at('Alpha') })).points[0]).toEqual(context().places.get('U1'));
     expect(ok(order({ unit: 'alpha' }))).toMatchObject({ body: { unitId: uuid(50) }, from: expect.any(Array) as LonLat });
     expect(refusal(order({ unit: 'U7' }))).toBe('unité inconnue : U7');
@@ -98,6 +98,11 @@ describe('actions de l\'IA', () => {
     const click = (text: string) => ok({ type: 'say', channel: 'team', to: null, text }).needsClick;
     for (const t of ['Alpha, progressez vers le bois.', 'Bien reçu. ALPHA : tenez la lisière !', 'À tous : repliez-vous.']) expect(click(t), t).toBe(true);
     for (const t of ['Alpha est au bois, vous pouvez le rejoindre.', 'Bien reçu.', 'Je n\'ai pas ce renseignement, indiquez-moi votre position.']) expect(click(t), t).toBe(false);
+  });
+  it('un ordre de mouvement dit où aller', () => {
+    const text = (t: string) => ({ type: 'order', unit: 'U1', text: t, place: null }) as const;
+    expect(refusal(text('Suivez l\'itinéraire vers le contact.'))).toContain('sans lieu');
+    for (const t of ['Tenez.', 'N\'avancez pas.', 'Repliez-vous !']) expect(ok(text(t)).body).toMatchObject({ position: null });
   });
   it('recontrôle une proposition : zone interdite tracée après coup, élément disparu', () => {
     const c = context();
