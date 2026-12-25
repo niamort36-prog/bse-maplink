@@ -18,7 +18,7 @@ export interface Request {
   events?: readonly string[];
   /** Ce qui a changé depuis le dernier point : non vide, il faut en faire un. */
   changes?: readonly string[];
-  /** Simples indices signalés par des joueurs, avec la marche à suivre. */
+  /** Indices et situations signalés par des joueurs, avec la marche à suivre. */
   reports?: readonly string[];
   /** Comptes rendus en retard ou à demander : la marche à suivre. */
   follow?: readonly string[];

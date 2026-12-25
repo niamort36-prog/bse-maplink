@@ -1,0 +1,128 @@
+import type { LiveUnit } from '@bse/shared';
+import { destination, distance } from '@web/objects/geometry';
+import { describe, expect, it } from 'vitest';
+import { clears, forbidden, grantsFire, handle, holdsFire, kindsOf, type Case, type Env, type Open } from '../cases';
+import { readReport } from '../reports';
+import { CENTER, member, message, NOW, state, uuid } from './helpers';
+
+const unit = (n: number, name: string, symbol = 'infantry'): LiveUnit => ({ ...state().live!.units[0]!, id: uuid(n), name, symbol, leaderMembershipId: null });
+const at = (deg: number, m: number) => {
+  const [lon, lat] = destination(CENTER, deg, m);
+  return { ...member(1).position!, lon, lat };
+};
+const camp = (units: Array<[LiveUnit, ReturnType<typeof at> | null]>) => {
+  const s = state();
+  s.live = { ...s.live!, units: units.map(([u]) => u), members: units.map(([u, position], i) => member(i + 1, { callsign: `${u.name}-1`, unitId: u.id, position })) };
+  return s;
+};
+const env = (s: ReturnType<typeof camp>): Env => ({ s, now: NOW, ref: (u) => `U${s.live!.units.indexOf(s.live!.units.find((x) => x.id === u.id)!) + 1}`, landmark: () => 'la crête', rally: () => ({ ref: 'P9', name: 'le bois' }), taken: new Set() });
+const said = (s: ReturnType<typeof camp>, body: string): Case => {
+  const who = s.live!.members[0]!;
+  const m = { ...message(1, body), senderMembershipId: who.membershipId, senderName: who.callsign! };
+  return { m, kinds: kindsOf(body), unit: s.live!.units[0]!, report: readReport(m, who, [], NOW) };
+};
+const FIRE = 'J\'ai un groupe de 4 silhouettes en thermique à 150m dans mon 090 (Est), ils se déplacent vers mon flanc. Je ne vois aucun allié là-bas, je demande l\'autorisation d\'ouvrir le feu !';
+
+describe('situations reconnues sans appeler le commandant', () => {
+  it('chacune par ses mots', () => {
+    for (const [body, kind] of [
+      [FIRE, 'fire'], ['3 types devant, on peut tirer ?', 'fire'],
+      ['On est en position d\'assaut. Il y a une femme et deux enfants avec lui. On a la fenêtre de tir pour une grenade flash. Vos ordres ?', 'civil'],
+      ['Alpha-1 est touché à la jambe, garrot posé. On est sous le feu, impossible de le bouger.', 'casualty'],
+      ['La porte est bloquée par un éboulement. On est piégés à l\'intérieur.', 'trapped'],
+      ['J\'ai un fil tendu traversant la chaussée relié à deux bidons. Aucun civil dans le secteur.', 'trap'],
+      ['Bruit de rotor juste au-dessus de nous, un quadricoptère civil modifié', 'drone'],
+      ['On a perdu le visuel et le tracking MapLink de Charlie-1 depuis 12 minutes', 'lost'], ['Bravo ne répond plus', 'lost'],
+      ['On est passés en BLACK sur les fumigènes et RED sur les munitions', 'ammo'],
+      ['Le GPS nous affiche dans la mer, on est aveugles sur la carte', 'jam'],
+    ] as const) expect(kindsOf(body)[0], body).toBe(kind);
+    expect(kindsOf('Véhicule civil blanc à 200 m. On demande la conduite à tenir.')).toEqual(['request']);
+    expect(kindsOf('Convoi ennemi arrive, direction le bunker d\'Alpha')).toEqual(['threat']);
+  });
+
+  it('rien dans une conversation ordinaire', () => {
+    for (const body of ['Bien reçu', 'On fait mouvement vers le nord', 'Aucun civil ici', 'Notre drone survole la ferme', 'On a perdu le contact avec l\'ennemi', 'C\'est juste un promeneur', 'On demande à Bravo de venir', 'Il fait noir', 'Quelqu\'un a une batterie ?', 'Une bonne embuscade, bravo']) expect(kindsOf(body), body).toEqual([]);
+  });
+});
+
+describe('feu vert', () => {
+  it('reconnaît toutes les phrases que l\'IA a vraiment écrites', () => {
+    for (const t of [
+      'Vous avez mon feu, engagez dès que vous êtes en position de tir sécurisée', 'Vous avez l\'autorisation d\'ouvrir le feu si elles s\'approchent davantage.', 'Si ces silhouettes ne sont pas à nous, vous avez l\'autorisation d\'ouvrir le feu.',
+      'Je vous confirme l\'autorisation d\'ouvrir le feu', 'Vous pouvez tirer', 'Ouvrez le feu', 'Tir autorisé', 'Ne bougez pas. Neutralisez la menace.',
+    ]) expect(grantsFire(t), t).toBe(true);
+    for (const t of ['Ne tirez pas', 'N\'ouvrez pas le feu', 'Pas d\'autorisation de tir', 'Attendez mon feu vert', 'Tirez parti du couvert', 'Restez à couvert et ripostez']) expect(grantsFire(t), t).toBe(false);
+    expect(holdsFire('Restez à couvert, ne tirez pas pour l\'instant')).toBe(true);
+    expect(holdsFire('Restez à couvert')).toBe(false);
+  });
+
+  it('interdit tant que le joueur n\'a pas identifié', () => {
+    const s = camp([[unit(50, 'Bravo'), at(0, 0)]]);
+    const open: Open[] = [{ kind: 'fire', c: said(s, FIRE), at: NOW }];
+    expect(forbidden(open, s, 'Vous avez mon feu', null)).toContain('personne n\'a identifié');
+    expect(forbidden(open, s, 'Ne tirez pas', null)).toBeNull();
+    expect(forbidden([], s, 'Vous avez mon feu', null)).toBeNull();
+    expect(clears('fire', 'Identifiés, ce sont des ennemis')).toBe(true);
+    expect(kindsOf('Ennemis confirmés, brassards rouges. Je demande l\'autorisation de tirer')).toEqual(['request']);
+    for (const b of ['Ce sont des ennemis confirmés ?', 'Je crois que ce sont des ennemis identifiés', 'Ce ne sont pas des ennemis identifiés', 'C\'est Alpha, mot de passe OK']) expect(clears('fire', b), b).toBe(false);
+    expect(clears('civil', 'Les civils sont partis')).toBe(true);
+    expect(clears('civil', 'Les civils ne sont pas partis')).toBe(false);
+  });
+});
+
+describe('marche à suivre', () => {
+  it('demande de tir : l\'allié tout proche de la cible est nommé et doit s\'arrêter', () => {
+    const s = camp([[unit(50, 'Bravo'), at(0, 0)], [unit(51, 'Alpha'), at(80, 265)], [unit(52, 'Charlie'), at(270, 600)]]);
+    const h = handle(said(s, FIRE), env(s));
+    expect(h.text).toMatch(/Alpha à 1\d0 m/);
+    expect(h.text).not.toContain('Charlie à');
+    expect(h.must).toMatchObject([{ unit: { name: 'Alpha' }, ref: null }]);
+    expect(h.fallback).toContain('ne tirez pas');
+  });
+
+  it('piège : le convoi s\'arrête, personne ne passe par là', () => {
+    const s = camp([[unit(50, 'Echo'), at(0, 0)], [unit(51, 'Convoi'), at(270, 400)], [unit(52, 'Alpha'), at(0, 300)]]);
+    const c = said(s, 'J\'ai un fil tendu traversant la chaussée relié à deux bidons dans le fossé. Aucun civil dans le secteur.');
+    expect(c.report).toMatchObject({ what: 'Piège', hostile: true });
+    expect(distance(c.report!.p!, CENTER)).toBeLessThan(1);
+    expect(handle(c, env(s)).must).toMatchObject([{ unit: { name: 'Convoi' }, ref: null, text: expect.stringContaining('Halte') as unknown }]);
+    s.reports = [c.report!];
+    const go = (from: ReturnType<typeof at>, to: ReturnType<typeof at>) => forbidden([], s, 'Avancez', { unitId: uuid(51), from: [from.lon, from.lat], to: [to.lon, to.lat] });
+    expect(go(at(270, 400), at(90, 300))).toContain('piège');
+    expect(go(at(270, 400), at(0, 300))).toBeNull();
+    // Celui qui est à côté peut toujours s'en éloigner.
+    expect(go(at(0, 10), at(180, 200))).toBeNull();
+  });
+
+  it('équipe perdue : la plus proche va voir, aucun ordre à l\'équipe perdue', () => {
+    const s = camp([[unit(50, 'Bravo'), at(0, 0)], [unit(51, 'Charlie', 'recon'), at(0, 500)], [unit(52, 'Alpha'), at(0, 300)]]);
+    const c = said(s, 'On a perdu le visuel et le tracking de Charlie-1 depuis 12 minutes');
+    const h = handle(c, env(s));
+    expect(h.text).toContain('Dernière position connue : la crête');
+    expect(h.must).toMatchObject([{ unit: { name: 'Alpha' }, ref: 'U2' }]);
+    expect(forbidden([{ kind: 'lost', c, at: NOW }], s, 'Avancez', { unitId: uuid(51), from: null, to: null })).toContain('plus de liaison');
+  });
+
+  it('drone et brouillage : l\'unité ne part pas ailleurs', () => {
+    const s = camp([[unit(50, 'Bravo'), at(0, 0)], [unit(51, 'Alpha'), at(300, 140)]]);
+    const move = { unitId: uuid(50), from: CENTER, to: destination(CENTER, 0, 300) };
+    const drone = said(s, 'Bruit de rotor au-dessus de nous');
+    expect(handle(drone, env(s)).must).toMatchObject([{ unit: { name: 'Bravo' }, ref: null }]);
+    expect(forbidden([{ kind: 'drone', c: drone, at: NOW }], s, 'Avancez', move)).toContain('drone');
+    const jam = said(s, 'On est aveugles sur la carte');
+    const h = handle(jam, env(s));
+    expect(h.fact).toMatch(/Alpha était à 140 m, azimut 300.*Alpha, Bravo était dans votre azimut 120/);
+    expect(h.text).not.toContain('300');
+    expect(forbidden([{ kind: 'jam', c: jam, at: NOW }], s, 'Avancez', move)).toContain('ne voit plus sa carte');
+  });
+
+  it('double crise : le menacé est prévenu avec le délai, et une unité n\'est prise qu\'une fois', () => {
+    const s = camp([[unit(50, 'Alpha'), at(0, 0)], [unit(51, 'Charlie'), at(60, 300)], [unit(52, 'Bravo'), at(270, 400)]]);
+    const e = env(s);
+    const alpha = said(s, 'La porte est bloquée par un éboulement. On est piégés à l\'intérieur');
+    const charlie = { ...said(s, '3 blindés ennemis arrivent, direction le bunker d\'Alpha. ETA : 3 minutes'), unit: s.live!.units[1]! };
+    e.taken = new Set([uuid(50), uuid(51)]);
+    expect(handle(alpha, e).must).toMatchObject([{ unit: { name: 'Bravo' }, ref: 'U1' }]);
+    expect(handle(charlie, e).must).toMatchObject([{ unit: { name: 'Alpha' }, text: expect.stringContaining('dans 3 min') as unknown }, { unit: { name: 'Charlie' } }]);
+  });
+});

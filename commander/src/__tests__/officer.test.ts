@@ -940,3 +940,52 @@ describe('signalement d\'un joueur', () => {
     expect(prompts).toHaveLength(1);
   });
 });
+
+describe('situations traitées sans appel', () => {
+  const FIRE = 'Silhouette à 100 m azimut 90, je demande l\'autorisation de tirer';
+  const act = (...actions: object[]) => JSON.stringify({ reason: 'r', actions });
+  const speak = (text: string) => ({ type: 'say', channel: 'team', to: null, text });
+  const said = () => sent('blue', 'messages').map((m) => String(m.body));
+  const here = async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+  };
+
+  it('le feu vert de l\'IA ne part jamais ; le code dit non à sa place si elle insiste', async () => {
+    await here();
+    answer = () => act(speak('Vous avez mon feu.'));
+    tell('blue', FIRE);
+    await until(() => expect(said()).toEqual([expect.stringContaining('ne tirez pas')]));
+    expect(prompts).toHaveLength(2);
+    expect(prompts[0]!.messages[1]!.content).toContain('DEMANDE À TIRER SUR DES GENS NON IDENTIFIÉS');
+    // Le doute tient encore au message suivant, puis le joueur le lève.
+    answer = () => act(speak('Allez-y, tir autorisé.'));
+    tell('blue', 'Ils avancent encore vers nous');
+    await until(() => expect(prompts).toHaveLength(4));
+    await until(() => expect(camps.all.A.view().thinking).toBe(false));
+    expect(said().some((t) => t.includes('autorisé'))).toBe(false);
+    tell('blue', 'Identifiés, ce sont des ennemis');
+    await until(() => expect(said()).toContain('Allez-y, tir autorisé.'));
+  });
+
+  it('qui observe un ennemi garde sa position, et l\'IA ne le marque pas une seconde fois', async () => {
+    await here();
+    const place = { ref: 'U1', bearingDeg: 0, distanceM: 50 };
+    answer = () => act(speak('Ne tirez pas, gardez le visuel.'), { type: 'order', unit: 'Alpha', text: 'Installez-vous plus haut.', place }, { type: 'addMarker', icon: 'infantry', affiliation: 'hostile', label: 'Pick-up', comment: '', place, to: null });
+    tell('blue', 'Un pick-up, véhicule stationné à 100 m plein Est. Ils ne nous ont pas vus. On demande un marqueur hostile et la conduite à tenir.');
+    await until(() => expect(said()).toEqual(['Ne tirez pas, gardez le visuel.']));
+    await until(() => expect(camps.all.A.view().thinking).toBe(false));
+    expect(sent('blue', 'objects')).toMatchObject([{ label: 'Véhicule : hostile signalé', style: { affiliation: 'hostile' } }]);
+    expect(sent('blue', 'orders')).toEqual([]);
+  });
+
+  it('IA en panne : la réponse part quand même', async () => {
+    await here();
+    answer = () => 'pas du JSON';
+    tell('blue', FIRE);
+    await until(() => expect(said().some((t) => t.includes('ne tirez pas'))).toBe(true));
+  });
+});

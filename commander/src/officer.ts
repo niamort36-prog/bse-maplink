@@ -12,6 +12,8 @@ import { calls, DEFAULT_SETTINGS, DOCTRINE, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
 import { asksPast } from './tactics';
+import { clears, directed, forbidden, grantsFire, handle, holdsFire, kindsOf, namedUnit, OPEN_MS, urgency, type Case, type Handling, type Must, type Open } from './cases';
+import { plain } from './emergency';
 import { TIRED } from './fatigue';
 import { fatigueOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
@@ -43,6 +45,9 @@ const MAX_MISSIONS = 5;
 const TALK_MS = 5 * 60_000;
 /** En dessous, deux signalements parlent de la même chose. */
 const SAME_REPORT_M = 60;
+/** Une position proche du lieu demandé convient aussi. */
+const SAME_AREA_M = 300;
+const RALLY_M = 600;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
 const MAX_ROOM = 10;
@@ -99,6 +104,10 @@ export class Officer {
   private pointAt = 0;
   private lastPoint = '';
   private answers = new Map<string, { mission: Mission; answer: Answer }>();
+  /** Situations signalées, encore en cours. */
+  private open: Open[] = [];
+  /** Suite d'une situation : ce que le joueur répond, par identifiant de message. */
+  private sequels = new Map<string, string>();
 
   constructor(
     readonly side: Side,
@@ -248,6 +257,7 @@ export class Officer {
     this.digesting = null;
     this.followUps = [];
     this.answers.clear();
+    this.sequels.clear();
   }
 
   /** Partie quittée ou équipe changée : rien ne doit suivre le bot de l'autre côté. Les alertes, elles, restent. */
@@ -264,6 +274,7 @@ export class Officer {
     this.commander.reports = [];
     this.missions = [];
     this.recorded.clear();
+    this.open = [];
     this.digestAt = Date.now();
     this.pointAt = 0;
     this.lastPoint = '';
@@ -316,14 +327,16 @@ export class Officer {
         if (age < STALE_MS) void this.emergency(m);
         continue;
       }
-      const asked = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
+      const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const report = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.note(m) : null;
+      const kinds = m.channel === 'orga' ? [] : this.follow(m, report);
+      const asked = called || (this.ready && (kinds.length > 0 || this.sequels.has(m.id)));
       const answered = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.answer(m) : null;
       const secret = m.channel === 'dm' ? '[en privé] ' : '';
       if (answered === 'report') this.record(`${secret}Compte rendu de ${m.senderName}, envoyé voir ${this.answers.get(m.id)!.mission.what} : ${quote(m.body)}`);
       else if (report) this.record(`${secret}${this.reportFact(report)}`, `report:${report.byId}:${report.what}:${report.distanceM}:${report.bearingDeg}`);
-      else if (chatEvent(m)) this.record(`${m.senderName} écrit : ${quote(m.body)}`, `chat:${m.senderMembershipId}`);
+      else if (chatEvent(m) || directed(kinds)) this.record(`${m.senderName} écrit : ${quote(m.body)}`, `chat:${m.senderMembershipId}`);
       else if (m.channel === 'command' && peers(state).some((p) => p.membershipId === m.senderMembershipId)) this.record(`${m.senderName}, l'autre commandant, écrit : ${quote(m.body)}`);
       if (answered && !asked && (answered === 'ack' || answered === 'wait')) continue;
       if (!asked && !answered && !(report && !report.hostile && this.ready && this.fresh(report))) {
@@ -458,8 +471,8 @@ export class Officer {
     if (p && !this.silence() && !this.held() && !state!.objects.some((o) => distance(middle(o.geometry), p) < SAME_REPORT_M && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) {
       const ctx = this.commander.situation();
       const plan = planAction({
-        type: 'addMarker', icon: report.hostile ? 'contact-point' : 'interest-point', affiliation: report.hostile ? 'hostile' : 'unknown', label: report.hostile ? 'Contact signalé' : `${report.what} à vérifier`,
-        comment: `Signalé par ${report.by} : ${Math.round(report.distanceM!)} m, azimut ${Math.round(report.bearingDeg!)}°`, place: { ref: ctx.refs.of('S', report.id), bearingDeg: null, distanceM: null }, to: null,
+        type: 'addMarker', icon: report.hostile ? 'contact-point' : 'interest-point', affiliation: report.hostile ? 'hostile' : 'unknown', label: report.what === 'Piège' ? 'Piège signalé' : report.what === 'Contact' ? 'Contact signalé' : report.hostile ? `${report.what} : hostile signalé` : `${report.what} à vérifier`,
+        comment: report.what === 'Piège' ? `Signalé par ${report.by}. Ne pas approcher.` : `Signalé par ${report.by} : ${Math.round(report.distanceM!)} m, azimut ${Math.round(report.bearingDeg!)}°`, place: { ref: ctx.refs.of('S', report.id), bearingDeg: null, distanceM: null }, to: null,
       }, { ...ctx, state: ctx.state! });
       if ('plan' in plan) void this.execute(plan.plan);
       else this.log('refused', `Marqueur du signalement de ${report.by} : ${plan.refused}`);
@@ -473,6 +486,67 @@ export class Officer {
     const seen = Date.now() - (this.known.get(key) ?? 0) < EVENT_REPEAT_MS;
     this.known.set(key, Date.now());
     return !seen;
+  }
+
+  private unitOfMember(id: string | null) {
+    const live = this.commander.state?.live;
+    const unitId = live?.members.find((x) => x.membershipId === id)?.unitId;
+    return live?.units.find((u) => u.id === unitId) ?? null;
+  }
+
+  /** Reconnaît une situation à traiter sans être appelé, et la suite de celles qui sont en cours. */
+  private follow(m: Message, report: Report | null): Case['kinds'] {
+    const now = Date.now();
+    const { state } = this.commander;
+    if (!state || !m.senderMembershipId || asksPast(m.body)) return [];
+    const unit = this.unitOfMember(m.senderMembershipId);
+    const kinds = kindsOf(m.body);
+    const same = (o: Open) => o.c.m.senderMembershipId === m.senderMembershipId || (!!unit && o.c.unit?.id === unit.id);
+    this.open = this.open.filter((o) => now - o.at < OPEN_MS);
+    const lifted = this.open.filter((o) => (same(o) && clears(o.kind, m.body)) || (o.kind === 'lost' && !!unit && namedUnit(state, o.c.m.body, o.c.unit)?.id === unit.id));
+    this.open = this.open.filter((o) => !lifted.includes(o));
+    const talk = this.open.find((o) => o.c.m.senderMembershipId === m.senderMembershipId && now - o.at < TALK_MS);
+    if (lifted.length) this.sequels.set(m.id, `${m.senderName} donne des nouvelles de ce qui était en attente (${lifted.map((o) => quote(o.c.m.body)).join(' ; ')}). Le doute est levé : répondez-lui et décidez de la suite.`);
+    else if (talk && !kinds.length && !['ack', 'wait'].includes(readAnswer(m.body))) this.sequels.set(m.id, `${m.senderName} continue à propos de son message ${quote(talk.c.m.body)}. Tenez compte de sa réponse et dites-lui la suite.${talk.kind === 'fire' ? ' Tant qu\'il n\'a pas dit que ce sont des ennemis identifiés, pas de feu vert.' : ''}`);
+    const c: Case = { m, kinds, unit, report };
+    const opened: Case['kinds'] = directed(kinds) ? kinds.filter((k) => k !== 'threat' && k !== 'request') : [];
+    this.open = [...this.open.filter((o) => !(same(o) && opened.includes(o.kind))), ...opened.map((kind) => ({ kind, c, at: now }))];
+    return kinds;
+  }
+
+  /** Marche à suivre des situations de ce tour, la plus grave d'abord. */
+  private cases(messages: readonly Message[], now: number): Array<{ c: Case; h: Handling }> {
+    const { state, refs, places, terrain, ground } = this.commander.situation();
+    if (!state) return [];
+    const list = messages.flatMap((m): Case[] => {
+      const kinds = m.channel === 'orga' || !m.senderMembershipId || asksPast(m.body) ? [] : kindsOf(m.body);
+      const unit = this.unitOfMember(m.senderMembershipId);
+      return directed(kinds) || (kinds.includes('threat') && namedUnit(state, m.body, unit)) ? [{ m, kinds, unit, report: this.commander.reports.find((r) => r.id === m.id) ?? null }] : [];
+    }).sort((a, b) => urgency(a) - urgency(b));
+    const taken = new Set(list.flatMap((c) => c.unit?.id ?? []));
+    return list.map((c) => ({ c, h: handle(c, {
+      s: state, now, taken,
+      ref: (u) => (places.has(refs.of('U', u.id)) ? refs.of('U', u.id) : null),
+      landmark: (p) => ground?.landmark(p) ?? null,
+      rally: (p) => {
+        const spot = (ground?.positions ?? []).filter((x) => x.kind === 'regroupement').map((x) => ({ x, d: distance(x.at, p) })).filter((x) => x.d < RALLY_M).sort((a, b) => a.d - b.d)[0]?.x;
+        const ref = spot && refs.of('P', spot.id);
+        return ref && terrain.positions.some((x) => x.ref === ref) ? { ref, name: ground?.landmark(spot.at) ?? 'le couvert marqué sur la carte' } : null;
+      },
+    }) }));
+  }
+
+  /** Un ordre donné dans ce tour contredit-il la marche à suivre d'une situation ? */
+  private offPlan(plan: Plan, action: Action, cases: ReadonlyArray<{ c: Case; h: Handling }>, places: ReadonlyMap<string, LonLat>): string | null {
+    if (action.type !== 'order') return null;
+    const to = plan.points[0] ?? null;
+    const must = cases.flatMap((x) => x.h.must).find((m) => m.unit.id === unitOf(plan));
+    if (!must) return to && !cases.some((x) => x.c.kinds.includes('threat') || x.c.kinds.includes('casualty')) ? 'cette unité n\'a pas à bouger pour cela' : null;
+    if (must.need && !must.need.test(plain(action.text))) return `cet ordre doit dire : ${must.text}`;
+    if (must.ref === undefined || !to) return must.ref && !to ? `donnez-lui le lieu : ${must.ref}` : null;
+    if (must.ref === null) return `${must.unit.name} reste sur place : "place" vaut null`;
+    const goal = places.get(must.ref);
+    return goal && distance(goal, to) > SAME_AREA_M ? `ce n'est pas le bon endroit : "place" vaut ${must.ref}` : null;
   }
 
   /** Message du salon Discord de ce camp. Un inconnu y informe ; seul le rôle choisi par l'orga y donne des directives. */
@@ -681,12 +755,12 @@ export class Officer {
     // Des inconnus de Discord seuls à parler : la réponse reste sur Discord, quoi qu'ils demandent.
     const outsiders = discord.length > 0 && !directives.length && !messages.length && !events.length && !discord.some((m) => m.leader);
     const follow = this.followUps.splice(0).filter((f) => this.ready && this.missions.includes(f.mission));
-    const answers = messages.flatMap((m) => {
+    const answers = messages.filter((m) => !directed(kindsOf(m.body))).flatMap((m) => {
       const a = this.answers.get(m.id);
       this.answers.delete(m.id);
       return a ? [{ ...a, m, hostile: chatEvent({ ...m, channel: 'team' }) !== null }] : [];
     });
-    const hints = messages.filter((m) => !answers.some((a) => a.m === m)).flatMap((m) => this.commander.reports.filter((r) => r.id === m.id && !r.hostile).map((r) => ({ r, channel: m.channel as string })));
+    const hints = messages.filter((m) => !directed(kindsOf(m.body)) && !this.sequels.has(m.id) && !answers.some((a) => a.m === m)).flatMap((m) => this.commander.reports.filter((r) => r.id === m.id && !r.hostile).map((r) => ({ r, channel: m.channel as string })));
     /** Rien que des indices et leurs suites : une réponse, une seule unité, pas de manœuvre. */
     const calm = messages.length + follow.length > 0 && hints.length + answers.length === messages.length && !answers.some((a) => a.hostile) && !directives.length && !events.length && !discord.length && !moved.length;
     // « surveiller » : les positions d'observation passent en premier.
@@ -698,6 +772,9 @@ export class Officer {
       return;
     }
     const serverNow = Date.now() + this.commander.clockSkew;
+    const cases = this.cases(messages, serverNow);
+    /** Rien d'autre à traiter que des situations reconnues : leurs ordres suffisent. */
+    const only = cases.length > 0 && cases.length === messages.length && !directives.length && !events.length && !discord.length && !moved.length && !follow.length;
     const reports = hints.map(({ r, channel }) => {
       const ref = r.p && refs.of('S', r.id);
       const look = ref && ground?.askedRef === ref ? (terrain.asked.map((x) => /^(P\d+) observation/.exec(x)?.[1]).find((x) => x) ?? null) : null;
@@ -707,17 +784,50 @@ export class Officer {
       const mark = mission.target && state.objects.find((o) => o.ownerMembershipId === state.profile.membershipId && o.style.affiliation === 'unknown' && distance(middle(o.geometry), mission.target!) < SAME_REPORT_M);
       reports.push(answerText(mission, answer, m.senderName, m.channel, mark ? refs.of('M', mark.id) : null, this.whereIs(m.senderMembershipId)));
     }
-    const request = { reports, calm, follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
+    const sequels = messages.flatMap((m) => this.sequels.get(m.id) ?? []);
+    for (const m of messages) this.sequels.delete(m.id);
+    reports.push(...cases.map((x) => x.h.text), ...sequels);
+    if (cases.length > 1) reports.push(`Répondez à chacun, par son nom, le plus grave d'abord : ${cases.map((x) => x.c.m.senderName).join(', puis ')}. Un seul "say" suffit.`);
+    const located = messages.some((m) => this.commander.reports.some((r) => r.id === m.id && r.p));
+    if (located && !hints.length) reports.push('Le code a déjà marqué ce signalement au bon endroit : ne posez pas d\'autre marqueur pour lui.');
+    /** Unités qui voient un ennemi et demandent quoi faire : les déplacer les ferait repérer. */
+    const watchers = messages.filter((m) => kindsOf(m.body).includes('request') && this.commander.reports.some((r) => r.id === m.id && r.hostile)).map((m) => this.unitOfMember(m.senderMembershipId)?.id);
+    if (watchers.length) reports.push('Qui observe un ennemi sans être vu garde sa position et le visuel, sans tirer : ne le déplacez pas. Dites-lui quand il pourra agir, et placez une autre unité en appui si besoin.');
+    const request = { reports, calm: calm || only || (sequels.length > 0 && sequels.length + cases.length === messages.length), follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
     if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
     this.thinking = mine;
     this.onChange();
+    let settle: () => Promise<void> = () => Promise.resolve();
     try {
       const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null, this.chronicle);
       const ordered = new Set<string | null>();
       /** Second essai après un refus partiel : seul l'ordre manquant est attendu. */
       let partial = false;
       let said = false;
+      const spoken: string[] = [];
+      /** Personne ne reste sans réponse ni sans l'ordre indispensable : ce que le modèle a oublié, le code le donne. */
+      settle = async () => {
+        const give = async (a: Action): Promise<void> => {
+          const now = this.commander.situation();
+          if (mine.signal.aborted || !now.state || this.silence()) return;
+          const done = planAction(a, { ...now, state: now.state, now: Date.now() + this.commander.clockSkew });
+          if ('refused' in done) return this.log('refused', `${describe(a)} : ${done.refused}`);
+          if (a.type === 'order' && done.plan.points[0] && isRecon(a.text)) this.recon.set(done.plan.id, { what: 'ce que vous avez demandé', target: null, goal: done.plan.points[0], unitName: a.unit });
+          await this.execute(done.plan);
+        };
+        for (const { c, h } of cases) {
+          const named = [c.m.senderName, c.unit?.name ?? ''].map((n) => plain(n)).filter((n) => n.trim());
+          if (!(cases.length === 1 ? said : spoken.some((t) => named.some((n) => plain(t).includes(n))))) await give({ type: 'say', channel: c.m.channel as 'team' | 'command' | 'dm', to: c.m.channel === 'dm' ? c.m.senderName : null, text: h.fallback });
+          if (h.fact) await give({ type: 'say', channel: c.m.channel as 'team' | 'command' | 'dm', to: c.m.channel === 'dm' ? c.m.senderName : null, text: h.fact });
+          for (const m of h.must) {
+            if (ordered.has(null) || ordered.has(m.unit.id)) continue;
+            ordered.add(m.unit.id);
+            await give({ type: 'order', unit: m.unit.name, text: isRecon(m.text) && m.ref ? asksReport(m.text) : m.text, place: m.ref ? { ref: m.ref, bearingDeg: null, distanceM: null } : null });
+          }
+          if (h.collect && !state.objects.some((o) => o.style.iconKey === 'casualty-collect-point')) await give({ type: 'addMarker', icon: 'casualty-collect-point', affiliation: 'friend', label: 'Regroupement des touchés', comment: '', place: { ref: h.collect, bearingDeg: null, distanceM: null }, to: null });
+        }
+      };
       const fallbacks = [
         ...hints.map(({ r, channel }) => ({ by: r.by, channel, text: `Bien reçu ${r.by}. Restez à couvert et observez.` })),
         ...answers.map(({ m, mission, answer }) => ({ by: m.senderName, channel: m.channel as string, text: answer === 'report' ? `Merci ${m.senderName}, c'est noté.` : nudgeFallback(mission, 'arrived') })),
@@ -748,7 +858,20 @@ export class Officer {
           if (!now.state) return;
           const ctx = { ...now, state: now.state, discord: this.channelId !== null, now: Date.now() + this.commander.clockSkew, asked: directives };
           const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : asked.length && asked.every(asksPast) ? recapOnly(action) : null;
-          const result = barred ? { refused: barred } : planAction(action, ctx);
+          let result = barred ? { refused: barred } : planAction(action, ctx);
+          if ('plan' in result) {
+            const text = 'text' in action ? action.text : '';
+            // L'orga peut autoriser lui-même le tir ou un déplacement ; le piège, lui, vaut pour tous.
+            const open = this.open.filter((o) => Date.now() - o.at < OPEN_MS && !(o.kind === 'fire' || o.kind === 'civil' ? directives.some(grantsFire) : directives.length));
+            const move = action.type === 'order' ? { unitId: unitOf(result.plan), from: result.plan.from, to: result.plan.points[0] ?? null } : null;
+            const why =
+              (action.type === 'say' || action.type === 'order' ? forbidden(open, now.state, text, move) : null) ??
+              (action.type === 'addMarker' && action.affiliation !== 'friend' && located ? 'le code l\'a déjà marqué au bon endroit' : null) ??
+              (only && action.type === 'say' && cases.length === 1 && cases[0]!.c.kinds.some((k) => k === 'fire' || k === 'civil') && !holdsFire(text) ? 'dites clairement de ne pas tirer' : null) ??
+              (move?.to && move.unitId && watchers.includes(move.unitId) && !directives.length ? 'cette unité observe l\'ennemi sans être vue : elle garde sa position, "place" vaut null' : null) ??
+              (only ? this.offPlan(result.plan, action, cases, now.places) : null);
+            if (why) result = { refused: why };
+          }
           const extra = calm ? tooMuch(action, 'plan' in result ? result.plan : null) : null;
           if (extra) {
             if (action.type !== 'none') this.log('refused', `${describe(action)} : ${extra}`);
@@ -766,6 +889,7 @@ export class Officer {
             accepted.push(result.plan.text);
             if (action.type === 'order') ordered.add(unitOf(result.plan));
             said ||= action.type === 'say';
+            if (action.type === 'say') spoken.push(action.text);
             if (looks && action.type === 'order' && result.plan.points[0]) {
               const r = hints.at(-1)?.r;
               this.recon.set(result.plan.id, {
@@ -785,6 +909,8 @@ export class Officer {
           if (reply && 'plan' in reply) await this.execute(reply.plan);
           if (mine.signal.aborted) return;
         }
+        // Situation reconnue : le code complète, sans refaire attendre le joueur.
+        if (cases.length && (accepted.length || attempt === 2)) return await settle();
         // Tout est refusé : le joueur attendrait pour rien. L'IA apprend pourquoi et a droit à un seul autre essai.
         if (refusals.length < reply.actions.length) {
           if (moved.length) this.last = current;
@@ -802,6 +928,8 @@ export class Officer {
       if (mine.signal.aborted) return;
       if (!(err instanceof BrainError)) console.error(err);
       this.log('error', err instanceof BrainError ? err.message : 'Erreur interne : ce tour est abandonné.');
+      // IA en panne : ces situations n'attendent pas, le code répond.
+      await settle();
     } finally {
       if (this.thinking === mine) {
         this.thinking = null;

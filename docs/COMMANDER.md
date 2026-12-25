@@ -143,6 +143,9 @@ manuels publics :
   du joueur sur la carte**, marqué « à vérifier », et une seule unité va voir. S'il manque la distance ou l'azimut, l'IA les demande.
 - Envoyés voir quelque chose : répondez dans « Équipe », sans l'appeler. Il demande ce que vous voyez à votre arrivée, relance toutes les 2 min
   (3 messages au plus), et attend si vous écrivez « attendez ». « Bien reçu » ne compte pas comme un compte rendu.
+- Situations entendues sans l'appeler, dans « Équipe » : demande de tir, civils, « touché » sous le feu, équipe coincée, piège, drone, équipe perdue,
+  munitions, brouillage, ennemi en approche. Dites-le avec ces mots simples, en nommant l'unité concernée.
+- **Demande de tir** : il refuse tant que vous n'avez pas dit qui c'est (« identifiés, ce sont des ennemis »). Vous pouvez toujours riposter.
 - C'est une IA, qui raisonne sur une carte parfois ancienne. Ce que vous voyez sur place a raison contre elle : ne suivez jamais un ordre
   dangereux.
 - Elle ne remplace ni l'orga ni les règles de sécurité.

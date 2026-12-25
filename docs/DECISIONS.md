@@ -2302,3 +2302,18 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Gardé dans `commander/data` (exclu de git), effacé avec la session ou l'équipe. Il contient des lieux et des extraits de messages du seul camp,
   jamais un message d'urgence réelle ; le test d'étanchéité le couvre.
 - Une question sur le passé (« fais le bilan », « quelqu'un a vérifié ? ») n'obtient pas d'ordre, et un événement simultané attend le tour suivant.
+
+## D157 — Commandant IA : situations graves, tir et identification
+
+- Dix comptes rendus types du propriétaire, joués avec la vraie IA : 7 sur 10 ignorés sans son indicatif, et le tir autorisé 5 fois sur 5 sur
+  des silhouettes non identifiées, alors qu'un groupe ami était à côté.
+- `cases.ts` reconnaît par des mots, sans IA : demande de tir, civils, touché sous le feu, équipe coincée, piège, drone, équipe perdue,
+  munitions, brouillage, ennemi en approche. Le code donne les faits (alliés proches, dernière position, délai) et les ordres indispensables ;
+  s'ils manquent dans la réponse du modèle, ou si l'IA est en panne, le code les donne lui-même.
+- **Feu vert** : refusé par le code dans tout message ou ordre tant qu'un joueur de l'unité qui demande n'a pas dit que ce sont des ennemis
+  identifiés, ou que les civils sont partis. Le doute tient 10 min. L'orga peut l'autoriser par une consigne. Riposter reste toujours permis.
+- Piège : marqué à la position de celui qui le voit ; un ordre qui y mène, ou y passe en ligne droite, est refusé tant que le signalement dure
+  (durée des contacts). Drone, brouillage : l'unité ne part pas ailleurs. Équipe perdue : aucun ordre ne lui est donné, une autre va voir.
+- Une négation n'écarte plus que son morceau de phrase : « pick-up à 200 m, ils ne nous ont pas vus » est un signalement.
+- « Blessé » et « hémorragie » restent traités en urgence réelle : choix antérieur, inchangé.
+- Limites : une tournure hors des listes n'est pas reconnue ; un tir autorisé dans une tournure inconnue ne serait pas bloqué.
