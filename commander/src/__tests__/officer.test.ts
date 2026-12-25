@@ -1127,7 +1127,7 @@ describe('situations traitées sans appel', () => {
     tell('blue', 'Un pick-up, véhicule stationné à 100 m plein Est. Ils ne nous ont pas vus. On demande un marqueur hostile et la conduite à tenir.');
     await until(() => expect(said()).toEqual(['Ne tirez pas, gardez le visuel.']));
     await until(() => expect(camps.all.A.view().thinking).toBe(false));
-    expect(sent('blue', 'objects')).toMatchObject([{ label: 'Véhicule : hostile signalé', style: { affiliation: 'hostile' } }]);
+    expect(sent('blue', 'objects')).toMatchObject([{ label: 'Véhicule : hostile', style: { affiliation: 'hostile' } }]);
     expect(sent('blue', 'orders')).toEqual([]);
   });
 

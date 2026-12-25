@@ -23,6 +23,8 @@ export interface Report {
   byId: string;
   distanceM: number | null;
   bearingDeg: number | null;
+  /** Ce que le joueur a écrit, pour choisir le symbole. */
+  text?: string;
   /** null : il manque la distance, l'azimut ou la position du joueur. */
   p: LonLat | null;
 }
@@ -63,7 +65,7 @@ export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId'
   const spotted = before.filter((r) => r.byId === sender.membershipId && r.p && now - r.at < FOLLOW_MS).at(-1);
   const affirmed = m.body.split(/(?<=[.!?])\s+/).map((x) => (/\?\s*$/.test(x) ? x.slice(0, Math.max(0, x.lastIndexOf(','))) : x)).join(' ');
   if (spotted && where.distanceM === null && where.bearingDeg === null && clauses(affirmed).some((c) => CONFIRMS.test(c) && !NOT_SEEN.test(c))) {
-    return { ...spotted, id: m.id, at: now, what: 'Contact', hostile: true };
+    return { ...spotted, id: m.id, at: now, what: 'Contact', hostile: true, text: `${spotted.text ?? ''}. ${m.body}` };
   }
   // Une négation ne vaut que pour son morceau de phrase : « pick-up à 200 m, ils ne nous ont pas vus » reste un signalement.
   // La distance compte dans la phrase qui dit la chose vue : « impossible d'y poser un véhicule. Un champ à 300 m » ne signale rien.
@@ -88,9 +90,36 @@ export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId'
   const pos = sender.position && now - Date.parse(sender.position.recordedAt) <= FRESH_MS ? sender.position : null;
   const name = told ? what : open!.what;
   return {
-    id: m.id, at: now, what: name, hostile: told ? enemy || what === 'Piège' : open!.hostile, by: sender.callsign || sender.nickname, byId: sender.membershipId, distanceM, bearingDeg,
+    id: m.id, at: now, text: completes ? `${open!.text ?? ''}. ${m.body}` : m.body, what: name, hostile: told ? enemy || what === 'Piège' : open!.hostile, by: sender.callsign || sender.nickname, byId: sender.membershipId, distanceM, bearingDeg,
     p: pos && distanceM !== null && bearingDeg !== null ? destination([pos.lon, pos.lat], bearingDeg, distanceM) : null,
   };
+}
+
+const ARMED = /\b(?:armee?s?|armes?|repliques?|fusils?|pistolets?|holsters?)\b/;
+const PEOPLE = /\b(?:silhouettes?|personnes?|hommes?|femmes?|gars|types?|individus?|quelqu un|des gens|du monde|groupe|combattants?|tireurs?|conducteur|passagers?)\b/;
+const FOE = /\b(?:opfor|ennemis?|ennemies?|hostiles?)\b/;
+const VEHICLE = /\b(?:pick ?up|vehicules?|voitures?|camions?|fourgons?|quads?|motos?|jeeps?|4x4)\b/;
+
+export interface Symbol {
+  icon: 'infantry' | 'infantry-motorized' | 'mechanized-armor' | 'transportation' | 'anti-tank' | 'mortar' | 'sniper';
+  label: string;
+  armed: boolean;
+}
+
+/** Symbole APP-6 de MapLink qui correspond à ce que le joueur décrit ; null : ni personne ni engin. */
+export function symbolOf(body: string): Symbol | null {
+  const t = clauses(body).filter((c) => !NOT_SEEN.test(c)).join(' ');
+  if (TRAP.test(t)) return null;
+  const armed = ARMED.test(t);
+  const people = armed || PEOPLE.test(t);
+  const is = (icon: Symbol['icon'], label: string): Symbol => ({ icon, label, armed });
+  if (/\b(?:blindes?|chars? d assaut|vbci)\b/.test(t)) return is('mechanized-armor', 'Blindé');
+  if (/\bmortiers?\b/.test(t)) return is('mortar', 'Mortier');
+  if (/\b(?:rpg|anti ?char|lance roquettes?)\b/.test(t)) return is('anti-tank', 'Antichar');
+  if (/\b(?:snipers?|tireurs? (?:d elite|isole|embusque)s?)\b/.test(t)) return is('sniper', 'Tireur isolé');
+  if (VEHICLE.test(t)) return people ? is('infantry-motorized', 'Véhicule avec personnel') : is('transportation', 'Véhicule');
+  // « Pick-up hostile » reste un véhicule ; « des hostiles », sans engin, ce sont des gens.
+  return people || FOE.test(t) ? is('infantry', 'Personnel') : null;
 }
 
 /** Nom du lieu signalé, assez précis pour que les positions se calculent autour de lui. */

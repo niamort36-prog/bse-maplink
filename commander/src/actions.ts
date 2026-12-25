@@ -16,7 +16,7 @@ import type { Ground } from './terrain/ground';
 
 /** Icônes proposées à l'IA : clés du catalogue de MapLink. */
 export const ICONS = {
-  infantry: 'infanterie', sniper: 'tireur d\'élite', reco: 'reconnaissance', 'mechanized-armor': 'blindé', transportation: 'transport', mortar: 'mortier', command: 'commandement', uav: 'drone',
+  infantry: 'infanterie', 'infantry-motorized': 'infanterie motorisée', 'anti-tank': 'antichar', sniper: 'tireur d\'élite', reco: 'reconnaissance', 'mechanized-armor': 'blindé', transportation: 'transport', mortar: 'mortier', command: 'commandement', uav: 'drone',
   'structure-bunker': 'bunker', 'structure-foxhole': 'trou de combat', 'structure-outpost': 'poste avancé', 'structure-roadblock': 'barrage routier', 'contact-point': 'point de contact',
   'rally-point': 'point de ralliement', 'firing-point': 'position de tir', 'hide-point': 'cachette', 'checkpoint-point': 'point de contrôle', 'waypoint-point': 'point de passage',
   'interest-point': 'point d\'intérêt', 'target-point': 'cible', 'casualty-collect-point': 'regroupement des touchés', 'ammunition-supply-point': 'ravitaillement en munitions',

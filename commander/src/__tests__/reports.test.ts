@@ -1,7 +1,7 @@
 import type { LiveUnit } from '@bse/shared';
 import { bearing, distance } from '@web/objects/geometry';
 import { describe, expect, it } from 'vitest';
-import { instructions, readReport, scout, type Report } from '../reports';
+import { instructions, readReport, scout, symbolOf, type Report } from '../reports';
 import { buildSummary, Refs } from '../summary';
 import { ago, CENTER, member, message, NOW, state, uuid } from './helpers';
 
@@ -62,5 +62,19 @@ describe('ennemi confirmé après coup', () => {
   it('mais pas sur une question, une négation ou un autre joueur', () => {
     for (const body of ['Est-ce que ce sont des ennemis ?', 'Ce ne sont pas des ennemis', 'Je ne vois pas s\'ils sont armés']) expect(read(body, before), body).toBeNull();
     expect(read('Ce sont des ennemis', before, member(2, { callsign: 'Autre' }))).toBeNull();
+  });
+});
+
+describe('symbole APP-6', () => {
+  it('suit ce que le joueur décrit', () => {
+    const icon = (b: string) => symbolOf(b)?.icon ?? null;
+    expect(icon('Deux silhouettes qui évoluent')).toBe('infantry');
+    expect(icon('Un homme avec un holster, impossible d\'identifier l\'équipe')).toBe('infantry');
+    expect(icon('Deux personnes dans un pickup')).toBe('infantry-motorized');
+    expect(icon('Un pickup stationné')).toBe('transportation');
+    expect(icon('Un sniper au grenier')).toBe('sniper');
+    expect(icon('Une lumière clignotante')).toBeNull();
+    expect(icon('Je ne vois personne')).toBeNull();
+    expect(symbolOf('Ils sont armés')?.armed).toBe(true);
   });
 });

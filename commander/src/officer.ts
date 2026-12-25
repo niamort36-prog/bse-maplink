@@ -19,7 +19,7 @@ import { plain } from './emergency';
 import { TIRED } from './fatigue';
 import { fatigueOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
-import { instructions, readReport, reportName, scout, type Report } from './reports';
+import { instructions, readReport, reportName, scout, symbolOf, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
 import { asksGear, bulletins, gearOf, gearReply, readGear, sunProblem } from './sky';
 import { middle, quote } from './summary';
@@ -608,21 +608,55 @@ export class Officer {
     const now = Date.now() + this.commander.clockSkew;
     const { state, reports } = this.commander;
     const report = readReport(m, state?.live?.members.find((x) => x.membershipId === m.senderMembershipId), reports, now);
-    if (!report) return null;
+    if (!report) {
+      // « Il porte un holster », « ils sont deux » : rien de nouveau à situer, mais le symbole se précise.
+      const spotted = reports.filter((r) => r.byId === m.senderMembershipId && r.p && r.what !== 'Piège' && now - r.at < 10 * 60_000).at(-1);
+      if (spotted && !/\?\s*$/.test(m.body) && symbolOf(m.body)) {
+        spotted.text = `${spotted.text ?? ''}. ${m.body}`;
+        this.mark(spotted, now);
+      }
+      return null;
+    }
     // Le même joueur précise ou répète : le dernier remplace le précédent.
     const same = (r: Report) => r.byId === report.byId && r.what === report.what && (!r.p || !report.p || distance(r.p, report.p) < SAME_REPORT_M);
     this.commander.reports = [...reports.filter((r) => now - r.at < this.settings.contactMinutes * 60_000 && !same(r)), report].slice(-MAX_REPORTS);
-    const { p } = report;
-    if (p && !this.silence() && !this.held() && !state!.objects.some((o) => o.kind === 'marker' && o.style.affiliation !== 'friend' && (!report.hostile || o.style.affiliation === 'hostile') && distance(middle(o.geometry), p) < SAME_REPORT_M && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) {
-      const ctx = this.commander.situation();
-      const plan = planAction({
-        type: 'addMarker', icon: report.hostile ? 'contact-point' : 'interest-point', affiliation: report.hostile ? 'hostile' : 'unknown', label: report.what === 'Piège' ? 'Piège signalé' : report.what === 'Contact' ? 'Contact signalé' : report.hostile ? `${report.what} : hostile signalé` : `${report.what} à vérifier`,
-        comment: report.what === 'Piège' ? `Signalé par ${report.by}. Ne pas approcher.` : `Signalé par ${report.by} : ${Math.round(report.distanceM!)} m, azimut ${Math.round(report.bearingDeg!)}°`, place: { ref: ctx.refs.of('S', report.id), bearingDeg: null, distanceM: null }, to: null,
-      }, { ...ctx, state: ctx.state! });
-      if ('plan' in plan) void this.execute(plan.plan);
-      else this.log('refused', `Marqueur du signalement de ${report.by} : ${plan.refused}`);
-    }
+    this.mark(report, now);
     return report;
+  }
+
+  /** Marque un signalement avec le symbole APP-6 qui lui va, et remplace la marque moins précise posée avant. */
+  private mark(report: Report, now: number): void {
+    const { state } = this.commander;
+    const { p } = report;
+    if (!p || !state || this.silence() || this.held()) return;
+    const me = state.profile.membershipId;
+    const near = state.objects.filter((o) => o.kind === 'marker' && o.style.affiliation !== 'friend' && distance(middle(o.geometry), p) < SAME_REPORT_M);
+    const own = near.filter((o) => o.ownerMembershipId === me);
+    // Un joueur l'a déjà marqué : on n'ajoute rien.
+    if (near.some((o) => o.ownerMembershipId !== me && (!report.hostile || o.style.affiliation === 'hostile') && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) return;
+    const symbol = report.what === 'Piège' ? null : symbolOf(report.text ?? '');
+    const points = ['contact-point', 'interest-point'];
+    // Jamais de recul : ni d'ennemi vers inconnu, ni d'un symbole d'unité vers un simple point.
+    const hostile = report.hostile || own.some((o) => o.style.affiliation === 'hostile');
+    if (!symbol && own.some((o) => !points.includes(o.style.iconKey ?? ''))) return;
+    const icon = symbol?.icon ?? (hostile ? 'contact-point' : 'interest-point');
+    const affiliation = hostile ? 'hostile' : 'unknown';
+    if (own.some((o) => o.style.iconKey === icon && o.style.affiliation === affiliation)) return;
+    const label = symbol
+      ? `${symbol.label}${symbol.armed ? ' armé' : ''}${hostile ? ' : hostile' : ' à identifier'}`
+      : report.what === 'Piège' ? 'Piège signalé' : report.what === 'Contact' ? 'Contact signalé' : hostile ? `${report.what} : hostile signalé` : `${report.what} à vérifier`;
+    const ctx = this.commander.situation();
+    const full = { ...ctx, state: ctx.state! };
+    const plan = planAction({
+      type: 'addMarker', icon, affiliation, label,
+      comment: report.what === 'Piège' ? `Signalé par ${report.by}. Ne pas approcher.` : `Signalé par ${report.by} : ${Math.round(report.distanceM!)} m, azimut ${Math.round(report.bearingDeg!)}°`, place: { ref: ctx.refs.of('S', report.id), bearingDeg: null, distanceM: null }, to: null,
+    }, full);
+    if (!('plan' in plan)) return this.log('refused', `Marqueur du signalement de ${report.by} : ${plan.refused}`);
+    void this.execute(plan.plan);
+    for (const o of own) {
+      const old = planAction({ type: 'removeMarker', ref: ctx.refs.of('M', o.id) }, full);
+      if ('plan' in old) void this.execute(old.plan);
+    }
   }
 
   /** Le même signalement répété n'appelle qu'une réponse. */

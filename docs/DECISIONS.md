@@ -2396,3 +2396,5 @@ Même essai, ensuite :
 
 - Un objet allié tout près empêchait de marquer un signalement : seuls les marqueurs non alliés comptent comme doublon.
 - « Menace éliminée » ou « supprime la flèche » : le code retire les marques du commandant (jamais celles des joueurs), sans appeler l'IA.
+- Le marqueur d'un signalement prend le symbole APP-6 de ce que le joueur décrit (personnel, véhicule avec ou sans personnel, blindé, mortier, antichar,
+  tireur isolé), « inconnu » tant que personne n'a dit que c'est un ennemi ; une précision remplace le symbole posé avant.
