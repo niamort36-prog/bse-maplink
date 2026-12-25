@@ -78,3 +78,11 @@ describe('symbole APP-6', () => {
     expect(symbolOf('Ils sont armés')?.armed).toBe(true);
   });
 });
+
+describe('personnes et véhicules signalés', () => {
+  it('sont situés, même sans « je vois »', () => {
+    for (const body of ['Vautour, deux personnes dans un pickup à 50 m, azimut 14', 'Azimut 180 a 150m deux personnes marchent dans le champs']) {
+      expect(read(body)?.p, body).toBeTruthy();
+    }
+  });
+});

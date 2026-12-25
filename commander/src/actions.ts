@@ -15,6 +15,8 @@ import type { Ground } from './terrain/ground';
  */
 
 /** Icônes proposées à l'IA : clés du catalogue de MapLink. */
+import { ownUnit } from './forces';
+
 export const ICONS = {
   infantry: 'infanterie', 'infantry-motorized': 'infanterie motorisée', 'anti-tank': 'antichar', sniper: 'tireur d\'élite', reco: 'reconnaissance', 'mechanized-armor': 'blindé', transportation: 'transport', mortar: 'mortier', command: 'commandement', uav: 'drone',
   'structure-bunker': 'bunker', 'structure-foxhole': 'trou de combat', 'structure-outpost': 'poste avancé', 'structure-roadblock': 'barrage routier', 'contact-point': 'point de contact',
@@ -304,7 +306,10 @@ function plan(a: Action, ctx: Context): Plan {
   switch (a.type) {
     case 'say': {
       const recipient = a.channel === 'dm' ? player(a.to ?? refuse('message privé sans destinataire')) : null;
-      const body = words(a.text, MAX_TEXT, 'texte');
+      // Essayé : il parlait à son unité, où il est seul, comme à une équipe sur le terrain. Ces phrases ne partent pas.
+      const ghosts = (state.live?.units ?? []).filter((u) => ownUnit(state, u.id)).map((u) => plain(u.name));
+      const spoken = a.text.split(/(?<=[.!?])\s+/).filter((x) => !ghosts.some((g) => plain(x).includes(g))).join(' ');
+      const body = words(spoken, MAX_TEXT, 'texte');
       if (sendsIndoors(body)) refuse('un message ne peut pas envoyer quelqu\'un dans un bâtiment : donnez un ordre vers un lieu « bâtiment ouvert », ou dites que l\'entrée est interdite');
       // « commandement » : on y demande une aide à l'autre commandant, on n'y ordonne pas à ses hommes.
       if (a.channel !== 'command') {

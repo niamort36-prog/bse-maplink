@@ -2402,3 +2402,5 @@ Même essai, ensuite :
 - Emprise trop grande pour l'analyse : le terrain est analysé dans un carré de 4 km autour des joueurs.
 - « Trace-nous un itinéraire » : le code calcule le passage le plus couvert et le moins vu, le trace et donne longueur et part à couvert ; vers un ennemi,
   il s'arrête à 60 m.
+- « Deux personnes à 150 m, azimut 180 » ou « un pickup » sont des signalements, donc marqués.
+- L'unité du commandant IA, quand il y est seul, n'est personne : absente du résumé, et les phrases qui lui parlent ne partent pas.

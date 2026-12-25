@@ -38,9 +38,10 @@ const WHAT: ReadonlyArray<[RegExp, string]> = [
   [/\bvoix\b/, 'Voix'],
   [/\b(?:silhouettes?|ombres?)\b/, 'Silhouette'],
   [/\bfumees?\b/, 'Fumée'],
-  [/\b(?:vehicules?|voitures?|quads?|motos?)\b/, 'Véhicule'],
+  [/\b(?:vehicules?|voitures?|quads?|motos?|pick ?up|camions?|fourgons?)\b/, 'Véhicule'],
   [/\b(?:mouvements?|ca bouge)\b/, 'Mouvement'],
   [/\bgroupe de \d+\b/, 'Groupe'],
+  [/\b(?:personnes?|individus?|hommes?)\b/, 'Présence'],
   [/\b(?:quelqu un|du monde|un type|un gars|des gens|des gars)\b/, 'Présence'],
 ];
 const HOSTILE = /\b(?:contacts?|ennemis?|ennemies?|hostiles?|opfor)\b/;

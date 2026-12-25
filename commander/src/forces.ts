@@ -42,6 +42,12 @@ export function menOf(s: CampState, unitId: string): LiveMember[] {
   return (s.live?.members ?? []).filter((m) => m.membershipId !== s.profile.membershipId && !chiefs.has(m.membershipId) && !m.marshal && m.unitId !== null && isInSubtree(units, unitId, m.unitId));
 }
 
+/** L'unité du commandant IA, quand il y est seul : ce n'est personne sur le terrain. */
+export function ownUnit(s: CampState, unitId: string): boolean {
+  const mine = s.live?.members.find((m) => m.membershipId === s.profile.membershipId)?.unitId;
+  return !!mine && isInSubtree(s.live?.units ?? [], unitId, mine) && !menOf(s, unitId).length;
+}
+
 /** « groupe, MEDIC » */
 export const kindOf = (u: LiveUnit) => [UNIT_KIND[u.kind], UNIT_TYPE[u.symbol]].filter(Boolean).join(', ');
 

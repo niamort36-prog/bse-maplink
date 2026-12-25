@@ -56,7 +56,7 @@ const RALLY_M = 600;
 const MAX_SORTED = 6;
 const MAX_TRIAGED = 50;
 /** Il demande à engager, ou se dit en place et prêt. */
-const ENGAGE = /\b(?:on (?:les )?(?:engage|tire|attaque|allume)|on peut (?:engager|tirer|attaquer)|feu vert|autorisation (?:de )?(?:tir|tirer|feu|engager)|(?:sommes|on est|suis) (?:en (?:position|place) )?(?:et )?prets?|en position et prets?)\b/;
+const ENGAGE = /\b(?:on (?:les )?(?:engage|tire|attaque|allume)|on peut (?:engager|tirer|attaquer)|feu vert|autorisation (?:de )?(?:tir|tirer|feu|engager)|(?:sommes|on est|suis) (?:en (?:position|place) )?(?:et )?prets?|en position et prets?|prets? (?:a )?(?:faire feu|tirer|engager))\b/;
 /** Un allié à cette distance de la cible retient le feu vert. */
 const DANGER_M = 100;
 /** Menace traitée : ses marques à cette distance du point signalé sont retirées. */

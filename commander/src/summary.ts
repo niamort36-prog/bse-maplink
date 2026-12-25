@@ -1,6 +1,6 @@
 import { gridCellAt, gridLayout, type LiveMember, type LiveUnit, type MapObject, type PlayerStatus, type Zone } from '@bse/shared';
 import { anchorOf, bearing, distance, type LonLat } from '@web/objects/geometry';
-import { fatigueText, kindOf, menOf, specialists, strength } from './forces';
+import { ownUnit, fatigueText, kindOf, menOf, specialists, strength } from './forces';
 import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
@@ -234,7 +234,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   const loose = members.filter((m) => !m.unitId || !units.some((u) => u.id === m.unitId));
   const total = strength(s, now);
   if (chiefs.length) lines.push(`Autre commandant de l'équipe : ${chiefs.map((m) => `${nameOf(m)}, ${whereabouts([m]).text}`).join(' ; ')}.`);
-  section('UNITÉS', [...(total ? [total] : []), ...units.map(describe), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
+  section('UNITÉS', [...(total ? [total] : []), ...units.filter((u) => !ownUnit(s, u.id)).map(describe), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
   section('ZONES', zoneLines, 'aucune');
   if (flagLines.length) section('DRAPEAUX', flagLines, 'aucun');
   section('MARQUEURS ET DESSINS', objectLines, 'aucun');
