@@ -54,6 +54,10 @@ const SAME_AREA_M = 300;
 const RALLY_M = 600;
 const MAX_SORTED = 6;
 const MAX_TRIAGED = 50;
+/** Il demande à engager, ou se dit en place et prêt. */
+const ENGAGE = /\b(?:on (?:les )?(?:engage|tire|attaque|allume)|on peut (?:engager|tirer|attaquer)|feu vert|autorisation (?:de )?(?:tir|tirer|feu|engager)|(?:sommes|on est|suis) (?:en (?:position|place) )?(?:et )?prets?|en position et prets?)\b/;
+/** Un allié à cette distance de la cible retient le feu vert. */
+const DANGER_M = 100;
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
@@ -126,6 +130,8 @@ export class Officer {
   private open: Open[] = [];
   /** Suite d'une situation : ce que le joueur répond, par identifiant de message. */
   private sequels = new Map<string, string>();
+  /** Dernier feu vert donné à chaque joueur : on le confirme, on ne le répète pas en entier. */
+  private cleared = new Map<string, number>();
 
   constructor(
     readonly side: Side,
@@ -364,7 +370,9 @@ export class Officer {
       const report = talk && !geared ? this.note(m) : null;
       const kinds = m.channel === 'orga' ? [] : this.follow(m, report);
       if (geared?.reply && !kinds.length) this.sequels.set(m.id, geared.reply);
-      const asked = called || (this.ready && (kinds.length > 0 || this.sequels.has(m.id)));
+      if (talk && this.greenLight(m)) continue;
+      // « Peux-tu tracer l'itinéraire ? », sans appeler le commandant : la demande est pour lui.
+      const asked = called || (this.ready && (kinds.length > 0 || this.sequels.has(m.id) || (talk && asksDrawing(m.body))));
       const answered = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.answer(m) : null;
       const secret = m.channel === 'dm' ? '[en privé] ' : '';
       if (answered === 'report') this.record(`${secret}Compte rendu de ${m.senderName}, envoyé voir ${this.answers.get(m.id)!.mission.what} : ${quote(m.body)}`);
@@ -393,6 +401,33 @@ export class Officer {
       this.messages.push(m);
       this.schedule(this.pace.groupMs);
     }
+  }
+
+  /**
+   * Un chef offensif ne fait pas attendre : ennemi identifié par le joueur, aucun allié près de la cible, ni civil ni
+   * doute en cours, le code donne le feu vert. Essayé : le modèle attendait une autre unité sans fin.
+   */
+  private greenLight(m: Message): boolean {
+    const { state, reports } = this.commander;
+    const { style, boldness } = this.settings.persona;
+    const t = plain(m.body);
+    if (!state || !this.ready || (style !== 'offensive' && boldness < 7) || !ENGAGE.test(t) || /\b(?:pas|aucun\w*|plus) (?:encore )?(?:prets?|en position)\b/.test(t)) return false;
+    const now = Date.now() + this.commander.clockSkew;
+    const foe = reports.filter((r) => r.byId === m.senderMembershipId && r.hostile && r.what !== 'Piège' && r.p && now - r.at < 10 * 60_000).at(-1);
+    if (!foe || this.open.some((o) => (o.kind === 'fire' || o.kind === 'civil') && Date.now() - o.at < OPEN_MS)) return false;
+    const ally = state.live?.members.some((x) => x.membershipId !== m.senderMembershipId && x.membershipId !== state.profile.membershipId && x.status !== 'out' && x.position && distance([x.position.lon, x.position.lat], foe.p!) < DANGER_M);
+    if (ally) return false;
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const ctx = this.commander.situation();
+    const again = Date.now() - (this.cleared.get(m.senderMembershipId!) ?? 0) < 5 * 60_000;
+    this.cleared.set(m.senderMembershipId!, Date.now());
+    const text = again
+      ? `${m.senderName}, confirmé : le feu vert tient.`
+      : `${m.senderName}, feu vert : engagez les cibles que vous avez identifiées, et elles seules. Gardez un chemin de repli et rendez-moi compte.`;
+    const said = ctx.state && planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, { ...ctx, state: ctx.state });
+    if (said && 'plan' in said) void this.execute(said.plan);
+    this.record(`Feu vert donné à ${m.senderName} : ${quote(m.body)}`);
+    return true;
   }
 
   /** Note un fait dans la mémoire de l'événement. `key` : le même, répété, n'est noté qu'une fois en 3 min. */
@@ -537,7 +572,7 @@ export class Officer {
     const same = (r: Report) => r.byId === report.byId && r.what === report.what && (!r.p || !report.p || distance(r.p, report.p) < SAME_REPORT_M);
     this.commander.reports = [...reports.filter((r) => now - r.at < this.settings.contactMinutes * 60_000 && !same(r)), report].slice(-MAX_REPORTS);
     const { p } = report;
-    if (p && !this.silence() && !this.held() && !state!.objects.some((o) => distance(middle(o.geometry), p) < SAME_REPORT_M && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) {
+    if (p && !this.silence() && !this.held() && !state!.objects.some((o) => (!report.hostile || o.style.affiliation === 'hostile') && distance(middle(o.geometry), p) < SAME_REPORT_M && now - Date.parse(o.updatedAt) < this.settings.contactMinutes * 60_000)) {
       const ctx = this.commander.situation();
       const plan = planAction({
         type: 'addMarker', icon: report.hostile ? 'contact-point' : 'interest-point', affiliation: report.hostile ? 'hostile' : 'unknown', label: report.what === 'Piège' ? 'Piège signalé' : report.what === 'Contact' ? 'Contact signalé' : report.hostile ? `${report.what} : hostile signalé` : `${report.what} à vérifier`,
@@ -946,7 +981,8 @@ export class Officer {
     });
     const hints = messages.filter((m) => !this.recognized(m) && !this.sequels.has(m.id) && !answers.some((a) => a.m === m)).flatMap((m) => this.commander.reports.filter((r) => r.id === m.id && !r.hostile).map((r) => ({ r, channel: m.channel as string })));
     /** Rien que des indices et leurs suites : une réponse, une seule unité, pas de manœuvre. */
-    const calm = messages.length + follow.length > 0 && hints.length + answers.length === messages.length && !answers.some((a) => a.hostile) && !directives.length && !events.length && !discord.length && !moved.length;
+    // Un tracé demandé n'est pas un simple indice : le dessin ne doit pas être refusé.
+    const calm = !asked.some(asksDrawing) && messages.length + follow.length > 0 && hints.length + answers.length === messages.length && !answers.some((a) => a.hostile) && !directives.length && !events.length && !discord.length && !moved.length;
     // « surveiller » : les positions d'observation passent en premier.
     this.commander.focus({ texts: calm && hints.length ? [`surveiller ${reportName(hints.at(-1)!.r)}`] : [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
     const { state, summary, terrain, refs, ground } = this.commander.situation();

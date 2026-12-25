@@ -2380,3 +2380,14 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Corrigé au passage : notre propre drone n'est plus pris pour un drone ennemi, « on a des lampes » n'est plus une lumière suspecte.
 - Limites : essayé avec de vrais relevés pour une nuit claire ; nuit sombre, brouillard, orage, canicule et soleil bas ont été simulés. Pas de réglage pour
   une partie en intérieur : la question sur le matériel de nuit y est posée une fois pour rien.
+
+## D162 — Commandant IA : un chef offensif décide
+
+Essai réel à deux : le commandant ne marquait pas l'ennemi et retenait le tir même après identification.
+
+- « Possible opfor », « ce sont des ennemis » ou « ils portent des répliques », sans distance ni direction, reprennent le point déjà signalé, en marqueur ennemi.
+- « Ce sont des ennemis, on engage ? » identifie avant de demander ; « …, non ? » ne dit rien de sûr.
+- Chef offensif (style offensif ou audace d'au moins 7) : sur un ennemi identifié, sans allié à moins de 100 m, ni civil ni doute en cours, le code donne le feu vert.
+  Il ne le répète pas en entier : une seconde demande reçoit « le feu vert tient ».
+- Un tracé demandé sans appeler le commandant lui est quand même adressé.
+- Les noms d'armes réelles repris d'un joueur sont remplacés par « répliques » avant envoi.

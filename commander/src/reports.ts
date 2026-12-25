@@ -40,7 +40,10 @@ const WHAT: ReadonlyArray<[RegExp, string]> = [
   [/\bgroupe de \d+\b/, 'Groupe'],
   [/\b(?:quelqu un|du monde|un type|un gars|des gens|des gars)\b/, 'Présence'],
 ];
-const HOSTILE = /\b(?:contacts?|ennemis?|ennemies?|hostiles?)\b/;
+const HOSTILE = /\b(?:contacts?|ennemis?|ennemies?|hostiles?|opfor)\b/;
+/** « Ce sont des ennemis », « possible opfor », « ils sont armés » : il parle de ce qu'il a déjà situé. */
+const CONFIRMS = /\b(?:opfor|(?:ce sont|c est) (?:bien )?(?:des |un |l )?(?:ennemi\w*|hostiles?|adversaires?)|(?:ennemis?|hostiles?) (?:identifies?|confirmes?)|identifie\w* .{0,30}ennemi\w*|(?:sont|est) armes?|portent? (?:des |une? )?(?:repliques?|armes?))\b/;
+const FOLLOW_MS = 10 * 60_000;
 const SEEN = /\b(?:vois|voit|voyons|apercois|apercoit|entends|entend|entendons|repere|observe|observons|remarque|signale|distingue|detecte|il y a|(?:j ai|on a|nous avons) (?:une?|du|des|de la|vu|vue|entendu|repere|apercu))\b/;
 const NOT_SEEN = /\b(?:ne|n|pas(?! (?:loin|tres loin))|aucune?|rien|zero|impossible)\b/;
 
@@ -56,6 +59,12 @@ export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId'
   // « Je me suis perdu en suivant un bruit » : c'est lui qu'il faut aider, pas le bruit.
   if (/\b(?:suis|sommes|est) (?:completement |tous )?perdue?s?\b/.test(t)) return null;
   const where = geometry(m.body);
+  // Ni distance ni direction : c'est le point qu'il a signalé avant, maintenant tenu pour ennemi.
+  const spotted = before.filter((r) => r.byId === sender.membershipId && r.p && now - r.at < FOLLOW_MS).at(-1);
+  const affirmed = m.body.split(/(?<=[.!?])\s+/).map((x) => (/\?\s*$/.test(x) ? x.slice(0, Math.max(0, x.lastIndexOf(','))) : x)).join(' ');
+  if (spotted && where.distanceM === null && where.bearingDeg === null && clauses(affirmed).some((c) => CONFIRMS.test(c) && !NOT_SEEN.test(c))) {
+    return { ...spotted, id: m.id, at: now, what: 'Contact', hostile: true };
+  }
   // Une négation ne vaut que pour son morceau de phrase : « pick-up à 200 m, ils ne nous ont pas vus » reste un signalement.
   // La distance compte dans la phrase qui dit la chose vue : « impossible d'y poser un véhicule. Un champ à 300 m » ne signale rien.
   const seen = clauses(m.body).filter((c) => !NOT_SEEN.test(c));

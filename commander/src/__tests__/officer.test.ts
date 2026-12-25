@@ -910,6 +910,27 @@ describe('nuit et météo', () => {
   });
 });
 
+describe('feu vert d\'un chef offensif', () => {
+  const go = () => sent('blue', 'messages').filter((m) => String(m.body).includes('feu vert'));
+
+  it('donne le feu vert sur un ennemi identifié, pas avant, et pas pour un chef mesuré', async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    tell('blue', 'Je vois une lumière à 300 m, azimut 276');
+    tell('blue', 'Les silhouettes sont identifiées, ce sont des ennemis, on engage ?');
+    await pause(200);
+    expect(go()).toEqual([]);
+    camps.all.A.configure({ persona: { ...DEFAULT_SETTINGS.persona, style: 'offensive' } });
+    tell('blue', 'On est en position et prêts');
+    await until(() => expect(go()).toHaveLength(1));
+    tell('blue', 'Nous sommes prêts');
+    await until(() => expect(go()).toHaveLength(2));
+    expect(String(go()[1]!.body)).toContain('le feu vert tient');
+  });
+});
+
 describe('mémoire de l\'événement', () => {
   const facts = () => camps.all.A.view().chronicle.facts.map((f) => f.text);
 

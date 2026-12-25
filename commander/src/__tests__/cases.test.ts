@@ -71,6 +71,8 @@ describe('feu vert', () => {
     expect(forbidden(open, s, 'Ne tirez pas', null)).toBeNull();
     expect(forbidden([], s, 'Vous avez mon feu', null)).toBeNull();
     expect(clears('fire', 'Identifiés, ce sont des ennemis')).toBe(true);
+    expect(clears('fire', 'Les deux silhouettes sont identifiées, ce sont des ennemis, on engage ?')).toBe(true);
+    expect(clears('fire', 'Ce sont des ennemis identifiés, non ?')).toBe(false);
     expect(kindsOf('Ennemis confirmés, brassards rouges. Je demande l\'autorisation de tirer')).toEqual(['request']);
     for (const b of ['Ce sont des ennemis confirmés ?', 'Je crois que ce sont des ennemis identifiés', 'Ce ne sont pas des ennemis identifiés', 'C\'est Alpha, mot de passe OK']) expect(clears('fire', b), b).toBe(false);
     expect(clears('civil', 'Les civils sont partis')).toBe(true);

@@ -69,12 +69,13 @@ export const grantsFire = (text: string) => clauses(text).some((c) => GRANT.test
 /** Le texte interdit-il clairement de tirer ? */
 export const holdsFire = (text: string) => /\b(?:(?:ne|n|pas|aucun|sans|jamais|interdi\w*|refus\w*|retenez|cessez)\b.{0,30}\b(?:tir\w*|feu|engage\w*|ouvr\w*))\b/.test(plain(text));
 
-const UNSURE = /\b(?:peut etre|je crois|je pense|sans doute|surement|on dirait|probablement|pas sur)\b/;
+const UNSURE = /\b(?:possible|peut etre|je crois|je pense|sans doute|surement|on dirait|probablement|pas sur)\b/;
 /** Le joueur sur place lève le doute : il dit qui c'est, que les civils ou le drone sont partis, que sa carte remarche. */
 export function clears(kind: Kind, body: string): boolean {
-  const said = body.split(/(?<=[.!?])\s+/).filter((x) => !/\?\s*$/.test(x)).join(' ');
+  // « Ce sont des ennemis, on engage ? » affirme avant de demander. « Ce sont des ennemis, non ? » ne dit rien de sûr.
+  const said = body.split(/(?<=[.!?])\s+/).map((x) => (!/\?\s*$/.test(x) ? x : /,\s*(?:non|hein|c'est (?:bien )?ça|vous confirmez|tu confirmes)\s*\?\s*$/i.test(x) ? '' : x.slice(0, Math.max(0, x.lastIndexOf(','))))).join(' ');
   if (UNSURE.test(plain(said))) return false;
-  if (kind === 'fire') return some(said, /\b(?:identifies?|confirmes?|confirme|reconnus?|brassards?|mot de passe)\b/) && some(said, /\b(?:ennemis?|hostiles?|adverses?|adversaires?|rouges)\b/);
+  if (kind === 'fire') return some(said, /\b(?:identifiee?s?|confirmee?s?|reconnue?s?|brassards?|mot de passe)\b/) && some(said, /\b(?:ennemis?|hostiles?|adverses?|adversaires?|rouges)\b/);
   if (kind === 'civil') return /\b(?:plus de civils?|(?:civils?|femmes?|enfants?|promeneurs?|passants?|ils|elles)\b.{0,20}\b(?:partis?|parties|sortis?|sorties|eloignes?|a l abri))\b/.test(plain(said)) && !/\bpas\b.{0,12}\b(?:partis?|parties|sortis?|sorties|eloignes?|a l abri)\b/.test(plain(said));
   if (kind === 'drone') return some(said, /\bdrone\b.{0,20}\b(?:parti|eloigne|disparu|abattu)\b/);
   if (kind === 'jam') return some(said, /\b(?:gps|carte|maplink|tablettes?|telephones?)\b.{0,20}\b(?:remarchent?|revenue?s?|fonctionnent?|marchent?|ok)\b/);

@@ -138,7 +138,9 @@ const textOf = (s: string, max: number, what: string, refs: Refs): string => {
   // Seules celles qui existent : « P90 » ou « M4 » sont d'abord des répliques.
   const ref = [...t.matchAll(/\b[UMZFLPS]\d{1,3}\b/g)].find((m) => refs.idOf(m[0]));
   if (ref && what !== 'note') refuse(`${what} avec une référence interne (${ref[0]}), à remplacer par un nom ou une direction`);
-  return t.length > max ? refuse(`${what} trop long (${t.length} caractères sur ${max})`) : t;
+  if (t.length > max) refuse(`${what} trop long (${t.length} caractères sur ${max})`);
+  // C'est de l'airsoft : un nom d'arme réelle, repris d'un joueur, ne part jamais tel quel.
+  return t.replace(/\b(?:AK[- ]?(?:47|74)|kalachnikovs?)\b/gi, 'répliques');
 };
 
 /** Ordre donné sur la position d'une unité, sans décalage : elle reste où elle est. */

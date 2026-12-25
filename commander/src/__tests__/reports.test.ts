@@ -51,3 +51,16 @@ describe('signalements des joueurs', () => {
     expect(places.get('S1')).toEqual(r.p);
   });
 });
+
+describe('ennemi confirmé après coup', () => {
+  const before = [read('je vois une lumière à 300 m, azimut 276')!];
+  it('reprend le point déjà signalé, en hostile', () => {
+    for (const body of ['Possible opfor sur lumière, deux silhouettes qui évoluent', 'Les deux silhouettes sont identifiées, ce sont des ennemis, on engage ?', 'Confirmé, ils sont armés', 'Ils portent des répliques']) {
+      expect(read(body, before), body).toMatchObject({ what: 'Contact', hostile: true, p: before[0]!.p });
+    }
+  });
+  it('mais pas sur une question, une négation ou un autre joueur', () => {
+    for (const body of ['Est-ce que ce sont des ennemis ?', 'Ce ne sont pas des ennemis', 'Je ne vois pas s\'ils sont armés']) expect(read(body, before), body).toBeNull();
+    expect(read('Ce sont des ennemis', before, member(2, { callsign: 'Autre' }))).toBeNull();
+  });
+});
