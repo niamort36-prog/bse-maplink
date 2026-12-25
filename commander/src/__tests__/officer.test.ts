@@ -14,7 +14,7 @@ import { Store } from '../store';
 import { fakeMapLink, type FakeMapLink } from './fakeMapLink';
 import { replySchema } from '../actions';
 import { Terrain } from '../terrain/terrain';
-import { CENTER, marker, ME as fakeMe, message, order, square, state, uuid, zone } from './helpers';
+import { CENTER, marker, ME as fakeMe, member, message, order, square, state, uuid, zone } from './helpers';
 import { data as land } from './land';
 import { destination } from '@web/objects/geometry';
 
@@ -721,5 +721,62 @@ describe('étanchéité', () => {
     fake.io.to('blue').disconnectSockets();
     await until(() => expect(camps.all.A.commander.state!.profile.team!.name).toBe('Rouges'));
     expect(camps.all.A.view()).toMatchObject({ notes: [], journal: [], proposals: [] });
+  });
+});
+
+describe('à deux commandants', () => {
+  const VEGA = uuid(191);
+  const withVega = () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: [...live.members, member(91, { membershipId: VEGA, callsign: 'Vega', level: 2, unitId: null })] };
+  };
+
+  it('unité partagée : même en Autonome l\'orga valide, un ordre de l\'autre entre-temps l\'arrête, et l\'autre est prévenu', async () => {
+    withVega();
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    replies = [orderAlpha, orderAlpha];
+    camps.all.A.talk('Alpha doit tenir');
+    await until(() => expect(camps.all.A.view().proposals).toHaveLength(1));
+    expect(sent('blue', 'orders')).toEqual([]);
+    await camps.all.A.decide(camps.all.A.view().proposals[0]!.id, true);
+    await until(() => expect(sent('blue', 'messages')).toMatchObject([{ channel: 'command', body: 'Ordre à Alpha : Tenez la position.' }]));
+
+    camps.all.A.talk('Alpha doit tenir');
+    await until(() => expect(camps.all.A.view().proposals).toHaveLength(1));
+    await pause(5);
+    tell('blue', 'Alpha, repliez-vous au nord.', { senderMembershipId: VEGA, senderName: 'Vega' });
+    await until(() => expect(camps.all.A.commander.state!.messages).toHaveLength(2));
+    await expect(camps.all.A.decide(camps.all.A.view().proposals[0]!.id, true)).rejects.toThrow('Vega a déjà donné un ordre à Alpha');
+    expect(sent('blue', 'orders')).toHaveLength(1);
+  });
+
+  it('seul dans son équipe, il n\'annonce rien au canal commandement', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    replies = [orderAlpha];
+    camps.all.A.talk('Alpha doit tenir');
+    await until(() => expect(sent('blue', 'orders')).toHaveLength(1));
+    await pause(30);
+    expect(sent('blue', 'messages')).toEqual([]);
+  });
+});
+
+describe('fatigue', () => {
+  it('signale une seule fois une unité fatiguée, et garde la fatigue sans position sur le disque', async () => {
+    await enter('A', 'blue', 'Faucon');
+    store.update((d) => {
+      d.sessions.A!.effort = { [uuid(101)]: { at: Date.now(), km: 10 } };
+    });
+    camps.stop();
+    camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 }, null, 25, discord);
+    camps.resume();
+    await until(() => expect(prompts.some((p) => p.messages[1]!.content.includes('Alpha est fatiguée (83 %)'))).toBe(true));
+    await pause(150);
+    expect(prompts.filter((p) => /Événement : Alpha est fatiguée/.test(p.messages[1]!.content))).toHaveLength(1);
+    fake.io.to('blue').emit('member:position', { membershipId: uuid(101), position: { lon: CENTER[0], lat: CENTER[1], accuracy: 5, heading: null, recordedAt: now() } });
+    await until(() => expect(camps.all.A.commander.situation().state!.fatigue![uuid(101)]).toBe(83));
+    camps.all.A.commander.saveEffort();
+    expect(Object.keys(store.data.sessions.A!.effort![uuid(101)]!).sort()).toEqual(['at', 'km']);
   });
 });

@@ -1,6 +1,8 @@
 import { isInSubtree, type LiveMember, type LiveUnit } from '@bse/shared';
 import { plain } from './emergency';
+import { fatigueLabel, TIRED } from './fatigue';
 import type { CampState } from './protocol';
+import { orderProblem, ownerText, peers } from './sharing';
 
 /*
  * De quoi le commandant dispose : type et niveau de chaque unité, effectifs, spécialistes, et comment les employer. Tout
@@ -33,10 +35,11 @@ const ROLE_USE: Partial<Record<LiveMember['individualRole'], string>> = {
 const nameOf = (m: LiveMember) => m.callsign || m.nickname;
 const STATE: Record<LiveMember['status'], string> = { alive: '', hit: ' (touché)', medic: ' (aux soins)', out: ' (hors jeu)' };
 
-/** Hommes d'une unité, avec ceux de ses équipes. Le commandant et les arbitres n'en sont pas. */
+/** Hommes d'une unité, avec ceux de ses équipes. Les commandants et les arbitres n'en sont pas. */
 export function menOf(s: CampState, unitId: string): LiveMember[] {
   const units = s.live?.units ?? [];
-  return (s.live?.members ?? []).filter((m) => m.membershipId !== s.profile.membershipId && !m.marshal && m.unitId !== null && isInSubtree(units, unitId, m.unitId));
+  const chiefs = new Set(peers(s).map((m) => m.membershipId));
+  return (s.live?.members ?? []).filter((m) => m.membershipId !== s.profile.membershipId && !chiefs.has(m.membershipId) && !m.marshal && m.unitId !== null && isInSubtree(units, unitId, m.unitId));
 }
 
 /** « groupe, MEDIC » */
@@ -52,25 +55,75 @@ export function specialists(men: readonly LiveMember[]): string {
  * Unités à manœuvrer : celles qui ont des hommes, sans le soutien, et sans compter un groupe en plus de ses équipes de
  * feu. Les compter toutes faisait engager trois « unités » pour un seul groupe de deux équipes.
  */
-export function maneuverUnits(s: CampState): LiveUnit[] {
+export function maneuverUnits(s: CampState, now = Date.now(), asked: readonly string[] = []): LiveUnit[] {
   const units = s.live?.units ?? [];
-  const manned = units.filter((u) => menOf(s, u.id).some((m) => m.status !== 'out'));
+  const manned = units.filter((u) => menOf(s, u.id).some((m) => m.status !== 'out') && !orderProblem(s, u.id, now, { asked }));
   const fighting = manned.filter((u) => !SUPPORT.has(u.symbol));
   // Que du soutien : c'est tout de même tout ce qu'il a.
   const fit = fighting.length ? fighting : manned;
   return fit.filter((u) => !fit.some((v) => v.id !== u.id && isInSubtree(units, u.id, v.id)));
 }
 
+/** Fatigue moyenne des hommes encore en jeu, en %, ou null si rien n'est connu. */
+export function fatigueOf(s: CampState, unitId: string): number | null {
+  const known = menOf(s, unitId).filter((m) => m.status === 'alive').flatMap((m) => s.fatigue?.[m.membershipId] ?? []);
+  return known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length) : null;
+}
+/** « fatigue 72 % (FATIGUÉS) », ou rien. */
+export const fatigueText = (s: CampState, unitId: string): string => {
+  const pct = fatigueOf(s, unitId);
+  return pct === null ? '' : `fatigue estimée ${pct} % (${fatigueLabel(pct)})`;
+};
+
+/** Une relève doit être nettement plus fraîche, sinon on déplace deux unités pour rien. */
+const FRESHER = 25;
+
+/** Unités à relever, la plus fatiguée d'abord, et par qui : le code choisit, le modèle ordonne. */
+export function reliefs(s: CampState, now = Date.now(), asked: readonly string[] = []): Array<{ unit: LiveUnit; text: string }> {
+  const own = maneuverUnits(s, now, asked);
+  const level = (u: LiveUnit) => fatigueOf(s, u.id) ?? 0;
+  const free = own.filter((u) => fatigueOf(s, u.id) !== null && menOf(s, u.id).filter((m) => m.status === 'alive').length > FEW);
+  const used = new Set<string>();
+  return own
+    .filter((u) => level(u) >= TIRED)
+    .sort((a, b) => level(b) - level(a))
+    .map((unit) => {
+      // Une reco ou des tireurs ne tiennent pas une position : en dernier recours.
+      const poor = (u: LiveUnit) => Number(u.symbol === 'recon' || u.symbol === 'sniper');
+      const by = free.filter((u) => u !== unit && !used.has(u.id) && level(u) < TIRED && level(u) <= level(unit) - FRESHER).sort((a, b) => poor(a) - poor(b) || level(a) - level(b))[0];
+      if (by) used.add(by.id);
+      const head = `${unit.name} est fatiguée (${level(unit)} %) : ni assaut, ni long trajet`;
+      const chiefs = peers(s).map(nameOf).join(' et ');
+      return {
+        unit,
+        text: by
+          ? `${head}. Relève : ordre à ${by.name} (${level(by)} %) d'aller prendre sa place ; ordre à ${unit.name} de tenir jusqu'à son arrivée, puis d'aller se reposer à couvert en arrière`
+          : `${head}. Aucune unité assez fraîche pour la relever : repos sur place, à couvert${chiefs ? `, ou demandez une relève à ${chiefs} par "say" en "command"` : ''}`,
+      };
+    });
+}
+
+/** Unités fatiguées que l'IA ne commande pas : elle le signale, sans rien ordonner. */
+function tiredElsewhere(s: CampState, own: ReadonlySet<string>, now: number, asked: readonly string[]): string[] {
+  const chiefs = peers(s).map(nameOf).join(' et ');
+  const units = s.live?.units ?? [];
+  if (!chiefs) return [];
+  return units
+    .filter((u) => !own.has(u.id) && !units.some((x) => x.parentId === u.id) && (fatigueOf(s, u.id) ?? 0) >= TIRED && orderProblem(s, u.id, now, { asked }))
+    .map((u) => `${u.name} suit ${chiefs} et fatigue (${fatigueOf(s, u.id)} %) : signalez-le-lui par "say" en "command", avec une de vos unités fraîches comme relève s'il y en a`);
+}
+
 const FEW = 2;
 const MAX_LINES = 10;
 
 /** Emploi de chaque unité qui a une particularité : type, spécialistes, effectif. Rien à dire des autres. */
-export function employment(s: CampState): string[] {
+export function employment(s: CampState, now = Date.now(), asked: readonly string[] = []): string[] {
   const units = s.live?.units ?? [];
-  const main = new Set(maneuverUnits(s).map((u) => u.id));
+  const main = new Set(maneuverUnits(s, now, asked).map((u) => u.id));
   const teamsOf = (u: LiveUnit) => units.filter((v) => v.parentId === u.id && main.has(v.id));
   const pairs = units.filter((u) => teamsOf(u).length > 1).map((u) => `${u.name} : ses équipes ${teamsOf(u).map((v) => v.name).join(' et ')} se commandent chacune par son propre ordre : l'une appuie, l'autre bouge`);
   const each = units
+    .filter((u) => !orderProblem(s, u.id, now, { asked }))
     .flatMap((u) => {
       const type = TYPE_USE[u.symbol];
       // Un groupe dont les équipes sont citées ne l'est que pour son type et les hommes qu'il a en propre.
@@ -84,22 +137,25 @@ export function employment(s: CampState): string[] {
       const all = [...(type ? [type] : []), ...roles, ...few];
       return all.length ? [`${u.name}${type ? ` (${UNIT_TYPE[u.symbol]})` : ''} : ${all.join(' ; ')}`] : [];
     });
-  return [...pairs, ...each].slice(0, MAX_LINES);
+  return [...reliefs(s, now, asked).map((r) => r.text), ...tiredElsewhere(s, main, now, asked), ...pairs, ...each].slice(0, MAX_LINES);
 }
 
 export const asksStrength = (text: string): boolean => /\b(?:disposez|effectifs?|combien (?:sommes|d hommes|de)|vos (?:hommes|unites|forces|moyens))\b/.test(plain(text));
 
 /** Une ligne de total, comptée par le code : essayé, le modèle se trompe en additionnant lui-même les unités. */
-export function strength(s: CampState): string {
-  const men = (s.live?.members ?? []).filter((m) => m.membershipId !== s.profile.membershipId && !m.marshal);
+export function strength(s: CampState, now = Date.now()): string {
+  const chiefs = new Set([s.profile.membershipId, ...peers(s).map((m) => m.membershipId)]);
+  const men = (s.live?.members ?? []).filter((m) => !chiefs.has(m.membershipId) && !m.marshal);
   if (!men.length) return '';
-  const main = maneuverUnits(s);
-  const manned = (s.live?.units ?? []).filter((u) => SUPPORT.has(u.symbol) && !main.includes(u) && menOf(s, u.id).length);
+  const main = maneuverUnits(s, now);
+  const own = (s.live?.units ?? []).filter((u) => !ownerText(s, u.id));
+  const manned = own.filter((u) => SUPPORT.has(u.symbol) && !main.includes(u) && menOf(s, u.id).length);
   // Hommes placés dans un groupe et non dans une de ses équipes : sans eux, le détail ne fait pas le total.
-  const heads = (s.live?.units ?? []).filter((u) => !SUPPORT.has(u.symbol) && !main.includes(u)).flatMap((u) => {
+  const heads = own.filter((u) => !SUPPORT.has(u.symbol) && !main.includes(u)).flatMap((u) => {
     const n = men.filter((m) => m.unitId === u.id && m.status === 'alive').length;
     return n ? [`${u.name} (${n})`] : [];
   });
   const list = (us: readonly LiveUnit[]) => us.map((u) => `${u.name} (${menOf(s, u.id).filter((m) => m.status === 'alive').length})`).join(', ');
-  return `Total sans vous : ${men.filter((m) => m.status === 'alive').length} hommes en jeu sur ${men.length}. À manœuvrer, avec leurs hommes en jeu : ${list(main) || 'aucune'}.${heads.length ? ` Hors de leurs équipes : ${heads.join(', ')}.` : ''}${manned.length ? ` Soutien : ${list(manned)}.` : ''}`;
+  const theirs = (s.live?.units ?? []).filter((u) => ownerText(s, u.id) && men.some((m) => m.unitId === u.id));
+  return `Total sans vous : ${men.filter((m) => m.status === 'alive').length} hommes en jeu sur ${men.length}. À manœuvrer, avec leurs hommes en jeu : ${list(main) || 'aucune'}.${heads.length ? ` Hors de leurs équipes : ${heads.join(', ')}.` : ''}${manned.length ? ` Soutien : ${list(manned)}.` : ''}${theirs.length ? ` Pas à vous : ${list(theirs)}.` : ''}`;
 }

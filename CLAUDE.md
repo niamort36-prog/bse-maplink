@@ -95,6 +95,7 @@ commander/            Commandant IA : client de l'API publique comme un joueur d
   src/brain.ts        Ollama (127.0.0.1 seulement), partagé : un appel à la fois, à tour de rôle ; prompt.ts : tout ce qu'il reçoit
   src/actions.ts      seules actions possibles, contrôlées une à une (références, limites, zones interdites) ; profile.ts : style, scénario
   src/forces.ts       niveau, type, spécialistes et effectif des unités, et leur emploi (D149)
+  src/sharing.ts      partage avec un commandant humain selon l'ORBAT, ordres de l'autre à respecter (D150) ; fatigue.ts : fatigue théorique (D151)
   src/tactics.ts      procédures tirées de manuels militaires publics (D146, D147) : fiches de terrain et de commandement, choisies par le code selon la demande
   src/discord.ts      bot Discord partagé (`discord.js`, chargé seulement avec DISCORD_TOKEN) : porte des textes, un salon par camp ; Camps.hear répartit
   src/terrain/        source.ts (BD TOPO de l'IGN, tuiles de relief), grid.ts (cases de 3 à 5 m), places.ts (lieux L), positions.ts

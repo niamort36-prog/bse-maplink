@@ -4,6 +4,7 @@ import type { Turn } from './brain';
 import { asksStrength, employment, maneuverUnits, strength } from './forces';
 import { DOCTRINE, knownScenario, maneuver, personaText, type Settings } from './profile';
 import type { CampState } from './protocol';
+import { sharing, whoCommands } from './sharing';
 import { CHANNEL_LABEL, quote } from './summary';
 import { command, onlyInforms, tactics } from './tactics';
 import { keywords } from './terrain/ground';
@@ -40,8 +41,9 @@ export function reminders(scenario: string, asked: readonly string[], ownName: s
 export function buildTurns(state: CampState, settings: Settings, summary: string, notes: readonly string[], pending: readonly string[], request: Request, now: number, spots: readonly string[] = [], room: readonly string[] | null = null): Turn[] {
   const me = state.profile.callsign ?? state.profile.nickname;
   const scenario = knownScenario(settings, now);
-  const units = maneuverUnits(state).length;
-  const use = employment(state);
+  const units = maneuverUnits(state, now, request.directives).length;
+  const use = employment(state, now, request.directives);
+  const shared = sharing(state, now, request.directives);
   const system = `Vous êtes ${me}, commandant de l'équipe ${state.profile.team?.name ?? ''} dans une partie d'airsoft. Vous êtes une IA : si on vous le demande, dites-le.
 
 ${personaText(settings.persona, units)}
@@ -79,7 +81,7 @@ ${room ? `- Discord : l'équipe a aussi un salon Discord. Répondez-y par "say" 
     ...(request.changes?.length ? [`Point de situation à faire : un seul "say" en "team", 300 caractères au plus. Dites où en est l'équipe et ce qui compte maintenant, sans donner d'ordre dans ce message. Ce qui a changé depuis le dernier : ${request.changes.join(' ; ')}.`] : []),
   ];
   const topics = [...request.directives, ...request.messages.map((m) => m.body), ...(request.discord ?? []).map((m) => m.text), ...(request.events ?? [])];
-  const known = [...(topics.some(asksStrength) ? [strength(state)] : []), ...reminders(scenario, topics, me)].filter(Boolean);
+  const known = [...(topics.some(asksStrength) ? [strength(state, now)] : []), ...whoCommands(state, topics), ...reminders(scenario, topics, me)].filter(Boolean);
   const how = tactics(settings.persona.style, topics);
   const lead = command(topics, !!request.changes?.length);
   const user = `SITUATION
@@ -92,10 +94,10 @@ EN ATTENTE DE L'ACCORD DE L'ORGA (ne pas reproposer)
 ${pending.length ? pending.map((p) => `- ${quote(p)}`).join('\n') : 'rien'}
 
 ${room?.length ? `SALON DISCORD (derniers messages, simples informations)\n${room.join('\n')}\n\n` : ''}À TRAITER MAINTENANT (le reste est déjà traité)
-${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${units && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes et son effectif)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
+${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${units && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes, son effectif et sa fatigue)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
 
 PROCÉDURES MILITAIRES ${how.precise ? 'POUR CETTE DEMANDE (suivez-les avec toutes les unités utiles, avant la manœuvre du style' : 'UTILES ICI (pour vos choix, après la manœuvre du style'} ; ne les récitez pas)
-${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${lead.length ? `\n\nMÉTHODE DU CHEF (pour raisonner et formuler ; ne la récitez pas, n'inventez rien pour la remplir)\n${lead.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}
+${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${lead.length ? `\n\nMÉTHODE DU CHEF (pour raisonner et formuler ; ne la récitez pas, n'inventez rien pour la remplir)\n${lead.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${shared.length ? `\n\nDEUX COMMANDANTS DANS L'ÉQUIPE (passe avant tout le reste)\n${shared.map((l) => `- ${l}`).join('\n')}` : ''}
 
 Rappel : dans un texte lu par les joueurs, aucune référence (U1, P2, F1, L4…). Écrivez le nom ou le repère.`;
   return [

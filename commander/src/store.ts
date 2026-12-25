@@ -10,6 +10,8 @@ export interface SavedSession {
   token: string;
   /** Mémoire courte du commandant, pour cette partie seulement. */
   notes?: string[];
+  /** Fatigue estimée des joueurs, sans leurs positions. */
+  effort?: Record<string, { at: number; km: number }>;
 }
 export interface Saved {
   api?: string;

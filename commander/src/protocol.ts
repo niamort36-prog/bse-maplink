@@ -20,6 +20,8 @@ export interface CampState {
   messages: Message[];
   orders: Order[];
   droneContacts: DroneContact[];
+  /** Fatigue estimée de chaque joueur, en %, à l'heure du résumé. */
+  fatigue?: Readonly<Record<string, number>>;
 }
 
 /** Limites du terrain : la réunion de `areas`. Sans source, aucun lieu n'est donné. */

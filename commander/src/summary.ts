@@ -1,9 +1,10 @@
 import { gridCellAt, gridLayout, type LiveMember, type LiveUnit, type MapObject, type PlayerStatus, type Zone } from '@bse/shared';
 import { anchorOf, bearing, distance, type LonLat } from '@web/objects/geometry';
-import { kindOf, menOf, specialists, strength } from './forces';
+import { fatigueText, kindOf, menOf, specialists, strength } from './forces';
 import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
+import { ownerText, peers } from './sharing';
 import type { Ground } from './terrain/ground';
 import { placeTitle } from './terrain/places';
 import type { Position } from './terrain/positions';
@@ -93,7 +94,8 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   const me = s.profile.membershipId;
   const live = s.live;
   const units = live?.units ?? [];
-  const members = (live?.members ?? []).filter((m) => m.membershipId !== me && !m.marshal);
+  const chiefs = peers(s);
+  const members = (live?.members ?? []).filter((m) => m.membershipId !== me && !m.marshal && !chiefs.includes(m));
   const unitRef = (id: string) => refs.of('U', id);
 
   const grids = s.zones.flatMap((z) => (z.type === 'grid' && z.style.gridSize && z.geometry.type === 'Polygon' ? [gridLayout(z.geometry.coordinates[0]!, z.style.gridSize)] : []));
@@ -207,11 +209,11 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const own = members.filter((m) => m.unitId === u.id);
     const ref = unitRef(u.id);
     const parent = u.parentId ? ` (dans ${unitRef(u.parentId)})` : '';
-    const leader = members.find((m) => m.membershipId === u.leaderMembershipId);
+    const leader = [...members, ...chiefs].find((m) => m.membershipId === u.leaderMembershipId);
     const chief = leader ? `chef ${nameOf(leader)}` : 'sans chef';
     const all = menOf(s, u.id);
     const teams = units.filter((x) => x.parentId === u.id && menOf(s, x.id).length).map((x) => unitRef(x.id));
-    const head = `${ref} ${u.name}${parent} : ${[kindOf(u), chief].filter(Boolean).join(', ')}`;
+    const head = `${ref} ${u.name}${parent} : ${[kindOf(u), chief, ownerText(s, u.id)].filter(Boolean).join(', ')}`;
     if (!all.length) return `${head}, aucun homme`;
     const total = teams.length ? [`${all.length} homme${all.length > 1 ? 's' : ''} en tout avec ${teams.join(', ')} (${headcount(all)}) ; un ordre à ${ref} vaut pour tous`] : [];
     // Un groupe dont tous les hommes sont dans ses équipes se trouve au milieu d'elles.
@@ -220,12 +222,13 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
       places.set(ref, where.p);
       if (own.length) unitSpots.push({ ref, name: u.name, p: where.p });
     }
-    return [head, ...total, own.length ? `${teams.length ? 'en propre : ' : ''}${headcount(own)}` : 'aucun homme en propre', specialists(own), where.text].filter(Boolean).join(', ');
+    return [head, ...total, own.length ? `${teams.length ? 'en propre : ' : ''}${headcount(own)}` : 'aucun homme en propre', specialists(own), fatigueText(s, u.id), where.text].filter(Boolean).join(', ');
   };
 
   const section = (title: string, list: readonly string[], empty: string) => lines.push('', `${title} :`, ...(list.length ? list : [empty]));
   const loose = members.filter((m) => !m.unitId || !units.some((u) => u.id === m.unitId));
-  const total = strength(s);
+  const total = strength(s, now);
+  if (chiefs.length) lines.push(`Autre commandant de l'équipe : ${chiefs.map((m) => `${nameOf(m)}, ${whereabouts([m]).text}`).join(' ; ')}.`);
   section('UNITÉS', [...(total ? [total] : []), ...units.map(describe), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
   section('ZONES', zoneLines, 'aucune');
   if (flagLines.length) section('DRAPEAUX', flagLines, 'aucun');

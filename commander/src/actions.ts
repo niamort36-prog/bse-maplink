@@ -5,6 +5,7 @@ import { destination, distance, translate, type LonLat } from '@web/objects/geom
 import { plain } from './emergency';
 import { insideLimits, insideRing, zoneRing } from './limits';
 import type { CampState, Limits, Plan } from './protocol';
+import { commands, orderProblem, without } from './sharing';
 import { middle, nameOf, type Refs } from './summary';
 import type { Ground } from './terrain/ground';
 
@@ -57,6 +58,10 @@ export interface Context {
   ground?: Ground | null;
   /** Un salon Discord est relié à ce camp. */
   discord?: boolean;
+  /** Heure du serveur. */
+  now?: number;
+  /** Consignes de l'orga traitées dans ce tour : elles peuvent rendre à l'IA une unité que l'autre commandant employait. */
+  asked?: readonly string[];
 }
 
 class Refusal extends Error {}
@@ -147,10 +152,6 @@ const MOVES = /\b(?:progressez|avancez|rejoignez|rendez vous|dirigez vous|deplac
 /** Mouvement demandé : sans lieu, le joueur ne saurait pas où aller. « Repliez-vous » se passe de lieu. */
 const sendsAway = (text: string): boolean => text.split(/[.!?;\n]+/).map(plain).some((s) => MOVES.test(s) && !NEGATED.test(s));
 
-/** Un message qui commande une unité est un ordre : sans cela, il partirait sans l'accord de l'orga. */
-export const commands = (text: string, units: readonly string[]): boolean =>
-  text.split(/[.!?;\n]+/).map(plain).some((s) => /(?<!\b(?:vous|si) )\b(?!(?:assez|chez|nez|rez)\b)\w{2,}ez\b/.test(s) && [...units.map(plain), ' toute l equipe ', ' a tous '].some((u) => u.trim() && s.includes(u)));
-
 /** Retrait d'un objet du bot, décidé par l'IA ou par le ménage du code. */
 export const removal = (o: MapObject, text: string): Plan => ({
   id: randomUUID(), method: 'DELETE', path: `objects/${o.id}`, body: null, text, points: [], isPath: false, goal: null, from: middle(o.geometry), objectId: o.id, needsClick: true,
@@ -183,6 +184,7 @@ export function planAction(a: Action, ctx: Context): { plan: Plan } | { refused:
 function plan(a: Action, ctx: Context): Plan {
   const { state, refs } = ctx;
   const me = state.profile.membershipId;
+  const now = ctx.now ?? Date.now();
   const id = randomUUID();
   const base = { id, method: 'POST' as const, points: [] as LonLat[], isPath: false, goal: null, from: null, objectId: null, needsClick: true };
 
@@ -220,6 +222,12 @@ function plan(a: Action, ctx: Context): Plan {
       const recipient = a.channel === 'dm' ? player(a.to ?? refuse('message privé sans destinataire')) : null;
       const body = words(a.text, MAX_TEXT, 'texte');
       if (sendsIndoors(body)) refuse('un message ne peut pas envoyer quelqu\'un dans un bâtiment : donnez un ordre vers un lieu « bâtiment ouvert », ou dites que l\'entrée est interdite');
+      // « commandement » : on y demande une aide à l'autre commandant, on n'y ordonne pas à ses hommes.
+      if (a.channel !== 'command') {
+        const barred = (state.live?.units ?? []).filter((u) => orderProblem(state, u.id, now, { asked: ctx.asked }));
+        const first = barred.find((u) => commands(without(state, body, [u.name]), [u.name], true));
+        if (first) refuse(`message qui commande : ${orderProblem(state, first.id, now, { asked: ctx.asked })}`);
+      }
       if (a.channel === 'discord') {
         if (!ctx.discord) refuse('aucun salon Discord relié');
         const problem = discordProblem(state, body);
@@ -236,8 +244,13 @@ function plan(a: Action, ctx: Context): Plan {
       // gemma4:26b confond la référence U1 et l'unité « Alpha 1 » : l'ordre partirait à une autre unité que celle qu'il nomme.
       const named = unit && [a.unit.replace(/^U\d+/, ''), a.text].map((t) => addressed(t, units)).find((u) => u && !isInSubtree(units, u.id, unit.id));
       if (named) refuse(`l'ordre est pour ${unit.name}, mais il nomme ${named.name} : mettez dans "unit" le nom exact de l'unité voulue`);
+      // Essayé : pour une relève, il se trompe parfois d'unité et envoie Alpha 1 relever Alpha 1.
+      const relieved = unit && (/ (?:prendre|prenez|assure[rz]|reprenez) (?:la |sa )?(?:position|place|releve) (?:de |d |du |des )?(.*)/.exec(plain(a.text))?.[1] ?? / (?:releve[rz]|remplace[rz]) (.*)/.exec(plain(a.text))?.[1]);
+      if (unit && relieved && ` ${relieved}`.startsWith(plain(unit.name))) refuse(`${unit.name} ne peut pas se relever elle-même : donnez cet ordre à l'unité qui prend sa place`);
       const targets = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && (!unit || (m.unitId !== null && isInSubtree(units, unit.id, m.unitId))));
       if (!targets.length) refuse('personne dans cette unité');
+      const theirs = orderProblem(state, unit?.id ?? null, now, { asked: ctx.asked });
+      if (theirs) refuse(theirs);
       // gemma4:26b écrit souvent "ref": "null" pour dire « sans lieu ».
       const place = a.place?.ref.trim().toLowerCase() === 'null' ? null : a.place;
       const p = place && resolvePlace(ctx, place);

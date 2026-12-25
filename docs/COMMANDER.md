@@ -75,6 +75,24 @@ jeu, et rôle de chaque joueur. Changer une icône ou un rôle pendant la partie
 Deux équipes de feu d'un même groupe se couvrent l'une l'autre. Une unité de deux hommes ou moins n'attaque pas seule. Plus l'ORBAT est juste,
 meilleurs sont les ordres : un medic laissé « fusilier » est employé comme un fusilier.
 
+**Fatigue.** Le programme estime la fatigue de chaque joueur d'après ses positions : distance, montée (100 m de montée comptent comme 1 km), course,
+et charge du mitrailleur. Le repos la fait baisser, d'épuisé à frais en une heure et demie. 12 km d'effort font 100 %. À partir de 60 %, l'unité est dite
+fatiguée : l'IA cherche à la faire relever par une unité nettement plus fraîche et ne l'envoie plus à l'assaut. C'est une estimation sur les
+déplacements seuls, pas une mesure de santé : un joueur qui se dit fatigué a raison. Seul le total est gardé sur le PC, sans les positions.
+
+**Avec un commandant humain dans la même équipe.** C'est l'ORBAT de MapLink qui partage :
+
+- **ORBAT séparé.** Dans la console, placez l'IA dans son groupe (ou sa section) et l'humain dans le sien. Chacun a son unité et tout ce qu'il y a
+  dessous. L'IA ne donne d'ordre qu'aux siennes ; une unité placée sous aucun des deux n'est pas à elle. Pour une aide, elle s'adresse à
+  l'humain dans le canal « commandement ».
+- **ORBAT commun** (aucun des deux n'a de groupe). L'IA peut employer toutes les unités, mais chacun de ses ordres attend votre clic, même en Autonome.
+- **Un ordre de l'humain tient 20 minutes.** L'IA n'y revient pas. Il peut lui rendre l'unité avant (« Faucon, prenez Bravo »), et vous aussi, par
+  une consigne qui nomme l'unité.
+- **L'IA annonce ses ordres** à l'humain dans le canal « commandement ».
+
+**Limite.** MapLink ne montre pas à un commandant les ordres donnés par un autre avec le bouton « Ordre ». L'IA ne connaît donc que ceux que l'humain écrit
+aussi dans le chat (« Bravo, tenez le pont »). Avec un ORBAT séparé, cela ne gêne presque pas : elle ne touche pas à ses unités.
+
 **Procédures militaires.** L'IA s'appuie sur dix fiches courtes : pris à partie, décrocher, embuscade, tenir, attaquer, interdire, reconnaître,
 appuyer, se déplacer, bien commander. Le code lui donne celle que la demande appelle (« Prenez le hameau » → attaquer), sinon celles de son
 style. Sept autres fiches lui apprennent à raisonner en chef de poste de commandement :

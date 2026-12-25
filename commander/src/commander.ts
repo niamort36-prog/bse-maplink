@@ -3,6 +3,7 @@ import { LEVEL, type ClientEvents, type Flag, type InvitePreview, type LiveSnaps
 import { applyLiveEvent, type LiveEvent } from '@web/live/reducer';
 import type { LonLat } from '@web/objects/geometry';
 import { api, ApiError, inviteToken } from './api';
+import { percent, walk, type Effort } from './fatigue';
 import { limitsOf } from './limits';
 import type { CampState, CampView, Limits, Link, Side } from './protocol';
 import { isEmergency } from './emergency';
@@ -48,6 +49,7 @@ export class Commander {
   private skew = 0;
   private refs = new Refs();
   private track = new Map<string, Array<{ at: number; p: LonLat }>>();
+  private efforts = new Map<string, Effort>();
   /** Dernière photo du temps réel : elle peut arriver avant le profil. */
   private snapshot: LiveSnapshot | null = null;
   private readonly timers = new Set<NodeJS.Timeout>();
@@ -70,7 +72,9 @@ export class Commander {
   /** Reprend la session gardée sur le disque. */
   resume(): void {
     const saved = this.store.data.sessions[this.side];
-    if (saved) this.open(saved);
+    if (!saved) return;
+    this.efforts = new Map(Object.entries(saved.effort ?? {}).map(([id, e]) => [id, { ...e, p: null }]));
+    this.open(saved);
   }
 
   /** Rejoint la partie par l'invitation de l'orga. `rival` : l'autre commandant, qui doit être de l'autre équipe. */
@@ -133,6 +137,21 @@ export class Commander {
   get limits(): Limits {
     return limitsOf(this.state?.zones ?? [], this.state?.profile.game.bounds ?? null);
   }
+  /** Garde la fatigue sur le disque : un redémarrage ne rend pas tout le monde frais. */
+  saveEffort(): void {
+    if (!this.efforts.size) return;
+    this.store.update((d) => {
+      const s = d.sessions[this.side];
+      if (s) s.effort = Object.fromEntries([...this.efforts].map(([id, { at, km }]) => [id, { at, km }]));
+    });
+  }
+
+  private heightAt(p: LonLat): number | null {
+    const grid = this.ground?.grid;
+    const i = grid?.index(p) ?? null;
+    return i === null ? null : (grid!.surface.heights[i] ?? null);
+  }
+
   /** Question en cours : les positions conseillées se calculent autour d'elle. null : tour fini. */
   focus(on: Focus | null): void {
     this.ground?.hold(on);
@@ -140,11 +159,13 @@ export class Commander {
 
   /** Situation du camp à cet instant, telle que l'IA la reçoit. Une urgence réelle n'y figure pas : elle regarde l'orga. */
   situation(now = Date.now()): { state: CampState | null; limits: Limits; refs: Refs; summary: string; places: Map<string, LonLat>; terrain: Summary['terrain']; ground: Ground | null } {
-    const { state, refs, ground, limits } = this;
+    const { refs, ground, limits } = this;
+    const at = now + this.skew;
+    const state = this.state && { ...this.state, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])) };
     if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [] }, ground };
     const words = emergencyWords(this.store.data);
     const style = (this.store.data.settings?.[this.side] ?? DEFAULT_SETTINGS).persona.style;
-    const { text, places, terrain } = buildSummary({ ...state, messages: state.messages.filter((m) => !isEmergency(m.body, words)) }, limits, refs, this.track, now + this.skew, ground && { on: ground, style });
+    const { text, places, terrain } = buildSummary({ ...state, messages: state.messages.filter((m) => !isEmergency(m.body, words)) }, limits, refs, this.track, at, ground && { on: ground, style });
     return { state, limits, refs, summary: text, places, terrain, ground };
   }
 
@@ -170,6 +191,7 @@ export class Commander {
     this.snapshot = null;
     this.refs = new Refs();
     this.track.clear();
+    this.efforts.clear();
     this.hooks.reset();
     this.store.update((d) => delete d.sessions[this.side]);
     this.setLink(link, error);
@@ -230,6 +252,8 @@ export class Commander {
       const list = this.track.get(p.membershipId) ?? [];
       const at = Date.parse(p.position.recordedAt);
       this.track.set(p.membershipId, [...list.filter((t) => at - t.at <= TRACK_MS), { at, p: [p.position.lon, p.position.lat] }]);
+      const m = this.snapshot?.members.find((x) => x.membershipId === p.membershipId);
+      if (m) this.efforts.set(p.membershipId, walk(this.efforts.get(p.membershipId), at, [p.position.lon, p.position.lat], { heightAt: (q) => this.heightAt(q), role: m.individualRole, accuracy: p.position.accuracy, playing: this.snapshot?.gameStatus === 'running' }));
       live({ type: 'position', ...p });
     });
     socket.on('member:status', (p) => {
@@ -241,6 +265,7 @@ export class Commander {
     socket.on('member:updated', (member) => live({ type: 'upsert', member }));
     socket.on('member:removed', (p) => {
       this.track.delete(p.membershipId);
+      this.efforts.delete(p.membershipId);
       live({ type: 'removed', ...p });
     });
     socket.on('units:changed', (p) => live({ type: 'units', ...p }));
@@ -326,7 +351,10 @@ export class Commander {
       const sameTeam = this.state?.profile.team?.id === profile.team?.id;
       const known = this.read && sameTeam ? new Set(this.state?.messages.map((m) => m.id)) : null;
       if (!sameTeam) {
-        if (this.read) this.hooks.reset();
+        if (this.read) {
+          this.hooks.reset();
+          this.efforts.clear();
+        }
         this.refs = new Refs();
         this.track.clear();
       }

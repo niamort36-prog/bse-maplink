@@ -2234,3 +2234,21 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Le total des hommes est compté par le code : le modèle additionne mal.
 - L'IA désigne une unité par son nom : elle confondait la référence U1 (Alpha) et l'unité « Alpha 1 ». Un ordre qui nomme une autre unité que
   celle visée est refusé, avec sa raison.
+
+## D150 — Commandant IA : commander à deux avec un humain
+
+- Demande du propriétaire. `sharing.ts` lit le partage dans l'ORBAT : une unité est au commandant (niveau 2) placé dans elle ou dans l'unité la plus
+  proche au-dessus. L'IA avec une branche n'ordonne qu'à celle-ci. Sans ORBAT séparé, les unités sont communes. Contrôlé par `planAction`, et de nouveau
+  au clic de l'orga ; un message d'équipe qui commande une unité de l'autre est refusé aussi.
+- Un ordre de l'autre commandant tient 20 min (choix, à régler à l'usage), sauf s'il rend l'unité ou si l'orga la nomme dans une consigne.
+- **Limite du serveur, laissée telle quelle** : depuis D123, un ordre n'est visible que de l'émetteur, des destinataires et de l'orga. L'IA ne voit donc
+  pas les ordres de l'autre commandant, sauf écrits dans le chat, et lui ne voit pas ceux de l'IA. D'où : ordres sur une unité commune toujours
+  soumis au clic de l'orga, et annonce de ceux de l'IA dans « commandement ». Montrer les ordres d'une équipe à ses commandants demanderait un
+  changement de `server/`, à décider par le propriétaire ; `sharing.ts` en tiendrait compte sans changement.
+
+## D151 — Commandant IA : fatigue théorique et relève
+
+- Demande du propriétaire. `fatigue.ts` compte des kilomètres-effort (100 m de montée = 1 km), course ×2, mitrailleur ×1,3, repos en moins. Seuils
+  (12 km-effort = 100 %, relève dès 60 %, 25 points d'écart) choisis, pas mesurés sur de vrais joueurs.
+- Le code choisit qui relève qui, le modèle rédige l'ordre. Une unité qui passe le seuil est signalée une fois. Seuls l'heure et le total vont sur le
+  disque, jamais une position.

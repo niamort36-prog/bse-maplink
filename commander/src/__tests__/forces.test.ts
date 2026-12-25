@@ -64,6 +64,9 @@ describe('forces du commandant', () => {
       const r = planAction({ type: 'order', unit: u, text, place: null }, c);
       return 'refused' in r ? r.refused : null;
     };
+    expect(refusal('Alpha 1', 'Allez prendre la position d\'Alpha 1 pour assurer la relève.')).toContain('se relever elle-même');
+    expect(refusal('Alpha 1', 'Relevez Alpha 1.')).toContain('se relever elle-même');
+    expect(refusal('Alpha 1', 'Relevez Alpha 2.')).toBeNull();
     expect(refusal('U1', 'Alpha 1, tenez ici.')).toContain('il nomme Alpha 1');
     expect(refusal('U1 Alpha 1', 'Tenez ici.')).toContain('il nomme Alpha 1');
     expect(refusal('U2', 'Équipe Alpha 2, tenez ici.')).toContain('il nomme Alpha 2');

@@ -10,6 +10,9 @@ import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, typ
 import { calls, DEFAULT_SETTINGS, DOCTRINE, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
+import { TIRED } from './fatigue';
+import { fatigueOf, reliefs } from './forces';
+import { isShared, orderProblem, peers } from './sharing';
 import { quote } from './summary';
 import type { Alert, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
@@ -68,6 +71,9 @@ export class Officer {
   private cleaned = new Map<string, number>();
   private thinking: AbortController | null = null;
   private restUntil = 0;
+  /** Unités dont la fatigue est déjà signalée, jusqu'à ce qu'elles aient récupéré. */
+  private tired = new Set<string>();
+  private effortSavedAt = 0;
 
   constructor(
     readonly side: Side,
@@ -166,7 +172,10 @@ export class Officer {
     this.onChange();
     if (!accept) return this.log('refused', `${p.plan.text} (refusé par vous)`);
     const { state, limits, ground } = this.commander.situation();
-    const problem = planProblem({ state: state!, limits, ground }, p.plan);
+    // L'autre commandant a pu parler pendant que la proposition attendait.
+    const skew = this.commander.clockSkew;
+    const theirs = p.plan.path === 'orders' ? orderProblem(state!, unitOf(p.plan), Date.now() + skew, { since: Date.parse(p.at) + skew }) : null;
+    const problem = theirs ?? planProblem({ state: state!, limits, ground }, p.plan);
     if (problem) {
       this.log('refused', `${p.plan.text} : ${problem}`);
       throw new ApiError(409, 'REFUSED', `Refusé : ${problem}.`);
@@ -213,11 +222,15 @@ export class Officer {
     this.room = [];
     this.known.clear();
     this.cleaned.clear();
+    this.tired.clear();
     this.last = null;
     this.reportDue = false;
     this.initiativeAt = 0;
     this.validate();
-    this.store.update((d) => delete d.sessions[this.side]?.notes);
+    this.store.update((d) => {
+      delete d.sessions[this.side]?.notes;
+      delete d.sessions[this.side]?.effort;
+    });
   }
 
   private log(kind: Entry['kind'], text: string): void {
@@ -392,11 +405,31 @@ export class Officer {
     }));
   }
 
+  /** Ses ordres sans accusé, sauf ceux que l'autre commandant a remplacés. */
+  private unacked(): GameEvent[] {
+    const { state } = this.commander;
+    if (!state) return [];
+    const now = Date.now() + this.commander.clockSkew;
+    const me = state.profile.membershipId;
+    return unackedEvents(state.orders.filter((o) => o.senderMembershipId === me && !orderProblem(state, o.unitId, now)), me, now);
+  }
+
   private patrol(): void {
     const { state } = this.commander;
     if (!state || !this.ready) return;
     const serverNow = Date.now() + this.commander.clockSkew;
-    for (const e of unackedEvents(state.orders, state.profile.membershipId, serverNow)) this.notice(e);
+    for (const e of this.unacked()) this.notice(e);
+    for (const { unit, text } of reliefs(this.commander.situation().state!, serverNow)) {
+      if (this.tired.has(unit.id)) continue;
+      this.tired.add(unit.id);
+      this.notice({ key: `tired:${unit.id}`, text });
+    }
+    const { state: now } = this.commander.situation();
+    for (const id of this.tired) if ((fatigueOf(now!, id) ?? 0) < TIRED - 15) this.tired.delete(id);
+    if (Date.now() - this.effortSavedAt > 60_000) {
+      this.effortSavedAt = Date.now();
+      this.commander.saveEffort();
+    }
 
     const units = this.unitPlaces();
     // Ses propres objets, périmés : rien à demander à l'orga.
@@ -443,7 +476,7 @@ export class Officer {
     // Une question arrivée avant l'heure de l'initiative n'emporte pas les événements : ils attendent leur tour.
     const early = Date.now() < this.initiativeAt;
     // Accusé ou remplacé pendant l'attente : il n'y a plus rien à relancer.
-    const pending = new Set(unackedEvents(this.commander.state?.orders ?? [], this.commander.state?.profile.membershipId ?? '', Date.now() + this.commander.clockSkew).map((e) => e.key));
+    const pending = new Set(this.unacked().map((e) => e.key));
     const events = early || !this.ready ? [] : fresh.filter((e) => !e.key.startsWith('ack:') || pending.has(e.key));
     if (early) this.events = fresh;
     const { state: before } = this.commander;
@@ -478,7 +511,7 @@ export class Officer {
           // Relu à chaque action : le terrain a pu changer pendant que le modèle réfléchissait.
           const now = this.commander.situation();
           if (!now.state) return;
-          const ctx = { ...now, state: now.state, discord: this.channelId !== null };
+          const ctx = { ...now, state: now.state, discord: this.channelId !== null, now: Date.now() + this.commander.clockSkew, asked: directives };
           const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : null;
           const result = barred ? { refused: barred } : planAction(action, ctx);
           if (action.type === 'none' && asked.length) {
@@ -527,12 +560,26 @@ export class Officer {
       });
       return this.log('decided', `Note : ${plan.text}`);
     }
-    if (plan.needsClick && !this.autonomous) {
+    const { state } = this.commander;
+    if (plan.needsClick && (!this.autonomous || (plan.path === 'orders' && state && isShared(state, unitOf(plan))))) {
       if (this.proposals.length >= MAX_PROPOSALS) return this.log('refused', `${plan.text} : trop de propositions attendent déjà`);
       this.proposals = [...this.proposals, { id: plan.id, at: new Date().toISOString(), plan }];
       return this.log('proposed', plan.text);
     }
     await this.send(plan);
+  }
+
+  /** MapLink ne montre pas à un commandant les ordres de l'autre (D123) : l'IA annonce les siens. Un échec ne gêne pas l'ordre. */
+  private async tellPeers(plan: Plan): Promise<void> {
+    const { state } = this.commander;
+    if (!state || !peers(state).length) return;
+    const body = plan.text.slice(0, 500);
+    try {
+      await this.commander.request('messages', { method: 'POST', body: { id: randomUUID(), channel: 'command', body, recipientMembershipId: null } });
+      this.log('sent', `[commandement] ${body}`);
+    } catch {
+      this.log('error', 'L\'autre commandant n\'a pas été prévenu de cet ordre.');
+    }
   }
 
   private async send(plan: Plan): Promise<'sent' | 'refused' | 'offline'> {
@@ -567,6 +614,7 @@ export class Officer {
       try {
         await this.commander.request(plan.path!, { method: plan.method, body: plan.body ?? undefined });
         this.log('sent', plan.text);
+        if (plan.path === 'orders') void this.tellPeers(plan);
         return 'sent';
       } catch (err) {
         const status = err instanceof ApiError ? err.status : 0;
@@ -585,6 +633,8 @@ export class Officer {
     }
   }
 }
+
+const unitOf = (plan: Plan) => (plan.body as { unitId: string | null }).unitId;
 
 /** Un point de situation informe : il ne donne ni ordre ni marqueur, même en Autonome. */
 const reportOnly = (a: Action): string | null =>
