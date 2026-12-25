@@ -2291,3 +2291,14 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   Un compte rendu ne déplace que l'unité qui l'a fait, sauf si elle annonce un contact. L'attente est en mémoire : un redémarrage l'oublie.
 - Ton : consigne de parler comme un chef humain, et ses trois derniers messages montrés pour qu'il change de tournure.
 - « C'est où ? » : distance et azimut sont calculés depuis celui qui demande ; le modèle donnait le poste d'observation à la place.
+
+## D156 — Commandant IA : mémoire de l'événement
+
+- Demande du propriétaire. L'IA ne relisait que les 15 derniers messages et 12 notes qu'elle pensait ou non à prendre. `chronicle.ts` tient un
+  journal par camp : le **code** note les faits datés (400 au plus) et une photographie de l'équipe tous les quarts d'heure ; l'IA ne fait que
+  les résumer. Un résumé raté ou refusé (vide, trop long, heure absente des faits) ne perd rien : les faits restent.
+- Résumé en priorité négative : il passe après les réponses des deux camps, mais n'attend pas un moment libre, qui ne vient pas en plein combat.
+- À chaque décision, l'IA relit le résumé, les 20 derniers faits et 6 anciens au plus qui partagent un mot avec la demande.
+- Gardé dans `commander/data` (exclu de git), effacé avec la session ou l'équipe. Il contient des lieux et des extraits de messages du seul camp,
+  jamais un message d'urgence réelle ; le test d'étanchéité le couvre.
+- Une question sur le passé (« fais le bilan », « quelqu'un a vérifié ? ») n'obtient pas d'ordre, et un événement simultané attend le tour suivant.

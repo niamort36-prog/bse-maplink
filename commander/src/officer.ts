@@ -4,12 +4,14 @@ import { distance, type LonLat } from '@web/objects/geometry';
 import { discordProblem, planAction, planProblem, removal, replySchema, type Action } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
+import { addFact, digestDue, digestProblem, digestSchema, digestTurns, DIGEST_MS, EMPTY, situationFact, type Chronicle } from './chronicle';
 import { Commander } from './commander';
 import { EMERGENCY_REPLY, isEmergency } from './emergency';
 import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, type Sitrep, type UnitPlaces } from './events';
 import { calls, DEFAULT_SETTINGS, DOCTRINE, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
+import { asksPast } from './tactics';
 import { TIRED } from './fatigue';
 import { fatigueOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
@@ -34,6 +36,8 @@ export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watch
 const MAX_SENDS_PER_MINUTE = 12;
 const MAX_JOURNAL = 200;
 const MAX_REPORTS = 10;
+/** Faits montrés dans la web app. */
+const SHOWN_FACTS = 60;
 const MAX_MISSIONS = 5;
 /** Après un compte rendu, la conversation reste ouverte : le commandant a pu poser une question. */
 const TALK_MS = 5 * 60_000;
@@ -88,6 +92,12 @@ export class Officer {
   private recon = new Map<string, Pick<Mission, 'what' | 'target' | 'goal' | 'unitName'>>();
   private followUps: Array<{ mission: Mission; why: Exclude<Nudge, 'lost'> }> = [];
   /** Messages d'une unité envoyée, par identifiant de message. */
+  /** Faits notés il y a peu : le même, répété, ne l'est qu'une fois. */
+  private recorded = new Map<string, number>();
+  private digesting: AbortController | null = null;
+  private digestAt = Date.now();
+  private pointAt = 0;
+  private lastPoint = '';
   private answers = new Map<string, { mission: Mission; answer: Answer }>();
 
   constructor(
@@ -101,7 +111,10 @@ export class Officer {
     private readonly held: () => boolean = () => this.alerted,
     private readonly discord: DiscordPort | null = null,
   ) {
-    this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), event: (e) => this.notice(e), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
+    this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), event: (e) => {
+        this.record(e.text, e.key);
+        this.notice(e);
+      }, reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
     this.watch = setInterval(() => this.patrol(), pace.watchMs);
   }
 
@@ -131,9 +144,13 @@ export class Officer {
     return this.store.data.sessions[this.side]?.notes ?? [];
   }
 
+  private get chronicle(): Chronicle {
+    return this.store.data.sessions[this.side]?.chronicle ?? EMPTY;
+  }
+
   view(): CampView {
     this.expire();
-    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, silence: this.silence(), held: this.held(), discord: { active: this.channelId !== null, channel: this.channelId ? (this.discord?.channel(this.channelId) ?? null) : null }, thinking: this.thinking !== null };
+    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, chronicle: { ...this.chronicle, facts: this.chronicle.facts.slice(-SHOWN_FACTS) }, silence: this.silence(), held: this.held(), discord: { active: this.channelId !== null, channel: this.channelId ? (this.discord?.channel(this.channelId) ?? null) : null }, thinking: this.thinking !== null };
   }
 
   configure(patch: Partial<Settings>): void {
@@ -170,6 +187,7 @@ export class Officer {
     const silence = this.mode === 'mute' ? 'il est en mode Muet' : this.silence();
     if (silence) throw new ApiError(409, 'SILENT', `Le commandant se tait : ${silence}.`);
     this.log('received', `Vous : ${text}`);
+    this.record(`Consigne de l'orga : ${quote(text)}`);
     this.directives.push(text);
     this.schedule(0);
   }
@@ -226,6 +244,8 @@ export class Officer {
     this.events = [];
     this.proposals = [];
     this.recon.clear();
+    this.digesting?.abort();
+    this.digesting = null;
     this.followUps = [];
     this.answers.clear();
   }
@@ -243,6 +263,10 @@ export class Officer {
     this.tired.clear();
     this.commander.reports = [];
     this.missions = [];
+    this.recorded.clear();
+    this.digestAt = Date.now();
+    this.pointAt = 0;
+    this.lastPoint = '';
     this.last = null;
     this.reportDue = false;
     this.initiativeAt = 0;
@@ -250,6 +274,7 @@ export class Officer {
     this.store.update((d) => {
       delete d.sessions[this.side]?.notes;
       delete d.sessions[this.side]?.effort;
+      delete d.sessions[this.side]?.chronicle;
     });
   }
 
@@ -295,6 +320,11 @@ export class Officer {
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const report = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.note(m) : null;
       const answered = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.answer(m) : null;
+      const secret = m.channel === 'dm' ? '[en privé] ' : '';
+      if (answered === 'report') this.record(`${secret}Compte rendu de ${m.senderName}, envoyé voir ${this.answers.get(m.id)!.mission.what} : ${quote(m.body)}`);
+      else if (report) this.record(`${secret}${this.reportFact(report)}`, `report:${report.byId}:${report.what}:${report.distanceM}:${report.bearingDeg}`);
+      else if (chatEvent(m)) this.record(`${m.senderName} écrit : ${quote(m.body)}`, `chat:${m.senderMembershipId}`);
+      else if (m.channel === 'command' && peers(state).some((p) => p.membershipId === m.senderMembershipId)) this.record(`${m.senderName}, l'autre commandant, écrit : ${quote(m.body)}`);
       if (answered && !asked && (answered === 'ack' || answered === 'wait')) continue;
       if (!asked && !answered && !(report && !report.hostile && this.ready && this.fresh(report))) {
         const event = report && !report.hostile ? null : chatEvent(m);
@@ -309,6 +339,72 @@ export class Officer {
       }
       this.messages.push(m);
       this.schedule(this.pace.groupMs);
+    }
+  }
+
+  /** Note un fait dans la mémoire de l'événement. `key` : le même, répété, n'est noté qu'une fois en 3 min. */
+  private record(text: string, key?: string): void {
+    const { state } = this.commander;
+    if (!state || this.mode === 'mute') return;
+    if (key) {
+      if (Date.now() - (this.recorded.get(key) ?? 0) < EVENT_REPEAT_MS) return;
+      this.recorded.set(key, Date.now());
+    }
+    this.store.update((d) => {
+      const s = d.sessions[this.side];
+      if (s) s.chronicle = addFact(s.chronicle ?? EMPTY, text, Date.now() + this.commander.clockSkew);
+    });
+    this.onChange();
+  }
+
+  private reportFact(r: Report): string {
+    const by = r.p && this.commander.situation().ground?.landmark(r.p);
+    return `${r.by} signale : ${r.what.toLowerCase()}${r.distanceM === null ? '' : `, à ${Math.round(r.distanceM)} m`}${r.bearingDeg === null ? '' : `, azimut ${Math.round(r.bearingDeg)}`}${by ? ` (${by})` : ''}${r.hostile ? '' : ', à vérifier'}`;
+  }
+
+  /** Photographie régulière de l'équipe, puis résumé de fond : les réponses aux joueurs passent toujours avant. */
+  private keepChronicle(state: CampState, units: UnitPlaces): void {
+    const { haste } = this.pace;
+    if ((Date.now() - this.pointAt) * haste >= DIGEST_MS) {
+      this.pointAt = Date.now();
+      const { ground } = this.commander.situation();
+      const point = situationFact(sitrep(state, units), state.profile.team?.id ?? null, (p) => (p && ground?.landmark(p)) ?? null);
+      if (point !== this.lastPoint) this.record(point);
+      this.lastPoint = point;
+    }
+    // Sans attendre un moment libre : en plein combat, il ne viendrait pas. La file fait passer les réponses d'abord.
+    if (!this.digesting && digestDue(this.chronicle, (Date.now() - this.digestAt) * haste)) void this.digest(state);
+  }
+
+  private async digest(state: CampState): Promise<void> {
+    const mine = new AbortController();
+    this.digesting = mine;
+    this.digestAt = Date.now();
+    const { chronicle } = this;
+    const { callsign, nickname, team } = state.profile;
+    const turns = digestTurns(chronicle, callsign ?? nickname, team?.name ?? '');
+    try {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const { summary } = await this.brain.ask(this.side, -1, turns, digestSchema, mine.signal);
+        // Partie ou équipe changée pendant ce temps : ce résumé n'est plus à personne.
+        if (mine.signal.aborted) return;
+        const problem = digestProblem(chronicle, summary);
+        if (!problem) {
+          this.store.update((d) => {
+            const c = d.sessions[this.side]?.chronicle;
+            if (c) d.sessions[this.side]!.chronicle = { ...c, summary: summary.trim(), until: chronicle.facts.at(-1)!.at };
+          });
+          return this.log('decided', 'Mémoire de l\'événement résumée.');
+        }
+        turns.push({ role: 'user', content: `Résumé refusé : ${problem}. Recommencez.` });
+      }
+      this.log('refused', 'Résumé de la mémoire refusé deux fois : les faits sont gardés, nouvel essai plus tard.');
+    } catch (err) {
+      if (mine.signal.aborted) return;
+      if (!(err instanceof BrainError)) console.error(err);
+      this.log('error', 'Mémoire de l\'événement non résumée : les faits sont gardés, nouvel essai plus tard.');
+    } finally {
+      if (this.digesting === mine) this.digesting = null;
     }
   }
 
@@ -339,6 +435,7 @@ export class Officer {
       mission.nudges++;
       if (why === 'lost') {
         this.log('decided', `${mission.unitName} n'a pas rendu compte après ${MAX_NUDGES} relances : le commandant cesse de relancer.`);
+        this.record(`${mission.unitName}, envoyé voir ${mission.what}, n'a jamais rendu compte.`);
         continue;
       }
       if (why === 'arrived') mission.arrivedAt = now;
@@ -394,6 +491,7 @@ export class Officer {
     this.log('received', `Discord, ${m.author} : ${m.text}`);
     const silence = this.silence();
     if (silence) return this.log('refused', `Pas de réponse : ${silence}`);
+    if (roleId !== '' && m.roles.includes(roleId)) this.record(`Directive reçue sur Discord de ${quote(m.author)} : ${quote(m.text)}`);
     this.discordAsked.push({ author: m.author, text: m.text, leader: roleId !== '' && m.roles.includes(roleId) });
     this.schedule(this.pace.groupMs);
   }
@@ -522,6 +620,7 @@ export class Officer {
     }
 
     const units = this.unitPlaces();
+    this.keepChronicle(state, units);
     // Ses propres objets, périmés : rien à demander à l'orga.
     for (const { object, why } of toClean(state, units, this.settings.contactMinutes * 60_000, serverNow).slice(0, 3)) {
       if (Date.now() - (this.cleaned.get(object.id) ?? 0) < 60_000) continue;
@@ -567,13 +666,18 @@ export class Officer {
     const early = Date.now() < this.initiativeAt;
     // Accusé ou remplacé pendant l'attente : il n'y a plus rien à relancer.
     const pending = new Set(this.unacked().map((e) => e.key));
-    const events = early || !this.ready ? [] : fresh.filter((e) => !e.key.startsWith('ack:') || pending.has(e.key));
+    let events = early || !this.ready ? [] : fresh.filter((e) => !e.key.startsWith('ack:') || pending.has(e.key));
     if (early) this.events = fresh;
     const { state: before } = this.commander;
     const current = before && sitrep(before, this.unitPlaces());
     const moved = report && this.last && current ? changes(this.last, current, before.profile.team?.id ?? null) : [];
     const discord = this.discordAsked.splice(0);
     const asked = [...directives, ...messages.map((m) => m.body), ...discord.map((m) => m.text)];
+    // Une question sur le passé se traite seule : un événement tombé en même temps ferait donner des ordres. Il attend le tour suivant.
+    if (events.length && asked.length && asked.every(asksPast)) {
+      this.events = events;
+      events = [];
+    }
     // Des inconnus de Discord seuls à parler : la réponse reste sur Discord, quoi qu'ils demandent.
     const outsiders = discord.length > 0 && !directives.length && !messages.length && !events.length && !discord.some((m) => m.leader);
     const follow = this.followUps.splice(0).filter((f) => this.ready && this.missions.includes(f.mission));
@@ -609,7 +713,7 @@ export class Officer {
     this.thinking = mine;
     this.onChange();
     try {
-      const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null);
+      const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null, this.chronicle);
       const ordered = new Set<string | null>();
       /** Second essai après un refus partiel : seul l'ordre manquant est attendu. */
       let partial = false;
@@ -643,7 +747,7 @@ export class Officer {
           const now = this.commander.situation();
           if (!now.state) return;
           const ctx = { ...now, state: now.state, discord: this.channelId !== null, now: Date.now() + this.commander.clockSkew, asked: directives };
-          const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : null;
+          const barred = outsiders ? outsidersOnly(action) : moved.length && !asked.length && !events.length ? reportOnly(action) : asked.length && asked.every(asksPast) ? recapOnly(action) : null;
           const result = barred ? { refused: barred } : planAction(action, ctx);
           const extra = calm ? tooMuch(action, 'plan' in result ? result.plan : null) : null;
           if (extra) {
@@ -791,6 +895,7 @@ export class Officer {
         if (plan.path === 'orders') {
           void this.tellPeers(plan);
           this.expectReport(plan);
+          this.record(plan.text);
         }
         return 'sent';
       } catch (err) {
@@ -816,6 +921,7 @@ const unitOf = (plan: Plan) => (plan.body as { unitId: string | null }).unitId;
 /** Un point de situation informe : il ne donne ni ordre ni marqueur, même en Autonome. */
 const reportOnly = (a: Action): string | null =>
   (a.type === 'say' && (a.channel === 'team' || a.channel === 'command')) || a.type === 'none' || a.type === 'remember' ? null : 'un point de situation ne contient qu\'un message à l\'équipe';
+const recapOnly = (a: Action): string | null => (a.type === 'say' || a.type === 'none' || a.type === 'remember' ? null : 'une question sur le passé n\'appelle pas d\'ordre');
 /** Sans le rôle choisi par l'orga, Discord n'agit pas sur la partie : n'importe qui du serveur pourrait sinon y donner des ordres. */
 const outsidersOnly = (a: Action): string | null =>
   (a.type === 'say' && a.channel === 'discord') || a.type === 'none' ? null : 'un message Discord sans rôle de directive ne reçoit qu\'une réponse sur Discord';

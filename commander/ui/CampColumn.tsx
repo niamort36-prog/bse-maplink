@@ -77,6 +77,18 @@ export function CampColumn({ camp }: { camp: CampView }) {
         {!camp.journal.length && <li className="dim">Rien encore. Il répond si un joueur l'appelle par son indicatif, lui écrit en privé ou lui pose une question dans « Commandement », et réagit seul aux contacts, touchés, drapeaux et alertes.</li>}
       </ul>
       <details className="fold">
+        <summary>Mémoire de l'événement</summary>
+        {camp.chronicle.summary && <p className="small">Résumé jusqu'à {time(new Date(camp.chronicle.until).toISOString())} : {camp.chronicle.summary}</p>}
+        <ul className="rows feed">
+          {[...camp.chronicle.facts].reverse().map((f) => (
+            <li key={f.at}>
+              <span className="data dim">{time(new Date(f.at).toISOString())}</span> {f.text}
+            </li>
+          ))}
+          {!camp.chronicle.facts.length && <li className="dim">Rien encore. Les ordres, signalements, comptes rendus, pertes et drapeaux s'y notent seuls.</li>}
+        </ul>
+      </details>
+      <details className="fold">
         <summary>Ce que l'IA reçoit</summary>
         <pre className="summary" tabIndex={0}>{camp.summary}</pre>
         {camp.notes.length > 0 && <pre className="summary">{`NOTES\n${camp.notes.join('\n')}`}</pre>}

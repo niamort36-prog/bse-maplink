@@ -1,5 +1,6 @@
 import type { Flag, LiveSnapshot, MapObject, Message, Order, PlayerProfile, RevealedMember, Zone } from '@bse/shared';
 import type { LonLat } from '@web/objects/geometry';
+import type { Chronicle } from './chronicle';
 import type { Persona, Settings } from './profile';
 import type { Report } from './reports';
 
@@ -53,6 +54,8 @@ export interface CampView {
   proposals: Proposal[];
   alerts: Alert[];
   notes: string[];
+  /** Mémoire de l'événement ; seuls les derniers faits sont montrés. */
+  chronicle: Chronicle;
   /** Pourquoi il se tait en ce moment (pause, arrêt de jeu…), ou null. */
   silence: string | null;
   /** Urgence réelle à l'écran, dans un camp ou l'autre : ni initiative, ni ordre sans clic. */

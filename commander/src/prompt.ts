@@ -1,12 +1,13 @@
 import type { Message } from '@bse/shared';
 import { ICONS } from './actions';
 import type { Turn } from './brain';
+import { EMPTY, recall, type Chronicle } from './chronicle';
 import { asksStrength, employment, maneuverUnits, strength } from './forces';
 import { DOCTRINE, knownScenario, maneuver, personaText, type Settings } from './profile';
 import type { CampState } from './protocol';
 import { sharing, whoCommands } from './sharing';
 import { CHANNEL_LABEL, quote } from './summary';
-import { command, onlyInforms, tactics } from './tactics';
+import { asksRecap, command, onlyInforms, tactics } from './tactics';
 import { keywords } from './terrain/ground';
 
 /** Ce qui déclenche le tour : messages de joueurs, consigne de l'orga écrite dans la web app, événements du jeu, ou point de situation. */
@@ -46,7 +47,7 @@ export function reminders(scenario: string, asked: readonly string[], ownName: s
 }
 
 /** Tout ce que l'IA reçoit pour un tour. Pur, et ne prend que les données d'un camp. */
-export function buildTurns(state: CampState, settings: Settings, summary: string, notes: readonly string[], pending: readonly string[], request: Request, now: number, spots: readonly string[] = [], room: readonly string[] | null = null): Turn[] {
+export function buildTurns(state: CampState, settings: Settings, summary: string, notes: readonly string[], pending: readonly string[], request: Request, now: number, spots: readonly string[] = [], room: readonly string[] | null = null, chronicle: Chronicle = EMPTY): Turn[] {
   const me = state.profile.callsign ?? state.profile.nickname;
   const scenario = knownScenario(settings, now);
   const units = maneuverUnits(state, now, request.directives).length;
@@ -90,14 +91,15 @@ ${room ? `- Discord : l'équipe a aussi un salon Discord. Répondez-y par "say" 
     ...(request.changes?.length ? [`Point de situation à faire : un seul "say" en "team", 300 caractères au plus. Dites où en est l'équipe et ce qui compte maintenant, sans donner d'ordre dans ce message. Ce qui a changé depuis le dernier : ${request.changes.join(' ; ')}.`] : []),
   ];
   const topics = [...request.directives, ...request.messages.map((m) => m.body), ...(request.discord ?? []).map((m) => m.text), ...(request.events ?? [])];
-  const known = [...(topics.some(asksStrength) ? [strength(state, now)] : []), ...whoCommands(state, topics), ...reminders(scenario, topics, me)].filter(Boolean);
+  const known = [...(topics.some(asksStrength) ? [strength(state, now)] : []), ...(topics.some(asksRecap) ? ['On vous demande un bilan : un seul "say", 400 caractères au plus. Le passé vient du JOURNAL DE L\'ÉVÉNEMENT, dans l\'ordre, avec les heures utiles ; où en sont les unités vient de la SITUATION. Ni ordre, ni projet. Même si vous l\'avez déjà dit, refaites-le en entier, sans reproche.'] : []), ...whoCommands(state, topics), ...reminders(scenario, topics, me)].filter(Boolean);
+  const memory = recall(chronicle, topics, me);
   const how = tactics(settings.persona.style, topics);
   const said = state.messages.filter((m) => m.senderMembershipId === state.profile.membershipId).slice(-3).map((m) => m.body);
   const lead = command(topics, !!request.changes?.length);
   const user = `SITUATION
 ${summary}
 
-VOS NOTES
+${memory ? `JOURNAL DE L'ÉVÉNEMENT (votre mémoire de ce qui s'est passé : appuyez-vous dessus, ne redemandez pas ce qui y est déjà. La SITUATION ci-dessus dit seule où en sont les choses maintenant)\n${memory}\n\n` : ''}VOS NOTES
 ${notes.length ? notes.map((n) => `- ${quote(n)}`).join('\n') : 'aucune'}
 
 EN ATTENTE DE L'ACCORD DE L'ORGA (ne pas reproposer)

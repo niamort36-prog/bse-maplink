@@ -182,7 +182,7 @@ describe('profil et scénario', () => {
     expect(titles('Prenez le hameau.')).toEqual([]);
   });
   it('une simple question ne reçoit pas de manœuvre, une demande de décision oui', () => {
-    for (const q of ['Que fait Alpha ?', 'Où est l\'ennemi ?', 'Combien sommes-nous ?', 'Quel est votre plan ?', 'Que va faire l\'ennemi ?']) expect(onlyInforms([q]), q).toBe(true);
+    for (const q of ['Que fait Alpha ?', 'Où est l\'ennemi ?', 'Combien sommes-nous ?', 'Quel est votre plan ?', 'Que va faire l\'ennemi ?', 'Fais-nous un résumé de ce qui s\'est passé', 'Un bilan ?', 'Quelqu\'un a vérifié du côté de Bospertus ?', 'On a trouvé quoi à la lumière ?']) expect(onlyInforms([q]), q).toBe(true);
     for (const q of ['Vos ordres ?', 'Que faire ?', 'On fait quoi, on va où ?', 'Où se mettre ?', 'Où placer Bravo ?', 'On attaque ?', 'Où se mettre pour surveiller la ferme ?', 'Contact au nord']) expect(onlyInforms([q]), q).toBe(false);
     expect(onlyInforms(['Que fait Alpha ?', 'Contact ennemi signalé par Bravo-1'])).toBe(false);
     expect(onlyInforms([])).toBe(false);

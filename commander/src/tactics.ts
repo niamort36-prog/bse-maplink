@@ -148,9 +148,16 @@ export function command(asked: readonly string[], sitrep: boolean): Card[] {
   return Object.values(COMMAND).filter((c) => (sitrep && c === COMMAND.track) || c.when.test(text)).slice(0, MAX_CARDS);
 }
 
+/** « Fais-nous un résumé » : une question sur le passé, même dite comme un ordre. */
+export const asksRecap = (text: string): boolean => /\b(?:resume[rz]?|resumes|bilan|recapitule[rz]?|recap|qu est ce qui s est passe|ce qui s est passe|que s est il passe|il s est passe quoi)\b/.test(plain(text));
+
+/** Demande-t-on ce qui s'est déjà passé ? « Quelqu'un a vérifié la ferme ? » n'appelle pas d'ordre. */
+export const asksPast = (text: string): boolean =>
+  asksRecap(text) || (/\?\s*$/.test(text) && /\b(?:a|as|ont|avons|avez) (?:deja |on |t on |vous |nous )*(?:verifie|trouve|vu|entendu|fouille|reconnu|observe|identifie|perdu|pris|croise)\b/.test(plain(text)));
+
 const TO_DECIDE = /\b(?:ordres?|consignes?|faire|fait on|fais|faut il|doit on|on (?:va|part|bouge)|mettre|met on|placer|poster|installer|aller|envoyer)\b/;
 /**
  * Demande-t-on seulement une information ? Essayé avec gemma4:26b : la manœuvre du style, placée à côté de « Que fait
  * Alpha ? », le fait ordonner au lieu de répondre.
  */
-export const onlyInforms = (asked: readonly string[]): boolean => asked.length > 0 && asked.every((t) => /\?\s*$/.test(t) && (COMMAND.enemy.when.test(plain(t)) || !TO_DECIDE.test(plain(t))) && !tactics('defensive', [t]).precise);
+export const onlyInforms = (asked: readonly string[]): boolean => asked.length > 0 && asked.every((t) => asksPast(t) || (/\?\s*$/.test(t) && (COMMAND.enemy.when.test(plain(t)) || !TO_DECIDE.test(plain(t))) && !tactics('defensive', [t]).precise));

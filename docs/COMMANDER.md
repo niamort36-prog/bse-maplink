@@ -132,6 +132,9 @@ manuels publics :
   Autonome repasse en Validation.
 - Le journal dit ce que l'IA a reçu, décidé, envoyé, et ce qui a été refusé et pourquoi. « Donner une consigne au commandant » lui parle
   directement.
+- « Mémoire de l'événement » : consignes, ordres, signalements, comptes rendus, pertes et drapeaux s'y notent seuls, avec l'heure ; l'IA les
+  résume tous les quarts d'heure environ et les relit avant chaque décision. Un joueur peut demander « fais-nous le bilan ». Elle reste dans
+  `commander/data`, sur ce PC, et s'efface quand le commandant quitte la partie ou change d'équipe. En Muet, rien n'est noté.
 - Vous jouez ? « Masquer » le camp adverse, et passez-le en Autonome : ses ordres attendraient sinon un clic que vous ne voyez pas.
 
 **À dire aux joueurs**

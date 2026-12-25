@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DEFAULT_EMERGENCY_WORDS } from './emergency';
+import type { Chronicle } from './chronicle';
 import type { Persona, Settings } from './profile';
 import type { Side } from './protocol';
 
@@ -10,6 +11,8 @@ export interface SavedSession {
   token: string;
   /** Mémoire courte du commandant, pour cette partie seulement. */
   notes?: string[];
+  /** Journal de l'événement : faits datés et résumé. */
+  chronicle?: Chronicle;
   /** Fatigue estimée des joueurs, sans leurs positions. */
   effort?: Record<string, { at: number; km: number }>;
 }

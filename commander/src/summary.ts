@@ -58,7 +58,7 @@ const GAME_LABEL: Record<string, string> = { draft: 'en préparation', open: 'ou
 export const nameOf = (m: Pick<LiveMember, 'callsign' | 'nickname'>) => m.callsign || m.nickname;
 const mean = (pts: readonly LonLat[]): LonLat => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
 const at = (m: LiveMember): LonLat => [m.position!.lon, m.position!.lat];
-const clock = (iso: string | number) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+export const clock = (iso: string | number) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 /** Texte d'un joueur sur une seule ligne et sans guillemets : il ne peut ni imiter une rubrique, ni sortir de sa citation. */
 export const quote = (s: string) => `« ${s.replace(/[«»]/g, '"').replace(/\s+/g, ' ').trim()} »`;
 

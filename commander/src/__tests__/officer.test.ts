@@ -651,6 +651,7 @@ describe('étanchéité', () => {
     const turn = { azur: 0, carmin: 0 };
     answer = (prompt) => {
       const word = prompt.includes('carmin') ? 'carmin' : 'azur';
+      if (prompt.includes('NOUVEAUX FAITS')) return JSON.stringify({ summary: `résume-${word}` });
       const action = [
         { type: 'say', channel: 'team', to: null, text: `dit-${word}` },
         { type: 'remember', text: `retient-${word}` },
@@ -686,15 +687,18 @@ describe('étanchéité', () => {
       const all = own.join();
       expect(all).not.toMatch(other);
       // Le mot est bien partout où il doit être : l'essai ne passe pas à vide.
-      for (const t of ['sait', 'croit', 'voix', 'fiche', 'unité', 'joueur', 'objectif', 'marqueur', 'note', 'auteur', 'chat', 'ordre', 'contact', 'alerte', 'consigne', 'retient', 'propose', 'salon', 'membre', 'discord']) expect(all, t).toContain(`${t}-${word}`);
+      for (const t of ['sait', 'croit', 'voix', 'fiche', 'unité', 'joueur', 'objectif', 'marqueur', 'note', 'auteur', 'chat', 'ordre', 'contact', 'alerte', 'consigne', 'retient', 'propose', 'salon', 'membre', 'discord', 'résume']) expect(all, t).toContain(`${t}-${word}`);
       expect(all).toContain('Point de situation');
+      expect(all).toContain('JOURNAL DE L\'ÉVÉNEMENT');
+      expect(all).toContain('NOUVEAUX FAITS');
       expect(all).toContain('unité inconnue : U9');
       expect(all).toContain('POSITIONS CONSEILLÉES');
     }
     // Ni dans ce qui part vers l'équipe, ni dans le fil et les propositions du camp.
     for (const [side, who, other] of [['A', 'blue', 'carmin'], ['B', 'red', 'azur']] as const) {
-      const { journal: entries, proposals, notes, summary } = camps.all[side].view();
-      expect(JSON.stringify([fake.sent.filter((x) => x.who === who), posts.filter((x) => x.channelId === ROOMS[side]), entries, proposals, notes, summary])).not.toContain(other);
+      const { journal: entries, proposals, notes, summary, chronicle } = camps.all[side].view();
+      expect(chronicle.facts.length).toBeGreaterThan(0);
+      expect(JSON.stringify([chronicle, fake.sent.filter((x) => x.who === who), posts.filter((x) => x.channelId === ROOMS[side]), entries, proposals, notes, summary])).not.toContain(other);
     }
     expect(parallel.max).toBe(1);
   }, 15_000);
@@ -737,6 +741,7 @@ describe('étanchéité', () => {
     fake.io.to('blue').disconnectSockets();
     await until(() => expect(camps.all.A.commander.state!.profile.team!.name).toBe('Rouges'));
     expect(camps.all.A.view()).toMatchObject({ notes: [], journal: [], proposals: [] });
+    expect(JSON.stringify([camps.all.A.view().chronicle, store.data])).not.toContain('retiens');
   });
 });
 
@@ -794,6 +799,58 @@ describe('fatigue', () => {
     await until(() => expect(camps.all.A.commander.situation().state!.fatigue![uuid(101)]).toBe(83));
     camps.all.A.commander.saveEffort();
     expect(Object.keys(store.data.sessions.A!.effort![uuid(101)]!).sort()).toEqual(['at', 'km']);
+  });
+});
+
+describe('mémoire de l\'événement', () => {
+  const facts = () => camps.all.A.view().chronicle.facts.map((f) => f.text);
+
+  it('note seule consignes, ordres, touchés, drapeaux ; jamais une urgence réelle, ni rien en Muet', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    replies = [orderAlpha];
+    camps.all.A.talk('Tenez le pont');
+    fake.io.to('blue').emit('member:status', { membershipId: uuid(101), status: 'hit' });
+    await until(() => expect(facts().join()).toMatch(/Consigne de l'orga : « Tenez le pont »[^]*Ordre à Alpha : Tenez la position/));
+    expect(facts().join()).toContain('Homme touché');
+    expect(facts().some((f) => f.startsWith('Situation : '))).toBe(true);
+    camps.all.A.configure({ mode: 'mute' });
+    const n = facts().length;
+    tell('blue', 'Contact au nord');
+    tell('blue', 'Paul est inconscient');
+    await pause(100);
+    expect(facts()).toHaveLength(n);
+    expect(JSON.stringify(store.data)).not.toContain('inconscient');
+  });
+
+  it('à une demande de bilan, il répond sans donner d\'ordre', async () => {
+    await enter('A', 'blue', 'Faucon');
+    replies = [JSON.stringify({ reason: 'r', actions: [{ type: 'say', channel: 'team', to: null, text: 'Rien à signaler.' }, { type: 'order', unit: 'U1', text: 'Tenez.', place: null }] })];
+    fake.io.to('blue').emit('member:status', { membershipId: uuid(101), status: 'hit' });
+    tell('blue', 'Faucon, fais-nous un bilan');
+    await until(() => expect(sent('blue', 'messages')).toMatchObject([{ body: 'Rien à signaler.' }]));
+    await until(() => expect(journal().some((e) => e.kind === 'refused' && e.text.includes('question sur le passé'))).toBe(true));
+    expect(camps.all.A.view().proposals).toEqual([]);
+    // Le touché, arrivé au même moment, est traité au tour suivant.
+    const asked = (p: Prompt | undefined) => p?.messages[1]!.content.split('À TRAITER MAINTENANT')[1];
+    expect(asked(prompts[0])).not.toContain('Événement');
+    await until(() => expect(asked(prompts[1])).toContain('Événement : Homme touché'));
+  });
+
+  it('se résume en fond, sert à la décision suivante et survit à un redémarrage', async () => {
+    await enter('A', 'blue', 'Faucon');
+    let bad = true;
+    answer = (p) => {
+      if (!p.includes('NOUVEAUX FAITS')) return say('Compris.');
+      const text = bad ? 'À 03:33, victoire.' : 'Le pont a tenu.';
+      bad = false;
+      return JSON.stringify({ summary: text });
+    };
+    for (const t of ['un', 'deux', 'trois']) camps.all.A.talk(`Consigne ${t}`);
+    await until(() => expect(camps.all.A.view().chronicle.summary).toBe('Le pont a tenu.'));
+    camps.all.A.talk('Et maintenant ?');
+    await until(() => expect(prompts.at(-1)!.messages[1]!.content).toMatch(/JOURNAL DE L'ÉVÉNEMENT[^]*Le pont a tenu\.[^]*Et maintenant/));
+    expect(new Store(join(dir, 'state.json')).data.sessions.A!.chronicle!.summary).toBe('Le pont a tenu.');
   });
 });
 
