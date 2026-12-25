@@ -1,0 +1,101 @@
+import { plain } from './emergency';
+import type { Style } from './profile';
+
+/*
+ * Procédures tirées de manuels militaires publics, résumées et adaptées à l'airsoft : ni armement, ni explosifs, ni rien
+ * qui dépasse le jeu. Le code choisit la fiche ; tout donner à chaque appel noierait la demande. Sources :
+ *   RFT  Précis de tactique générale, RFT 3.2.1, armée de Terre (CDEC), 2022
+ *   TTA  TTA 150 titre IV, Le combat PROTERRE en milieu ouvert, armée de Terre, 2012
+ *   RH   Ranger Handbook, SH 21-76, US Army, 2000
+ */
+
+interface Card {
+  title: string;
+  /** Début de mots, sans accents, qui appellent cette fiche. */
+  when: RegExp;
+  source: string;
+  text: string;
+}
+
+/** Du plus pressant au plus général : les premières trouvées l'emportent. */
+export const CARDS = {
+  contact: {
+    title: 'Pris à partie',
+    when: /\b(?:sous le feu|on nous tire|nous tirent|ca tire|pris a partie|accroche|au contact|embusques|tombes? dans une embuscade)\b/,
+    source: 'RH 6-8, Battle Drill 2 ; TTA, réagir à une embuscade',
+    text: 'L\'unité prise à partie se met à couvert et riposte sur place. Demandez-lui où est l\'ennemi et combien ils sont. Une autre unité cherche un flanc par un chemin couvert. Si l\'ennemi est trop fort, faites décrocher.',
+  },
+  withdraw: {
+    title: 'Décrocher',
+    when: /\b(?:decroche\w*|repli\w*|recul\w*|deborde[es]?|encercle\w*|trop nombreux|submerge\w*|evacue\w*)\b/,
+    source: 'RH 6-9, Battle Drill 3 ; TTA, surveiller, composante « se replier »',
+    text: 'Jamais tous en même temps : une unité couvre pendant que l\'autre recule jusqu\'à un point que vous nommez, puis on inverse. Changez de direction une fois hors de vue. Regroupement au point fixé, on se compte, on rend compte.',
+  },
+  ambush: {
+    title: 'Embuscade',
+    when: /\b(?:embuscade|embusque[rz]?|piege\w*|intercept\w*)\b/,
+    source: 'RH 5-14 à 5-19',
+    text: 'Position cachée au bord d\'un passage obligé, de préférence sur le flanc de l\'ennemi. Un guetteur de chaque côté prévient. Personne ne tire avant le signal du chef, quand le gros du groupe ennemi est engagé dans le passage. Tir court, puis repli par un chemin reconnu vers un point de regroupement déjà fixé.',
+  },
+  hold: {
+    title: 'Tenir un point',
+    when: /\b(?:teni[rz]|defend(?:re|ez|ons)|defense|protege[rz]?|garde[rz]|etre attaque|attaquent|(?:nous|ennemi) attaque|arrivent sur|menace\w*)\b/,
+    source: 'TTA, mission tenir ; RFT p. 20',
+    text: 'Deux échelons : une unité avancée qui voit arriver et prévient, une autre en appui derrière, qui sert aussi de réserve. Surveillez tous les accès, d\'abord le plus dangereux. Laissez l\'ennemi s\'épuiser, puis contre-attaquez court et revenez. Prévoyez une position de rechange et un chemin de repli.',
+  },
+  attack: {
+    title: 'Attaquer un point',
+    when: /\b(?:(?<!(?:etre|nous|ennemi) )attaqu(?:e[rz]?|ons)|assaut|prendre|prenez le (?:drapeau|hameau|point)|prise de|capture[rz]?|reprendre|reprenez|empare\w*|offensive|conquer\w*)\b/,
+    source: 'RFT p. 20 et 135-136 ; RH 5-16',
+    text: 'Trois temps. Ouvrir : une unité en appui, à couvert, prend le contact et fixe l\'ennemi de face. Frapper : l\'autre arrive par le flanc, par un chemin caché, tous les efforts sur un seul point. Parer : le point pris, on se met aussitôt en garde vers où l\'ennemi peut revenir. L\'appui cesse de tirer quand l\'assaut arrive.',
+  },
+  block: {
+    title: 'Interdire un passage',
+    when: /\b(?:interdi(?:re|sez)|bloque[rz]?|barre[rz]?|empeche[rz]?|coupe[rz]? la (?:route|voie)|boucle[rz]?)\b/,
+    source: 'TTA, missions interdire et boucler',
+    text: 'Placez l\'unité en avant du passage, pas dessus, pour gagner du temps. Gardez une réserve en arrière et un chemin de repli. Mission courte : dites jusqu\'à quand.',
+  },
+  recon: {
+    title: 'Reconnaître et surveiller',
+    when: /\b(?:reconn\w*|eclair\w*|surveill\w*|observ\w*|renseign\w*|verifie[rz]?|espion\w*|guet\w*)\b/,
+    source: 'RH 5-6 ; TTA, surveiller et éclairer',
+    text: 'Voir sans être vu et sans engager le combat. Observer de loin, à couvert, à l\'écart du point le plus visible, et bouger le moins possible près de l\'ennemi. Dites ce que vous voulez savoir : combien, où, que font-ils. Compte rendu régulier, même « rien à signaler ». Une unité repérée change de place.',
+  },
+  support: {
+    title: 'Appuyer',
+    when: /\b(?:appu(?:i|ie|ies|yer|yez)|couvr(?:ir|ez)|soutien|soutenir|soutenez|renfort\w*)\b/,
+    source: 'TTA, mission appuyer',
+    text: 'L\'unité en appui voit à la fois l\'objectif et les amis, et reste abritée. L\'unité appuyée lui dit où elle est. L\'appui s\'arrête ou se déplace dès que les amis approchent de l\'objectif.',
+  },
+  move: {
+    title: 'Se déplacer',
+    when: /\b(?:avance[rz]?|progress\w*|deplace\w*|rejoin\w*|rejoignez|traverse[rz]?|bouge[rz]?|itineraire|passer par)\b/,
+    source: 'RH 4-2 à 4-4',
+    text: 'Contact improbable : on avance groupé et vite. Contact possible : une équipe loin devant, le reste derrière, à vue. Contact probable, ou terrain découvert à traverser : par bonds, une équipe bouge pendant que l\'autre la couvre. Donnez toujours un point de regroupement.',
+  },
+  order: {
+    title: 'Bien commander',
+    when: /\b(?:strateg\w*|tactiqu\w*|organis\w*)\b/,
+    source: 'RFT p. 20 à 24 ; RH 5-1',
+    text: 'Un effort principal, le reste à l\'économie : vouloir être partout, c\'est n\'être fort nulle part. Gardez de quoi réagir à l\'imprévu. Plan simple : qui, où, pour quoi faire, que faire si ça tourne mal. Confirmez ce que vous croyez savoir avant d\'engager tout le monde.',
+  },
+} satisfies Record<string, Card>;
+type Topic = keyof typeof CARDS;
+
+/** Ce que chaque style a le plus de chances de faire, quand la demande ne dit rien de précis. */
+const USUAL: Record<Style, readonly Topic[]> = { defensive: ['hold', 'order'], offensive: ['attack', 'order'], resistant: ['recon', 'withdraw'], guerrilla: ['ambush', 'withdraw'] };
+const MAX_CARDS = 2;
+
+/** Fiches que la demande appelle ; à défaut, celles du style. Essayé : une fiche de plus, hors sujet, affaiblit la bonne. */
+export function tactics(style: Style, asked: readonly string[]): { precise: boolean; cards: Card[] } {
+  const text = asked.map(plain).join(' ');
+  const called = (Object.keys(CARDS) as Topic[]).filter((t) => CARDS[t].when.test(text));
+  return { precise: called.length > 0, cards: (called.length ? called : USUAL[style]).slice(0, MAX_CARDS).map((t) => CARDS[t]) };
+}
+
+const TO_DECIDE = /\b(?:ordres?|consignes?|faire|fait on|fais|faut il|doit on|on (?:va|part|bouge)|mettre|met on|placer|poster|installer|aller|envoyer)\b/;
+/**
+ * Demande-t-on seulement une information ? Essayé avec gemma4:26b : la manœuvre du style, placée à côté de « Que fait
+ * Alpha ? », le fait ordonner au lieu de répondre.
+ */
+export const onlyInforms = (asked: readonly string[]): boolean => asked.length > 0 && asked.every((t) => /\?\s*$/.test(t) && !TO_DECIDE.test(plain(t)) && !tactics('defensive', [t]).precise);

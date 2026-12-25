@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import iconFiles from '../../../web/src/generated/icon-files.json';
 import { buildCatalog } from '@web/icons/catalog';
 import { bearing, destination, distance, type LonLat } from '@web/objects/geometry';
-import { ICONS, planAction, planProblem, type Action, type Context } from '../actions';
+import { ICONS, planAction, planProblem, sendsIndoors, type Action, type Context } from '../actions';
 import { DEFAULT_EMERGENCY_WORDS, isEmergency } from '../emergency';
 import { limitsOf } from '../limits';
+import { CARDS, onlyInforms, tactics } from '../tactics';
 import { calls, DEFAULT_SETTINGS, knownScenario, maneuver, personaText, settingsSchema } from '../profile';
 import { reminders } from '../prompt';
 import type { CampState } from '../protocol';
@@ -153,6 +154,23 @@ describe('profil et scénario', () => {
     expect(say(6)[2]).toMatch(/^2 unités cachées en « observation ».*les 4 autres à couvert/);
     for (const n of [1, 2, 6]) expect(new Set(say(n)).size).toBe(4);
     expect(say(1).join()).not.toMatch(/autre/);
+  });
+  it('procédures : la fiche de la situation d\'abord, celles du style à défaut', () => {
+    const titles = (text: string, style: 'defensive' | 'guerrilla' = 'defensive') => tactics(style, [text]).cards.map((c) => c.title);
+    expect(titles('Alpha est sous le feu, on se replie !')).toEqual(['Pris à partie', 'Décrocher']);
+    expect(titles('Où se mettre pour surveiller la ferme ?')).toEqual(['Reconnaître et surveiller']);
+    expect(titles('Attaquez le hameau')).toEqual(['Attaquer un point']);
+    expect(titles('Le drapeau va être attaqué')).toEqual(['Tenir un point']);
+    expect(titles('Vos ordres ?')).toEqual(['Tenir un point', 'Bien commander']);
+    expect(titles('Vos ordres ?', 'guerrilla')).toEqual(['Embuscade', 'Décrocher']);
+    // Une fiche ne doit ni pousser dans un bâtiment, ni être prise pour une urgence si l'IA la reprend.
+    for (const c of Object.values(CARDS)) expect([sendsIndoors(c.text), isEmergency(c.text, DEFAULT_EMERGENCY_WORDS), c.text.length < 450], c.title).toEqual([false, false, true]);
+  });
+  it('une simple question ne reçoit pas de manœuvre, une demande de décision oui', () => {
+    for (const q of ['Que fait Alpha ?', 'Où est l\'ennemi ?', 'Combien sommes-nous ?', 'Quel est votre plan ?']) expect(onlyInforms([q]), q).toBe(true);
+    for (const q of ['Vos ordres ?', 'Que faire ?', 'On fait quoi, on va où ?', 'Où se mettre ?', 'Où placer Bravo ?', 'On attaque ?', 'Où se mettre pour surveiller la ferme ?', 'Contact au nord']) expect(onlyInforms([q]), q).toBe(false);
+    expect(onlyInforms(['Que fait Alpha ?', 'Contact ennemi signalé par Bravo-1'])).toBe(false);
+    expect(onlyInforms([])).toBe(false);
   });
   it('rappelle à côté de la question ce que le briefing en dit', () => {
     const scenario = 'Prendre le hameau. Les Rouges sont 8.\nUne bombe est sous le pont\nFaucon commande les Bleus.';

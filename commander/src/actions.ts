@@ -237,7 +237,7 @@ function plan(a: Action, ctx: Context): Plan {
       // Le joueur lit le texte et suit la carte : les deux doivent dire la même chose. 500 m : on peut surveiller un lieu d'un peu loin.
       const elsewhere = p && !staysPut(ctx, a.place!) ? (ctx.ground?.otherPlace(a.text, p, inside ? 400 : 500) ?? null) : null;
       if (elsewhere) refuse(inside ? `le texte parle de « ${elsewhere} », mais ce bâtiment ouvert est ailleurs : aucun n'est ouvert là-bas` : `le texte parle de « ${elsewhere} », mais le lieu donné en est à plus de 500 m : prenez le L ou le P de cet endroit`);
-      const warn = !p ? '' : inside ? ` Seul bâtiment permis : ${ctx.ground!.landmark(p) ?? 'celui marqué sur la carte'}.` : ctx.ground?.nearClosed(p) ? ' N\'entrez dans aucun bâtiment.' : '';
+      const warn = !p ? '' : inside ? ` Seul bâtiment permis : ${ctx.ground!.landmark(p) ?? 'celui marqué sur la carte'}.` : ctx.ground?.nearClosed(p) && !plain(a.text).includes('entrez dans aucun batiment') ? ' N\'entrez dans aucun bâtiment.' : '';
       const body = words(a.text.trim() && a.text.trim() + warn, MAX_TEXT, 'ordre');
       return {
         ...base,

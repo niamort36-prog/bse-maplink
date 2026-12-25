@@ -59,6 +59,17 @@ Le terrain (IGN et relief) est alors téléchargé et analysé, puis gardé sur 
   « Il croit à tort » (jamais sur la sécurité).
 - **Initiatives** : temps entre deux points de situation, et durée de vie d'un contact non confirmé.
 
+**Procédures militaires.** L'IA s'appuie sur dix fiches courtes : pris à partie, décrocher, embuscade, tenir, attaquer, interdire, reconnaître,
+appuyer, se déplacer, bien commander. Le code lui donne celle que la demande appelle (« Prenez le hameau » → attaquer), sinon celles de son
+style. Rien à régler ; elles sont dans `commander/src/tactics.ts`. Ce sont des résumés adaptés à l'airsoft, sans armement ni explosifs, tirés de
+manuels publics :
+
+- [Précis de tactique générale](https://www.terre.defense.gouv.fr/sites/default/files/ccf/RFT%203-2-1%20-%20Pr%C3%A9cis%20de%20tactique%20g%C3%A9n%C3%A9rale%202022.pdf),
+  RFT 3.2.1, armée de Terre, 2022 ;
+- [TTA 150 titre IV, Le combat PROTERRE en milieu ouvert](https://cdn.shopify.com/s/files/1/0024/4963/7442/files/TTA150TIVPROTERRE2012.pdf),
+  armée de Terre, 2012 (copie hébergée par un tiers) ;
+- [Ranger Handbook](https://www.atu.edu/rotc/docs/3_21-76_Ranger_HB.pdf), SH 21-76, US Army, 2000 (une édition plus récente existe).
+
 ## 5. Pendant la partie
 
 | Mode | Effet |

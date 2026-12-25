@@ -6,12 +6,13 @@ import { DOCTRINE, type Style } from '../profile';
 import type { Limits } from '../protocol';
 import { BUILDING, WATER, type Grid } from './grid';
 import { cardinal, centerOf, choosePlaces, describeSpot, placeTitle, settingAt, type Place } from './places';
-import { findPositions, type Position, type Spot } from './positions';
+import { findPositions, type Position, type PositionKind, type Spot } from './positions';
 import type { Terrain } from './terrain';
 
 const REFRESH_MS = 15_000;
 const MAX_TARGETS = 3;
-const WATCH = /\b(?:surveill|observ|guet|garder un oeil)/;
+/** Genre de position demandé en toutes lettres. */
+const ASKED_KIND: ReadonlyArray<[RegExp, PositionKind]> = [[/\b(?:embuscade|embusque|piege)/, 'embuscade'], [/\b(?:surveill|observ|guet|garder un oeil)/, 'observation']];
 /** Distance à un bâtiment interdit en dessous de laquelle un ordre le rappelle. */
 const WARN_M = 50;
 
@@ -91,9 +92,9 @@ export class Ground {
       this.positionsKey = positionsKey;
       this.computedAt = now;
       const taken = new Set<string>();
-      const watch = this.focus?.texts.some((t) => WATCH.test(plain(t))) ?? false;
+      const first = ASKED_KIND.find(([words]) => this.focus?.texts.some((t) => words.test(plain(t))))?.[1] ?? null;
       this.positions = targets
-        .flatMap((target) => findPositions(grid, { target, units: anchors.units, contacts: anchors.contacts, mask: this.mask, maxSlope: this.maxSlope, style, standoffM: DOCTRINE[style].standoffM, all: this.focus !== null && target === targets[0], watch }))
+        .flatMap((target) => findPositions(grid, { target, units: anchors.units, contacts: anchors.contacts, mask: this.mask, maxSlope: this.maxSlope, style, standoffM: DOCTRINE[style].standoffM, all: this.focus !== null && target === targets[0], first }))
         .filter((p) => !taken.has(p.id) && taken.add(p.id));
     }
     if (this.focus) this.held = true;

@@ -2198,3 +2198,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Discord facultatif, un salon privé par camp : n'y partent que les textes de l'IA, et seul un rôle choisi y donne des directives. Dit dans les
   règles de confidentialité.
 - Écarté pour cette version : corriger le terrain à la main, ouvrir la web app depuis un autre appareil, voix, images, hébergement sur la VM.
+
+## D146 — Commandant IA : procédures militaires
+
+- Demande du propriétaire : s'appuyer sur de vraies procédures. Dix fiches résumées de manuels publics (sources dans docs/COMMANDER.md), adaptées
+  à l'airsoft, sans armement ni explosifs. Aucun texte recopié : seulement les principes, avec la page d'origine.
+- Le code choisit une ou deux fiches selon la demande. Tout donner, ou en ajouter une hors sujet, affaiblit la bonne (essayé).
+- Comparé avec et sans fiches, sur les mêmes appels au vrai modèle : net pour « pris à partie » et « attaquer » (fixer de face, passer par le
+  flanc), plus faible pour l'embuscade, presque nul pour tenir et reconnaître, que l'IA faisait déjà bien.
+- Une simple question (« Que fait Alpha ? ») ne reçoit ni manœuvre ni fiche : l'IA donnait des ordres au lieu de répondre.
