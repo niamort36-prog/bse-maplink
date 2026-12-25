@@ -143,10 +143,13 @@ manuels publics :
   du joueur sur la carte**, marqué « à vérifier », et une seule unité va voir. S'il manque la distance ou l'azimut, l'IA les demande.
 - Envoyés voir quelque chose : répondez dans « Équipe », sans l'appeler. Il demande ce que vous voyez à votre arrivée, relance toutes les 2 min
   (3 messages au plus), et attend si vous écrivez « attendez ». « Bien reçu » ne compte pas comme un compte rendu.
-- Tout ce qui s'écrit dans « Équipe » est trié par l'IA. Elle répond sans être appelée si la situation le demande : contact, embuscade, demande de tir, civils, « touché » sous le feu, équipe coincée, piège, drone, équipe perdue,
+- Tout ce qui s'écrit dans « Équipe » est trié par l'IA. Elle répond sans être appelée si la situation le demande : contact, embuscade,
+  demande de tir, civils, « touché » sous le feu, équipe coincée, piège, drone, équipe perdue,
   munitions, brouillage, ennemi en approche, tireur isolé, prisonnier, intrusion radio, véhicule en panne, chef hors combat, carte fausse, homme épuisé,
-  documents ennemis trouvés, position dite en clair, poste abandonné, dispute, tir trop près ou entre alliés. Elle se tait quand deux unités
+  documents ennemis trouvés, position dite en clair, poste abandonné, dispute, tir trop près ou entre alliés, micro ouvert. Elle se tait quand deux unités
   se débrouillent entre elles (« en place », « je bouge », prêt de matériel).
+- Nommez les lieux comme sur la carte : si le marqueur « Clocher » existe, « deux ennemis au clocher » y est marqué. Sinon, elle demande la
+  distance et la direction. Joueur seul et perdu : restez à votre repère, elle ne vous envoie personne d'elle-même.
 - « Tracez-nous une zone à tenir », « mettez les axes d'attaque sur la carte » : il dessine zones, cercles, flèches. Un ordre d'attaque avec un lieu
   trace son axe tout seul. Ses zones durent 30 min ; ce ne sont pas des zones officielles, que seul l'orga peut créer.
 - **Demande de tir** : il refuse tant que vous n'avez pas dit qui c'est (« identifiés, ce sont des ennemis »). Vous pouvez toujours riposter.

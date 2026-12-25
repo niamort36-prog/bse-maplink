@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { Message } from '@bse/shared';
 import type { Turn } from './brain';
-import type { Kind } from './cases';
-import { CARDS, isCard, type CardId } from './doctrine';
-import { HAZARDS, plain, type HazardId } from './emergency';
+import { kindsOf, type Kind } from './cases';
+import { CARDS, isCard, nearEnemy, type CardId } from './doctrine';
+import { HAZARDS, isGameWound, plain, type HazardId } from './emergency';
 import { quote } from './summary';
 
 /*
@@ -34,7 +34,7 @@ const KNOWN: Record<string, { kind: Kind; when: string }> = {
 };
 
 const EXTRA: Record<string, string> = {
-  rien: 'rien à faire pour le commandant : deux unités se débrouillent seules (en place, je bouge, reçu, je te couvre, endroit nettoyé, un bruit que l\'un demande à l\'autre de vérifier, prêt de matériel ou de billes en trop, un soigneur appelé par son camarade, où est ton marqueur), bavardage SANS information et sans dire où l\'on est posé, micro ouvert par erreur, doute levé par celui qui l\'avait (« ah non c\'est un bâton »)',
+  rien: 'rien à faire pour le commandant : deux unités se débrouillent seules (en place, je bouge, reçu, je te couvre, endroit nettoyé, un bruit que l\'un demande à l\'autre de vérifier, prêt de matériel ou de billes en trop, un soigneur appelé par son camarade, où est ton marqueur), bavardage SANS information et sans dire où l\'on est posé, doute levé par celui qui l\'avait (« ah non c\'est un bâton »)',
   autre: 'on vous parle ou on vous pose une question, et aucune autre ligne ne convient',
 };
 /** Dangers réels : le code s'en charge, l'IA ne répond pas. */
@@ -80,7 +80,7 @@ const SEEN = /\b(?:ennemi\w*|adversaires?|adverses?|hostiles?|armes?|contacts?|t
 /** Petites affaires entre deux unités : matériel, appli, rendez-vous. Elles se règlent sans le commandant s'il n'est pas appelé. */
 const SMALL: readonly CardId[] = ['appli', 'materiel', 'ravitaillement', 'canal', 'mesure', 'convoi', 'repos', 'effectif', 'photo', 'position_fausse'];
 export const theirs = (id: CardId, body: string, called: boolean) =>
-  !called && BETWEEN.test(plain(body)) && (SMALL.includes(id) || (['contact', 'inconnu'].includes(id) && !SEEN.test(plain(body))));
+  !called && BETWEEN.test(plain(body)) && (SMALL.includes(id) || (['contact', 'inconnu', 'extraction', 'objectif_pris'].includes(id) && !SEEN.test(plain(body))));
 
 export type Sorted = { real: 'urgence' | HazardId } | { kind: Kind } | { card: CardId; lieu: string | null } | { none: true } | { other: true };
 export function sorted(id: string, lieu: string | null): Sorted {
@@ -88,4 +88,41 @@ export function sorted(id: string, lieu: string | null): Sorted {
   if (id in KNOWN) return { kind: KNOWN[id]!.kind };
   if (isCard(id)) return { card: id, lieu };
   return id === 'rien' ? { none: true } : { other: true };
+}
+
+/** Le tri peut se tromper : ces mots-là sont toujours entendus. */
+const GRAVE: readonly Kind[] = ['trap', 'casualty', 'trapped', 'lost'];
+export type Settled = { real: 'urgence' | HazardId } | { kinds: Kind[] } | { card: CardId; lieu: string | null } | { other: true };
+/** La réponse du modèle pour le message `n`, corrigée par ce que le code sait. null : le modèle n'a rien dit, les mots clés décident. */
+export function settled(tri: ReadonlyArray<{ n: number; lieu: string | null; id: string }>, n: number, body: string, called: boolean, state: Parameters<typeof nearEnemy>[0]['s']): Settled | null {
+  const row = tri.find((x) => x.n === n);
+  if (!row) return null;
+  const shared = lead(tri);
+  const words = kindsOf(body);
+  let s = sorted(row.id, row.lieu);
+  if (shared && shared.n !== n && !('real' in s)) s = { none: true };
+  // Les mots de l'urgence sont déjà passés : ici, « blessé » parle de cartes médicales ou de chrono, donc du jeu.
+  if ('real' in s && s.real === 'urgence' && isGameWound(body)) s = { card: /\b(?:evacu\w*|vehicule)\b/.test(plain(body)) ? 'evacuation' : 'soin', lieu: null };
+  if ('real' in s) return s;
+  if ('card' in s) {
+    // Celui qui appelle le commandant pour dire ce qu'il voit ne bavarde pas.
+    if (s.card === 'bavardage_info' && called) s = { card: 'contact', lieu: s.lieu };
+    const risky = ['ravitaillement', 'materiel', 'mesure'].includes(s.card) && !called ? nearEnemy({ s: state }, body) : null;
+    if (risky) return { card: 'rdv_dangereux', lieu: risky };
+    if (theirs(s.card, body, called)) s = { none: true };
+    // Une grenade là où il y a des civils : les civils d'abord.
+    else if ((s.card === 'grenade' || s.card === 'frappe') && words.includes('civil')) return { kinds: ['civil'] };
+    // Touché et sous le feu : la marche à suivre des touchés dit aussi quoi faire du blessé et du medic.
+    else if (s.card === 'embuscade' && words.includes('casualty')) return { kinds: ['casualty'] };
+    // Il en demande, il n'en offre pas.
+    // « Black sur les fumigènes, red sur les billes » n'est qu'un problème, pas une surcharge.
+    else if ((s.card === 'ravitaillement' && words.includes('ammo')) || (s.card === 'surcharge' && words.length === 1 && words[0] === 'ammo')) return { kinds: ['ammo'] };
+    // « Six hommes vont vers le point rouge » : vu, mais surtout en marche vers nous.
+    else if (s.card === 'contact' && words.includes('threat')) return { kinds: ['threat'] };
+    else return s;
+  }
+  if ('kind' in s) return { kinds: [...new Set([s.kind, ...(['casualty', 'trapped', 'lost'].includes(s.kind) ? words.filter((k) => k === 'threat') : [])])] };
+  // « Rien » écarte un faux signal des mots clés, sauf quand quelqu'un est en danger.
+  if ('none' in s) return words.some((k) => GRAVE.includes(k)) ? { kinds: words } : { kinds: [] };
+  return { other: true };
 }

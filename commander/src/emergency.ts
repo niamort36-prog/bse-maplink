@@ -61,7 +61,7 @@ export const HAZARDS = {
   },
   lieu_dangereux: {
     when: 'RÉEL : un ENDROIT est dangereux pour de vrai : nid de frelons ou guêpes, plancher ou mur qui cède, trou, verre, fil électrique',
-    re: /\b(?:frelons?|guepes?|nid d abeilles)\b|\b(?:plancher|sol|escalier|plafond|toit|mur|charpente)\b.{0,60}\b(?:craque\w*|cede\w*|effondr\w*|ecroul\w*|s affaisse\w*)\b/,
+    re: /\b(?:frelons?|guepes?|nid d abeilles)\b|\b(?:plancher|sol|escalier|plafond|toit|mur|charpente)\b.{0,60}\b(?:craque\w*|cede\w*|s effondr\w+|(?:est|sont|vient de) (?:s )?(?:effondr|ecroul)\w+|s ecroul\w+|s affaisse\w*)\b/,
     stop: false, label: 'Endroit interdit', radiusM: 30,
     say: 'Danger réel là où est {qui}, ce n\'est pas du jeu : endroit interdit à tous pour la journée. Il est marqué sur la carte. {qui}, faites sortir tout le monde, restez à l\'écart et prévenez l\'orga. Quelqu\'un est-il touché ?',
   },

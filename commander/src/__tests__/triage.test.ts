@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { around, type Case, type Env } from '../cases';
 import { CARDS, handleCard, nearEnemy, type CardId } from '../doctrine';
 import { DEFAULT_EMERGENCY_WORDS, hazardOf, isEmergency, plain } from '../emergency';
-import { lead, sorted, theirs, triageSchema, triageTurns } from '../triage';
+import { lead, settled, sorted, theirs, triageSchema, triageTurns } from '../triage';
 import { CENTER, marker, member, message, NOW, state, uuid } from './helpers';
 
 const real = (t: string) => isEmergency(t, DEFAULT_EMERGENCY_WORDS);
@@ -18,7 +18,7 @@ describe('dangers réels', () => {
     ] as const) expect(hazardOf(body), body).toBe(id);
   });
   it('ni la guerre du jeu, ni un danger passé', () => {
-    for (const body of ['On est sous le feu', 'Ouvrez le feu', 'Cessez le feu', 'On a de la buée dans les lunettes', 'On les a vus en passant près du pont', 'Le promeneur est parti', 'Pas d\'orage prévu', 'Le feu est éteint', 'L\'ennemi tient le toit', 'Il tire à travers le mur']) expect(hazardOf(body), body).toBeNull();
+    for (const body of ['On est sous le feu', 'Ouvrez le feu', 'Cessez le feu', 'On a de la buée dans les lunettes', 'On les a vus en passant près du pont', 'Le promeneur est parti', 'Pas d\'orage prévu', 'Le feu est éteint', 'L\'ennemi tient le toit', 'Il tire à travers le mur', 'Deux gars au sol près de la grange effondrée']) expect(hazardOf(body), body).toBeNull();
   });
   it('blessé reste réel dans le doute ; seuls les mots du jeu lèvent ce doute-là', () => {
     for (const t of ['On a un blessé', 'Il saigne du nez', 'Coup de chaud pour Paul', 'Il s\'est tordu la cheville', 'Blessé avec sa carte médicale, il est inconscient', 'Bandage de jeu posé, mais il a fait un malaise']) expect(real(t), t).toBe(true);
@@ -53,22 +53,56 @@ describe('tri', () => {
   });
 });
 
+describe('tri corrigé par le code', () => {
+  const via = (id: string, body: string, called = true) => settled([{ n: 1, lieu: null, id }], 1, body, called, state());
+  it('un véhicule à l\'arrêt est un ennemi vu, ni un bavardage ni une approche', () => {
+    expect(via('bavardage_info', 'Vautour, Alpha-1. Un SUV noir stationné près du pont, direction Nord. Deux joueurs adverses fument à côté.')).toEqual({ card: 'contact', lieu: null });
+    expect(via('contact', 'Vautour, un pickup adverse approche du QG, direction Nord')).toEqual({ kinds: ['threat'] });
+    expect(via('bavardage_info', 'Ouais Bravo, au fait j\'ai vu trois types au pont', false)).toEqual({ card: 'bavardage_info', lieu: null });
+  });
+  it('plus de billes ni de fumigènes : un manque de munitions, pas une surcharge', () => {
+    expect(via('surcharge', 'Vautour, Black sur les fumigènes et Red sur les billes. Sans ravitaillement dans 10 min, on décroche.')).toEqual({ kinds: ['ammo'] });
+  });
+  it('« en place » entre deux unités ne regarde qu\'elles', () => {
+    expect(via('extraction', 'Hotel-2 de Foxtrot-2, en place sur la grange effondrée.', false)).toEqual({ kinds: [] });
+  });
+  it('« rien » n\'efface jamais un touché ; sans réponse du modèle, les mots clés décident', () => {
+    expect(via('rien', 'Un homme touché, il faut un medic')).toMatchObject({ kinds: ['casualty'] });
+    expect(settled([], 1, 'Bonjour', true, state())).toBeNull();
+  });
+});
+
 describe('fiches de doctrine', () => {
   const unit = (n: number, name: string, symbol = 'infantry'): LiveUnit => ({ ...state().live!.units[0]!, id: uuid(n), name, symbol, leaderMembershipId: null });
   const at = (deg: number, m: number) => {
     const [lon, lat] = destination(CENTER, deg, m);
     return { ...member(1).position!, lon, lat };
   };
-  const run = (id: CardId, body: string, lieu: string | null = null) => {
+  const run = (id: CardId, body: string, lieu: string | null = null, report: Case['report'] = null) => {
     const s = state();
     const units = [unit(1, 'Alpha'), unit(2, 'Bravo'), unit(3, 'Medic', 'medic')];
     s.live = { ...s.live!, units, members: units.map((u, i) => member(i + 1, { callsign: `${u.name}-1`, unitId: u.id, position: at(90 * i, i * 100) })) };
     s.objects = [marker(1, destination(CENTER, 90, 300), { label: 'Usine', style: { ...marker(1, CENTER).style, affiliation: 'friend' } })];
     const who = s.live.members[0]!;
-    const c: Case = { m: { ...message(1, body), senderMembershipId: who.membershipId, senderName: 'Alpha-1' }, kinds: [], unit: units[0]!, report: null, card: { id, lieu } };
+    const c: Case = { m: { ...message(1, body), senderMembershipId: who.membershipId, senderName: 'Alpha-1' }, kinds: [], unit: units[0]!, report, card: { id, lieu } };
     const e: Env = { s, now: NOW, ref: (u) => `U${units.findIndex((x) => x.id === u.id) + 1}`, landmark: () => null, mark: () => 'M1', rally: () => ({ ref: 'P9', name: 'le bois' }), taken: new Set() };
     return handleCard(id, lieu, c, e, around(c, e));
   };
+
+  it('un ennemi vu à un lieu connu de la carte y est marqué, jamais sur celui qui parle', () => {
+    expect(run('contact', 'Un camion garé près de l\'usine, deux adversaires à côté', 'l\'usine').draw).toMatchObject([{ action: { affiliation: 'hostile', label: 'Véhicule ennemi' }, points: [destination(CENTER, 90, 300)] }]);
+    expect(run('contact', 'Un camion garé près du pont, deux adversaires à côté', 'pont').draw).toEqual([]);
+    const report = { id: uuid(9), at: NOW, what: 'Contact', hostile: true, by: 'Alpha-1', byId: uuid(1), distanceM: 50, bearingDeg: 0, p: CENTER };
+    expect(run('contact', 'Deux adversaires à 50 m au nord, près de l\'usine', 'l\'usine', report).draw).toEqual([]);
+  });
+
+  it('joueur perdu : rassuré par le code, avec la direction des siens, sans promesse de secours', () => {
+    const h = run('perdu', 'Je me suis perdu, je suis près d\'un tas de bûches');
+    expect(h).toMatchObject({ direct: true, fact: null });
+    expect(h.fallback).toMatch(/pas de panique.*Bravo est à 100 m/);
+    expect(CARDS.enigme.ban.re.test(plain('À 9 minutes du décompte, sortez'))).toBe(true);
+    expect(CARDS.enigme.ban.re.test(plain('À 3 minutes de la fin, sortez'))).toBe(false);
+  });
 
   it('une distance demandée est calculée et dite par le code', () => {
     const h = run('mesure', 'Azimut et distance jusqu\'à l\'usine ?', 'l\'usine');

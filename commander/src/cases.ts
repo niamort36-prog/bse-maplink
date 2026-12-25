@@ -31,7 +31,8 @@ const TESTS: Record<Kind, (body: string, t: string) => boolean> = {
     /\b(?:autorisation|permission|accord)\b.{0,25}\b(?:tir|tirer|feu|engager|engagement)\b|\bfenetre de tir\b|\bdemand\w+ (?:le )?feu vert\b/.test(t) || (/\?\s*$/m.test(b) && /\b(?:on|je|peut on|puis je) (?:peu[xt]? )?(?:les? )?(?:tire|tirer|engage|engager|ouvre|ouvrir le feu|allume|shoote)\b/.test(t)),
   casualty: (b, t) => some(b, /\btouchee?s?\b/) && /\b(?:medics?|evacuation|evacuer|garrot|brancard|bouger|sous le feu)\b/.test(t),
   trapped: (b) => some(b, /\b(?:pieges?|coinces?|bloques?|enfermes?)\b.{0,20}\b(?:interieur|dedans|dans)\b|\b(?:on est|nous sommes|sommes) (?:tous )?(?:pieges|coinces|bloques|enfermes|encercles)\b|\beboulement\b/),
-  threat: (b, t) => some(b, /\b(?:ennemis?|ennemies?|hostiles?|adverses?|blindes?)\b/) && /\b(?:eta|arriv\w+|approch\w+|fonc\w+|se dirige\w*|direction|dans (?:moins de )?\d+ min(?:utes?)?|contourn\w+|debord\w+|se repli\w+)\b/.test(t),
+  // « Stationné, direction Ouest » : il ne vient sur personne.
+  threat: (b, t) => !/\b(?:stationnee?s?|garee?s?|a l arret)\b/.test(t) && some(b, /\b(?:ennemis?|ennemies?|hostiles?|adverses?|blindes?)\b/) && /\b(?:eta|arriv\w+|approch\w+|fonc\w+|se dirige\w*|direction|dans (?:moins de )?\d+ min(?:utes?)?|contourn\w+|debord\w+|se repli\w+)\b/.test(t),
   trap: (b) => some(b, TRAP),
   drone: (b) => some(b, DRONE),
   lost: (_, t) => /\b(?:perdu|perdue|plus|sans)\b.{0,12}\b(?:visuel|contact|tracking|liaison|signal|nouvelles)\b.{0,40}\b(?:de|d|avec)\b(?! (?:l |les? |la )?(?:ennemi|cible|adversaire|drone))/.test(t) || /\b(?:ne )?repond(?:ent)? (?:plus|pas)\b(?! (?:de facon|correctement|bien|clairement))|\bdisparu de la carte\b/.test(t),
@@ -286,7 +287,8 @@ export function handle(c: Case, e: Env): Handling {
         `Dites à ${by} : chercher une autre sortie, tenir les ouvertures, garder la radio courte. Si un ennemi arrive vers eux, prévenez-les en premier, avec le délai annoncé.`,
       );
       if (helper) must.push(join(helper.u, `Tenez-vous prêts à aider ${me?.name ?? by}, coincé, et demandez-lui où il est.`, `Rejoignez ${me?.name ?? by}, coincé, et aidez-le à sortir. Couvrez ses accès.`));
-      fallback = `${by}, est-ce dans le jeu ou pour de vrai ? Si c'est le jeu, cherchez une autre sortie et tenez les ouvertures, on vient vers vous.`;
+      if (!helper) out.push('Personne n\'est libre pour l\'instant : dites-lui qu\'on le dégage dès que l\'autre menace est arrêtée. Ne promettez personne tout de suite.');
+      fallback = `${by}, est-ce dans le jeu ou pour de vrai ? Si c'est le jeu, cherchez une autre sortie et tenez les ouvertures${helper ? ', on vient vers vous' : ', on vous dégage dès que possible'}.`;
       break;
     case 'trap': {
       const stop = all.filter((u) => LOGISTIC.test(plain(u.name)));
@@ -321,6 +323,7 @@ export function handle(c: Case, e: Env): Handling {
         `Demandez à ${by} : où et quand les a-t-il vus pour la dernière fois, dans quelle direction ils allaient, d'où venaient les tirs.`,
         `Une seule unité va voir et sert de relais radio. Les autres restent en alerte sur place. Aucun ordre à ${lost?.name ?? 'l\'équipe perdue'} : elle ne vous entend peut-être pas.`,
       );
+      if (seen) draw.push(marker(seen.p, `${lost!.name} : dernière position connue`, 'interest-point', 'friend', `Plus de nouvelles, signalé par ${by}.`));
       if (go) must.push({ unit: go.u, ref: (seen && lost && e.ref(lost)) || null, text: seen ? `Allez voir vers la dernière position connue de ${lost!.name}, à couvert, sans engager. Appelez-les par radio en route et relayez.` : `Depuis un point haut près de vous, appelez ${lost?.name ?? 'l\'équipe perdue'} par radio et relayez ce que vous entendez.` });
       fallback = `${by}, on ne sait pas encore si c'est la radio ou un accrochage. Où les avez-vous vus en dernier, et dans quelle direction allaient-ils ?`;
       break;
@@ -404,19 +407,21 @@ export function handle(c: Case, e: Env): Handling {
     case 'terrain': {
       const g = geometry(c.m.body);
       const spot = at && g.distanceM !== null && g.bearingDeg !== null ? destination(at, g.bearingDeg, g.distanceM) : null;
+      const path = !spot && /\b(?:chemins?|sentiers?|pistes?|routes?|passages?|itineraires?)\b/.test(body);
       const extraction = /\b(?:extraction|hlz|lz|exfil\w*)\b/.test(body);
       const name = extraction ? 'Extraction' : 'Point';
       const old = at && s.objects.find((o) => o.kind === 'marker' && o.ownerMembershipId === s.profile.membershipId && o.style.affiliation === 'friend' && distance(middle(o.geometry), at) < 200);
       if (at) draw.push(marker(at, 'Impraticable (vu sur place)', 'interest-point', 'neutral', `Signalé par ${by} : la carte est fausse ici.`));
       if (spot) draw.push(old ? { action: { type: 'moveMarker', ref: e.mark(old.id), place: X(0) }, points: [spot] } : marker(spot, `${name} : nouveau lieu, à reconnaître`, 'rally-point', 'friend', `Proposé par ${by}.`));
       out.push(
-        `LA CARTE EST FAUSSE ICI, ${by.toUpperCase()} EST SUR PLACE ET A RAISON. L'ancien point est annulé, dites-le. Le code marque l'endroit impraticable${spot ? ' et le nouveau lieu' : ''} : ne posez pas d'autre marqueur.`,
-        spot ? `Décidez : le lieu proposé, sec mais moins abrité, devient le nouveau point à condition d'être reconnu et tenu avant l'arrivée. On attend à couvert en bordure et on n'en sort qu'au dernier moment.` : 'Aucun autre lieu n\'est donné : demandez-en un, avec distance et direction.',
+        path ? `LE CHEMIN DE LA CARTE EST BARRÉ POUR DE BON, ${by.toUpperCase()} EST SUR PLACE ET A RAISON. À toutes les unités : personne ne passe par là. Le code marque l'endroit : ne posez pas d'autre marqueur. L'objectif, lui, ne change pas.` : `LA CARTE EST FAUSSE ICI, ${by.toUpperCase()} EST SUR PLACE ET A RAISON. L'ancien point est annulé, dites-le. Le code marque l'endroit impraticable${spot ? ' et le nouveau lieu' : ''} : ne posez pas d'autre marqueur.`,
+        spot ? `Décidez : le lieu proposé, sec mais moins abrité, devient le nouveau point à condition d'être reconnu et tenu avant l'arrivée. On attend à couvert en bordure et on n'en sort qu'au dernier moment.` : path ? `Donnez le détour à ${by} : demi-tour jusqu'au dernier sol sec, puis longer l'obstacle par le couvert. Demandez de quel côté cela passe.` : 'Aucun autre lieu n\'est donné : demandez-en un, avec distance et direction.',
         ...(/\b(?:electriques?|lignes?|cables?)\b/.test(body) ? ['Les lignes électriques sont un vrai danger : personne ne s\'en approche, orga prévenu. Dites-le.'] : []),
-        ...(old ? [] : ['L\'ancien marqueur n\'est pas à vous : demandez à son auteur ou à l\'orga de le retirer.']),
+        ...(old || path ? [] : ['L\'ancien marqueur n\'est pas à vous : demandez à son auteur ou à l\'orga de le retirer.']),
       );
+      if (path) need = { re: /\b(?:detour|contourn\w*|long(?:ez|er)|cote)\b/, why: 'dites par où contourner' };
       if (me && spot) must.push({ unit: me, at: spot, text: 'Reconnaissez le nouveau lieu depuis la bordure, à couvert : sol, obstacles, accès, vues sur nous. Personne à découvert avant mon signal.' });
-      fallback = `${by}, vous êtes sur place, vous avez raison : ancien point annulé. ${spot ? 'Le nouveau lieu est sur la carte, reconnaissez-le depuis la bordure.' : 'Quel autre lieu proposez-vous, à quelle distance et dans quelle direction ?'}`;
+      fallback = path ? `Reçu ${by}, chemin barré. À tous : personne ne passe par là. ${by}, demi-tour jusqu'au dernier sol sec, puis longez l'obstacle par le couvert. De quel côté cela passe-t-il ?` : `${by}, vous êtes sur place, vous avez raison : ancien point annulé. ${spot ? 'Le nouveau lieu est sur la carte, reconnaissez-le depuis la bordure.' : 'Quel autre lieu proposez-vous, à quelle distance et dans quelle direction ?'}`;
       break;
     }
     case 'fatigue': {
@@ -438,7 +443,7 @@ export function handle(c: Case, e: Env): Handling {
       out.push(
         `${by.toUpperCase()} A TROUVÉ DU RENSEIGNEMENT ENNEMI. Le code marque l'endroit : ne posez pas d'autre marqueur.`,
         `Décision : 5 minutes, pas plus. Deux hommes photographient tout sans rien déplacer (cela peut être piégé), les autres se postent dehors et surveillent les accès : le propriétaire peut revenir. Puis on reprend l'objectif.`,
-        'Demandez le plus utile : le canal des radios, et ce que montrent les flèches.',
+        ...(/\bradios?\b|\bfleches?\b/.test(body) ? [`Demandez le plus utile : ${[/\bradios?\b/.test(body) && 'le canal de la radio', /\bfleches?\b/.test(body) && 'ce que montrent les flèches'].filter(Boolean).join(', et ')}.`] : []),
         ...(home ? ['La carte vise NOTRE ZONE DE DÉPART : l\'ennemi la connaît et prépare peut-être une attaque. Prévenez toute l\'équipe dans le même message.'] : []),
       );
       if (me) must.push({ unit: me, ref: null, need: /\b(?:photo\w*|minutes?)\b/, text: 'Cinq minutes : deux hommes photographient sans rien déplacer, les autres tiennent les accès dehors. Ensuite, reprenez l\'objectif.' });
@@ -461,7 +466,7 @@ export function handle(c: Case, e: Env): Handling {
   // « Vers le point Charlie » : c'est l'unité la plus proche de ce lieu qu'il faut prévenir.
   const spot = c.kinds.includes('threat') ? s.objects.find((o) => o.label && o.style.affiliation !== 'hostile' && plain(o.label).trim().length > 1 && body.includes(plain(o.label))) : undefined;
   // Le medic ne défend un point que s'il n'y a personne d'autre.
-  const nearest = (p: LonLat) => { const list = near(p, all); return (list.find((x) => x.u.symbol !== 'medic') ?? list[0])?.u; };
+  const nearest = (p: LonLat) => { const idle = all.filter((u) => !e.taken.has(u.id)); const list = near(p, idle.some((u) => u.symbol !== 'medic') ? idle : all); return (list.find((x) => x.u.symbol !== 'medic') ?? list[0])?.u; };
   const target = c.kinds.includes('threat') ? (namedUnit(s, c.m.body, me) ?? (spot && nearest(middle(spot.geometry))) ?? null) : null;
   if (c.kinds.includes('threat') && !target) {
     out.push(`${by} SIGNALE UN ENNEMI EN MARCHE vers l'un de nos points. Prévenez toute l'équipe : combien, vers où, dans combien de temps. L'unité la plus proche de ce point s'y poste, à couvert, face à lui. ${by} garde le visuel, caché, et le suit de loin.`);
@@ -479,7 +484,7 @@ export function handle(c: Case, e: Env): Handling {
     if (me && me.id !== target.id) must.push(watching ? { unit: me, ref: null, text: `Gardez le visuel et guidez ${target.name} : distance, azimut, nombre, à chaque changement.` } : { unit: me, text: 'Retardez-les de loin, à couvert, puis décrochez avant d\'être fixés. Dites-moi leur avance.' });
     if (spot) out.push(`Il va vers « ${spot.label} » : ${target.name} est l'unité la plus proche de ce lieu, c'est elle qui le défend.`);
     const there = (spot && middle(spot.geometry)) ?? lastSeen(s, target)?.p ?? null;
-    const flankers = near(there).find((x) => x.u.id !== target.id && !must.some((m) => m.unit.id === x.u.id));
+    const flankers = near(there).find((x) => x.u.id !== target.id && x.u.symbol !== 'medic' && !must.some((m) => m.unit.id === x.u.id));
     if (flankers && !indoors) must.push({ unit: flankers.u, text: `Prenez de côté l'ennemi qui va sur ${target.name}, par le couvert, sans tirer dans la direction de ${target.name}.` });
     const seen = there && [...(c.report?.p && c.report.hostile ? [c.report.p] : []), ...s.objects.filter((o) => o.kind === 'marker' && o.style.affiliation === 'hostile').map((o) => middle(o.geometry))].filter((p) => distance(p, there) < 1500).sort((a, b) => distance(a, there) - distance(b, there))[0];
     if (seen && distance(seen, there) > 30) draw.push(shape('arrow', [seen, there], `Axe ennemi vers ${spot?.label ?? target.name}`.slice(0, 60), 'hostile'));
@@ -493,8 +498,11 @@ export function handle(c: Case, e: Env): Handling {
   return { text: out.join('\n'), must, fallback, collect, fact, draw, ban, need };
 }
 
-/** Le plus grave d'abord. */
-export const urgency = (c: Case) => (c.kinds.length ? Math.min(...c.kinds.map((k) => KINDS.indexOf(k))) : KINDS.length);
+/** Le plus grave d'abord. Un ennemi en marche vers un point que personne ne tient passe avant des hommes coincés : il a un délai, eux tiennent. */
+export function urgency(c: Case, s: CampState): number {
+  if (c.kinds.length === 1 && c.kinds[0] === 'threat' && !namedUnit(s, c.m.body, c.unit)) return KINDS.indexOf('trapped') - 0.5;
+  return c.kinds.length ? Math.min(...c.kinds.map((k) => KINDS.indexOf(k))) : KINDS.length;
+}
 
 /** Situation encore en cours : ce qu'elle interdit tient quelques minutes, ou jusqu'à ce que le joueur lève le doute. */
 export interface Open {

@@ -6,14 +6,14 @@ import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
 import { addFact, digestDue, digestProblem, digestSchema, digestTurns, DIGEST_MS, EMPTY, situationFact, type Chronicle } from './chronicle';
 import { Commander } from './commander';
-import { hazardOf, HAZARDS, isGameWound, type HazardId, EMERGENCY_REPLY, isEmergency } from './emergency';
+import { hazardOf, HAZARDS, type HazardId, EMERGENCY_REPLY, isEmergency } from './emergency';
 import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, type Sitrep, type UnitPlaces } from './events';
 import { calls, DEFAULT_SETTINGS, DOCTRINE, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
 import { asksDrawing, asksPast } from './tactics';
-import { handleCard, namedObjects, nearEnemy } from './doctrine';
-import { lead, sorted, theirs, triageSchema, triageTurns, type Heard, type Sorted } from './triage';
+import { handleCard, namedObjects } from './doctrine';
+import { settled, triageSchema, triageTurns, type Heard } from './triage';
 import { around, clears, shape, type Env, directed, forbidden, grantsFire, handle, holdsFire, kindsOf, namedUnit, OPEN_MS, urgency, type Case, type Draw, type Handling, type Must, type Open } from './cases';
 import { plain } from './emergency';
 import { TIRED } from './fatigue';
@@ -52,8 +52,6 @@ const SAME_AREA_M = 300;
 const RALLY_M = 600;
 const MAX_SORTED = 6;
 const MAX_TRIAGED = 50;
-/** Le tri peut se tromper : ces mots-là sont toujours entendus. */
-const GRAVE: Case['kinds'] = ['trap', 'casualty', 'trapped', 'lost'];
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
@@ -556,34 +554,15 @@ export class Officer {
     // Coupé, partie quittée ou urgence entre-temps : ces messages ne sont plus à traiter.
     if (mine.signal.aborted) return;
     this.thinking = null;
-    const shared = lead(tri);
     for (const [i, { m, called, report }] of list.entries()) {
-      const given = tri.find((x) => x.n === i + 1);
-      const row = given && shared && shared.n !== i + 1 && !(sorted(given.id, null) as { real?: string }).real ? { ...given, id: 'rien' } : given;
-      let s: Sorted | null = row ? sorted(row.id, row.lieu) : null;
-      // Les mots de l'urgence sont déjà passés : ici, « blessé » parle de cartes médicales ou de chrono, donc du jeu.
-      if (s && 'real' in s && s.real === 'urgence' && isGameWound(m.body)) s = { card: /\b(?:evacu\w*|vehicule)\b/.test(plain(m.body)) ? 'evacuation' : 'soin', lieu: null };
-      const risky = s && 'card' in s && ['ravitaillement', 'materiel', 'mesure'].includes(s.card) && !called ? nearEnemy({ s: state }, m.body) : null;
-      if (risky) s = { card: 'rdv_dangereux', lieu: risky };
-      else if (s && 'card' in s && theirs(s.card, m.body, called)) s = { none: true };
+      const s = settled(tri, i + 1, m.body, called, state);
       if (s && 'real' in s) {
         if (s.real === 'urgence') void this.emergency(m);
         else void this.hazard(m, s.real);
         continue;
       }
-      const words = kindsOf(m.body);
-      // Une grenade là où il y a des civils : les civils d'abord.
-      if (s && 'card' in s && (s.card === 'grenade' || s.card === 'frappe') && words.includes('civil')) s = { kind: 'civil' };
-      // Touché et sous le feu : la marche à suivre des touchés dit aussi quoi faire du blessé et du medic.
-      if (s && 'card' in s && s.card === 'embuscade' && words.includes('casualty')) s = { kind: 'casualty' };
-      // Il en demande, il n'en offre pas.
-      if (s && 'card' in s && s.card === 'ravitaillement' && words.includes('ammo')) s = { kind: 'ammo' };
-      if (s && 'kind' in s) this.triaged.set(m.id, { kinds: [...new Set([s.kind, ...(s.kind === 'casualty' || s.kind === 'trapped' || s.kind === 'lost' ? words.filter((k) => k === 'threat') : [])])] });
-      // « Six hommes vont vers le point rouge » : vu, mais surtout en marche vers nous.
-      else if (s && 'card' in s && s.card === 'contact' && words.includes('threat')) this.triaged.set(m.id, { kinds: ['threat'] });
+      if (s && 'kinds' in s) this.triaged.set(m.id, { kinds: s.kinds });
       else if (s && 'card' in s) this.triaged.set(m.id, { kinds: [], card: { id: s.card, lieu: s.lieu } });
-      // « Rien » écarte un faux signal des mots clés, sauf quand quelqu'un est en danger.
-      else if (s && 'none' in s && !words.some((k) => GRAVE.includes(k))) this.triaged.set(m.id, { kinds: [] });
       this.follow(m, report);
       if (!called && !this.recognized(m) && !(!s && this.kindsOf(m).length)) {
         this.triaged.delete(m.id);
@@ -629,7 +608,7 @@ export class Officer {
       const card = this.triaged.get(m.id)?.card;
       const unit = this.unitOfMember(m.senderMembershipId);
       return card || directed(kinds) || (kinds.includes('threat') && !asksDrawing(m.body) && (this.triaged.has(m.id) || namedUnit(state, m.body, unit))) ? [{ m, kinds, ...(card && { card }), unit, report: this.commander.reports.find((r) => r.id === m.id) ?? null, at: this.positionOf(m.senderMembershipId, now) }] : [];
-    }).sort((a, b) => urgency(a) - urgency(b));
+    }).sort((a, b) => urgency(a, state) - urgency(b, state));
     const taken = new Set(list.flatMap((c) => c.unit?.id ?? []));
     const run = (c: Case, e: Env) => (c.card ? handleCard(c.card.id, c.card.lieu, c, e, around(c, e)) : handle(c, e));
     return list.map((c) => ({ c, h: run(c, {
@@ -647,6 +626,7 @@ export class Officer {
 
   /** Un ordre donné dans ce tour contredit-il la marche à suivre d'une situation ? */
   private offPlan(plan: Plan, action: Action, cases: ReadonlyArray<{ c: Case; h: Handling }>, places: ReadonlyMap<string, LonLat>): string | null {
+    if (action.type === 'addDrawing' && action.shape === 'arrow' && cases.length && cases.every((x) => x.h.orders !== 'free' && x.c.card && x.c.card.id !== 'embuscade')) return 'cette situation n\'a pas d\'axe d\'attaque';
     if (action.type !== 'order') return null;
     const to = plan.points[0] ?? null;
     const must = cases.flatMap((x) => x.h.must).find((m) => m.unit.id === unitOf(plan));

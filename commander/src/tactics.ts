@@ -156,7 +156,7 @@ export const asksPast = (text: string): boolean =>
   asksRecap(text) || (/\?\s*$/.test(text) && /\b(?:a|as|ont|avons|avez) (?:deja |on |t on |vous |nous )*(?:verifie|trouve|vu|entendu|fouille|reconnu|observe|identifie|perdu|pris|croise)\b/.test(plain(text.trim().split(/(?<=[.!?])\s+/).at(-1)!)));
 
 /** « Tracez-nous une zone », « mets les axes sur la carte » : on attend un dessin. */
-export const asksDrawing = (text: string): boolean => /\b(?:trac|dessin|met|mett|marqu|pos|indiqu|montr)\w*\b.{0,50}\b(?:zones?|secteurs?|axes?|fleches?|polygones?|perimetres?|direction|itineraires?)\b/.test(plain(text));
+export const asksDrawing = (text: string): boolean => /\b(?:(?:trac|dessin|mett|marqu|indiqu|montr)\w*|mets?|pose[rz]?|posez)\b.{0,50}\b(?:zones?|secteurs?|axes?|fleches?|polygones?|perimetres?|direction|itineraires?)\b/.test(plain(text));
 
 const TO_DECIDE = /\b(?:ordres?|consignes?|faire|fait on|fais|faut il|doit on|on (?:va|part|bouge)|mettre|met on|placer|poster|installer|aller|envoyer)\b/;
 /**

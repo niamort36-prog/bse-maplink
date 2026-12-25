@@ -20,7 +20,7 @@ export function geometry(text: string): { distanceM: number | null; bearingDeg: 
   const d = new RegExp(` (\\d+(?:virgule\\d+)?) (km|kilometres?|m|metres?)\\b${ELSEWHERE}`).exec(t);
   const meters = d && Number(d[1]!.replace('virgule', '.')) * (d[2]!.startsWith('k') ? 1000 : 1);
   const a = /\b(?:azimuts?|azimuth|cap)(?: (?:a|au|de|du|le))? (\d{1,3})\b/.exec(t) ?? / (\d{1,3}) degres?\b/.exec(t) ?? / dans (?:mon|le|notre|son) (\d{3})(?! (?:m|metres?|km)\b)\b/.exec(t) ?? / au (\d{3})(?! (?:m|metres?|km)\b)\b/.exec(t);
-  const side = new RegExp(` (?:au|a l|plein|cote|direction|vers le|vers l) ((?:nord|sud)(?: est| ouest)?|est|ouest)\\b${ELSEWHERE}`).exec(t);
+  const side = new RegExp(` (?:au|a l|plein|cote|direction|vers le|vers l|(?:depuis|vers) la lisiere) ((?:nord|sud)(?: est| ouest)?|est|ouest)\\b${ELSEWHERE}`).exec(t);
   const deg = a ? Number(a[1]) : side ? SIDES[side[1]!]! : null;
   return { distanceM: meters && meters <= MAX_M ? meters : null, bearingDeg: deg !== null && deg <= 360 ? deg % 360 : null };
 }

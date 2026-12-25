@@ -2,9 +2,9 @@ import type { LiveUnit } from '@bse/shared';
 import { destination, distance } from '@web/objects/geometry';
 import { describe, expect, it } from 'vitest';
 import { calls } from '../profile';
-import { asksDrawing } from '../tactics';
 import { DEFAULT_EMERGENCY_WORDS, isEmergency } from '../emergency';
-import { clears, forbidden, grantsFire, handle, holdsFire, kindsOf, type Case, type Env, type Open } from '../cases';
+import { clears, forbidden, grantsFire, handle, holdsFire, kindsOf, type Case, type Env, type Open, urgency } from '../cases';
+import { asksDrawing } from '../tactics';
 import { readReport } from '../reports';
 import { CENTER, marker, member, message, NOW, state, uuid } from './helpers';
 
@@ -134,6 +134,25 @@ describe('marche à suivre', () => {
     expect(handle(charlie, e).must).toMatchObject([{ unit: { name: 'Alpha' }, text: expect.stringContaining('dans 3 min') as unknown }, { unit: { name: 'Charlie' } }]);
   });
 
+  it('un ennemi vers le QG passe avant une équipe coincée : le défenseur du QG n\'est pas envoyé ailleurs', () => {
+    const s = camp([[unit(50, 'Alpha'), at(0, 0)], [unit(51, 'Charlie'), at(60, 300)], [unit(52, 'Bravo'), at(270, 400)]]);
+    s.objects = [marker(1, destination(CENTER, 270, 420), { label: 'QG', style: { ...marker(1, CENTER).style, affiliation: 'friend' } })];
+    const alpha = said(s, 'On est piégés à l\'intérieur');
+    const charlie = { ...said(s, 'Un camion ennemi fonce vers notre QG, ETA 2 min'), unit: s.live!.units[1]! };
+    const e = { ...env(s), taken: new Set([uuid(50), uuid(51)]) };
+    const [first, second] = [alpha, charlie].sort((a, b) => urgency(a, s) - urgency(b, s)).map((c) => handle(c, e));
+    expect(first!.must.map((m) => m.unit.name)).toEqual(['Bravo', 'Charlie']);
+    expect(second!.must).toEqual([]);
+    expect(second!.text).toContain('Personne n\'est libre');
+  });
+
+  it('un chemin impraticable : barré pour tous, avec un détour', () => {
+    const s = camp([[unit(50, 'Echo'), at(0, 0)]]);
+    const h = handle({ ...said(s, 'Sur MapLink le chemin vers le ruisseau paraît praticable, mais en vrai c\'est un marécage impraticable. On fait demi-tour.'), at: CENTER }, env(s));
+    expect(h.text).toContain('personne ne passe par là');
+    expect(h.need!.re.test(' contournez par le bois ')).toBe(true);
+  });
+
   it('tireur isolé : zone battue tracée, personne n\'y est envoyé', () => {
     const s = camp([[unit(50, 'Bravo'), at(0, 0)], [unit(51, 'Alpha'), at(270, 300)]]);
     const c = said(s, 'Un tir isolé a ricoché derrière nous, probablement depuis le clocher à 400 mètres au Sud. On est cloués derrière un muret');
@@ -144,6 +163,14 @@ describe('marche à suivre', () => {
     const go = (to: ReturnType<typeof destination>) => forbidden(open, s, 'Avancez', { unitId: uuid(51), from: null, to });
     expect(go(destination(CENTER, 180, 200))).toContain('zone battue');
     expect(go(destination(CENTER, 270, 200))).toBeNull();
+  });
+
+  it('« depuis la lisière nord-est, environ 70 mètres » donne la direction, et ne demande pas un simple dessin', () => {
+    const body = 'Un joueur en ghillie nous a tirés dessus depuis la lisière nord-est, environ 70 mètres. On est à couvert. Demande zone de danger sur MapLink.';
+    expect(asksDrawing(body)).toBe(false);
+    expect(asksDrawing('Mets une zone à tenir sur la carte')).toBe(true);
+    const s = camp([[unit(50, 'Bravo'), at(0, 0)]]);
+    expect(handle({ ...said(s, body), kinds: ['sniper'], at: CENTER }, env(s)).draw[1]!.points).toEqual([destination(CENTER, 45, 70)]);
   });
 
   it('prisonnier : jamais laissé seul', () => {

@@ -53,6 +53,8 @@ const FRESH_MS = 3 * 60_000;
 export function readReport(m: Pick<Message, 'id' | 'body' | 'senderMembershipId' | 'senderName'>, sender: LiveMember | undefined, before: readonly Report[], now: number): Report | null {
   if (!sender || !m.senderMembershipId || kindsOf(m.body).some((k) => ELSEHOW.includes(k))) return null;
   const t = plain(m.body);
+  // « Je me suis perdu en suivant un bruit » : c'est lui qu'il faut aider, pas le bruit.
+  if (/\b(?:suis|sommes|est) (?:completement |tous )?perdue?s?\b/.test(t)) return null;
   const where = geometry(m.body);
   // Une négation ne vaut que pour son morceau de phrase : « pick-up à 200 m, ils ne nous ont pas vus » reste un signalement.
   // La distance compte dans la phrase qui dit la chose vue : « impossible d'y poser un véhicule. Un champ à 300 m » ne signale rien.

@@ -2347,4 +2347,21 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - La file de l'IA garantit un tour aux travaux de fond : le tri, plus fréquent, empêchait la mémoire d'être résumée sous forte charge.
 - Essais, joueurs simulés, réponses jugées par l'auteur du code : 97 réactions correctes sur 100 au dernier passage complet, les 3 autres corrigées puis rejouées
   seules. Sur 56 phrases nouvelles, 54 bien classées par le tri du premier coup.
-- Limites : un appel de plus par message ; pendant une alerte, seuls les mots des listes sont vus ; le tri peut se tromper ; les dangers réels sont marqués à la position du joueur qui écrit, pas du danger.
+- Limites : un appel de plus par message ; pendant une alerte, seuls les mots des listes sont vus ; le tri peut se tromper ; les dangers réels sont
+  marqués à la position du joueur qui écrit, pas du danger.
+
+## D160 — Commandant IA : mille situations, réponses resserrées
+
+- Le fichier du propriétaire contient 1 000 messages, mais 50 situations types et 845 textes différents : lieux, indicatifs et chiffres changent. Tous sont passés
+  par le tri ; 275 ont été joués en entier, par échantillons couvrant les 50 types.
+- La correction de la réponse du tri est une fonction pure et testée (`settled`, `triage.ts`), sortie de `officer.ts`.
+- **Double crise** : un ennemi en marche vers un point que personne ne tient passe avant une équipe coincée. Le défenseur du point n'est plus envoyé ailleurs.
+- **Joueur perdu** : réponse donnée par le code. Le modèle annonçait des secours que personne n'envoyait.
+- **Lieu nommé** : si le lieu est sur la carte, l'ennemi vu ou la position dite à la voix y est marqué. Sinon rien, jamais sur celui qui parle.
+- **Chemin impraticable** : barré pour toute l'équipe, avec un détour. **Équipe sans nouvelles** : sa dernière position connue est marquée.
+- **Tireur en lisière** : « depuis la lisière nord-est, 70 mètres » donne une direction, la zone battue est tracée. Le mot « mètres » passait pour une demande
+  de dessin (« mets une zone »).
+- **Micro ouvert** : rappelé à tous. Remplace le silence choisi en D159.
+- Essais, joueurs simulés : les 1 000 messages sont classés dans la famille attendue. 24 phrases nouvelles sur 24 bien classées du premier coup, et les
+  156 des lots précédents le restent.
+- Limites : la forme des messages est répétitive, ce lot prouve la régularité plus que la variété. Les réponses sont jugées par l'auteur du code.

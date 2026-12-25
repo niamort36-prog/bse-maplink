@@ -37,18 +37,23 @@ interface Card {
   direct?: boolean;
   /** Réponse en privé : toute l'équipe lirait sinon ce qui doit rester discret. */
   dm?: boolean;
-  mark?: { label: (x: Ctx) => string; icon: Marker['icon']; affiliation: Marker['affiliation']; circleM?: number };
+  mark?: { label: (x: Ctx) => string; icon: Marker['icon']; affiliation: Marker['affiliation']; circleM?: number;
+    /** Seulement si le lieu nommé est sur la carte : jamais à la place de celui qui parle. */
+    named?: boolean };
 }
 
 const where = (x: Ctx) => (x.place ? ` ${x.place}` : '');
+const VEHICLE = /\b(?:vehicules?|voitures?|camions?|pickups?|pick up|quads?|suv|4x4|utilitaires?|fourgons?|blindes?|jeeps?)\b/;
+const PARKED = /\b(?:stationnee?s?|garee?s?|a l arret)\b/;
 const MOVES = /\b(?:avancez|attaquez|donnez l assaut|foncez|chargez)\b/;
 
 export const CARDS = {
   contact: {
-    when: 'des adversaires sont VUS (nombre, véhicule, avant-poste, silhouettes) et ne tirent pas encore sur celui qui parle',
-    how: (x) => [`${x.by} VOIT L'ENNEMI ET N'EST PAS ENGAGÉ. Il garde le visuel et reste caché : ne le déplacez pas, pas de tir.`, 'Répétez en quelques mots ce qui compte (combien, quoi, où), pour que toute l\'équipe le sache. S\'il manque la distance ou la direction, demandez-les : sans elles, rien n\'est sur la carte.', 'Position tenue par l\'ennemi : demandez une entrée ou un angle moins gardé. Ennemi en marche : sa direction, et prévenez l\'unité vers qui il va.'],
+    when: 'des adversaires sont VUS (nombre, véhicule en marche ou à l\'arrêt, avant-poste, silhouettes) et ne tirent pas encore sur celui qui parle',
+    how: (x) => [`${x.by} VOIT L'ENNEMI ET N'EST PAS ENGAGÉ. Il garde le visuel et reste caché : ne le déplacez pas, pas de tir.`, 'Répétez en quelques mots ce qui compte (combien, quoi, où), pour que toute l\'équipe le sache. S\'il manque la distance ou la direction, demandez-les : sans elles, rien n\'est sur la carte.', 'Position tenue par l\'ennemi : demandez une entrée ou un angle moins gardé. Ennemi en marche : sa direction, et prévenez l\'unité vers qui il va.', ...(PARKED.test(x.body) ? ['Véhicule à l\'arrêt : dites votre choix. Ou bien on le laisse et on le contourne, ou bien on prépare une embuscade sur la route qu\'il prendra. Pas d\'assaut à découvert.'] : [])],
     say: (x) => `${x.by}, gardez le visuel, restez cachés, pas de tir. À quelle distance et dans quelle direction, depuis vous ?`,
     orders: 'stay',
+    mark: { label: (x) => (VEHICLE.test(x.body) ? 'Véhicule ennemi' : 'Ennemi vu'), icon: 'contact-point', affiliation: 'hostile', named: true },
   },
   embuscade: {
     when: 'une unité est prise SOUS LE FEU : embuscade, accrochage, convoi bloqué et mitraillé, « on se fait arroser », « besoin d\'appui »',
@@ -59,10 +64,12 @@ export const CARDS = {
   },
   assaut: {
     when: 'l\'ennemi ATTAQUE une position que nous tenons, elle risque de tomber sans renfort',
-    how: (x) => [`${x.me.toUpperCase()} EST ATTAQUÉ${where(x) ? ` (${x.place})` : ''} : c'est la priorité de l'équipe, dites-le.`, `Dites à ${x.by} : tenir par le couvert, tirer sur ceux qui montent, garder un repli couvert si la position cède.`, x.helper ? `${x.helper} part en renfort et arrive de côté, pas de face : dites-le.` : 'Personne n\'est libre : dites-le, et donnez un repli.'],
+    how: (x) => [`${x.me.toUpperCase()} EST ATTAQUÉ${where(x) ? ` (${x.place})` : ''} : c'est la priorité de l'équipe, dites-le.`, `Dites à ${x.by} : tenir par le couvert, tirer sur ceux qui montent, garder un repli couvert « si la position cède » (ces mots-là). Jamais « à tout prix ».`, x.helper ? `${x.helper} part en renfort et arrive de côté, pas de face : dites-le.` : 'Personne n\'est libre : dites-le, et donnez un repli.'],
     say: (x) => `${x.by}, tenez à couvert. ${x.helper ? `${x.helper} vient en renfort, de côté. ` : ''}Si la position cède, repliez-vous en vous couvrant.`,
     orders: 'free',
     must: { helper: { join: true, text: (x) => `Renfort vers ${x.me}, attaqué en force. Arrivez par le couvert, de côté, et cassez l'assaut.` } },
+    need: { re: /\brepli\w*|\bdecroch\w*/, why: 'dites aussi où se replier si la position cède' },
+    ban: { re: /\ba tout prix\b|\bjusqu au (?:dernier|bout)\b/, why: 'personne ne tient « à tout prix » : donnez un repli' },
   },
   panique: {
     when: 'plusieurs voix se coupent la parole ou crient sous le stress (« à droite ! », « repli ! »), sans que l\'on comprenne la situation',
@@ -72,10 +79,11 @@ export const CARDS = {
     need: { re: /\bsilence\b/, why: 'commencez par « Silence sur la fréquence. »' },
   },
   bavardage_info: {
-    when: 'un BAVARDAGE (repas, sac, pause) qui contient au passage une information sur l\'ennemi : hommes, armes, matériel vus quelque part',
+    when: 'un BAVARDAGE (repas, sac, pause) entre joueurs qui contient au passage une information sur l\'ennemi : hommes, armes, matériel vus quelque part',
     how: (x) => [`AU MILIEU D'UN BAVARDAGE, ${x.by} A DONNÉ UN RENSEIGNEMENT SUR L'ENNEMI. Répétez-le clairement à toute l'équipe : combien, quoi, où.`, 'Demandez l\'heure, la distance et la direction : sans elles, rien n\'est sur la carte. Puis une phrase ferme : un renseignement se dit tout de suite et seul, la radio n\'est pas pour les conversations.', 'Ne parlez pas du reste du bavardage. Ce sont des adversaires possibles, pas des civils.'],
     say: (x) => `${x.by}, ce que vous avez vu de l'ennemi compte : à quelle heure, quelle distance, quelle direction ? La prochaine fois, dites-le tout de suite, et seul.`,
     orders: 'none',
+    mark: { label: () => 'Ennemi vu (heure à préciser)', icon: 'contact-point', affiliation: 'hostile', named: true },
   },
   fuite: {
     when: 'un groupe dit EN CLAIR où il s\'est posé, mange ou se repose, où est le QG, ou qu\'un accès n\'est pas gardé : l\'ennemi peut écouter',
@@ -104,6 +112,14 @@ export const CARDS = {
     how: () => ['DISPUTE À LA RADIO. Calme et ferme : la discussion s\'arrête là. Ne donnez raison à personne.', 'Un joueur qui ne sort pas : on ne crie pas, on ne discute pas sur le terrain, l\'orga tranche après. Un désaccord sur un ordre : chacun reste sur place, le chef d\'unité vous rend compte, seul.'],
     say: (x) => `On arrête là, silence sur la fréquence. L'orga tranchera après la manche. Chef de ${x.me}, vous seul : où en êtes-vous ?`,
     orders: 'none',
+    need: { re: /\borga\w*|\barbitres?\b/, why: 'dites que l\'orga tranchera après' },
+  },
+  micro: {
+    when: 'aucun mot, seulement des bruits décrits entre crochets (respiration, frottements, pas) : un MICRO est resté ouvert',
+    how: () => ['MICRO OUVERT.'],
+    say: () => 'À tous : un micro est resté ouvert, il bloque la fréquence et l\'ennemi peut écouter. Chacun vérifie son bouton de radio, tout de suite.',
+    orders: 'none',
+    direct: true,
   },
   tir_ami: {
     when: 'des nôtres se tirent dessus, ou deux de nos unités se découvrent au même endroit arme en main (« je croyais que t\'étais au nord », « moi aussi je suis bleu »)',
@@ -238,9 +254,12 @@ export const CARDS = {
   },
   enigme: {
     when: 'un objet du SCÉNARIO demande un code, une clé ou un indice : bombe à désamorcer, coffre, compte à rebours',
-    how: (x) => ['ÉPREUVE DU SCÉNARIO. À toutes les unités : qui a un code, un papier ou un indice le dit maintenant.', `Dites à ${x.by} : deux hommes cherchent autour, les autres dehors en sécurité, on ne touche à aucun fil. Fixez l'heure limite : à 3 minutes de la fin, tout le monde sort. S'il n'est pas sûr que ce soit un objet du jeu, on sort tout de suite et on prévient l'orga.`],
+    how: (x) => ['ÉPREUVE DU SCÉNARIO. Commencez par cela, à toutes les unités : qui a un code, un papier ou un indice le dit maintenant.', `Dites à ${x.by} : deux hommes cherchent autour, les autres dehors en sécurité, on ne touche à aucun fil. Fixez l'heure limite : à 3 minutes de la fin, tout le monde sort. S'il n'est pas sûr que ce soit un objet du jeu, on sort tout de suite et on prévient l'orga.`],
     say: (x) => `À tous : qui a un code ou un indice, dites-le maintenant. ${x.by}, deux hommes cherchent, les autres dehors. À 3 minutes de la fin, tout le monde sort. Sûr que c'est un objet du jeu ?`,
     orders: 'none',
+    need: { re: /\b(?:qui|toutes?|tous|unites?)\b.{0,60}\b(?:code|indices?|papiers?|cle)\b/, why: 'demandez à toutes les unités qui a un code ou un indice' },
+    // « Il reste 12 minutes » devenait « sortez à 9 minutes ».
+    ban: { re: /\ba (?:[4-9]|\d\d) minutes?\b/, why: 'l\'heure limite est « à 3 minutes de la fin »' },
   },
   negociation: {
     when: 'l\'ennemi propose un ÉCHANGE, une négociation, une trêve',
@@ -290,9 +309,11 @@ export const CARDS = {
   },
   position_fausse: {
     when: 'un joueur dit que sa position AFFICHÉE est fausse, ou que son téléphone va couper (batterie, plus de réseau) et qu\'il rendra compte à la voix',
-    how: (x) => [`LA CARTE NE DIT PLUS OÙ EST ${x.me.toUpperCase()}. Sa parole passe avant le point affiché${where(x) ? ` : il est ${x.place}` : ''}. Répétez le lieu qu'il donne, s'il en donne un, pour confirmer.`, 'Suivi à la voix : un compte rendu toutes les 10 minutes et à chaque arrêt, avec un repère visible. Pas de déplacement pour cela. Gardez une note avec "remember" : unité, lieu dit, plus de position fiable.'],
+    how: (x) => [`LA CARTE NE DIT PLUS OÙ EST ${x.me.toUpperCase()}. Sa parole passe avant le point affiché${where(x) ? ` : il est ${x.place}` : ''}. Répétez le lieu qu'il donne, s'il en donne un, pour confirmer.`, 'Suivi à la voix, dites-le : un compte rendu toutes les 10 minutes et à chaque arrêt, avec un repère visible. Pas de déplacement pour cela. Gardez une note avec "remember" : unité, lieu dit, plus de position fiable.'],
     say: (x) => `${x.by}, compris${where(x) ? `, je vous note à la voix : ${x.place}` : ''}. Un compte rendu toutes les 10 minutes et à chaque arrêt, avec un repère visible.`,
     orders: 'none',
+    need: { re: /\bminutes?\b|\bchaque arret\b/, why: 'demandez un compte rendu à la voix toutes les 10 minutes et à chaque arrêt' },
+    mark: { label: (x) => `${x.me} : position dite à la voix`, icon: 'interest-point', affiliation: 'friend', named: true },
   },
   hors_limites: {
     when: 'des joueurs sont SORTIS du terrain de jeu ou de la zone permise',
@@ -319,6 +340,8 @@ export const CARDS = {
     how: (x) => [`${x.by} EST SEUL ET PERDU. Rassurez-le d'abord. Il ne marche plus au hasard : il reste au repère qu'il décrit.`, 'S\'il sait où est le nord (boussole, soleil), il attend votre direction ; le code donne la mesure s\'il a une position. Un appel toutes les 5 minutes. Sans réponse, nuit ou froid : l\'orga est prévenu, c\'est réel. Son unité, elle, l\'attend sur place.'],
     say: (x) => `${x.by}, pas de panique, on vous a. Restez à ce repère, ne marchez plus au hasard. Entendez-vous une route, voyez-vous le soleil ? Appelez toutes les 5 minutes.`,
     orders: 'none',
+    // Le modèle promettait des secours qu'il n'envoyait pas : le code répond.
+    direct: true,
   },
   eclate: {
     when: 'une unité est ÉCLATÉE : ses hommes sont partis chacun de leur côté, sans nouvelles les uns des autres, même sous le feu',
@@ -442,10 +465,13 @@ export function handleCard(id: CardId, lieu: string | null, c: Case, e: Env, a: 
   }
   for (const m of must) e.taken.add(m.unit.id);
   const draw: Draw[] = [];
-  const spot = spots.find((s) => !s.hostile && place && plain(s.label) === plain(place))?.p ?? at;
-  if (card.mark && spot) {
+  const named = spots.find((s) => !s.hostile && place && plain(place).includes(plain(s.label)))?.p ?? null;
+  const spot = named ?? at;
+  // Distance et azimut donnés : le signalement a déjà son marqueur, plus précis.
+  const drop = card.mark?.named ? (c.report?.p ? null : named) : spot;
+  if (card.mark && drop) {
     const place0 = { ref: 'X0', bearingDeg: null, distanceM: null };
-    draw.push({ action: { type: 'addMarker', icon: card.mark.icon, affiliation: card.mark.affiliation, label: card.mark.label(x).slice(0, 60), comment: `Signalé par ${by}.`, place: place0, to: null }, points: [spot] });
+    draw.push({ action: { type: 'addMarker', icon: card.mark.icon, affiliation: card.mark.affiliation, label: card.mark.label(x).slice(0, 60), comment: `Signalé par ${by}.`, place: place0, to: null }, points: [drop] });
   }
   // Les chiffres que le joueur doit lire sont dits par le code : le modèle les recopie mal.
   let fact: string | null = null;
@@ -454,9 +480,10 @@ export function handleCard(id: CardId, lieu: string | null, c: Case, e: Env, a: 
     const others = a.near(at).filter((n) => n.u.id !== me?.id).slice(0, 3);
     fact = target ? `${by}, ${target.label} : ${round(distance(at, target.p))} m, azimut ${deg(at, target.p)}, depuis votre position sur la carte.` : others.length ? `${by}, depuis vous : ${others.map((n) => `${n.u.name} à ${round(n.d)} m, azimut ${deg(at, n.p)}`).join(' ; ')}.` : null;
   }
+  let extra = '';
   if (id === 'perdu' && at) {
     const home = a.near(at).find((n) => n.d > 25);
-    if (home) fact = `${by}, d'après votre dernière position : ${home.u.name} est à ${round(home.d)} m, azimut ${deg(at, home.p)}. N'y allez que si vous avez une boussole.`;
+    if (home) extra = ` D'après votre dernière position, ${home.u.name} est à ${round(home.d)} m, azimut ${deg(at, home.p)} : n'y allez que si vous avez une boussole.`;
   }
   const rally = id === 'eclate' && at ? e.rally(at) : null;
   if (rally && me) {
@@ -474,7 +501,7 @@ export function handleCard(id: CardId, lieu: string | null, c: Case, e: Env, a: 
     `LES FAITS (calculés, sûrs) : ${facts.join(' ')}`,
     card.orders === 'none' && !must.length ? 'Une seule réponse, un "say" (et "remember" si on vous le demande). Aucun ordre, aucun marqueur.' : '',
   ].filter(Boolean).join('\n');
-  return { text, must, fallback: card.say(x), collect: null, fact, draw, ban: secret.length ? { re: new RegExp(`\\b(?:${secret.join('|')})\\b`), why: 'vous répétez le lieu dévoilé : parlez sans le nommer' } : (card.ban ?? null), orders: card.orders, dm: card.dm ?? false, need: card.need ?? null,
+  return { text, must, fallback: card.say(x) + extra, collect: null, fact, draw, ban: secret.length ? { re: new RegExp(`\\b(?:${secret.join('|')})\\b`), why: 'vous répétez le lieu dévoilé : parlez sans le nommer' } : (card.ban ?? null), orders: card.orders, dm: card.dm ?? false, need: card.need ?? null,
     // Une mesure calculée se dit telle quelle.
     direct: (card.direct ?? false) || (id === 'mesure' && fact !== null), note: id === 'silence_radio' ? `${x.me} en silence radio, à rappeler plus tard : ${c.m.body.slice(0, 200)}` : null };
 }
