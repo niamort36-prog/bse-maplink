@@ -3,6 +3,8 @@ node_modules
 **/dist
 web
 !web/package.json
+commander
+!commander/package.json
 .git
 assets
 docs

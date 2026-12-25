@@ -5,12 +5,14 @@
   "workspaces": [
     "packages/shared",
     "server",
-    "web"
+    "web",
+    "commander"
   ],
   "scripts": {
     "dev": "npm run dev --workspace server & npm run dev --workspace web",
     "dev:server": "npm run dev --workspace server",
     "dev:web": "npm run dev --workspace web",
+    "commander": "npm run start --workspace commander",
     "build": "npm run build --workspace packages/shared && npm run build --workspace server && npm run build --workspace web",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

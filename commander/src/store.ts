@@ -1,0 +1,44 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import type { Side } from './protocol';
+
+/** Session d'un bot : de quoi revenir dans la partie après un redémarrage. */
+export interface SavedSession {
+  api: string;
+  token: string;
+}
+export interface Saved {
+  api?: string;
+  sessions: Partial<Record<Side, SavedSession>>;
+}
+
+/** Fichier local (commander/data, exclu de git) : il contient les jetons de session, jamais affichés. */
+export class Store {
+  data: Saved = { sessions: {} };
+
+  constructor(private readonly file: string | null) {
+    if (!file) return;
+    let text: string;
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw err;
+    }
+    // Fichier abîmé : on s'arrête plutôt que d'écraser les sessions qu'il contient encore.
+    try {
+      this.data = JSON.parse(text) as Saved;
+    } catch {
+      throw new Error(`Fichier illisible : ${file}. Corrigez-le ou renommez-le, puis relancez.`);
+    }
+  }
+
+  update(change: (d: Saved) => void): void {
+    change(this.data);
+    if (!this.file) return;
+    mkdirSync(dirname(this.file), { recursive: true });
+    // Écrit à côté puis renommé : une coupure ne laisse pas un fichier à moitié écrit.
+    writeFileSync(`${this.file}.tmp`, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    renameSync(`${this.file}.tmp`, this.file);
+  }
+}

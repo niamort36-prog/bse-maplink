@@ -13,6 +13,7 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY server/package.json server/
 COPY web/package.json web/
+COPY commander/package.json commander/
 RUN --mount=type=cache,target=/root/.npm npm ci --workspace server --workspace packages/shared --include-workspace-root
 COPY packages/shared packages/shared
 COPY server server

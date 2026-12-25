@@ -1,0 +1,29 @@
+import { fileURLToPath } from 'node:url';
+import { Camps } from './camps';
+import { Store } from './store';
+import { createWeb } from './web';
+
+const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+const port = Number(process.env.COMMANDER_PORT ?? 4100);
+
+let changed = () => {};
+const camps = new Camps(new Store(path('../data/state.json')), process.env.MAPLINK_URL ?? 'http://localhost:3000', () => changed());
+const web = createWeb(camps, { ui: path('../dist/ui'), icons: path('../../web/public/icons') });
+changed = web.changed;
+
+web.server.on('error', (err: NodeJS.ErrnoException) => {
+  console.error(err.code === 'EADDRINUSE' ? `Le port ${port} est déjà pris : le Commandant IA tourne peut-être déjà.` : err);
+  process.exit(1);
+});
+// Les sessions ne sont reprises qu'une fois le port obtenu : deux copies du programme tiendraient sinon la même.
+web.server.listen(port, '127.0.0.1', () => {
+  console.log(`Commandant IA : http://127.0.0.1:${port}`);
+  camps.resume();
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    camps.stop();
+    process.exit(0);
+  });
+}

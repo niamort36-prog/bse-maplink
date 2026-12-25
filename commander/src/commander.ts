@@ -1,0 +1,317 @@
+import { io, type Socket } from 'socket.io-client';
+import { LEVEL, type ClientEvents, type Flag, type InvitePreview, type LiveSnapshot, type MapObject, type Message, type Order, type PlayerProfile, type ServerEvents, type Zone } from '@bse/shared';
+import { applyLiveEvent, type LiveEvent } from '@web/live/reducer';
+import type { LonLat } from '@web/objects/geometry';
+import { api, ApiError, inviteToken } from './api';
+import { limitsOf } from './limits';
+import type { CampState, CampView, Link, Side } from './protocol';
+import type { SavedSession, Store } from './store';
+import { buildSummary, Refs } from './summary';
+
+type LiveSocket = Socket<ServerEvents, ClientEvents>;
+
+/** L'emprise n'a pas d'événement temps réel : le profil est relu régulièrement. */
+const PROFILE_MS = 60_000;
+const RETRY_MS = 5_000;
+const TRACK_MS = 3 * 60_000;
+const MAX_MESSAGES = 300;
+
+const upsert = <T extends { id: string }>(list: readonly T[], item: T): T[] => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
+const without = <T extends { id: string }>(list: readonly T[], id: string): T[] => list.filter((x) => x.id !== id);
+
+/**
+ * Le commandant d'un camp : un joueur de niveau 2 parmi les autres (jamais une clé API), qui ne voit que ce que le
+ * serveur laisse voir à son équipe. Tout son état est ici : deux instances ne partagent rien du jeu.
+ */
+export class Commander {
+  private session: SavedSession | null = null;
+  private socket: LiveSocket | null = null;
+  private link: Link = 'none';
+  private error: string | null = null;
+  private skew = 0;
+  private refs = new Refs();
+  private track = new Map<string, Array<{ at: number; p: LonLat }>>();
+  /** Dernière photo du temps réel : elle peut arriver avant le profil. */
+  private snapshot: LiveSnapshot | null = null;
+  private readonly timers = new Set<NodeJS.Timeout>();
+  /** Événements reçus pendant une relecture complète : rejoués après elle, sinon elle les effacerait. */
+  private held: Array<() => void> | null = null;
+  private generation = 0;
+  state: CampState | null = null;
+
+  constructor(
+    readonly side: Side,
+    private readonly store: Store,
+    private readonly onChange: () => void,
+  ) {}
+
+  /** Reprend la session gardée sur le disque. */
+  resume(): void {
+    const saved = this.store.data.sessions[this.side];
+    if (saved) this.open(saved);
+  }
+
+  /** Rejoint la partie par l'invitation de l'orga. `rival` : l'autre commandant, qui doit être de l'autre équipe. */
+  async join(base: string, link: string, callsign: string, rival: PlayerProfile | null): Promise<void> {
+    if (this.session) throw new ApiError(409, 'LINKED', 'Ce commandant est déjà dans une partie : quittez-la d\'abord.');
+    const token = inviteToken(link);
+    if (!token) throw new ApiError(400, 'VALIDATION', 'Lien d\'invitation non reconnu.');
+    // Vérifié avant d'accepter : une invitation refusée ici ne laisse pas de joueur fantôme dans la partie.
+    const preview = await api<InvitePreview>(base, `/invites/${token}/preview`);
+    if (preview.level !== LEVEL.commander || preview.marshal || !preview.teamName) {
+      throw new ApiError(400, 'VALIDATION', `Cette invitation est de grade « ${preview.rankLabel} » : il faut une invitation de grade Commandant, dans une équipe.`);
+    }
+    if (rival && preview.gameName !== rival.game.name) throw new ApiError(409, 'OTHER_GAME', 'L\'autre commandant est dans une autre partie.');
+    if (rival && preview.teamName === rival.team?.name) throw new ApiError(409, 'SAME_TEAM', 'Cette équipe a déjà son commandant.');
+    const res = await api<{ token: string; profile: PlayerProfile }>(base, `/invites/${token}/accept`, {
+      method: 'POST',
+      body: { nickname: `${callsign} (IA)`, callsign, individualRole: 'leader' },
+    });
+    const session = { api: base, token: res.token };
+    // Deux parties ou deux équipes peuvent porter le même nom : seuls les identifiants tranchent.
+    if (rival && (res.profile.game.id !== rival.game.id || res.profile.team?.id === rival.team?.id)) {
+      await api(base, '/me/logout', { method: 'POST', token: res.token });
+      throw new ApiError(409, 'OTHER_GAME', 'Cette invitation n\'est pas celle de l\'équipe adverse, dans la même partie.');
+    }
+    this.store.update((d) => {
+      d.api = base;
+      d.sessions[this.side] = session;
+    });
+    this.open(session, res.profile);
+  }
+
+  /** Quitte la partie : le serveur retire le bot de l'équipe. */
+  async leave(): Promise<void> {
+    if (this.session) {
+      await api(this.session.api, '/me/logout', { method: 'POST', token: this.session.token }).catch((err: unknown) => {
+        // Session déjà fermée par le serveur : il n'y a plus rien à quitter.
+        if (!(err instanceof ApiError) || err.status !== 401) throw err;
+      });
+    }
+    this.forget('none', null);
+  }
+
+  /** Coupe la liaison sans quitter la partie (arrêt du programme). */
+  stop(): void {
+    this.generation++;
+    this.held = null;
+    for (const t of this.timers) clearTimeout(t);
+    this.timers.clear();
+    this.socket?.close();
+    this.socket = null;
+  }
+
+  view(now = Date.now()): CampView {
+    const limits = limitsOf(this.state?.zones ?? [], this.state?.profile.game.bounds ?? null);
+    return {
+      side: this.side,
+      link: this.link,
+      error: this.error,
+      clockSkew: this.skew,
+      state: this.state,
+      limits,
+      summary: this.state ? buildSummary(this.state, limits, this.refs, this.track, now + this.skew).text : '',
+    };
+  }
+
+  private forget(link: Link, error: string | null): void {
+    this.stop();
+    this.session = null;
+    this.state = null;
+    this.snapshot = null;
+    this.refs = new Refs();
+    this.track.clear();
+    this.store.update((d) => delete d.sessions[this.side]);
+    this.setLink(link, error);
+  }
+
+  private setLink(link: Link, error: string | null = null): void {
+    this.link = link;
+    this.error = error;
+    this.onChange();
+  }
+
+  private call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+    if (!this.session) throw new ApiError(401, 'UNAUTHENTICATED', 'Commandant hors partie.');
+    return api<T>(this.session.api, path, { ...init, token: this.session.token });
+  }
+
+  private lost(): void {
+    this.forget('lost', 'Le serveur ne reconnaît plus ce commandant : retiré de la partie, ou partie effacée. Il faut une nouvelle invitation.');
+  }
+
+  private open(session: SavedSession, profile?: PlayerProfile): void {
+    this.stop();
+    this.session = session;
+    if (profile) this.reset(profile);
+    this.setLink('connecting');
+    const socket: LiveSocket = io(session.api, { path: '/realtime', auth: { token: session.token }, transports: ['websocket'], reconnectionDelayMax: 10_000, forceNew: true });
+    this.socket = socket;
+    this.timers.add(setInterval(() => void this.readProfile(), PROFILE_MS));
+
+    socket.on('hello', ({ serverTime }) => (this.skew = Date.parse(serverTime) - Date.now()));
+    // La photo arrive une fois le bot inscrit dans ses rooms : rien de ce qui suit ne peut se perdre.
+    socket.on('snapshot', (snapshot) => {
+      this.live({ type: 'snapshot', snapshot });
+      void this.refresh();
+    });
+    socket.on('disconnect', (reason) => {
+      if (this.socket !== socket) return;
+      this.setLink('offline', 'Liaison coupée, nouvel essai en cours.');
+      // Coupure voulue par le serveur (équipe ou grade changé, bot retiré) : Socket.IO ne revient pas de lui-même.
+      if (reason === 'io server disconnect') this.reconnect();
+    });
+    socket.on('connect_error', (err) => {
+      if (this.socket !== socket) return;
+      if (err.message === 'UNAUTHENTICATED') this.lost();
+      else this.setLink('offline', 'Serveur MapLink injoignable, nouvel essai en cours.');
+    });
+
+    const live = (e: LiveEvent) => this.live(e);
+    socket.on('member:position', (p) => {
+      const list = this.track.get(p.membershipId) ?? [];
+      const at = Date.parse(p.position.recordedAt);
+      this.track.set(p.membershipId, [...list.filter((t) => at - t.at <= TRACK_MS), { at, p: [p.position.lon, p.position.lat] }]);
+      live({ type: 'position', ...p });
+    });
+    socket.on('member:status', (p) => live({ type: 'status', ...p }));
+    socket.on('member:presence', (p) => live({ type: 'presence', ...p }));
+    socket.on('member:joined', (member) => live({ type: 'upsert', member }));
+    socket.on('member:updated', (member) => live({ type: 'upsert', member }));
+    socket.on('member:removed', (p) => {
+      this.track.delete(p.membershipId);
+      live({ type: 'removed', ...p });
+    });
+    socket.on('units:changed', (p) => live({ type: 'units', ...p }));
+    socket.on('game:features', (p) => live({ type: 'features', disabled: p.disabledFeatures }));
+    socket.on('game:status', ({ status }) => {
+      live({ type: 'gameStatus', status });
+      // Le serveur clôt les arrêts de jeu à tout changement de statut, sans renvoyer l'ordre (D142).
+      this.change((s) => ({ orders: s.orders.map((o) => (o.kind === 'stop' ? { ...o, kind: 'stopEnded' as const } : o)) }));
+    });
+
+    socket.on('object:upserted', (o) => this.change((s) => ({ objects: upsert(s.objects, o) })));
+    socket.on('object:removed', ({ id }) => this.change((s) => ({ objects: without(s.objects, id) })));
+    socket.on('zone:upserted', (z) => this.change((s) => ({ zones: upsert(s.zones, z) })));
+    socket.on('zone:removed', ({ id }) => this.change((s) => ({ zones: without(s.zones, id) })));
+    socket.on('flag:upserted', (f) => this.change((s) => ({ flags: upsert(s.flags, f) })));
+    socket.on('flag:removed', ({ id }) => this.change((s) => ({ flags: without(s.flags, id) })));
+    socket.on('flags:changed', () => void this.refresh());
+    socket.on('message:new', (m) => this.change((s) => ({ messages: upsert(s.messages, m).slice(-MAX_MESSAGES) })));
+    socket.on('order:new', (o) => {
+      this.change((s) => ({ orders: upsert(s.orders, o) }));
+      this.acknowledgeStops([o]);
+    });
+    socket.on('order:ack', ({ orderId, membershipId, ackAt }) =>
+      this.change((s) => ({ orders: s.orders.map((o) => (o.id === orderId ? { ...o, recipients: o.recipients.map((r) => (r.membershipId === membershipId ? { ...r, ackAt } : r)) } : o)) })),
+    );
+    socket.on('perk:reveal', ({ members }) =>
+      this.change((s) => {
+        const seenAt = new Date(Date.now() + this.skew).toISOString();
+        const ids = new Set(members.map((m) => m.membershipId));
+        return { droneContacts: [...s.droneContacts.filter((c) => !ids.has(c.membershipId)), ...members.map((m) => ({ ...m, seenAt }))] };
+      }),
+    );
+  }
+
+  private reset(profile: PlayerProfile): void {
+    this.state = { profile, live: null, objects: [], zones: [], flags: [], messages: [], orders: [], droneContacts: [] };
+  }
+
+  private live(e: LiveEvent): void {
+    this.snapshot = applyLiveEvent(this.snapshot, e);
+    if (this.state) this.state = { ...this.state, live: this.snapshot };
+    this.onChange();
+  }
+
+  private change(patch: (s: CampState) => Partial<CampState>): void {
+    const apply = () => {
+      if (this.state) this.state = { ...this.state, ...patch(this.state) };
+    };
+    if (this.held) this.held.push(apply);
+    else apply();
+    this.onChange();
+  }
+
+  /** Relit tout ce que le temps réel ne renvoie pas à la reconnexion. */
+  private async refresh(): Promise<void> {
+    const generation = ++this.generation;
+    this.held ??= [];
+    try {
+      const profile = await this.call<PlayerProfile>('/me');
+      const path = `/games/${profile.game.id}`;
+      const [zones, objects, flags, messages, orders] = await Promise.all([
+        this.call<Zone[]>(`${path}/zones`),
+        this.call<MapObject[]>(`${path}/objects`),
+        this.call<Flag[]>(`${path}/flags`),
+        this.call<Message[]>(`${path}/messages`),
+        this.call<Order[]>(`${path}/orders`),
+      ]);
+      if (generation !== this.generation) return;
+      // Changé d'équipe par l'orga : rien de l'ancienne ne doit rester, ni contacts, ni traces.
+      const sameTeam = this.state?.profile.team?.id === profile.team?.id;
+      if (!sameTeam) {
+        this.refs = new Refs();
+        this.track.clear();
+      }
+      this.state = { profile, live: this.snapshot, zones, objects, flags, messages, orders, droneContacts: sameTeam ? (this.state?.droneContacts ?? []) : [] };
+      this.flush();
+      this.acknowledgeStops(this.state.orders);
+      const fit = profile.level === LEVEL.commander && profile.team !== null;
+      this.setLink('online', fit ? null : 'Ce joueur n\'est plus Commandant d\'une équipe : ses ordres seront refusés. Rendez-lui son grade dans la console.');
+    } catch (err) {
+      if (generation !== this.generation) return;
+      this.flush();
+      if (err instanceof ApiError && err.status === 401) return this.lost();
+      this.setLink('offline', err instanceof Error ? err.message : 'Lecture de la partie impossible.');
+      this.later(() => void this.refresh());
+    }
+  }
+
+  private flush(): void {
+    const held = this.held ?? [];
+    this.held = null;
+    for (const apply of held) apply();
+  }
+
+  private later(run: () => void): void {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      run();
+    }, RETRY_MS);
+    this.timers.add(timer);
+  }
+
+  private reconnect(): void {
+    const socket = this.socket;
+    this.call('/me').then(
+      () => this.socket === socket && socket?.connect(),
+      (err: unknown) => {
+        if (this.socket !== socket) return;
+        if (err instanceof ApiError && err.status === 401) this.lost();
+        else this.later(() => this.reconnect());
+      },
+    );
+  }
+
+  private async readProfile(): Promise<void> {
+    const session = this.session;
+    // Une coupure n'a rien de grave ici : la liaison temps réel la signale déjà.
+    const profile = await this.call<PlayerProfile>('/me').catch(() => null);
+    if (!profile || this.session !== session) return;
+    // Équipe changée : tout est à relire, pas seulement le profil.
+    if (profile.team?.id !== this.state?.profile.team?.id) void this.refresh();
+    else this.change(() => ({ profile }));
+  }
+
+  /** Un arrêt de jeu s'adresse aussi au bot : sans accusé, l'orga le croirait non prévenu. */
+  private acknowledgeStops(orders: readonly Order[]): void {
+    const me = this.state?.profile.membershipId;
+    for (const o of orders) {
+      if (o.kind !== 'stop' || !o.recipients.some((r) => r.membershipId === me && !r.ackAt)) continue;
+      this.call(`/games/${o.gameId}/orders/${o.id}/ack`, { method: 'POST' }).catch(() => {
+        // Relu et accusé à la prochaine reconnexion.
+      });
+    }
+  }
+}

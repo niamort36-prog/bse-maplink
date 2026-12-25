@@ -1,0 +1,85 @@
+import { useState, type FormEvent } from 'react';
+import type { AppView, CampView } from '../src/protocol';
+import { LINK_LABEL, linkStatus, send } from './client';
+
+const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise de la partie' } as const;
+
+function CampCard({ camp, api }: { camp: CampView; api: string }) {
+  const [form, setForm] = useState({ api, link: '', callsign: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const profile = camp.state?.profile;
+  const linked = camp.link !== 'none' && camp.link !== 'lost';
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      setForm((f) => ({ ...f, link: '' }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Action impossible.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const join = (e: FormEvent) => {
+    e.preventDefault();
+    void run(() => send(camp.side, 'join', form));
+  };
+  const leave = () => {
+    if (window.confirm(`Retirer ${profile?.callsign ?? 'ce commandant'} de la partie ? Il faudra une nouvelle invitation pour revenir.`)) void run(() => send(camp.side, 'leave'));
+  };
+  const field = (name: keyof typeof form, label: string, extra: { type?: string; placeholder?: string; minLength?: number; maxLength?: number } = {}) => (
+    <div className="field">
+      <label htmlFor={`${camp.side}-${name}`}>{label}</label>
+      <input id={`${camp.side}-${name}`} required autoComplete="off" value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} {...extra} />
+    </div>
+  );
+
+  return (
+    <section className="panel">
+      <div className="topbar">
+        <h2>Commandant {camp.side}</h2>
+        <span className="badge" data-status={linkStatus(camp.link)}>{LINK_LABEL[camp.link]}</span>
+      </div>
+      {camp.error && <p className="notice">{camp.error}</p>}
+      {linked ? (
+        <>
+          {profile && (
+            <dl className="facts">
+              <dt>Indicatif</dt><dd>{profile.callsign ?? profile.nickname}</dd>
+              <dt>Équipe</dt><dd>{profile.team?.name ?? 'Aucune'}</dd>
+              <dt>Partie</dt><dd>{profile.game.name}</dd>
+              <dt>Limites du terrain</dt>
+              <dd>{camp.limits.source ? LIMITS_LABEL[camp.limits.source] : 'Aucune : tracez une zone de jeu ou une emprise dans la console de MapLink.'}</dd>
+            </dl>
+          )}
+          <button className="btn btn-danger" disabled={busy} onClick={leave}>Quitter la partie</button>
+        </>
+      ) : (
+        <form onSubmit={join}>
+          {field('api', 'Serveur MapLink', { type: 'url' })}
+          {field('link', 'Lien d\'invitation', { placeholder: 'https://…/join/…' })}
+          {field('callsign', 'Indicatif', { placeholder: 'Faucon', minLength: 2, maxLength: 20 })}
+          <button className="btn btn-primary" disabled={busy}>{busy ? 'Connexion…' : 'Rejoindre la partie'}</button>
+        </form>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+export function CampsPage({ view }: { view: AppView }) {
+  return (
+    <main className="camps">
+      <p className="notice">
+        Dans la console de MapLink, créez une invitation de grade <strong>Commandant</strong> pour chaque équipe, puis collez son lien ici. Un seul commandant suffit. Cette page montre les deux
+        camps : elle est réservée à l'orga.
+      </p>
+      <div className="camps-grid">
+        {view.camps.map((c) => <CampCard key={c.side} camp={c} api={view.api} />)}
+      </div>
+    </main>
+  );
+}

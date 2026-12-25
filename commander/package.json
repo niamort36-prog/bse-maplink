@@ -1,0 +1,40 @@
+{
+  "name": "@bse/commander",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "node ../web/scripts/build-icons.mjs",
+    "prestart": "npm run build --prefix ../packages/shared && npm run icons && vite build",
+    "start": "tsx --env-file-if-exists=.env src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
+    "dev:ui": "vite",
+    "build": "vite build",
+    "prebuild": "npm run icons",
+    "pretypecheck": "npm run icons",
+    "typecheck": "tsc -p tsconfig.json",
+    "pretest": "npm run icons",
+    "test": "vitest run",
+    "simulate": "tsx --env-file-if-exists=../.env src/scripts/simulate.ts"
+  },
+  "dependencies": {
+    "@bse/shared": "*",
+    "maplibre-gl": "^6.22.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "socket.io-client": "^4.8.4",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "socket.io": "^4.8.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^4.1.12"
+  }
+}

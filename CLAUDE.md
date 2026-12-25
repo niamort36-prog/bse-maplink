@@ -24,6 +24,7 @@ Documents de référence :
 | `packages/shared` | TypeScript + zod : règles pures et schémas partagés (grades, BLUFOR/REDFOR, statuts) |
 | `server/` | Node 22, Fastify 5, Socket.IO 4, Drizzle ORM, PostgreSQL 16 + PostGIS 3.4 |
 | `web/` | Vite 8, React 19, react-router 7, MapLibre GL 6, zustand, i18next, PWA (vite-plugin-pwa) |
+| `commander/` | Commandant IA : programme du PC de l'orga (Node 22, tsx) et sa web app locale ; jamais déployé |
 | Tests | Vitest partout ; le serveur teste contre un vrai PostGIS |
 
 ## Commandes
@@ -45,6 +46,8 @@ npm run openapi                   # régénère docs/openapi.yaml
 npm run guide                     # refait le manuel PDF (docs/guide → web/public/guide, D82)
 npm run demo:shots                # refait les écrans des démos de l'accueil (D110 ; API et front lancés)
 npm run loadtest --workspace server -- --players 200 --duration 120   # test de charge (docs/LOADTEST.md)
+npm run commander                 # Commandant IA : web app sur http://127.0.0.1:4100
+npm run simulate --workspace commander   # partie d'essai locale à deux équipes, avec les invitations des deux commandants
 ```
 
 Un seul test : `npx vitest run src/__tests__/auth.test.ts -t "nom"` depuis `server/`.
@@ -83,6 +86,11 @@ Compte de test local : voir `DEV_ORGA_*` dans `.env.example` (super-admin si
 ## Structure
 
 ```
+commander/            Commandant IA : client de l'API publique comme un joueur de grade Commandant (jamais une clé API, elle voit tout)
+  src/commander.ts    un camp : adhésion, temps réel, état, reconnexion ; aucune donnée commune entre les deux instances
+  src/summary.ts      résumé texte du camp, références U/M/Z/F, sans coordonnées ; limits.ts : limites du terrain
+  src/web.ts          serveur local (127.0.0.1 seulement) ; ui/ : web app en français, reprend la carte de web/ (`@web/*`),
+                      dont vite.config.ts remplace les modules liés à la session du joueur ou à Capacitor
 packages/shared/src   règles pures testées (roles, affiliation, game, orbat, invite-rules, replay, formats) + schémas zod
 server/src
   app.ts              assemblage Fastify : CORS, rate-limit, OpenAPI, erreurs, routes /api/v1
@@ -486,5 +494,6 @@ sur un vrai téléphone.
 | 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté ; depuis une partie (D126) : invités de l'ORBAT, partie en transparence et en pointillé, import des dessins choisis au retour ; carte imprimée ou en PDF (D127) : feuilles A4 / A3 à cocher, du 1:2 500 au 1:50 000, marqueurs au choix ; pas encore essayé sur de vrais téléphones |
 | 28. Arrêt de jeu, compte, front | ✅ arrêt de jeu en plein écran à accuser (D142), mot de passe oublié par e-mail (D141 ; demande `SMTP_URL` sur la VM), front collé à une zone avec terrain rempli (D143) ; pas encore essayé sur de vrais téléphones |
 | 29. Notifications app fermée | 🟡 messages, ordres, arrêt de jeu, alertes de zone (D144) ; site essayé pour de vrai (page fermée), Android et iPhone contre de faux serveurs : clés Firebase et Apple à fournir |
+| 30. Commandant IA | 🟡 phase 1 sur 7 : un commandant par équipe rejoint par invitation, suit la partie, web app locale (carte et résumé) ; pas encore d'IA |
 | 27. Mes parties | ✅ accueil sans quitter la partie, deux parties et deux sandbox à la fois, parties terminées avec compte à rebours, replay du joueur (deux équipes, rien de l'orga), enregistré sur l'appareil, export vers ordinateur (D128) ; pas encore essayé sur de vrais téléphones |
 | 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |
