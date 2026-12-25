@@ -8,6 +8,7 @@ import { SIDES, type AppView, type Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import { Ground } from './terrain/ground';
 import type { Terrain } from './terrain/terrain';
+import type { Weather } from './weather';
 
 export const joinSchema = z.object({
   api: apiUrlSchema,
@@ -37,13 +38,16 @@ export class Camps {
     readonly terrain: Terrain | null = null,
     maxSlope = 25,
     private readonly discord: DiscordPort | null = null,
+    private readonly weather: Weather | null = null,
   ) {
     const changed = () => {
-      terrain?.need(SIDES.map((s) => this.all[s].commander.limits));
+      const limits = SIDES.map((s) => this.all[s].commander.limits);
+      terrain?.need(limits);
+      weather?.need(limits);
       this.link();
       onChange();
     };
-    const officer = (side: Side) => new Officer(side, store, brain, changed, pace, terrain && new Ground(terrain, maxSlope), () => SIDES.some((s) => this.all[s].alerted), discord);
+    const officer = (side: Side) => new Officer(side, store, brain, changed, pace, terrain && new Ground(terrain, maxSlope), () => SIDES.some((s) => this.all[s].alerted), discord, weather);
     this.all = { A: officer('A'), B: officer('B') };
   }
 
@@ -119,7 +123,7 @@ Interdits : citation, propos prêtés à la personne, idéologie de haine, apolo
 
   view(): AppView {
     const d = this.store.data;
-    return { api: d.api ?? this.defaultApi, terrain: this.terrain?.view() ?? null, discord: this.discord?.view() ?? null, brain: this.brain.view(), personas: d.personas ?? {}, emergencyWords: [...emergencyWords(d)], camps: SIDES.map((s) => this.all[s].view()) };
+    return { api: d.api ?? this.defaultApi, terrain: this.terrain?.view() ?? null, discord: this.discord?.view() ?? null, weather: this.weather?.view() ?? null, brain: this.brain.view(), personas: d.personas ?? {}, emergencyWords: [...emergencyWords(d)], camps: SIDES.map((s) => this.all[s].view()) };
   }
 
   stop(): void {
@@ -127,5 +131,6 @@ Interdits : citation, propos prêtés à la personne, idéologie de haine, apolo
     this.brain.stop();
     this.discord?.stop();
     this.terrain?.stop();
+    this.weather?.stop();
   }
 }

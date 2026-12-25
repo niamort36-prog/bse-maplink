@@ -21,10 +21,12 @@ import { fatigueOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
 import { instructions, readReport, reportName, scout, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
+import { asksGear, bulletins, gearOf, gearReply, readGear, sunProblem } from './sky';
 import { middle, quote } from './summary';
 import type { Alert, CampState, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import type { Ground } from './terrain/ground';
+import type { Weather } from './weather';
 
 /** Messages rapprochés regroupés, et souffle entre deux réponses. */
 export interface Pace {
@@ -64,6 +66,10 @@ const EMERGENCY_REPEAT_MS = 60_000;
 /** Un même événement est tu pendant ce temps ; un ordre sans accusé n'est relancé qu'une fois par fenêtre. */
 const EVENT_REPEAT_MS = 3 * 60_000;
 const ACK_REPEAT_MS = 10 * 60_000;
+/** La même annonce de météo n'est pas refaite avant ce temps. */
+const BULLETIN_REPEAT_MS = 3 * 3_600_000;
+/** Après sa question sur le matériel de nuit, un simple « négatif » y répond. */
+const GEAR_ANSWER_MS = 10 * 60_000;
 
 /** Ce qui fait agir un commandant : écoute, décide, contrôle, propose, envoie. Un par camp, rien de commun entre eux que `brain`. */
 export class Officer {
@@ -96,6 +102,9 @@ export class Officer {
   /** Unités dont la fatigue est déjà signalée, jusqu'à ce qu'elles aient récupéré. */
   private tired = new Set<string>();
   private effortSavedAt = 0;
+  /** Annonces de météo faites, et dernière question sur le matériel de nuit. */
+  private announced = new Map<string, number>();
+  private gearAskedAt = 0;
   /** Unités envoyées voir quelque chose, dont il attend le compte rendu. */
   private missions: Mission[] = [];
   /** Ordres de ce genre pas encore partis (ils attendent peut-être un clic), par identifiant. */
@@ -128,11 +137,12 @@ export class Officer {
     /** Urgence réelle dans un camp ou l'autre. Le blessé est sur le même terrain : personne ne court près de lui. */
     private readonly held: () => boolean = () => this.alerted,
     private readonly discord: DiscordPort | null = null,
+    weather: Weather | null = null,
   ) {
     this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), event: (e) => {
         this.record(e.text, e.key);
         this.notice(e);
-      }, reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
+      }, reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground, weather);
     this.watch = setInterval(() => this.patrol(), pace.watchMs);
   }
 
@@ -282,6 +292,8 @@ export class Officer {
     this.known.clear();
     this.cleaned.clear();
     this.tired.clear();
+    this.announced.clear();
+    this.gearAskedAt = 0;
     this.commander.reports = [];
     this.missions = [];
     this.recorded.clear();
@@ -297,6 +309,7 @@ export class Officer {
       delete d.sessions[this.side]?.notes;
       delete d.sessions[this.side]?.effort;
       delete d.sessions[this.side]?.chronicle;
+      delete d.sessions[this.side]?.night;
     });
   }
 
@@ -345,8 +358,12 @@ export class Officer {
       }
       const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
-      const report = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.note(m) : null;
+      const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
+      // « On a des lampes » n'est pas une lumière suspecte.
+      const geared = talk ? this.hearGear(m) : null;
+      const report = talk && !geared ? this.note(m) : null;
       const kinds = m.channel === 'orga' ? [] : this.follow(m, report);
+      if (geared?.reply && !kinds.length) this.sequels.set(m.id, geared.reply);
       const asked = called || (this.ready && (kinds.length > 0 || this.sequels.has(m.id)));
       const answered = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.answer(m) : null;
       const secret = m.channel === 'dm' ? '[en privé] ' : '';
@@ -479,6 +496,35 @@ export class Officer {
       this.followUps.push({ mission, why });
       this.schedule(this.pace.groupMs);
     }
+  }
+
+  /** Matériel de nuit d'une unité : retenu, et la réponse à sa question passe sans tri. */
+  private hearGear(m: Message): { reply: string | null } | null {
+    const { state } = this.commander;
+    const asked = Date.now() - this.gearAskedAt < GEAR_ANSWER_MS;
+    const unit = this.unitOfMember(m.senderMembershipId);
+    const gear = unit && readGear(m.body, asked);
+    if (!state || !unit || !gear) return null;
+    this.store.update((d) => {
+      const s = d.sessions[this.side];
+      if (s) s.night = { ...s.night, [unit.id]: { gear, text: m.body.slice(0, 200) } };
+    });
+    this.record(`${m.senderName}, matériel de nuit de ${unit.name} : ${quote(m.body)}`);
+    return { reply: asked && !m.body.includes('?') ? gearReply(m.senderName, unit.name, gear, m.body) : null };
+  }
+
+  /** Nuit qui tombe, orage, froid… : dit une fois à l'équipe, en un seul message, sans attendre l'IA. */
+  private async announce(): Promise<void> {
+    const { state, ...ctx } = this.commander.situation();
+    if (!state || !this.commander.weather?.tried) return;
+    const list = bulletins(state).filter((b) => Date.now() - (this.announced.get(b.key) ?? 0) > BULLETIN_REPEAT_MS);
+    if (!list.length) return;
+    for (const b of list) this.announced.set(b.key, Date.now());
+    const said = planAction({ type: 'say', channel: 'team', to: null, text: `À tous. ${list.map((b) => b.text).join(' ')}`.slice(0, 500) }, { ...ctx, state });
+    // Texte du code, sans décision de jeu : pas de clic à attendre.
+    if ('plan' in said) await this.send(said.plan);
+    else this.log('refused', `Annonce météo : ${said.refused}`);
+    for (const b of list) if (b.orga) await this.post('orga', b.orga, null);
   }
 
   /** Garde un signalement, et marque son point sur la carte. */
@@ -811,6 +857,7 @@ export class Officer {
     const serverNow = Date.now() + this.commander.clockSkew;
     for (const e of this.unacked()) this.notice(e);
     this.followMissions(state, serverNow);
+    void this.announce();
     for (const { unit, text } of reliefs(this.commander.situation().state!, serverNow)) {
       if (this.tired.has(unit.id)) continue;
       this.tired.add(unit.id);
@@ -1037,6 +1084,8 @@ export class Officer {
               (only && cases.some((x) => x.c.card) && (action.type === 'addMarker' || action.type === 'addDrawing') && action.affiliation !== 'friend' && !cases.some((x) => namedObjects({ s: now.state! }, x.c.m.body).length) ? 'personne n\'a donné la distance et la direction : demandez-les, sans marquer au hasard' : null) ??
               (only && action.type === 'say' && cases.length === 1 && !said && cases[0]!.h.need && !cases[0]!.h.need.re.test(plain(text)) ? cases[0]!.h.need.why : null) ??
               (action.type === 'say' ? (cases.find((x) => x.h.ban?.re.test(plain(text)))?.h.ban?.why ?? null) : null) ??
+              (action.type === 'say' || action.type === 'order' ? sunProblem(now.state.sky, text) : null) ??
+              (action.type === 'order' && ATTACK.test(plain(text)) && !directives.length && now.state.sky?.light === 'dark' && gearOf(now.state, unitOf(result.plan)) === 'none' ? 'nuit sombre, et cette unité n\'a rien pour y voir : pas d\'assaut, elle tient sur place' : null) ??
               (action.type === 'addDrawing' && action.shape === 'arrow' && axes.some((p) => distance(p, end!) < SAME_REPORT_M) ? 'le code a déjà tracé cet axe' : null) ??
               (only ? this.offPlan(result.plan, action, cases, now.places) : null);
             if (why) result = { refused: why };
@@ -1206,6 +1255,8 @@ export class Officer {
       try {
         await this.commander.request(plan.path!, { method: plan.method, body: plan.body ?? undefined });
         this.log('sent', plan.text);
+        const { text } = plan;
+        if ((plan.path === 'messages' || plan.path === 'orders') && asksGear(text)) this.gearAskedAt = Date.now();
         if (plan.path === 'orders') {
           void this.tellPeers(plan);
           this.expectReport(plan);

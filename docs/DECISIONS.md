@@ -2365,3 +2365,18 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - Essais, joueurs simulés : les 1 000 messages sont classés dans la famille attendue. 24 phrases nouvelles sur 24 bien classées du premier coup, et les
   156 des lots précédents le restent.
 - Limites : la forme des messages est répétitive, ce lot prouve la régularité plus que la variété. Les réponses sont jugées par l'auteur du code.
+
+## D161 — Commandant IA : météo et lumière
+
+- **Open-Meteo**, et non un service à clé obligatoire : gratuit sans clé pour un usage non commercial, vent, visibilité et prévisions compris. Une clé
+  d'abonnement se met dans `WEATHER_API_KEY` (`commander/.env`) ; elle n'entre dans aucun message d'erreur ni dans la web app.
+- Ce qui sort du PC : le centre de la zone, arrondi au centième de degré (environ 1 km). Un relevé pour les deux camps : la météo est neutre.
+- Soleil et lune sont calculés sur place (`sky.ts`), sans dépendance : la nuit est connue même sans réseau. « Nuit sombre » : soleil sous −6°, et lune
+  couchée, trop fine ou cachée par les nuages.
+- Les annonces (nuit, orage, vent, brouillard, pluie, neige, chaud, froid) sont écrites par le code, une fois toutes les 3 h : elles partent même si l'IA
+  est en panne, et sans clic, car ce ne sont pas des décisions de jeu.
+- L'orage prévu prévient l'orga sans arrêter la partie. Le tonnerre entendu par un joueur reste un danger réel qui l'arrête (D159).
+- Le matériel de nuit annoncé est retenu par unité et par camp, et effacé avec la partie. Le code refuse un assaut de nuit à une unité qui a dit n'avoir rien.
+- Corrigé au passage : notre propre drone n'est plus pris pour un drone ennemi, « on a des lampes » n'est plus une lumière suspecte.
+- Limites : essayé avec de vrais relevés pour une nuit claire ; nuit sombre, brouillard, orage, canicule et soleil bas ont été simulés. Pas de réglage pour
+  une partie en intérieur : la question sur le matériel de nuit y est posée une fois pour rien.

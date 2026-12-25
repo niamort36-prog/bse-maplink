@@ -90,6 +90,8 @@ export function sorted(id: string, lieu: string | null): Sorted {
   return id === 'rien' ? { none: true } : { other: true };
 }
 
+/** « On met le drone en l'air ? » : c'est le nôtre, personne ne se disperse. */
+const OUR_DRONE = /\b(?:notre|mon) drone\b|\b(?:met\w*|lanc\w+|envo\w+|fait|faire|sort\w*|utilis\w+) (?:decoller |voler |sortir )?(?:le|un|notre|mon) drone\b/;
 /** Le tri peut se tromper : ces mots-là sont toujours entendus. */
 const GRAVE: readonly Kind[] = ['trap', 'casualty', 'trapped', 'lost'];
 export type Settled = { real: 'urgence' | HazardId } | { kinds: Kind[] } | { card: CardId; lieu: string | null } | { other: true };
@@ -104,6 +106,7 @@ export function settled(tri: ReadonlyArray<{ n: number; lieu: string | null; id:
   // Les mots de l'urgence sont déjà passés : ici, « blessé » parle de cartes médicales ou de chrono, donc du jeu.
   if ('real' in s && s.real === 'urgence' && isGameWound(body)) s = { card: /\b(?:evacu\w*|vehicule)\b/.test(plain(body)) ? 'evacuation' : 'soin', lieu: null };
   if ('real' in s) return s;
+  if ('kind' in s && s.kind === 'drone' && OUR_DRONE.test(plain(body))) return { other: true };
   if ('card' in s) {
     // Celui qui appelle le commandant pour dire ce qu'il voit ne bavarde pas.
     if (s.card === 'bavardage_info' && called) s = { card: 'contact', lieu: s.lieu };

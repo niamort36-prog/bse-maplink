@@ -81,6 +81,20 @@ function CampCard({ camp, api, personas, hasToken }: { camp: CampView; api: stri
   );
 }
 
+function WeatherPanel({ weather }: { weather: NonNullable<AppView['weather']> }) {
+  return (
+    <section className="panel brain">
+      <div className="topbar">
+        <h2>Météo et lumière</h2>
+        <span className="badge" data-status={weather.error ? 'offline' : weather.text ? 'online' : undefined}>{weather.error ? 'Météo indisponible' : weather.text ? 'À jour' : 'En attente'}</span>
+      </div>
+      <p className="small">{weather.text ?? 'Dès qu\'un commandant rejoint une partie avec une zone de jeu ou une emprise, la météo du lieu apparaît ici.'}</p>
+      {weather.error && <p className="notice small">{weather.error} Nouvel essai toutes les minutes ; jour, nuit et lune restent calculés sur ce PC.</p>}
+      <p className="small dim">Source : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, {weather.hasKey ? 'avec votre clé' : 'service gratuit, sans clé'}. Seul part un point arrondi au kilomètre.</p>
+    </section>
+  );
+}
+
 export function CampsPage({ view }: { view: AppView }) {
   return (
     <main className="camps">
@@ -89,6 +103,7 @@ export function CampsPage({ view }: { view: AppView }) {
         camps : elle est réservée à l'orga.
       </p>
       <BrainPanel view={view} />
+      {view.weather && <WeatherPanel weather={view.weather} />}
       {view.discord && <DiscordPanel discord={view.discord} />}
       <div className="camps-grid">
         {view.camps.map((c) => <CampCard key={c.side} camp={c} api={view.api} personas={view.personas} hasToken={!!view.discord?.hasToken} />)}

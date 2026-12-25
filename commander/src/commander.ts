@@ -13,6 +13,7 @@ import { DEFAULT_SETTINGS } from './profile';
 import { emergencyWords, type SavedSession, type Store } from './store';
 import { buildSummary, quote, Refs, type Summary } from './summary';
 import type { Focus, Ground } from './terrain/ground';
+import type { Weather } from './weather';
 
 type LiveSocket = Socket<ServerEvents, ClientEvents>;
 
@@ -70,6 +71,7 @@ export class Commander {
     private readonly hooks: Hooks,
     /** Le terrain vu de ce camp ; null tant que rien ne l'analyse (essais). */
     private readonly ground: Ground | null = null,
+    readonly weather: Weather | null = null,
   ) {}
 
   /** Reprend la session gardée sur le disque. */
@@ -164,7 +166,7 @@ export class Commander {
   situation(now = Date.now()): { state: CampState | null; limits: Limits; refs: Refs; summary: string; places: Map<string, LonLat>; terrain: Summary['terrain']; ground: Ground | null } {
     const { refs, ground, limits } = this;
     const at = now + this.skew;
-    const state = this.state && { ...this.state, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])), reports: this.reports };
+    const state = this.state && { ...this.state, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])), reports: this.reports, sky: this.weather?.sky(at) ?? null, night: this.store.data.sessions[this.side]?.night ?? {} };
     if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [], twins: new Map() }, ground };
     const words = emergencyWords(this.store.data);
     const style = (this.store.data.settings?.[this.side] ?? DEFAULT_SETTINGS).persona.style;

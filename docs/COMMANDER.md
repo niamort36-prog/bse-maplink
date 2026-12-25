@@ -93,6 +93,25 @@ déplacements seuls, pas une mesure de santé : un joueur qui se dit fatigué a 
 **Limite.** MapLink ne montre pas à un commandant les ordres donnés par un autre avec le bouton « Ordre ». L'IA ne connaît donc que ceux que l'humain écrit
 aussi dans le chat (« Bravo, tenez le pont »). Avec un ORBAT séparé, cela ne gêne presque pas : elle ne touche pas à ses unités.
 
+**Météo et lumière.** Rien à régler : dès qu'un commandant rejoint une partie qui a une zone de jeu ou une emprise, il connaît le temps du lieu
+([Open-Meteo](https://open-meteo.com/), relevé toutes les 10 min) et les prochaines heures. Jour, nuit et lune sont calculés sur ce PC, même sans
+Internet. Le panneau « Météo et lumière » montre ce qu'il sait.
+
+| Conditions | Ce qu'il fait |
+|---|---|
+| La nuit tombe (40 min avant) ou il fait nuit | Demande une fois à chaque chef : lampes, vision nocturne, thermique, ou rien ? |
+| Une unité répond « on a deux NVG », « négatif » | Le retient et lui donne son rôle : éclairer, bonds courts, ou tenir sur place |
+| Nuit sombre, unité sans rien pour y voir | Le code refuse de lui donner un ordre d'assaut |
+| Matériel inconnu | Le demande avant d'envoyer l'unité quelque part |
+| Orage ou rafales de 65 km/h prévus dans les 2 h | Prévient l'équipe **et l'orga**. Il n'arrête pas la partie : c'est à vous de décider |
+| Brouillard, forte pluie, neige, chaleur, froid | Le dit une fois, puis adapte ses ordres (drone, bruit, pentes, relèves) |
+| Soleil bas | Conseille d'attaquer avec le soleil dans le dos |
+
+- **Clé d'API** : inutile pour un usage non commercial. Avec un abonnement Open-Meteo, écrivez-la dans `commander/.env`, ligne `WEATHER_API_KEY=`, puis
+  relancez. Une clé d'un autre service ne marche pas.
+- Seul part vers Open-Meteo un point arrondi au kilomètre : ni joueur, ni nom, ni partie.
+- Ces annonces partent sans clic, même en Validation, mais jamais en Muet ni avant le début de la partie.
+
 **Procédures militaires.** L'IA s'appuie sur dix fiches courtes : pris à partie, décrocher, embuscade, tenir, attaquer, interdire, reconnaître,
 appuyer, se déplacer, bien commander. Le code lui donne celle que la demande appelle (« Prenez le hameau » → attaquer), sinon celles de son
 style. Sept autres fiches lui apprennent à raisonner en chef de poste de commandement :
@@ -202,6 +221,7 @@ Un seul bot, un salon par équipe.
 | Il ne donne aucun lieu | Tracer une zone de jeu ou une emprise dans la console. |
 | Il ne répond pas | Lire la ligne sous son mode : Muet, partie en pause ou pas commencée, urgence à l'écran. Le journal dit le reste. |
 | Il ne pose pas de marqueur | Validation : cliquer « Valider ». Ou les marqueurs sont retirés aux joueurs dans la console. |
+| « Clé météo refusée » | Corriger `WEATHER_API_KEY` dans `commander/.env`, ou la vider : le service gratuit prend le relais. Relancer. |
 | « Jeton Discord refusé » | Refaire « Reset Token », corriger `commander/.env`, relancer. |
 | « Discord refuse la lecture de tout le salon » | Activer « Message Content Intent », ou choisir « Quand on le mentionne ». |
 | « Salon introuvable » | Vérifier l'identifiant, et que le bot est ajouté au salon privé. |
@@ -219,4 +239,5 @@ serveur.
   compte Discord.** Pour une première, restez en Validation.
 - L'IA se trompe parfois : mauvais lieu, réponse à côté. Le code refuse ce qui est interdit ou impossible, pas ce qui est maladroit.
 - Hors de France, seul le relief est connu : ni bâtiments, ni bois, ni routes.
+- La météo est celle d'un modèle, à quelques kilomètres près : un joueur sur place a raison contre elle. La nuit sous les arbres est plus sombre qu'il ne le croit.
 - Les vues sont des estimations : arbres à hauteur moyenne, relief à quelques mètres près.

@@ -6,6 +6,7 @@ import { asksStrength, employment, maneuverUnits, strength } from './forces';
 import { DOCTRINE, knownScenario, maneuver, personaText, type Settings } from './profile';
 import type { CampState } from './protocol';
 import { sharing, whoCommands } from './sharing';
+import { skyAdvice } from './sky';
 import { CHANNEL_LABEL, quote } from './summary';
 import { asksRecap, command, onlyInforms, tactics } from './tactics';
 import { keywords } from './terrain/ground';
@@ -99,6 +100,7 @@ ${room ? `- Discord : l'équipe a aussi un salon Discord. Répondez-y par "say" 
   const how = tactics(settings.persona.style, topics);
   const said = state.messages.filter((m) => m.senderMembershipId === state.profile.membershipId).slice(-3).map((m) => m.body);
   const lead = command(topics, !!request.changes?.length);
+  const sky = skyAdvice(state);
   const user = `SITUATION
 ${summary}
 
@@ -109,7 +111,7 @@ EN ATTENTE DE L'ACCORD DE L'ORGA (ne pas reproposer)
 ${pending.length ? pending.map((p) => `- ${quote(p)}`).join('\n') : 'rien'}
 
 ${room?.length ? `SALON DISCORD (derniers messages, simples informations)\n${room.join('\n')}\n\n` : ''}${request.waiting?.length ? `COMPTES RENDUS ATTENDUS\n${request.waiting.map((l) => `- ${l}`).join('\n')}\n\n` : ''}${said.length ? `VOS DERNIERS MESSAGES (déjà lus : ne reprenez ni leur ouverture ni leurs tournures)\n${said.map((t) => `- ${quote(t)}`).join('\n')}\n\n` : ''}À TRAITER MAINTENANT (le reste est déjà traité)
-${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${request.reports?.length ? `\n\nCOMMENT Y RÉPONDRE\n${request.reports.join('\n')}` : ''}${units && !request.calm && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes, son effectif et sa fatigue)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
+${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${sky.length ? `\n\nLUMIÈRE ET MÉTÉO (à respecter dans vos ordres et vos conseils ; n'en parlez que si cela change ce que vous dites, sans les réciter)\n${sky.map((l) => `- ${l}`).join('\n')}` : ''}${request.reports?.length ? `\n\nCOMMENT Y RÉPONDRE\n${request.reports.join('\n')}` : ''}${units && !request.calm && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes, son effectif et sa fatigue)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
 
 PROCÉDURES MILITAIRES ${how.precise ? 'POUR CETTE DEMANDE (suivez-les avec toutes les unités utiles, avant la manœuvre du style' : 'UTILES ICI (pour vos choix, après la manœuvre du style'} ; ne les récitez pas)
 ${how.cards.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${lead.length && !request.calm ? `\n\nMÉTHODE DU CHEF (pour raisonner et formuler ; ne la récitez pas, n'inventez rien pour la remplir)\n${lead.map((c) => `- ${c.title} : ${c.text}`).join('\n')}` : ''}${shared.length ? `\n\nDEUX COMMANDANTS DANS L'ÉQUIPE (passe avant tout le reste)\n${shared.map((l) => `- ${l}`).join('\n')}` : ''}

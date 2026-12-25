@@ -4,6 +4,7 @@ import { DEFAULT_EMERGENCY_WORDS } from './emergency';
 import type { Chronicle } from './chronicle';
 import type { Persona, Settings } from './profile';
 import type { Side } from './protocol';
+import type { NightGear } from './sky';
 
 /** Session d'un bot : de quoi revenir dans la partie après un redémarrage. */
 export interface SavedSession {
@@ -15,6 +16,8 @@ export interface SavedSession {
   chronicle?: Chronicle;
   /** Fatigue estimée des joueurs, sans leurs positions. */
   effort?: Record<string, { at: number; km: number }>;
+  /** Matériel de nuit annoncé par les joueurs, par unité. */
+  night?: NightGear;
 }
 export interface Saved {
   api?: string;

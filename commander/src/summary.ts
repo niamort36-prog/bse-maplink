@@ -6,6 +6,7 @@ import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
 import { reportName } from './reports';
 import { ownerText, peers } from './sharing';
+import { skyText } from './sky';
 import { keywords, type Ground } from './terrain/ground';
 import { placeTitle } from './terrain/places';
 import type { Position } from './terrain/positions';
@@ -111,6 +112,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   lines.push(`Il est ${clock(now)}. Partie « ${s.profile.game.name} » : ${GAME_LABEL[live?.gameStatus ?? s.profile.game.status] ?? 'inconnue'}.`);
   lines.push(`Vous êtes ${s.profile.callsign ?? s.profile.nickname}, ${s.profile.rankLabel} de l'équipe ${s.profile.team?.name ?? '?'}.`);
   lines.push({ playArea: 'Limites du terrain : zone de jeu.', bounds: 'Limites du terrain : emprise de la partie.', none: 'Limites du terrain : inconnues, ne donner aucun lieu.' }[limits.source ?? 'none']);
+  if (s.sky) lines.push(skyText(s.sky));
   if (s.orders.some((o) => o.kind === 'stop')) lines.push('ARRÊT DE JEU en cours : ne rien envoyer.');
 
   /* Zones, drapeaux et contacts d'abord calculés : les unités s'y mesurent. */

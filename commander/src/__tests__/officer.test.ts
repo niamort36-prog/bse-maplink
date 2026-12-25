@@ -13,7 +13,9 @@ import { DEFAULT_SETTINGS } from '../profile';
 import { Store } from '../store';
 import { fakeMapLink, type FakeMapLink } from './fakeMapLink';
 import { replySchema } from '../actions';
+import type { Sky } from '../sky';
 import { Terrain } from '../terrain/terrain';
+import { Weather } from '../weather';
 import { CENTER, marker, ME as fakeMe, member, message, order, square, state, uuid, zone } from './helpers';
 import { data as land } from './land';
 import { destination } from '@web/objects/geometry';
@@ -867,6 +869,44 @@ describe('fatigue', () => {
     await until(() => expect(camps.all.A.commander.situation().state!.fatigue![uuid(101)]).toBe(83));
     camps.all.A.commander.saveEffort();
     expect(Object.keys(store.data.sessions.A!.effort![uuid(101)]!).sort()).toEqual(['at', 'km']);
+  });
+});
+
+describe('nuit et météo', () => {
+  /** Nuit sombre, sans réseau. */
+  class Dark extends Weather {
+    constructor() {
+      super(() => {}, () => Promise.reject(new Error('hors ligne')));
+    }
+    override get tried() {
+      return true;
+    }
+    override sky(at: number): Sky {
+      return { now: at, light: 'dark', glareDeg: null, nightAt: null, dawnAt: at + 5 * 3_600_000, moonPct: 0, air: null };
+    }
+  }
+  beforeEach(() => {
+    camps.stop();
+    camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 }, null, 25, discord, new Dark());
+  });
+
+  it('demande une fois le matériel de nuit, retient la réponse pour son seul camp et refuse l\'assaut à qui n\'y voit rien', async () => {
+    await enter('A', 'blue', 'Faucon');
+    await enter('B', 'red', 'Corbeau');
+    const asked = (who: string) => sent(who, 'messages').filter((m) => String(m.body).includes('équipés pour la nuit'));
+    // En Validation aussi : ce n'est pas une décision de jeu.
+    await until(() => expect(asked('blue')).toHaveLength(1));
+    tell('blue', 'Négatif, rien du tout');
+    await until(() => expect(prompts.some((p) => p.messages[1]!.content.includes('RÉPOND SUR LE MATÉRIEL DE NUIT de Alpha'))).toBe(true));
+    expect(store.data.sessions.A!.night![uuid(50)]!.gear).toBe('none');
+    expect(store.data.sessions.B!.night).toBeUndefined();
+    expect(JSON.stringify(camps.all.B.view())).not.toContain('rien du tout');
+    camps.all.A.configure({ mode: 'autonomous' });
+    answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'U1', text: 'Donnez l\'assaut sur la ferme.', place: { ref: 'U1', bearingDeg: null, distanceM: null } }] });
+    tell('blue', 'Faucon, on fait quoi ?');
+    await until(() => expect(journal().filter((e) => e.kind === 'refused').map((e) => e.text).join()).toContain('rien pour y voir'));
+    expect(sent('blue', 'orders')).toEqual([]);
+    expect(asked('blue')).toHaveLength(1);
   });
 });
 

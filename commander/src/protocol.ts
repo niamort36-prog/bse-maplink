@@ -3,6 +3,7 @@ import type { LonLat } from '@web/objects/geometry';
 import type { Chronicle } from './chronicle';
 import type { Persona, Settings } from './profile';
 import type { Report } from './reports';
+import type { NightGear, Sky } from './sky';
 
 /* Ce que le module garde de chaque camp, et ce qu'il montre à sa web app. Jamais de jeton ici. */
 
@@ -26,6 +27,10 @@ export interface CampState {
   fatigue?: Readonly<Record<string, number>>;
   /** Ce que des joueurs ont dit voir ou entendre, situé par le code. */
   reports?: readonly Report[];
+  /** Lumière et temps qu'il fait sur la zone. */
+  sky?: Sky | null;
+  /** Matériel de nuit annoncé, par unité. */
+  night?: NightGear;
 }
 
 /** Limites du terrain : la réunion de `areas`. Sans source, aucun lieu n'est donné. */
@@ -163,7 +168,16 @@ export interface ChannelView {
   error: string | null;
 }
 
+/** Météo de la zone, commune aux deux camps. */
+export interface WeatherView {
+  hasKey: boolean;
+  error: string | null;
+  /** Lumière et temps, en clair ; null tant qu'on ne sait pas où se joue la partie. */
+  text: string | null;
+}
+
 export interface AppView {
+  weather: WeatherView | null;
   discord: DiscordView | null;
   terrain: TerrainView | null;
   brain: BrainView;

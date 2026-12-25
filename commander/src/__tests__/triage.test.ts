@@ -60,6 +60,10 @@ describe('tri corrigé par le code', () => {
     expect(via('contact', 'Vautour, un pickup adverse approche du QG, direction Nord')).toEqual({ kinds: ['threat'] });
     expect(via('bavardage_info', 'Ouais Bravo, au fait j\'ai vu trois types au pont', false)).toEqual({ card: 'bavardage_info', lieu: null });
   });
+  it('notre drone n\'est pas une menace', () => {
+    expect(via('drone', 'Vautour, ici Alpha-1, on met le drone en l\'air pour regarder la Colline ?')).toEqual({ other: true });
+    expect(via('drone', 'Vautour, un drone tourne au-dessus de nous')).toEqual({ kinds: ['drone'] });
+  });
   it('plus de billes ni de fumigènes : un manque de munitions, pas une surcharge', () => {
     expect(via('surcharge', 'Vautour, Black sur les fumigènes et Red sur les billes. Sans ravitaillement dans 10 min, on décroche.')).toEqual({ kinds: ['ammo'] });
   });
