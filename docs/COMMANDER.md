@@ -61,13 +61,15 @@ Le terrain (IGN et relief) est alors téléchargé et analysé, puis gardé sur 
 
 **Procédures militaires.** L'IA s'appuie sur dix fiches courtes : pris à partie, décrocher, embuscade, tenir, attaquer, interdire, reconnaître,
 appuyer, se déplacer, bien commander. Le code lui donne celle que la demande appelle (« Prenez le hameau » → attaquer), sinon celles de son
-style. Cinq autres fiches lui apprennent à raisonner en chef de poste de commandement :
+style. Sept autres fiches lui apprennent à raisonner en chef de poste de commandement :
 
 | Vous demandez | Elle répond |
 |---|---|
 | « Quel est votre plan ? » | Mon plan, le risque, ce qu'on fait s'il arrive |
 | « Que va faire l'ennemi ? » | Une estimation : le plus probable, le plus dangereux, la parade |
 | « Où en est-on ? », et les points automatiques | Ce qui est sûr, ce qui est signalé, ce qu'il faut savoir |
+| « Je reviens, faites-moi un topo » | But, nous, ennemi, en cours, à décider |
+| « Alpha est sous le feu, ils sont trop nombreux ! » | Deux ordres courts : tenir ou décrocher, et qui vient couvrir |
 | « Vos ordres ? » | Des ordres qui disent leur but et quoi faire en cas d'imprévu |
 
 Rien à régler ; elles sont dans `commander/src/tactics.ts`. Ce sont des résumés adaptés à l'airsoft, sans armement ni explosifs, tirés de
@@ -77,7 +79,12 @@ manuels publics :
   RFT 3.2.1, armée de Terre, 2022 ;
 - [TTA 150 titre IV, Le combat PROTERRE en milieu ouvert](https://cdn.shopify.com/s/files/1/0024/4963/7442/files/TTA150TIVPROTERRE2012.pdf),
   armée de Terre, 2012 (copie hébergée par un tiers) ;
-- [Ranger Handbook](https://www.atu.edu/rotc/docs/3_21-76_Ranger_HB.pdf), SH 21-76, US Army, 2000 (une édition plus récente existe).
+- [Ranger Handbook](https://www.atu.edu/rotc/docs/3_21-76_Ranger_HB.pdf), SH 21-76, US Army, 2000 (une édition plus récente existe) ;
+- [FT-05, L'exercice du commandement en opérations pour les chefs tactiques](https://www.terre.defense.gouv.fr/sites/default/files/ccf/FT-05%20-%20l%20exercice%20du%20commandement%20en%20ope%CC%81rations%20pour%20les%20chefs%20tactiques%20-%20Octobre%202010.pdf),
+  armée de Terre, 2010 ;
+- [MCDP 6, Command and Control](https://irp.fas.org/doddir/usmc/mcdp6/toc.htm), US Marine Corps, 1996 (copie de la FAS) ;
+- [CALL Newsletter 95-7, Tactical Operations Center](https://www.globalsecurity.org/military/library/report/call/call_95-7_sec4.htm), US Army, 1995
+  (copie de GlobalSecurity).
 
 ## 5. Pendant la partie
 

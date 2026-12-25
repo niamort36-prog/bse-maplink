@@ -6,6 +6,9 @@ import type { Style } from './profile';
  * qui dépasse le jeu. Le code choisit la fiche ; tout donner à chaque appel noierait la demande. Sources :
  *   RFT  Précis de tactique générale, RFT 3.2.1, armée de Terre (CDEC), 2022
  *   TTA  TTA 150 titre IV, Le combat PROTERRE en milieu ouvert, armée de Terre, 2012
+ *   FT05 L'exercice du commandement en opérations pour les chefs tactiques, armée de Terre, 2010
+ *   MCDP MCDP 6, Command and Control, US Marine Corps, 1996
+ *   CALL CALL Newsletter 95-7, Tactical Operations Center, US Army, 1995
  *   RH   Ranger Handbook, SH 21-76, US Army, 2000
  */
 
@@ -95,6 +98,18 @@ export function tactics(style: Style, asked: readonly string[]): { precise: bool
 
 /** Fiches du chef et de son poste de commandement : comment raisonner, et non quoi faire sur le terrain. */
 export const COMMAND = {
+  crisis: {
+    title: 'Décider dans l\'urgence',
+    when: /\b(?:sous le feu|on nous tire|nous tirent|ca tire|pris a partie|encercle\w*|trop nombreux|submerge\w*)\b/,
+    source: 'FT05 p. 22 à 27 ; MCDP ch. 2 et 3',
+    text: 'Une bonne décision maintenant vaut mieux qu\'une parfaite trop tard. Deux ordres courts. À l\'unité en danger : tenir à couvert, ou décrocher si l\'ennemi est trop nombreux, avec le lieu du repli. À une autre unité : la couvrir, avec le lieu d\'où le faire. Vos questions tiennent dans le premier ordre.',
+  },
+  handover: {
+    title: 'Passer la relève',
+    when: /\b(?:releve|topo|briefing|briefez|resume[rz]|un resume|je reviens|j arrive|rattrap\w*)\b/,
+    source: 'CALL section IV',
+    text: 'Un seul "say", 400 caractères au plus : « But : … Nous : … Ennemi : … En cours : … À décider : … ». En cours = ordres donnés, et ceux sans accusé. À décider = la prochaine décision qui attend quelqu\'un.',
+  },
   goal: {
     title: 'Choisir l\'effet principal',
     when: /\b(?:plans?|strateg\w*|priorites?|objectif principal|gagner|victoire)\b/,
@@ -110,12 +125,12 @@ export const COMMAND = {
   enemy: {
     title: 'Prévoir l\'ennemi',
     when: /\b(?:que (?:va|vont|fera|ferait|peut|peuvent) (?:faire )?(?:l ennemi|ils)|(?:l ennemi|ils) (?:va|vont|peut|peuvent) faire|intentions?)\b/,
-    source: 'RFT p. 41 ; RH 2-3',
+    source: 'RFT p. 41 ; MCDP ch. 2',
     text: 'Répondez par "say", sans ordre : « Estimation. Le plus probable : … Le plus dangereux : … Notre parade : … ». Partez des contacts signalés, du but de l\'ennemi et des chemins qu\'il peut prendre.',
   },
   brief: {
     title: 'Donner un ordre clair',
-    when: /\b(?:ordres?|briefing|briefez|consignes?|plans?)\b/,
+    when: /\b(?:ordres?|consignes?|plans?)\b/,
     source: 'RFT p. 43 ; RH 2-7 à 2-15',
     text: 'Chaque texte d\'"order" tient en deux phrases : « Afin de [but], [ce que l\'unité doit obtenir, et où]. Si [imprévu], [quoi faire]. » Laissez-lui le choix du comment. Tout est dans l\'ordre : pas de "say" qui le répète.',
   },

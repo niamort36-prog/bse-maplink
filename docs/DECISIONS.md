@@ -2216,3 +2216,11 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   sur les mêmes appels, avec et sans).
 - Un contact d'un joueur est « signalé », jamais « supposé » : un joueur sur place a raison.
 - Le modèle écrit parfois le lieu `"null"` en texte : lu comme « sans lieu ». Un ordre de mouvement sans lieu reste refusé.
+- Ajoutées ensuite d'après FT-05, MCDP 6 et CALL 95-7 : « décider dans l'urgence » et « passer la relève ». Essayée puis retirée : « traiter
+  une information » (un contact signalé ne doit déranger qu'une unité), sans effet sur gemma4:26b en deux versions.
+
+## D148 — Tests du serveur : un tour de boucle attend la vraie boucle
+
+- `tick()` ne fait rien si un tour est déjà en cours. La vraie boucle (1 s) tournant aussi pendant les tests, un tour demandé était parfois
+  ignoré, et le test échouait au hasard (CI du 25/12/2026, missions). Les tests passent par `runTick`, qui attend la fin du tour en cours.
+- Seuls les tests changent, pas le serveur. Vérifié avec une boucle de 5 ms : l'ancien test échoue 2 fois sur 3, le nouveau jamais sur 3.

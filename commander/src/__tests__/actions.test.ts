@@ -175,6 +175,9 @@ describe('profil et scénario', () => {
     expect(titles('Et si on perd le drapeau ?')).toEqual(['Comparer deux plans']);
     expect(titles('Vos ordres ?')).toEqual(['Donner un ordre clair']);
     expect(titles('Où en est-on ?')).toEqual(['Suivre la situation']);
+    expect(titles('Je reviens, faites-moi un topo.')).toEqual(['Passer la relève']);
+    expect(titles('Alpha est sous le feu !')).toEqual(['Décider dans l\'urgence']);
+    expect(titles('Contact ennemi signalé par Bravo-1 (M3 dans le résumé)')).toEqual([]);
     expect(titles('', true)).toEqual(['Suivre la situation']);
     expect(titles('Prenez le hameau.')).toEqual([]);
   });
