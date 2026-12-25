@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { AppView } from '../src/protocol';
 import { send, useCommand } from './client';
+import { campName } from './mapTools';
+
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
 
 export function BrainPanel({ view }: { view: AppView }) {
   const { brain } = view;
@@ -24,9 +27,22 @@ export function BrainPanel({ view }: { view: AppView }) {
         <span className="hint">
           {brain.gpuGb ? `Carte graphique de ${brain.gpuGb} Go, ` : 'Carte graphique NVIDIA non trouvée, '}modèle conseillé : {brain.suggested}
           {!installed && <>, à installer avec <code>ollama pull {brain.suggested}</code></>}.
-          {brain.lastMs !== null && ` Dernière réponse en ${(brain.lastMs / 1000).toFixed(1).replace('.', ',')} s.`}
+          {brain.lastMs !== null && ` Dernière réponse en ${seconds(brain.lastMs)}.`}
         </span>
       </div>
+      {view.camps.some((c) => brain.delays[c.side]) && (
+        <dl className="facts">
+          {view.camps.map((c) => {
+            const d = brain.delays[c.side];
+            return d && (
+              <Fragment key={c.side}>
+                <dt>Délai, {campName(c)}</dt>
+                <dd>{seconds(d.meanMs)} en moyenne, dont {seconds(d.waitMs)} à attendre son tour ; {seconds(d.worstMs)} au pire ({d.count} réponse{d.count > 1 ? 's' : ''})</dd>
+              </Fragment>
+            );
+          })}
+        </dl>
+      )}
       <details className="fold">
         <summary>Mots d'urgence réelle</summary>
         <p className="small dim">

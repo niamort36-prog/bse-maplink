@@ -50,6 +50,8 @@ export interface CampView {
   notes: string[];
   /** Pourquoi il se tait en ce moment (pause, arrêt de jeu…), ou null. */
   silence: string | null;
+  /** Urgence réelle à l'écran, dans un camp ou l'autre : ni initiative, ni ordre sans clic. */
+  held: boolean;
   thinking: boolean;
 }
 
@@ -93,7 +95,17 @@ export interface Alert {
   warned: boolean | null;
 }
 
+/** Délai des dernières réponses d'un camp : attente de son tour, puis réflexion. */
+export interface Delay {
+  count: number;
+  meanMs: number;
+  worstMs: number;
+  /** Part moyenne passée à attendre que l'IA soit libre. */
+  waitMs: number;
+}
+
 export interface BrainView {
+  delays: Record<Side, Delay | null>;
   up: boolean;
   model: string | null;
   models: string[];

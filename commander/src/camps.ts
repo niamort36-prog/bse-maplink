@@ -40,7 +40,7 @@ export class Camps {
       terrain?.need(SIDES.map((s) => this.all[s].commander.limits));
       onChange();
     };
-    const officer = (side: Side) => new Officer(side, store, brain, changed, pace, terrain && new Ground(terrain, maxSlope));
+    const officer = (side: Side) => new Officer(side, store, brain, changed, pace, terrain && new Ground(terrain, maxSlope), () => SIDES.some((s) => this.all[s].alerted));
     this.all = { A: officer('A'), B: officer('B') };
   }
 
@@ -87,7 +87,7 @@ export class Camps {
 Interdits : citation, propos prêtés à la personne, idéologie de haine, apologie de crimes, vie privée. Ne gardez que la façon de commander.
 "known" vaut false si vous ne connaissez pas cette personne avec certitude ; "sheet" est alors vide.`;
     try {
-      const { known, sheet } = await this.brain.ask(side, 0, [{ role: 'system', content: system }, { role: 'user', content: `Personne : ${JSON.stringify(name)}` }], portraitSchema, AbortSignal.timeout(180_000));
+      const { known, sheet } = await this.brain.ask(side, -1, [{ role: 'system', content: system }, { role: 'user', content: `Personne : ${JSON.stringify(name)}` }], portraitSchema, AbortSignal.timeout(180_000));
       if (!known || !sheet.trim()) throw new ApiError(404, 'UNKNOWN', 'Le modèle ne connaît pas assez cette personne : écrivez la fiche vous-même.');
       return sheet.trim().slice(0, 3000);
     } catch (err) {

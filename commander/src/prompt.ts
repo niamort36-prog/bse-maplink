@@ -69,7 +69,7 @@ RÈGLES
     ...request.directives.map((d) => `L'orga vous donne cette consigne : ${quote(d)}`),
     ...request.messages.map((m) => `[${CHANNEL_LABEL[m.channel]}] ${m.senderName} : ${quote(m.body)}`),
     ...(request.events ?? []).map((e) => `Événement : ${e}`),
-    ...(request.changes?.length ? [`Point de situation à faire : un seul "say" en "team", 300 caractères au plus. Dites où en est l'équipe et ce qui compte maintenant, sans donner d'ordre. Ce qui a changé depuis le dernier : ${request.changes.join(' ; ')}.`] : []),
+    ...(request.changes?.length ? [`Point de situation à faire : un seul "say" en "team", 300 caractères au plus. Dites où en est l'équipe et ce qui compte maintenant, sans donner d'ordre dans ce message. Ce qui a changé depuis le dernier : ${request.changes.join(' ; ')}.`] : []),
   ];
   const known = reminders(scenario, [...request.directives, ...request.messages.map((m) => m.body), ...(request.events ?? [])], me);
   const user = `SITUATION

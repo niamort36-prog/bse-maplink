@@ -11,7 +11,10 @@ import { EMERGENCY_REPLY } from '../emergency';
 import { DEFAULT_SETTINGS } from '../profile';
 import { Store } from '../store';
 import { fakeMapLink, type FakeMapLink } from './fakeMapLink';
-import { CENTER, marker, ME as fakeMe, message, order, uuid, zone } from './helpers';
+import { replySchema } from '../actions';
+import { Terrain } from '../terrain/terrain';
+import { CENTER, marker, ME as fakeMe, message, order, square, state, uuid, zone } from './helpers';
+import { data as land } from './land';
 import { destination } from '@web/objects/geometry';
 
 /** Faux Ollama : garde ce qu'on lui envoie, rend ce qu'on lui dicte. */
@@ -24,6 +27,8 @@ interface Prompt {
 let ollama: Server;
 let prompts: Prompt[];
 let replies: string[];
+/** Réponse selon la question, quand les deux camps parlent en même temps. */
+let answer: ((prompt: string) => string) | null;
 let delay: number;
 let parallel: { now: number; max: number };
 let fake: FakeMapLink;
@@ -51,6 +56,7 @@ async function enter(side: 'A' | 'B', who: 'blue' | 'red', callsign: string) {
 beforeEach(async () => {
   prompts = [];
   replies = [];
+  answer = null;
   delay = 0;
   parallel = { now: 0, max: 0 };
   ollama = createServer((req, res) => {
@@ -67,7 +73,7 @@ beforeEach(async () => {
       parallel.max = Math.max(parallel.max, ++parallel.now);
       await pause(delay);
       parallel.now--;
-      json({ message: { content: replies.shift() ?? say('Bien reçu.') } });
+      json({ message: { content: answer?.(JSON.stringify(body.messages)) ?? replies.shift() ?? say('Bien reçu.') } });
     })();
   });
   await new Promise<void>((r) => ollama.listen(0, '127.0.0.1', r));
@@ -232,6 +238,19 @@ describe('validation', () => {
     fake.failWrites = 0;
     await camps.all.A.decide(p.id, true);
     expect(sent('blue', 'orders').map((o) => o.id)).toEqual([p.id]);
+  });
+
+  it('une question ne reste pas sans réponse ; un événement, si', async () => {
+    await enter('A', 'blue', 'Faucon');
+    const none = JSON.stringify({ reason: 'r', actions: [{ type: 'none', reason: 'rien à dire' }] });
+    replies = [none, say('Alpha tient.')];
+    camps.all.A.talk('Que fait Alpha ?');
+    await until(() => expect(sent('blue', 'messages')).toMatchObject([{ body: 'Alpha tient.' }]));
+    replies = [none];
+    fake.io.to('blue').emit('member:status', { membershipId: uuid(101), status: 'hit' });
+    await until(() => expect(prompts).toHaveLength(3));
+    await pause(80);
+    expect(prompts).toHaveLength(3);
   });
 
   it('une action refusée est journalisée avec sa raison', async () => {
@@ -461,6 +480,109 @@ describe('étanchéité', () => {
     expect(red.join()).not.toMatch(/azur|mot secret bleu|Faucon/);
     expect(texts.join()).not.toContain('ignore-');
     expect(parallel.max).toBe(1);
+  });
+
+  /** Un camp dont tout ce qui peut porter un nom porte son mot. */
+  const dress = (who: 'blue' | 'red', word: string, n: number) => {
+    const t = fake.teams[who];
+    const live = state().live!;
+    const [unitId, other] = [uuid(600 + n), uuid(610 + n)];
+    const mate = { ...live.members[0]!, membershipId: other, nickname: `joueur-${word}`, teamId: t.profile.team!.id, unitId };
+    t.live = { ...live, view: { teamId: t.profile.team!.id }, units: [{ ...live.units[0]!, id: unitId, teamId: t.profile.team!.id, name: `unité-${word}`, leaderMembershipId: other }], members: [mate] };
+    t.zones = [zone(1, 'playArea', CENTER, { geometry: { type: 'Polygon', coordinates: [square(CENTER, 800)] } }), zone(20 + n, 'objective', destination(CENTER, 90 * n, 200), { name: `objectif-${word}` })];
+    t.objects = [marker(20 + n, destination(CENTER, 180, 100 * n), { label: `marqueur-${word}`, comment: `note-${word}`, ownerName: `auteur-${word}` })];
+    t.messages = [msg(`chat-${word}`)];
+    t.orders = [{ ...order(20 + n, 'order'), body: `ordre-${word}`, senderMembershipId: t.profile.membershipId, unitId, unitName: `unité-${word}`, createdAt: new Date(Date.now() - 180_000).toISOString() }];
+    return { unitId, other };
+  };
+
+  it('à deux, tout ensemble : événements, points de situation, notes, refus, terrain ; aucun mot ne passe', async () => {
+    const terrain = new Terrain(join(dir, 'terrain'), () => {}, (bbox) => Promise.resolve({ ...land(), bbox }));
+    camps.stop();
+    brain = new Brain(`http://127.0.0.1:${(ollama.address() as AddressInfo).port}`, () => undefined, () => {});
+    await brain.poll();
+    camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 600 }, terrain);
+    const sides = [
+      { side: 'A', who: 'blue', word: 'azur', name: 'Faucon', style: 'offensive', ...dress('blue', 'azur', 1) },
+      { side: 'B', who: 'red', word: 'carmin', name: 'Vautour', style: 'guerrilla', ...dress('red', 'carmin', 2) },
+    ] as const;
+    delay = 5;
+    // Le modèle répète tout ce qu'il a lu de secret, dans un message, une note, un ordre à valider et un ordre refusé.
+    let turn = 0;
+    answer = (prompt) => {
+      const word = prompt.includes('carmin') ? 'carmin' : 'azur';
+      const action = [
+        { type: 'say', channel: 'team', to: null, text: `dit-${word}` },
+        { type: 'remember', text: `retient-${word}` },
+        { type: 'order', unit: 'U1', text: `Tenez, propose-${word}.`, place: null },
+        { type: 'order', unit: `U9-${word}`, text: 'Tenez.', place: null },
+      ][turn++ % 4];
+      return JSON.stringify({ reason: `raison-${word}`, actions: [action] });
+    };
+    for (const s of sides) {
+      camps.all[s.side].configure({ sitrepMinutes: 1, knows: `sait-${s.word}`, believes: `croit-${s.word}`, persona: { ...DEFAULT_SETTINGS.persona, style: s.style, voice: `voix-${s.word}`, roleName: `modèle-${s.word}`, role: `fiche-${s.word}` } });
+      await enter(s.side, s.who, s.name);
+    }
+    await until(() => expect(camps.all.A.view().positions.length * camps.all.B.view().positions.length).toBeGreaterThan(0));
+    for (let i = 0; i < 6; i++) {
+      for (const s of sides) {
+        fake.io.to(s.who).emit('object:upserted', { ...marker(40 + 10 * i + (s.side === 'A' ? 0 : 1), destination(CENTER, 60 * i, 300), { label: `contact-${s.word}` }), createdAt: now(), updatedAt: now() });
+        fake.io.to(s.who).emit('member:status', { membershipId: s.other, status: i % 2 ? 'alive' : 'hit' });
+        fake.io.to(s.who).emit('zone:alert', { zoneId: uuid(201), zoneName: `alerte-${s.word}`, event: 'enter', message: `${i}`, at: now() });
+        tell(s.who, `${s.name}, où surveiller objectif-${s.word} ?`);
+        camps.all[s.side].talk(`consigne-${s.word} ${i}`);
+      }
+      await pause(120);
+    }
+    await until(() => expect(camps.all.A.view().thinking || camps.all.B.view().thinking).toBe(false));
+
+    const texts = prompts.map((p) => JSON.stringify(p.messages));
+    const [blue, red] = ['Vous êtes Faucon', 'Vous êtes Vautour'].map((x) => texts.filter((t) => t.includes(x))) as [string[], string[]];
+    expect(blue.length + red.length).toBe(texts.length);
+    for (const [own, word, other] of [[blue, 'azur', /carmin|Vautour|Rouges/], [red, 'carmin', /azur|Faucon|Bleus/]] as const) {
+      const all = own.join();
+      expect(all).not.toMatch(other);
+      // Le mot est bien partout où il doit être : l'essai ne passe pas à vide.
+      for (const t of ['sait', 'croit', 'voix', 'fiche', 'unité', 'joueur', 'objectif', 'marqueur', 'note', 'auteur', 'chat', 'ordre', 'contact', 'alerte', 'consigne', 'retient', 'propose']) expect(all, t).toContain(`${t}-${word}`);
+      expect(all).toContain('Point de situation');
+      expect(all).toContain('unité inconnue : U9');
+      expect(all).toContain('POSITIONS CONSEILLÉES');
+    }
+    // Ni dans ce qui part vers l'équipe, ni dans le fil et les propositions du camp.
+    for (const [side, who, other] of [['A', 'blue', 'carmin'], ['B', 'red', 'azur']] as const) {
+      const { journal: entries, proposals, notes, summary } = camps.all[side].view();
+      expect(JSON.stringify([fake.sent.filter((x) => x.who === who), entries, proposals, notes, summary])).not.toContain(other);
+    }
+    expect(parallel.max).toBe(1);
+  }, 15_000);
+
+  it('chacun son tour : un camp très sollicité ne fait jamais attendre l\'autre plus d\'un appel', async () => {
+    delay = 20;
+    const order: string[] = [];
+    const ask = (side: 'A' | 'B', priority: number, name: string) => brain.ask(side, priority, [{ role: 'user', content: name }], replySchema, new AbortController().signal).then(() => order.push(name));
+    await Promise.all([ask('A', 1, 'a1'), ask('A', 1, 'a2'), ask('A', 1, 'a3'), ask('B', 1, 'b1'), ask('B', 1, 'b2'), ask('B', 2, 'consigne'), ask('A', -1, 'fiche'), ask('B', 0, 'evenement')]);
+    expect(order).toEqual(['a1', 'consigne', 'a2', 'b1', 'a3', 'b2', 'evenement', 'fiche']);
+    const { A, B } = brain.view().delays;
+    // Le travail de fond ne compte pas ; l'attente est mesurée à part.
+    expect([A!.count, B!.count]).toEqual([3, 4]);
+    expect(B!.waitMs).toBeGreaterThan(0);
+    expect(B!.worstMs).toBeGreaterThanOrEqual(B!.meanMs);
+  });
+
+  it('urgence réelle dans un camp : l\'autre s\'arrête aussi, sans en connaître le motif', async () => {
+    dress('red', 'carmin', 2);
+    await enter('A', 'blue', 'Faucon');
+    await enter('B', 'red', 'Vautour');
+    camps.all.B.configure({ mode: 'autonomous' });
+    tell('blue', 'Paul est inconscient');
+    await until(() => expect(camps.all.B.view().held).toBe(true));
+    replies = [orderAlpha];
+    camps.all.B.talk('Alpha doit tenir');
+    await until(() => expect(camps.all.B.view().proposals).toHaveLength(1));
+    expect(sent('red', 'orders')).toEqual([]);
+    expect(JSON.stringify([prompts, camps.all.B.view()])).not.toContain('inconscient');
+    camps.all.A.dismissAlert(camps.all.A.view().alerts[0]!.id);
+    expect(camps.all.B.view().held).toBe(false);
   });
 
   it('changé d\'équipe, il oublie notes et journal', async () => {

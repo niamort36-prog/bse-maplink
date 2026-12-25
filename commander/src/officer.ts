@@ -56,6 +56,8 @@ export class Officer {
   /** Dernier point de situation, et heure du suivant. */
   private last: Sitrep | null = null;
   private sitrepAt = 0;
+  /** Point à faire au prochain tour, quel qu'en soit le motif : en plein combat, il attendrait sinon sans fin un moment libre. */
+  private reportDue = false;
   /** Retraits déjà tentés : un refus du serveur n'est pas répété à chaque tour de garde. */
   private cleaned = new Map<string, number>();
   private thinking: AbortController | null = null;
@@ -68,6 +70,8 @@ export class Officer {
     private readonly onChange: () => void,
     private readonly pace: Pace = PACE,
     ground: Ground | null = null,
+    /** Urgence réelle dans un camp ou l'autre. Le blessé est sur le même terrain : personne ne court près de lui. */
+    private readonly held: () => boolean = () => this.alerted,
   ) {
     this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), event: (e) => this.notice(e), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground);
     this.watch = setInterval(() => this.patrol(), pace.watchMs);
@@ -79,9 +83,12 @@ export class Officer {
   private get mode() {
     return this.settings.mode;
   }
+  get alerted(): boolean {
+    return this.alerts.length > 0;
+  }
   /** Sans clic de l'orga. Une urgence encore à l'écran le ramène à la Validation : on n'envoie pas de joueurs courir pendant ce temps. */
   private get autonomous(): boolean {
-    return this.mode === 'autonomous' && !this.alerts.length;
+    return this.mode === 'autonomous' && !this.held();
   }
   private get notes(): string[] {
     return this.store.data.sessions[this.side]?.notes ?? [];
@@ -89,7 +96,7 @@ export class Officer {
 
   view(): CampView {
     this.expire();
-    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, silence: this.silence(), thinking: this.thinking !== null };
+    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, silence: this.silence(), held: this.held(), thinking: this.thinking !== null };
   }
 
   configure(patch: Partial<Settings>): void {
@@ -180,6 +187,7 @@ export class Officer {
     this.known.clear();
     this.cleaned.clear();
     this.last = null;
+    this.reportDue = false;
     this.initiativeAt = 0;
     this.validate();
     this.store.update((d) => delete d.sessions[this.side]?.notes);
@@ -284,7 +292,7 @@ export class Officer {
 
   /** Agit-il de lui-même en ce moment ? Jamais avant le début de la partie, ni pendant une urgence réelle. */
   private get ready(): boolean {
-    return this.mode !== 'mute' && !this.alerts.length && !this.silence() && this.commander.state?.live?.gameStatus === 'running';
+    return this.mode !== 'mute' && !this.held() && !this.silence() && this.commander.state?.live?.gameStatus === 'running';
   }
 
   private notice(e: GameEvent): void {
@@ -331,9 +339,12 @@ export class Officer {
     if (!this.last) {
       this.last = sitrep(state, units);
       this.planSitrep();
-    } else if (this.settings.sitrepMinutes && Date.now() >= this.sitrepAt && !this.thinking && !this.timer) {
+    } else if (this.settings.sitrepMinutes && Date.now() >= this.sitrepAt) {
       this.planSitrep();
-      if (changes(this.last, sitrep(state, units), state.profile.team?.id ?? null).length) void this.turn(true);
+      if (changes(this.last, sitrep(state, units), state.profile.team?.id ?? null).length) {
+        this.reportDue = true;
+        if (!this.thinking && !this.timer) void this.turn();
+      }
     }
   }
 
@@ -352,8 +363,9 @@ export class Officer {
     this.timer = { due, id };
   }
 
-  /** `report` : le tour ne sert qu'au point de situation. */
-  private async turn(report = false): Promise<void> {
+  private async turn(): Promise<void> {
+    const report = this.reportDue && this.ready;
+    this.reportDue = false;
     const messages = this.messages.splice(0);
     const directives = this.directives.splice(0);
     const fresh = this.events.splice(0).filter((e) => Date.now() - e.at < OLD_QUESTION_MS);
@@ -393,7 +405,10 @@ export class Officer {
           const now = this.commander.situation();
           if (!now.state) return;
           const result = moved.length && !asked.length && !events.length ? reportOnly(action, () => planAction(action, { ...now, state: now.state! })) : planAction(action, { ...now, state: now.state });
-          if ('refused' in result) {
+          if (action.type === 'none' && asked.length) {
+            refusals.push('Ne rien faire : quelqu\'un attend votre réponse, même pour dire que vous ne savez pas');
+            this.log('refused', refusals.at(-1)!);
+          } else if ('refused' in result) {
             refusals.push(`${describe(action)} : ${result.refused}`);
             this.log('refused', refusals.at(-1)!);
           } else await this.execute(result.plan);

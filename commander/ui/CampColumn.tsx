@@ -7,10 +7,10 @@ const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise' } as const;
 const ENTRY_LABEL: Record<Entry['kind'], string> = { received: 'Reçu', decided: 'Décidé', proposed: 'Proposé', sent: 'Envoyé', refused: 'Refusé', alert: 'Urgence', error: 'Panne' };
 const MODE_LABEL: Record<Settings['mode'], string> = { mute: 'Muet', validation: 'Validation', autonomous: 'Autonome' };
 /** Ce qu'il fait en ce moment, en une phrase. */
-function statusText({ settings: { mode }, silence, thinking, alerts }: CampView): string {
+function statusText({ settings: { mode }, silence, thinking, held }: CampView): string {
   if (mode === 'mute') return 'Il ne dit rien et ne lit rien, sauf une urgence réelle.';
   if (silence) return `Il se tait : ${silence}.`;
-  if (alerts.length) return 'Urgence à l\'écran : il ne prend aucune initiative, et tout ordre attend votre clic, jusqu\'à ce que vous la fermiez.';
+  if (held) return 'Urgence à l\'écran : il ne prend aucune initiative, et tout ordre attend votre clic, jusqu\'à ce que vous la fermiez.';
   if (thinking) return 'Il réfléchit…';
   return mode === 'autonomous' ? 'Il parle, ordonne et pose ses marqueurs seul, sans votre accord.' : 'Il parle seul ; ordres et marqueurs attendent votre clic.';
 }

@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Server as IoServer } from 'socket.io';
-import type { MapObject, Message, Order, PlayerProfile, Zone } from '@bse/shared';
+import type { LiveSnapshot, MapObject, Message, Order, PlayerProfile, Zone } from '@bse/shared';
 import { CENTER, GAME, marker, message, profile, state, uuid, zone } from './helpers';
 
 /** Faux serveur MapLink : mêmes routes et mêmes événements, deux équipes dont l'une ne voit jamais l'autre. */
@@ -12,6 +12,8 @@ interface FakeTeam {
   zones: Zone[];
   messages: Message[];
   orders: Order[];
+  /** Photo du temps réel ; par défaut celle des essais. */
+  live?: LiveSnapshot;
 }
 export const RED = uuid(9);
 
@@ -80,7 +82,8 @@ export async function fakeMapLink() {
   });
   fake.io.on('connection', (socket) => {
     socket.emit('hello', { serverTime: new Date().toISOString() });
-    socket.emit('snapshot', state().live);
+    const who = String(socket.handshake.auth.token).replace('session-', '') as 'blue' | 'red';
+    socket.emit('snapshot', fake.teams[who]?.live ?? state().live);
   });
   await new Promise<void>((r) => http.listen(0, '127.0.0.1', r));
   fake.base = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;

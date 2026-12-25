@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { z } from 'zod';
-import type { BrainView, Side } from './protocol';
+import type { BrainView, Delay, Side } from './protocol';
 
 /*
  * Ollama, partagé par les deux camps : un seul appel à la fois. Rien n'est gardé d'un appel à l'autre, chacun porte
@@ -12,6 +12,8 @@ const KEEP_ALIVE = '60m';
 /** Large : le premier appel charge le modèle dans la carte graphique. */
 const TIMEOUT_MS = 180_000;
 const POLL_MS = 15_000;
+/** Réponses gardées par camp pour en dire le délai. */
+const MEASURED = 20;
 
 export interface Turn {
   role: 'system' | 'user';
@@ -58,6 +60,7 @@ export class Brain {
   private gpuGb: number | null = null;
   private lastMs: number | null = null;
   private error: string | null = null;
+  private readonly delays: Record<Side, Array<{ waitMs: number; totalMs: number }>> = { A: [], B: [] };
 
   constructor(
     url: string,
@@ -90,7 +93,7 @@ export class Brain {
   }
 
   view(): BrainView {
-    return { up: this.up, model: this.model, models: this.models, suggested: suggestModel(this.gpuGb), gpuGb: this.gpuGb, lastMs: this.lastMs, busy: this.running, error: this.error };
+    return { up: this.up, model: this.model, models: this.models, suggested: suggestModel(this.gpuGb), gpuGb: this.gpuGb, lastMs: this.lastMs, delays: { A: summed(this.delays.A), B: summed(this.delays.B) }, busy: this.running, error: this.error };
   }
 
   async poll(): Promise<void> {
@@ -111,8 +114,12 @@ export class Brain {
     if (this.up && this.model && !this.running) void this.request('/api/chat', { model: this.model, messages: [], keep_alive: KEEP_ALIVE, options: { num_ctx: NUM_CTX } }, AbortSignal.timeout(TIMEOUT_MS)).catch(() => {});
   }
 
-  /** Une question, une réponse conforme au schéma. Les plus urgentes d'abord ; à égalité, chaque camp à son tour. */
+  /**
+   * Une question, une réponse conforme au schéma. Les plus urgentes d'abord ; à égalité, chaque camp à son tour. Un camp n'a
+   * jamais qu'un appel de jeu en file : l'autre attend donc un appel au plus. Priorité négative : travail de fond, non mesuré.
+   */
   ask<T>(side: Side, priority: number, turns: Turn[], schema: z.ZodType<T>, signal: AbortSignal): Promise<T> {
+    const asked = Date.now();
     return new Promise<T>((resolve, reject) => {
       const cancel = () => reject(new BrainError('Appel annulé.'));
       this.queue.push({
@@ -120,7 +127,13 @@ export class Brain {
         priority,
         signal,
         cancel,
-        run: () => this.generate(turns, schema, signal).then(resolve, (err: unknown) => reject(signal.aborted ? new BrainError('Appel annulé.') : err instanceof Error ? err : new Error(String(err)))),
+        run: () => {
+          const waitMs = Date.now() - asked;
+          return this.generate(turns, schema, signal).then((value) => {
+            if (priority >= 0) this.delays[side] = [...this.delays[side], { waitMs, totalMs: Date.now() - asked }].slice(-MEASURED);
+            resolve(value);
+          }, (err: unknown) => reject(signal.aborted ? new BrainError('Appel annulé.') : err instanceof Error ? err : new Error(String(err))));
+        },
       });
       void this.pump();
     });
@@ -192,6 +205,12 @@ export class Brain {
     if (!res.ok) throw new BrainError(`Ollama refuse l'appel (${res.status}) : ${(await res.text()).slice(0, 200)}`);
     return res.json();
   }
+}
+
+function summed(list: ReadonlyArray<{ waitMs: number; totalMs: number }>): Delay | null {
+  if (!list.length) return null;
+  const mean = (of: (x: (typeof list)[number]) => number) => Math.round(list.reduce((s, x) => s + of(x), 0) / list.length);
+  return { count: list.length, meanMs: mean((x) => x.totalMs), worstMs: Math.max(...list.map((x) => x.totalMs)), waitMs: mean((x) => x.waitMs) };
 }
 
 function parseReply<T>(raw: unknown, schema: z.ZodType<T>): { value: T } | null {

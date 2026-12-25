@@ -9,6 +9,7 @@ import { useZonesLayer } from '@web/map/zonesLayer';
 import { useSettings } from '@web/state/settings';
 import type { AppView } from '../src/protocol';
 import { CampColumn } from './CampColumn';
+import { send, useCommand } from './client';
 import { BasemapSelect, campName, useHiddenCamps } from './mapTools';
 import { mergeCamps } from './merge';
 import { useSpotsLayer } from './terrainLayers';
@@ -21,6 +22,7 @@ export function GamePage({ view }: { view: AppView }) {
   const [map, setMap] = useState<MlMap | null>(null);
   const [hidden, toggle] = useHiddenCamps();
   const [spots, setSpots] = useState(false);
+  const { busy, error, run } = useCommand();
   const basemap = useSettings((s) => s.basemap);
   const linked = view.camps.filter((c) => c.state);
   const shown = useMemo(() => view.camps.filter((c) => c.state && !hidden.includes(c.side)), [view, hidden]);
@@ -63,6 +65,14 @@ export function GamePage({ view }: { view: AppView }) {
         </div>
       </div>
       <div className="game-side">
+        {/* L'orga joue contre lui : ses propositions attendraient un clic que personne ne peut donner sans les lire. */}
+        {linked.filter((c) => hidden.includes(c.side) && c.settings.mode === 'validation').map((c) => (
+          <div key={c.side} className="notice">
+            <p>{campName(c)} est masqué mais en Validation : ses ordres attendent un clic que vous ne voyez pas. Pour jouer sans lire ses plans, passez-le en Autonome.</p>
+            <button className="btn" disabled={busy} onClick={() => void run(() => send(c.side, 'settings', { mode: 'autonomous' }))}>Passer {campName(c)} en Autonome</button>
+          </div>
+        ))}
+        {error && <p className="error" role="alert">{error}</p>}
         {shown.map((c) => <CampColumn key={c.side} camp={c} />)}
         {!shown.length && <p className="notice">{linked.length ? 'Camp masqué.' : 'Aucun commandant en partie : ouvrez « Commandants » pour en faire rejoindre un.'}</p>}
       </div>
