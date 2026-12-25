@@ -285,3 +285,17 @@ describe('analyse gardée sur le disque', () => {
     expect(downloads).toHaveLength(1);
   });
 });
+
+describe('itinéraire conseillé', () => {
+  it('relie les deux points demandés sur le terrain analysé', async () => {
+    const { routeBetween } = await import('../terrain/positions');
+    const { Grid } = await import('../terrain/grid');
+    const { data } = await import('./land');
+    const grid = new Grid(data());
+    const [a, b] = [grid.point(grid.width * 10 + 10), grid.point(grid.width * 40 + 40)];
+    const route = routeBetween(grid, a, b, new Uint8Array(grid.width * grid.height).fill(1), 25, [b]);
+    expect(route?.points[0]).toEqual(a);
+    expect(route?.points.at(-1)).toEqual(b);
+    expect(route!.lengthM).toBeGreaterThan(0);
+  });
+});

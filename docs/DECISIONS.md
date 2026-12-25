@@ -2398,3 +2398,7 @@ Même essai, ensuite :
 - « Menace éliminée » ou « supprime la flèche » : le code retire les marques du commandant (jamais celles des joueurs), sans appeler l'IA.
 - Le marqueur d'un signalement prend le symbole APP-6 de ce que le joueur décrit (personnel, véhicule avec ou sans personnel, blindé, mortier, antichar,
   tireur isolé), « inconnu » tant que personne n'a dit que c'est un ennemi ; une précision remplace le symbole posé avant.
+- Le commandant dispose de tous les symboles de MapLink (fichiers fournis, symboles OTAN, tâches tactiques).
+- Emprise trop grande pour l'analyse : le terrain est analysé dans un carré de 4 km autour des joueurs.
+- « Trace-nous un itinéraire » : le code calcule le passage le plus couvert et le moins vu, le trace et donne longueur et part à couvert ; vers un ennemi,
+  il s'arrête à 60 m.

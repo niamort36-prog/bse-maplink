@@ -11,6 +11,8 @@ import { downloadTerrain, ZOOM, type Bbox, type TerrainData } from './source';
 
 /** Marge autour des limites : pour comprendre les abords, sans jamais y conseiller de position. */
 const MARGIN_M = 500;
+/** Emprise trop grande : on analyse ce carré autour des joueurs, de 2 × HALF_M de côté. */
+const HALF_M = 2000;
 /** Environ 9 km sur 9 : au-delà, l'analyse prendrait trop de mémoire. */
 const MAX_CELLS = 9_000_000;
 const RETRY_MS = 60_000;
@@ -32,6 +34,13 @@ export function bboxOf(limits: readonly Limits[]): Bbox | null {
   return [down(w - dLon), down(s - dLat), up(e + dLon), up(n + dLat)];
 }
 
+const tooBig = (b: Bbox) => ((b[2] - b[0]) * 111_320 * Math.cos((b[1] * Math.PI) / 180) * (b[3] - b[1]) * 110_540) / metersPerPixel(b[1], ZOOM) ** 2 > MAX_CELLS;
+/** Carré autour d'un point, calé au centième de degré : quelques pas des joueurs ne relancent rien. */
+function around([lon, lat]: LonLat): Bbox {
+  const [x, y] = [Math.round(lon * 100) / 100, Math.round(lat * 100) / 100];
+  const [dLon, dLat] = [HALF_M / (111_320 * Math.cos((y * Math.PI) / 180)), HALF_M / 110_540];
+  return [x - dLon, y - dLat, x + dLon, y + dLat].map((v) => Math.round(v * 1000) / 1000) as Bbox;
+}
 const contains = (a: Bbox, b: Bbox) => a[0] <= b[0] && a[1] <= b[1] && a[2] >= b[2] && a[3] >= b[3];
 const area = (b: Bbox) => (b[2] - b[0]) * (b[3] - b[1]);
 const fileOf = (b: Bbox) => `${b.map((v) => v.toFixed(3)).join('_')}.json.gz`;
@@ -84,13 +93,16 @@ export class Terrain {
   }
 
   /** Limites à couvrir. Appelé à chaque changement de la partie : ne fait rien si elles sont déjà couvertes. */
-  need(limits: readonly Limits[]): void {
+  need(limits: readonly Limits[], focus: LonLat | null = null): void {
     const known = limits.filter((l) => l.source);
-    const key = JSON.stringify(known.map((l) => l.areas));
+    const whole = bboxOf(known);
+    // shortcut: un seul carré pour les deux camps ; deux camps à plus de 4 km l'un de l'autre se le disputeraient.
+    const near = whole && focus && tooBig(whole) ? around(focus) : null;
+    const key = JSON.stringify([known.map((l) => l.areas), near]);
     if (key === this.limitsKey) return;
     this.limitsKey = key;
     this.limits = known;
-    const bbox = bboxOf(known);
+    const bbox = near ?? whole;
     this.version++;
     if (!bbox || (this.grid && contains(this.grid.data.bbox, bbox))) {
       // Limites retirées pendant un téléchargement : son résultat ne servira plus.
@@ -188,8 +200,7 @@ export class Terrain {
     this.error = null;
     this.onChange();
     try {
-      const [w, h] = [(bbox[2] - bbox[0]) * 111_320 * Math.cos((bbox[1] * Math.PI) / 180), (bbox[3] - bbox[1]) * 110_540];
-      if ((w * h) / metersPerPixel(bbox[1], ZOOM) ** 2 > MAX_CELLS) throw new TooBig('Terrain trop grand pour être analysé (9 km sur 9 environ au plus) : réduisez la zone de jeu dans MapLink.');
+      if (tooBig(bbox)) throw new TooBig('Terrain trop grand pour être analysé (9 km sur 9 environ au plus) : réduisez la zone de jeu dans MapLink.');
       const saved = fresh ? null : this.read(bbox);
       const data = saved ?? (await this.download(bbox));
       if (mine !== this.loading) return;

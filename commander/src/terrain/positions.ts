@@ -171,6 +171,15 @@ export function findPositions(grid: Grid, s: Situation): Position[] {
   return out;
 }
 
+/** Itinéraire le moins visible de ceux d'en face, à tracer tel quel : départ, étapes, arrivée. */
+export function routeBetween(grid: Grid, from: LonLat, to: LonLat, mask: Uint8Array, maxSlope: number, foes: readonly LonLat[]): { points: LonLat[]; lengthM: number; coveredShare: number } | null {
+  const [a, b] = [grid.index(from), grid.index(to)];
+  if (a === null || b === null || a === b) return null;
+  const eyes = foes.flatMap((p) => grid.index(p) ?? []).slice(0, 3).map((i) => view(grid, i, REACH_M));
+  const path = coveredPath(grid, a, b, { mask, maxSlope }, eyes, true);
+  return path && { points: [from, ...path.steps.map((i) => grid.point(i)), to], lengthM: path.lengthM, coveredShare: path.coveredShare };
+}
+
 /** Cases de voie vues à moins de 60 m. */
 function waySeen(grid: Grid, i: number, own: Uint8Array): number {
   const r = Math.round(60 / grid.cell);
@@ -188,7 +197,7 @@ function waySeen(grid: Grid, i: number, own: Uint8Array): number {
 const MAX_STEPS = 4;
 
 /** Chemin le moins visible, puis ses étapes. Un pas d'environ 13 m. */
-function coveredPath(grid: Grid, from: number, to: number, s: Situation, eyes: readonly Uint8Array[]): { steps: number[]; lengthM: number; coveredShare: number } | null {
+function coveredPath(grid: Grid, from: number, to: number, s: Pick<Situation, 'mask' | 'maxSlope'>, eyes: readonly Uint8Array[], straight = false): { steps: number[]; lengthM: number; coveredShare: number } | null {
   const K = 4;
   const { width, height, cell } = grid;
   const node = (i: number) => [Math.floor((i % width) / K), Math.floor(Math.floor(i / width) / K)] as const;
@@ -300,6 +309,6 @@ function coveredPath(grid: Grid, from: number, to: number, s: Situation, eyes: r
     cuts.push(worst.at);
     cuts.sort((a, b) => a - b);
   }
-  if (cuts.length === 2 || cuts.some((c, k) => k > 0 && !clear(path[cuts[k - 1]!]!, path[c]!))) return null;
+  if ((cuts.length === 2 && !straight) || cuts.some((c, k) => k > 0 && !clear(path[cuts[k - 1]!]!, path[c]!))) return null;
   return { steps: cuts.slice(1, -1).map((k) => path[k]!), lengthM: Math.round(lengthM / 10) * 10, coveredShare: covered / lengthM };
 }

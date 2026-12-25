@@ -6,7 +6,7 @@ import { DOCTRINE, type Style } from '../profile';
 import type { Limits } from '../protocol';
 import { BUILDING, WATER, type Grid } from './grid';
 import { cardinal, centerOf, choosePlaces, describeSpot, placeTitle, settingAt, type Place } from './places';
-import { findPositions, type Position, type PositionKind, type Spot } from './positions';
+import { findPositions, routeBetween, type Position, type PositionKind, type Spot } from './positions';
 import type { Terrain } from './terrain';
 
 const REFRESH_MS = 15_000;
@@ -58,6 +58,12 @@ export class Ground {
     this.held = false;
     this.askedRef = null;
     this.positionsKey = '';
+  }
+
+  /** Itinéraire favorable entre deux points ; null sans terrain analysé ou sans passage. Après `update`. */
+  route(from: LonLat, to: LonLat, foes: readonly LonLat[]) {
+    const { grid } = this.terrain;
+    return grid && this.mask.length === grid.width * grid.height ? routeBetween(grid, from, to, this.mask, this.maxSlope, foes) : null;
   }
 
   get grid(): Grid | null {

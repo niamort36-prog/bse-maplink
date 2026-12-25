@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import iconFiles from '../../../web/src/generated/icon-files.json';
 import { buildCatalog } from '@web/icons/catalog';
+import { MISSION_KEYS, NATO_SYMBOLS } from '@web/icons/generated';
 import { bearing, destination, distance, type LonLat } from '@web/objects/geometry';
 import { ICONS, planAction, planProblem, sendsIndoors, type Action, type Context } from '../actions';
 import { DEFAULT_EMERGENCY_WORDS, isEmergency } from '../emergency';
@@ -132,7 +133,7 @@ describe('actions de l\'IA', () => {
   });
 
   it('ne propose que des icônes du catalogue', () => {
-    const keys = buildCatalog(iconFiles).map((e) => e.key);
+    const keys = [...buildCatalog(iconFiles).map((e) => e.key), ...NATO_SYMBOLS.map((s) => s.key), ...MISSION_KEYS];
     expect(Object.keys(ICONS).filter((k) => !keys.includes(k))).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import type { LiveMember, LiveUnit, Message } from '@bse/shared';
 import { destination, distance, type LonLat } from '@web/objects/geometry';
+import type { ICONS } from './actions';
 import { kindsOf, type Kind } from './cases';
 import { plain } from './emergency';
 import { fatigueOf, maneuverUnits, menOf } from './forces';
@@ -100,8 +101,37 @@ const PEOPLE = /\b(?:silhouettes?|personnes?|hommes?|femmes?|gars|types?|individ
 const FOE = /\b(?:opfor|ennemis?|ennemies?|hostiles?)\b/;
 const VEHICLE = /\b(?:pick ?up|vehicules?|voitures?|camions?|fourgons?|quads?|motos?|jeeps?|4x4)\b/;
 
+/** Du plus précis au plus général : le premier qui correspond l'emporte. */
+const SYMBOLS: ReadonlyArray<[RegExp, keyof typeof ICONS, string]> = [
+  [/\b(?:helicos?|helicopteres?)\b/, 'nato-helicopter', 'Hélicoptère'],
+  [/\btelepilotes?\b|\bpilote de drone\b/, 'uav-operator', 'Télépilote de drone'],
+  [/\b(?:drones?|quadricopteres?)\b/, 'uav', 'Drone'],
+  [/\b(?:chars? d assaut|un char|des chars|tanks?)\b/, 'nato-tank', 'Char'],
+  [/\b(?:blindes?|vbci|vab)\b/, 'mechanized-armor', 'Blindé'],
+  [/\bmortiers?\b/, 'mortar', 'Mortier'],
+  [/\b(?:rpg|anti ?char|lance roquettes?)\b/, 'anti-tank', 'Antichar'],
+  [/\blance grenades?\b/, 'nato-grenade-launcher', 'Lance-grenades'],
+  [/\b(?:mitrailleuses?|mitrailleurs?|minimi)\b/, 'nato-light-mg', 'Mitrailleuse'],
+  [/\b(?:snipers?|tireurs? (?:d elite|isole|embusque)s?)\b/, 'sniper', 'Tireur isolé'],
+  [/\b(?:ambulances?)\b/, 'nato-ambulance', 'Ambulance'],
+  [/\b(?:camions?|poids lourds?)\b/, 'nato-truck', 'Camion'],
+  [/\b(?:medics?|infirmiers?|secouristes?)\b/, 'medical', 'Personnel médical'],
+  [/\b(?:demineurs?)\b/, 'nato-eod', 'Démineurs'],
+  [/\b(?:sapeurs?|genie)\b/, 'engineer', 'Génie'],
+  [/\b(?:forces speciales|commandos?)\b/, 'sf', 'Forces spéciales'],
+  [/\b(?:poste de commandement|pc ennemi|officier|leur chef)\b/, 'command', 'Commandement'],
+  [/\b(?:antennes? radio|relais radio)\b/, 'relay-radio', 'Relais radio'],
+  [/\b(?:eclaireurs?|reconnaissance ennemie|reco (?:ennemie|adverse))\b/, 'reco', 'Reconnaissance'],
+  [/\b(?:bunkers?|blockhaus|casemate)\b/, 'structure-bunker', 'Bunker'],
+  [/\b(?:trous? de combat|tranchees?)\b/, 'structure-foxhole', 'Trou de combat'],
+  [/\b(?:barrage routier|barrages? sur la route|barricade|route barree)\b/, 'structure-roadblock', 'Barrage routier'],
+  [/\b(?:fob|base avancee)\b/, 'structure-fob', 'Base avancée'],
+  [/\b(?:avant poste|poste avance|campement|bivouac)\b/, 'structure-outpost', 'Poste avancé'],
+];
+
 export interface Symbol {
-  icon: 'infantry' | 'infantry-motorized' | 'mechanized-armor' | 'transportation' | 'anti-tank' | 'mortar' | 'sniper';
+  /** Clé du catalogue de MapLink. */
+  icon: keyof typeof ICONS;
   label: string;
   armed: boolean;
 }
@@ -113,10 +143,8 @@ export function symbolOf(body: string): Symbol | null {
   const armed = ARMED.test(t);
   const people = armed || PEOPLE.test(t);
   const is = (icon: Symbol['icon'], label: string): Symbol => ({ icon, label, armed });
-  if (/\b(?:blindes?|chars? d assaut|vbci)\b/.test(t)) return is('mechanized-armor', 'Blindé');
-  if (/\bmortiers?\b/.test(t)) return is('mortar', 'Mortier');
-  if (/\b(?:rpg|anti ?char|lance roquettes?)\b/.test(t)) return is('anti-tank', 'Antichar');
-  if (/\b(?:snipers?|tireurs? (?:d elite|isole|embusque)s?)\b/.test(t)) return is('sniper', 'Tireur isolé');
+  const known = SYMBOLS.find(([re]) => re.test(t));
+  if (known) return is(known[1], known[2]);
   if (VEHICLE.test(t)) return people ? is('infantry-motorized', 'Véhicule avec personnel') : is('transportation', 'Véhicule');
   // « Pick-up hostile » reste un véhicule ; « des hostiles », sans engin, ce sont des gens.
   return people || FOE.test(t) ? is('infantry', 'Personnel') : null;

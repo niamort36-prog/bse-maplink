@@ -42,7 +42,9 @@ export class Camps {
   ) {
     const changed = () => {
       const limits = SIDES.map((s) => this.all[s].commander.limits);
-      terrain?.need(limits);
+      // Où sont les joueurs : sur une grande emprise, c'est là que le terrain compte.
+      const at = SIDES.flatMap((s) => this.all[s].commander.state?.live?.members.flatMap((m) => (m.position && m.status !== 'out' ? [[m.position.lon, m.position.lat] as [number, number]] : [])) ?? []);
+      terrain?.need(limits, at.length ? [at.reduce((a, p) => a + p[0], 0) / at.length, at.reduce((a, p) => a + p[1], 0) / at.length] : null);
       weather?.need(limits);
       this.link();
       onChange();

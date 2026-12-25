@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { MapObject, Message } from '@bse/shared';
-import { distance, type LonLat } from '@web/objects/geometry';
+import { bearing, destination, distance, type LonLat } from '@web/objects/geometry';
 import { discordProblem, planAction, planProblem, removal, replySchema, type Action } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
@@ -19,6 +19,7 @@ import { plain } from './emergency';
 import { TIRED } from './fatigue';
 import { fatigueOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
+import { geometry } from './radio';
 import { instructions, readReport, reportName, scout, symbolOf, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
 import { asksGear, bulletins, gearOf, gearReply, readGear, sunProblem } from './sky';
@@ -60,6 +61,9 @@ const ENGAGE = /\b(?:on (?:les )?(?:engage|tire|attaque|allume)|on peut (?:engag
 const DANGER_M = 100;
 /** Menace traitée : ses marques à cette distance du point signalé sont retirées. */
 const CLEAR_M = 200;
+const ROUTE = 'Itinéraire conseillé';
+/** Un itinéraire vers l'ennemi s'arrête à cette distance. */
+const STANDOFF_M = 60;
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
@@ -367,7 +371,7 @@ export class Officer {
       const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
-      if (talk && this.cleanUp(m)) continue;
+      if (talk && (this.cleanUp(m) || this.plotRoute(m))) continue;
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
       const report = talk && !geared ? this.note(m) : null;
@@ -440,6 +444,51 @@ export class Officer {
     const text = `${m.senderName}, bien reçu${done ? ', menace traitée' : ''}. ${list.length ? 'Je nettoie la carte.' : 'Je n\'ai aucune marque à moi à retirer.'}${done ? ' Restez vigilants et dites-moi ce que vous voyez.' : ''}`;
     const said = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, full);
     if ('plan' in said) void this.execute(said.plan);
+    this.record(`${m.senderName} : ${quote(m.body)}`);
+    return true;
+  }
+
+  /**
+   * « Trace-nous un itinéraire » : calculé sur le terrain (couvert, pente, eau, vue de l'ennemi), tracé et annoncé par le
+   * code. Sans but connu ou sans terrain à cet endroit, l'IA répond comme d'habitude.
+   */
+  private plotRoute(m: Message): boolean {
+    const { state, reports } = this.commander;
+    const t = plain(m.body);
+    const asks = /\b(?:itineraire|chemin|route d approche|axe d approche|par ou)\b/.test(t) && /\b(?:trac\w*|propos\w*|conseill\w*|indiqu\w*|donn\w*|montr\w*|quel\w*|par ou|fleche)\b/.test(t);
+    if (!state || !this.ready || !(asks || /\btrac\w*\b.{0,20}\bfleche\b/.test(t))) return false;
+    const now = Date.now() + this.commander.clockSkew;
+    const from = this.positionOf(m.senderMembershipId, now);
+    const recent = reports.filter((r) => r.p && now - r.at < 10 * 60_000);
+    const said = geometry(m.body);
+    const goal = from && said.distanceM !== null && said.bearingDeg !== null
+      ? destination(from, said.bearingDeg, said.distanceM)
+      : (recent.filter((r) => r.byId === m.senderMembershipId).at(-1) ?? recent.at(-1))?.p;
+    if (!from || !goal) return false;
+    const ctx = this.commander.situation();
+    const foes = recent.filter((r) => r.hostile || r.what !== 'Piège').map((r) => r.p!);
+    // On ne mène personne sur l'ennemi : on s'arrête avant.
+    const hostile = recent.some((r) => r.hostile && distance(r.p!, goal) < SAME_REPORT_M);
+    const end = hostile && distance(from, goal) > 2 * STANDOFF_M ? destination(goal, bearing(goal, from), STANDOFF_M) : goal;
+    const route = ctx.ground?.route(from, end, foes);
+    if (!route || !ctx.state) return false;
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const full = { ...ctx, state: ctx.state, places: new Map([...ctx.places, ...route.points.map((p, i) => [`X${i}`, p] as const)]) };
+    const me = state.profile.membershipId;
+    const before = state.objects.filter((o) => o.ownerMembershipId === me && o.label === ROUTE);
+    const arrow = planAction(shape('arrow', route.points, ROUTE, 'friend').action, full);
+    if (!('plan' in arrow)) {
+      this.log('refused', `Itinéraire : ${arrow.refused}`);
+      return false;
+    }
+    void this.execute(arrow.plan);
+    for (const o of before) {
+      const old = planAction({ type: 'removeMarker', ref: ctx.refs.of('M', o.id) }, full);
+      if ('plan' in old) void this.execute(old.plan);
+    }
+    const text = `${m.senderName}, itinéraire tracé : ${route.lengthM} m, environ ${Math.round(route.coveredShare * 100)} % à couvert${end !== goal ? `, arrêt à ${STANDOFF_M} m de la cible` : ''}. Regardez la carte, et vérifiez sur place : vous avez le dernier mot.`;
+    const say = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, full);
+    if ('plan' in say) void this.execute(say.plan);
     this.record(`${m.senderName} : ${quote(m.body)}`);
     return true;
   }
