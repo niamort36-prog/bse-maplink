@@ -46,7 +46,7 @@ const WHAT: ReadonlyArray<[RegExp, string]> = [
 ];
 const HOSTILE = /\b(?:contacts?|ennemis?|ennemies?|hostiles?|opfor)\b/;
 /** « Ce sont des ennemis », « possible opfor », « ils sont armés » : il parle de ce qu'il a déjà situé. */
-const CONFIRMS = /\b(?:opfor|(?:ce sont|c est) (?:bien )?(?:des |un |l )?(?:ennemi\w*|hostiles?|adversaires?)|(?:ennemis?|hostiles?) (?:identifies?|confirmes?)|identifie\w* .{0,30}ennemi\w*|(?:sont|est) armes?|portent? (?:des |une? )?(?:repliques?|armes?))\b/;
+const CONFIRMS = /\b(?:opfor|(?:ce sont|c est) (?:bien )?(?:des |un |l )?(?:ennemi\w*|hostiles?|adversaires?)|(?:ennemis?|hostiles?) (?:identifies?|confirmes?)|identifie\w* .{0,30}ennemi\w*|(?:sont|est) armes?|portent? (?:des |une? )?(?:repliques?|armes?)|confirm\w* (?:comme |en )?(?:des )?(?:ennemi\w*|hostiles?)|(?:passe\w*|met\w*|marque\w*|classe\w*) .{0,30}\ben (?:ennemi\w*|hostiles?))\b/;
 const FOLLOW_MS = 10 * 60_000;
 const SEEN = /\b(?:vois|voit|voyons|apercois|apercoit|entends|entend|entendons|repere|observe|observons|remarque|signale|distingue|detecte|il y a|(?:j ai|on a|nous avons) (?:une?|du|des|de la|vu|vue|entendu|repere|apercu))\b/;
 const NOT_SEEN = /\b(?:ne|n|pas(?! (?:loin|tres loin))|aucune?|rien|zero|impossible)\b/;

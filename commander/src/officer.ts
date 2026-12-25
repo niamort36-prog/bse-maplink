@@ -57,7 +57,7 @@ const RALLY_M = 600;
 const MAX_SORTED = 6;
 const MAX_TRIAGED = 50;
 /** Il demande à engager, ou se dit en place et prêt. */
-const ENGAGE = /\b(?:on (?:les )?(?:engage|tire|attaque|allume)|on peut (?:engager|tirer|attaquer)|feu vert|autorisation (?:de )?(?:tir|tirer|feu|engager)|(?:sommes|on est|suis) (?:en (?:position|place) )?(?:et )?prets?|en position et prets?|prets? (?:a )?(?:faire feu|tirer|engager))\b/;
+const ENGAGE = /\b(?:on (?:les )?(?:engage|tire|attaque|allume)|on peut (?:engager|tirer|attaquer)|feu vert|autorisation (?:de )?(?:tir|tirer|feu|engager)|(?:sommes|on est|suis) (?:en (?:position|place) )?(?:et )?prets?|en position et prets?|prets? (?:a )?(?:faire feu|tirer|engager)|en position et (?:en )?attente?)\b/;
 /** Un allié à cette distance de la cible retient le feu vert. */
 const DANGER_M = 100;
 /** Menace traitée : ses marques à cette distance du point signalé sont retirées. */
@@ -66,6 +66,8 @@ const ROUTE = 'Itinéraire conseillé';
 /** Un itinéraire vers l'ennemi s'arrête à cette distance. */
 const STANDOFF_M = 60;
 const AWAY_M = 150;
+const AMBUSH = 'Embuscade';
+const RALLY = 'Point de repli';
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
@@ -140,6 +142,7 @@ export class Officer {
   private sequels = new Map<string, string>();
   /** Dernier feu vert donné à chaque joueur : on le confirme, on ne le répète pas en entier. */
   private cleared = new Map<string, number>();
+  private planned = new Map<string, number>();
 
   constructor(
     readonly side: Side,
@@ -377,6 +380,11 @@ export class Officer {
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
       const report = talk && !geared ? this.note(m) : null;
+      if (report && this.turnedHostile(m)) {
+        this.takeInitiative(m, report);
+        continue;
+      }
+      if (report && this.takeInitiative(m, report)) continue;
       const kinds = m.channel === 'orga' ? [] : this.follow(m, report);
       if (geared?.reply && !kinds.length) this.sequels.set(m.id, geared.reply);
       if (talk && this.greenLight(m)) continue;
@@ -413,6 +421,40 @@ export class Officer {
   }
 
   /**
+   * « Confirmé comme ennemi », « passez les marqueurs en hostiles » : la marque est déjà changée, le code le dit. Essayé :
+   * le modèle retirait alors les marqueurs, ou refusait au nom d'un doute levé.
+   */
+  private turnedHostile(m: Message): boolean {
+    const { state } = this.commander;
+    const t = plain(m.body);
+    if (!state || !this.ready || /\?\s*$/.test(m.body) || ENGAGE.test(t) || !/\b(?:confirm\w* (?:comme |en )?(?:des )?(?:ennemi\w*|hostiles?)|en (?:ennemi|hostile)s?)\b/.test(t)) return false;
+    const ctx = this.commander.situation();
+    if (!ctx.state) return false;
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const said = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text: `${m.senderName}, copié : ennemi confirmé, c'est passé en hostile sur la carte. Gardez le visuel et dites-moi s'il bouge.` }, { ...ctx, state: ctx.state });
+    if ('plan' in said) void this.execute(said.plan);
+    this.record(`${m.senderName} : ${quote(m.body)}`);
+    return true;
+  }
+
+  /**
+   * Un chef offensif n'attend pas qu'on le lui demande : ennemi armé situé, il prépare lui-même l'embuscade et le repli.
+   * Une fois par affaire : tant que ses marques sont sur la carte, il ne les déplace pas.
+   */
+  private takeInitiative(m: Message, report: Report): boolean {
+    const { state } = this.commander;
+    const { style, boldness } = this.settings.persona;
+    if (!state || (style !== 'offensive' && boldness < 7) || !report.hostile || !report.p || report.what === 'Piège' || !symbolOf(report.text ?? '')?.armed) return false;
+    // Une autre affaire en cours (civil, blessé, demande de tir) passe devant.
+    if (ENGAGE.test(plain(m.body)) || directed(this.kindsOf(m))) return false;
+    const me = state.profile.membershipId;
+    if (state.objects.some((o) => o.ownerMembershipId === me && (o.label === AMBUSH || o.label === RALLY))) return false;
+    if (Date.now() - (this.planned.get(report.byId) ?? 0) < 5 * 60_000) return false;
+    this.planned.set(report.byId, Date.now());
+    return this.plotAmbush(m, true);
+  }
+
+  /**
    * « Menace éliminée », « tu peux supprimer la flèche » : le code retire ses propres marques, jamais celles des joueurs.
    * Essayé : le modèle lisait « menace éliminée » comme une menace, et refusait de nettoyer.
    */
@@ -420,20 +462,32 @@ export class Officer {
     const { state, reports } = this.commander;
     if (!state || !this.ready || /\?\s*$/.test(m.body) && !/\b(?:peux|peut|pouvez|pourr\w+)\b/i.test(m.body)) return false;
     const t = plain(m.body);
-    const done = !/\b(?:pas|non|toujours)\b/.test(t) && /\b(?:(?:menace|cible|ennemis?|hostiles?|objectif)s? (?:est |sont |a ete |ont ete )?(?:elimin\w+|neutralis\w+|trait\w+|abattu\w*)|(?:on a )?(?:elimine|neutralise) (?:la |les |l )?(?:menace|cible|ennemis?))\b/.test(t);
-    const erase = /\b(?:supprim\w+|efface\w*|retire[rz]?|enleve[rz]?|nettoie\w*)\b.{0,60}\b(?:fleches?|axes?|cercles?|zones?|marqueurs?|marques?|points?|lumieres?|contacts?|dessins?|traces?|cartes?|tout)\b/.test(t);
-    if (!done && !erase) return false;
+    // Parti : on retire sa marque. Avec une distance, il a seulement bougé, et le signalement le replace.
+    const gone = !/\b(?:pas|non|toujours)\b/.test(t) && geometry(m.body).distanceM === null && /\b(?:il|elle|ils|elles|vehicule|cible|ennemi\w*|occupant|individu)\b.{0,60}\b(?:partie?s?|reparti\w*|a fui|ont fui|disparue?s?|quitte la zone|(?:a|ont) pris (?:la )?(?:direction|fuite))\b/.test(t);
+    const done = !/\b(?:pas|non|toujours)\b/.test(t) && /(?:mission (?:est )?accompli\w*|embuscade (?:est )?(?:reussie?|terminee?))|\b(?:(?:menace|cible|ennemis?|hostiles?|objectif)s? (?:est |sont |a ete |ont ete )?(?:elimin\w+|neutralis\w+|trait\w+|abattu\w*)|(?:on a )?(?:elimine|neutralise) (?:la |les |l )?(?:menace|cible|ennemis?))\b/.test(t);
+    const erase = /\b(?:supprim\w+|efface\w*|retire[rz]?|enleve[rz]?|nettoie\w*)\b.{0,60}\b(?:fleches?|axes?|cercles?|zones?|marqueurs?|marques?|points?|lumieres?|contacts?|dessins?|traces?|cartes?|tout)\b/.test(t) || /\b(?:marqueurs?|marques?|fleches?|points? de repli|embuscade|zones?|cercles?)\b.{0,30}\b(?:retire\w*|supprim\w*|enleve\w*|efface\w*)\b/.test(t);
+    if (!done && !erase && !gone) return false;
     const me = state.profile.membershipId;
     const own = state.objects.filter((o) => o.ownerMembershipId === me && o.style.affiliation !== 'friend');
     const arrows = state.objects.filter((o) => o.ownerMembershipId === me && o.kind === 'arrow');
+    // Nos propres poses (embuscade, repli, itinéraire) sont alliées : elles finissent avec l'affaire.
+    const ours = state.objects.filter((o) => o.ownerMembershipId === me && [AMBUSH, RALLY, ROUTE].includes(o.label ?? ''));
+    const named = /\brepli\b/.test(t) ? RALLY : /\bembuscade\b/.test(t) && !done ? AMBUSH : null;
     const wanted = (o: MapObject) =>
+      named ? o.label === named :
       /\b(?:tout|cartes?|marques|dessins)\b/.test(t) ||
       (/\b(?:fleches?|axes?|traces?)\b/.test(t) && (o.kind === 'arrow' || o.kind === 'line')) ||
       (/\b(?:cercles?|zones?)\b/.test(t) && (o.kind === 'circle' || o.kind === 'polygon')) ||
       (/\b(?:marqueurs?|points?|lumieres?|contacts?)\b/.test(t) && o.kind === 'marker');
     // Menace traitée sans autre précision : ce qui est autour du point signalé par ce joueur ; sans point connu, tout.
     const spot = reports.filter((r) => r.byId === m.senderMembershipId && r.p).at(-1)?.p;
-    const list = [...new Set([...own, ...arrows])].filter((o) => (erase ? wanted(o) : !spot || o.kind === 'arrow' || distance(middle(o.geometry), spot) < CLEAR_M));
+    const closest = spot && own.filter((o) => o.kind === 'marker' && distance(middle(o.geometry), spot) < CLEAR_M).sort((a, b) => distance(middle(a.geometry), spot) - distance(middle(b.geometry), spot))[0];
+    const list = done
+      ? [...new Set([...own.filter((o) => !spot || distance(middle(o.geometry), spot) < CLEAR_M), ...arrows, ...ours])]
+      : erase
+        ? [...new Set([...own, ...arrows, ...ours])].filter(wanted)
+        : closest ? [closest] : [];
+    if (gone && !done && !erase && !list.length) return false;
     this.log('received', `${m.senderName} : ${m.body}`);
     const ctx = this.commander.situation();
     const full = { ...ctx, state: ctx.state! };
@@ -442,8 +496,9 @@ export class Officer {
       if ('plan' in plan) void this.execute(plan.plan);
       else this.log('refused', `Retrait de ${o.label} : ${plan.refused}`);
     }
-    if (done) this.commander.reports = reports.filter((r) => r.byId !== m.senderMembershipId);
-    const text = `${m.senderName}, bien reçu${done ? ', menace traitée' : ''}. ${list.length ? 'Je nettoie la carte.' : 'Je n\'ai aucune marque à moi à retirer.'}${done ? ' Restez vigilants et dites-moi ce que vous voyez.' : ''}`;
+    if (done || gone) this.commander.reports = reports.filter((r) => r.byId !== m.senderMembershipId || (gone && !done && r !== reports.filter((x) => x.byId === m.senderMembershipId && x.p).at(-1)));
+    if (done || gone) this.open = this.open.filter((o) => o.c.m.senderMembershipId !== m.senderMembershipId);
+    const text = `${m.senderName}, bien reçu${done ? ', menace traitée' : gone ? ', il est parti' : ''}. ${list.length ? 'Je nettoie la carte.' : 'Je n\'ai aucune marque à moi à retirer.'}${done || gone ? ' Restez vigilants et dites-moi ce que vous voyez.' : ''}`;
     const said = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, full);
     if ('plan' in said) void this.execute(said.plan);
     this.record(`${m.senderName} : ${quote(m.body)}`);
@@ -454,10 +509,11 @@ export class Officer {
    * « Préparez-moi une embuscade avec un point de repli » : le code choisit les deux sur le terrain et les marque. Sans
    * signalement situé, l'IA répond comme d'habitude.
    */
-  private plotAmbush(m: Message): boolean {
+  private plotAmbush(m: Message, unasked = false): boolean {
     const { state, reports } = this.commander;
     const t = plain(m.body);
-    if (!state || !this.ready || !/\b(?:embuscade|point de repli)\b/.test(t) || !/\b(?:prepar\w*|propos\w*|plac\w*|pose\w*|met\w*|donn\w*|indiqu\w*|marqu\w*|trouv\w*|besoin|demand\w*|pouvez|peux|peut)\b/.test(t)) return false;
+    if (!state || !this.ready) return false;
+    if (!unasked && (!/\b(?:embuscade|point de repli)\b/.test(t) || !/\b(?:prepar\w*|propos\w*|plac\w*|pose\w*|met\w*|donn\w*|indiqu\w*|marqu\w*|trouv\w*|besoin|demand\w*|pouvez|peux|peut)\b/.test(t))) return false;
     const now = Date.now() + this.commander.clockSkew;
     const from = this.positionOf(m.senderMembershipId, now);
     const recent = reports.filter((r) => r.p && r.what !== 'Piège' && now - r.at < 20 * 60_000);
@@ -465,13 +521,13 @@ export class Officer {
     if (!from || !foe) return false;
     const ctx = this.commander.situation();
     if (!ctx.state) return false;
-    this.log('received', `${m.senderName} : ${m.body}`);
+    if (!unasked) this.log('received', `${m.senderName} : ${m.body}`);
     const found = ctx.ground?.ambush(from, foe) ?? { post: null, rally: null };
     // Sans terrain : le repli est derrière eux, à l'opposé de l'ennemi.
     const marks = [
-      { at: found.post, icon: 'hide-point', label: 'Embuscade' },
+      { at: found.post, icon: 'hide-point', label: AMBUSH },
       // Près du bord de l'emprise, un repli plus court vaut mieux que rien.
-      { at: found.rally ?? [AWAY_M, AWAY_M / 2, AWAY_M / 4].map((d) => destination(from, bearing(foe, from), d)).find((p) => !ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) ?? null, icon: 'rally-point', label: 'Point de repli' },
+      { at: found.rally ?? [AWAY_M, AWAY_M / 2, AWAY_M / 4].map((d) => destination(from, bearing(foe, from), d)).find((p) => !ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) ?? null, icon: 'rally-point', label: RALLY },
     ] as const;
     const me = state.profile.membershipId;
     const before = state.objects.filter((o) => o.ownerMembershipId === me && marks.some((x) => x.label === o.label));
@@ -492,7 +548,7 @@ export class Officer {
       if ('plan' in old) void this.execute(old.plan);
     }
     const text = told.length
-      ? `${m.senderName}, c'est sur la carte, depuis vous : ${told.join(' ; ')}.${found.post ? '' : ' Pas de poste d\'embuscade sûr trouvé : choisissez un couvert avec vue sur eux.'} Ouvrez le feu à mon ordre ou si vous êtes repérés, puis repli.`
+      ? `${m.senderName}, c'est sur la carte, depuis vous : ${told.join(' ; ')}.${found.post ? '' : ' Pas de poste d\'embuscade sûr trouvé : choisissez un couvert avec vue sur eux.'} ${unasked ? ' Installez-vous et dites-moi « en position » : je vous donne le feu vert.' : ' Ouvrez le feu à mon ordre ou si vous êtes repérés, puis repli.'}`
       : `${m.senderName}, je n'ai pas de point sûr à vous donner ici : choisissez un couvert et un repli à l'opposé d'eux.`;
     const say = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, { ...ctx, state: ctx.state });
     if ('plan' in say) void this.execute(say.plan);
@@ -727,6 +783,17 @@ export class Officer {
     }
     const same = (r: Report) => r.byId === report.byId && r.what === report.what && (!r.p || !report.p || distance(r.p, report.p) < SAME_REPORT_M);
     this.commander.reports = [...reports.filter((r) => now - r.at < this.settings.contactMinutes * 60_000 && !same(r)), report].slice(-MAX_REPORTS);
+    if (report.hostile) {
+      // Un doute (« possiblement civil ») levé par celui qui l'avait ne retient plus le tir.
+      this.open = this.open.filter((o) => !((o.kind === 'civil' || o.kind === 'fire') && o.c.m.senderMembershipId === m.senderMembershipId && /\b(?:possibl\w*|peut etre|probablement|je crois|on dirait)\b/.test(plain(o.c.m.body))));
+      // « Passez les marqueurs en hostiles » : tous ceux qu'il a signalés, pas seulement le dernier.
+      if (/\b(?:marqueurs|les deux|tous)\b/.test(plain(m.body))) {
+        for (const r of this.commander.reports.filter((x) => x !== report && x.byId === report.byId && x.p && x.what !== 'Piège')) {
+          r.hostile = true;
+          this.mark(r, now);
+        }
+      }
+    }
     this.mark(report, now);
     return report;
   }

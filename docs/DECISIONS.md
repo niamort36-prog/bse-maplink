@@ -2407,3 +2407,6 @@ Même essai, ensuite :
 - La section de commandement (unité du commandant IA sans joueur en direct) n'est pas une équipe : ses hommes se comptent dans ses équipes.
 - Le marqueur dit combien ils sont ; « l'autre est parti à 100 m, azimut 85 de leur position » marque l'homme parti depuis le point connu.
 - « Préparez une embuscade avec point de repli » : le code choisit les deux sur le terrain, les marque et donne distance et azimut depuis le joueur.
+- « Confirmé comme ennemi » ou « passez les marqueurs en hostiles » change la marque et lève un doute « possiblement civil » du même joueur.
+- « Il est parti » retire sa marque ; « mission accomplie » retire aussi l'embuscade, le point de repli et l'itinéraire.
+- Chef offensif, initiative : sur un ennemi armé et situé, il prépare sans qu'on le demande l'embuscade et le point de repli, puis attend « en position ».

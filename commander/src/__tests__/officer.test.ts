@@ -969,6 +969,38 @@ describe('embuscade et séparation', () => {
   });
 });
 
+describe('hostile puis parti', () => {
+  it('passe le véhicule en hostile à la demande, puis retire sa marque quand il part', async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    const marks = () => sent('blue', 'objects');
+    tell('blue', 'Véhicule possiblement civil azimut 14 à 50 m');
+    await until(() => expect(marks()).toHaveLength(1));
+    tell('blue', 'Confirmer comme ennemi');
+    await until(() => expect(marks()).toHaveLength(2));
+    expect(marks()[1]).toMatchObject({ style: { affiliation: 'hostile' } });
+    camps.all.A.commander.state!.objects.push(marker(2, destination(CENTER, 14, 50), { ownerMembershipId: fake.teams.blue.profile.membershipId }));
+    tell('blue', 'Il est remonté en véhicule et a pris direction nord, plus de visuel');
+    await until(() => expect(fake.sent.filter((x) => x.method === 'DELETE').map((x) => x.path)).toContain(`objects/${uuid(302)}`));
+  });
+});
+
+describe('initiative', () => {
+  it('un chef offensif prépare seul l\'embuscade et le repli sur un ennemi armé', async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous', persona: { ...DEFAULT_SETTINGS.persona, style: 'offensive' } });
+    tell('blue', 'Deux hostiles armés à 50 m, azimut 14');
+    await until(() => expect(sent('blue', 'objects').map((o) => String(o.label))).toContain('Point de repli'));
+    expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('en position');
+  });
+});
+
 describe('mémoire de l\'événement', () => {
   const facts = () => camps.all.A.view().chronicle.facts.map((f) => f.text);
 
