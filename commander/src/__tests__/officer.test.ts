@@ -493,8 +493,9 @@ describe('Discord', () => {
     chat('A', 'j\'arrive à 14 h', { mentioned: false });
     await pause(80);
     expect(prompts).toHaveLength(0);
+    replies = [onDiscord('À 14 h.')];
     chat('A', 'on commence quand ?', { mentioned: false });
-    await until(() => expect(prompts).toHaveLength(1));
+    await until(() => expect(posts).toHaveLength(1));
     expect(prompts[0]!.messages[1]!.content).toMatch(/SALON DISCORD[^]*14 h[^]*À TRAITER MAINTENANT[^]*on commence quand/);
   });
 
