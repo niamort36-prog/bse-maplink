@@ -70,6 +70,8 @@ jobs:
             MARKETING_VERSION="$MARKETING_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGNING_ALLOWED=NO archive | tail -n 40
           test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          # L'archive non signée ne porte pas les droits de l'app (notifications, D144) : on les y inscrit, l'export les reprend.
+          codesign --force --sign - --entitlements App/App.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
       # Clé API App Store Connect (rôle Admin) : Xcode crée lui-même le certificat de
       # distribution (géré par Apple) et le profil, signe l'archive et l'envoie (docs/IOS.md).
       - name: Signature et envoi sur TestFlight
@@ -91,18 +93,29 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>export</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           EOF
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          export_app() {
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/$1" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+              -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          }
+          # Première signature gardée ici : sans le droit aux notifications, l'app n'en recevrait jamais (D144).
+          export_app check
+          unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check/app"
+          if ! codesign -d --entitlements - --xml "$RUNNER_TEMP"/check/app/Payload/App.app | grep -q 'aps-environment'; then
+            echo "::error::Droit aux notifications absent : cocher « Push Notifications » pour l'identifiant de l'app (docs/IOS.md)"
+            exit 1
+          fi
+          plutil -replace destination -string upload "$RUNNER_TEMP/export.plist"
+          export_app export
           echo "Build $MARKETING_VERSION ($BUILD_NUMBER) envoyé : il apparaît dans TestFlight après le traitement d'Apple (10 à 30 min)." >> "$GITHUB_STEP_SUMMARY"
       - name: Nettoyage de la clé
         if: always()

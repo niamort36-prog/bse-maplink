@@ -119,6 +119,51 @@ marche sauf « Mot de passe oublié ? », qui le dit.
 
 Le lien ouvre le site public ; pour une autre adresse, régler aussi `SITE_URL`.
 
+## Notifications app fermée (D144)
+
+Le **site** n'a besoin d'aucun réglage. Les apps demandent une clé chacune. Ces
+clés restent sur la VM : jamais dans le dépôt, un message ou une conversation.
+
+**Android (Firebase, gratuit)**
+
+1. https://console.firebase.google.com → créer un projet « BSE MapLink », sans
+   Google Analytics. Un projet à part : sa clé ne doit pas ouvrir la base de
+   BSE Médical.
+2. *Ajouter une application* → Android, nom du package `fr.bravosierraevents.maplink`.
+   Télécharger `google-services.json` et le mettre dans `web/android/app/` du dépôt
+   (il n'est pas secret : il est lisible dans toute app publiée).
+3. ⚙ *Paramètres du projet › Comptes de service › Générer une nouvelle clé privée*.
+   Ce second fichier **est secret**.
+
+**iPhone (Apple)**
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → *Identifiers* →
+   `fr.bravosierraevents.maplink` → cocher **Push Notifications** → *Save*.
+2. *Keys* → **+** → nom « MapLink notifications », cocher **Apple Push Notifications
+   service (APNs)** (environnement *Sandbox & Production* ou *Production*) → télécharger
+   le fichier `.p8` (**une seule fois possible**) et noter le **Key ID**.
+
+**Sur la VM**
+
+Les fichiers se recopient sur une seule ligne. Sous Windows, dans PowerShell, cette
+commande met la ligne dans le presse-papiers (adapter le chemin du fichier) :
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\Downloads\fichier.json")) | Set-Clipboard
+```
+
+Dans `/opt/bse-maplink/.env` :
+
+```sh
+FCM_SERVICE_ACCOUNT=<la clé Firebase, sur une ligne>
+APNS_KEY=<le fichier .p8, sur une ligne>
+APNS_KEY_ID=<Key ID>
+APNS_TEAM_ID=<Team ID>
+```
+
+Puis `sudo sh deploy/install.sh`. Une clé mal recopiée coupe seulement son chemin :
+`docker compose -f docker-compose.prod.yml logs api | grep notif` le dit.
+
 ## Drones (D65)
 
 Le service `mediamtx` et les ports du tunnel sont installés par

@@ -93,6 +93,7 @@ server/src
   players/            profil joueur (/me), déconnexion d'un appareil
   db/                 schema.ts (Drizzle), geometry.ts (PostGIS), migrate.ts
   realtime/socket.ts  Socket.IO : authentification, branchement des événements
+  push/               notifications app fermée (D144) : service.ts (qui prévenir : `playerRooms`, absents ou page cachée), senders.ts (Web Push, Firebase, Apple)
   live/               temps réel : rooms.ts (QUI voit quoi), service.ts (positions,
                       statuts, anomalies GPS), snapshot.ts (photo filtrée), presence.ts
   objects/            marqueurs et dessins : service.ts (visibilité, droits, diffusion, historique), routes.ts
@@ -416,6 +417,9 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   phases non atteintes, le départ prévu et le contenu du compte rendu. Un nouveau champ réservé à l'orga s'y retire.
 - **Dispositif du groupe** (D121) : une nouvelle formation s'ajoute à `FORMATIONS` et à `stanceLayout` (shared/stance.ts ; le test vérifie
   qu'aucun secteur ne couvre un équipier), avec son dessin dans `FormationIcon`. La rotation se règle dans `followLeader`, jamais sur l'appareil.
+- **Notifications app fermée** (D144) : une émission qui mérite une notification appelle aussi `app.push.send` avec les **mêmes rooms** et le même
+  `except` ; l'étiquette (`tag`) est celle du `notify` client, sinon doublon. Android sans `google-services.json` : module non embarqué
+  (`ANDROID_PLUGINS`). L'iPhone garde son droit aux notifications par la signature à blanc de `ios.yml`, vérifiée avant l'envoi.
 - **Arrêt de jeu** (D142) : un ordre peut être sans équipe (`teamId` nul). Tout ce qui affiche ou trie des ordres regarde `kind` ; `applyGameStatus`
   clôt les arrêts (`endStops`), le client fait de même sur `game:status`.
 - **Ligne de front** (D91, D143) : un réglage commun aux deux modes va dans `frontFields` (shared/front.ts) ; les parts remplies se posent sous
@@ -481,5 +485,6 @@ sur un vrai téléphone.
 | 17. Meshtastic | 🟡 relais hors réseau (D73) : module LoRa relié en Bluetooth (navigateur Chrome/Edge, apps Android/iPhone), positions, statuts, messages du canal d'équipe et marqueurs partagés à l'équipe chiffrés par équipe, affichés sans réseau et reversés au serveur par qui en a ; vérifié avec des trames simulées, jamais sur de vrais modules |
 | 26. Sandbox | ✅ plan à plusieurs hors partie (D125) : ouvert sans compte depuis l'accueil, invités par lien ou QR, options bloquées par l'hôte, sans position ni replay, cadre à gros pointillés jaunes, 10 plans gardés sur l'appareil, fichiers exportés et chargés, partie en cours gardée à côté ; depuis une partie (D126) : invités de l'ORBAT, partie en transparence et en pointillé, import des dessins choisis au retour ; carte imprimée ou en PDF (D127) : feuilles A4 / A3 à cocher, du 1:2 500 au 1:50 000, marqueurs au choix ; pas encore essayé sur de vrais téléphones |
 | 28. Arrêt de jeu, compte, front | ✅ arrêt de jeu en plein écran à accuser (D142), mot de passe oublié par e-mail (D141 ; demande `SMTP_URL` sur la VM), front collé à une zone avec terrain rempli (D143) ; pas encore essayé sur de vrais téléphones |
+| 29. Notifications app fermée | 🟡 messages, ordres, arrêt de jeu, alertes de zone (D144) ; site essayé pour de vrai (page fermée), Android et iPhone contre de faux serveurs : clés Firebase et Apple à fournir |
 | 27. Mes parties | ✅ accueil sans quitter la partie, deux parties et deux sandbox à la fois, parties terminées avec compte à rebours, replay du joueur (deux équipes, rien de l'orga), enregistré sur l'appareil, export vers ordinateur (D128) ; pas encore essayé sur de vrais téléphones |
 | 25. Groupe | ✅ roue d'un allié ou de soi (ligne de vue, distance, détails, modifications du chef), secteurs et formations (ligne, colonne, V, V inversé, L) placés selon les fonctions, fantômes, alerte aux hommes, rotation sur la route du chef (D121) ; pas encore essayé sur le terrain |

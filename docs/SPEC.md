@@ -177,7 +177,7 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 
 ### 4.8 Chat
 - Canaux : **Équipe**, **Mon escouade**, **Orga**, **Message privé** à une personne. Les commandants voient aussi un canal « commandement ».
-- Notifications à l'arrivée d'un message (notification système quand c'est possible + vibration + badge).
+- Notifications à l'arrivée d'un message (notification système quand c'est possible + vibration + badge), app fermée comprise (D144).
 - Messages rapides prédéfinis (contact, besoin médic, en position, RAS…) configurables par l'orga.
 - Possibilité de joindre une position (clic → centre la carte dessus).
 - Accusés de lecture simples.

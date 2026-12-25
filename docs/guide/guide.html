@@ -545,7 +545,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« En attente d'envoi » / « Envoyé »</td><td>L'état de votre message. Hors réseau, il attend et part au retour, dans l'ordre, sans doublon.</td></tr>
     <tr><td>« Lu par N personnes »</td><td>Accusé de lecture.</td></tr>
     <tr><td>« Voir la position »</td><td>Sur un message avec position : centre la carte dessus.</td></tr>
-    <tr><td>« Activer les notifications »</td><td>Notification système quand l'app est en arrière-plan.</td></tr>
+    <tr><td>« Activer les notifications »</td><td>Messages, ordres, arrêt de jeu et alertes de zone, même app fermée (il faut du réseau). Sur iPhone sans l'app : ajoutez d'abord le site à l'écran d'accueil.</td></tr>
   </table>
   <h2>Missions</h2>
   <p>Une mission que l'orga vous confie s'épingle en haut du canal qui vous concerne (<span class="ui">« Équipe »</span>, <span class="ui">« Escouade »</span> ou <span class="ui">« Commandement »</span>) et compte dans la pastille du <span class="key">✉</span> tant que vous ne l'avez pas lue.</p>
@@ -655,7 +655,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h1 id="c14" class="sub-chap"><span class="kicker" style="display:block">Chapitre 14</span>Alertes de zone</h1>
   <p>L'orga trace des zones (respawn, zone interdite, objectif…) et peut être prévenu, ou vous prévenir, quand quelqu'un y entre ou en sort.</p>
   <ul>
-    <li>L'alerte s'affiche en haut de l'écran avec une vibration, et en notification si l'app est en arrière-plan.</li>
+    <li>L'alerte s'affiche en haut de l'écran avec une vibration, et en notification si l'app est en arrière-plan ou fermée.</li>
     <li>Le <b>contour de la zone clignote</b> quelques secondes sur la carte.</li>
     <li><span class="ui">« Voir »</span> centre la carte sur la zone. Toucher l'alerte la ferme ; elle disparaît seule après 20 s.</li>
     <li>Certaines zones n'ont pas de nom chez les joueurs : l'orga l'a caché.</li>
@@ -929,7 +929,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Signalements »</td><td>Les contenus signalés par les joueurs (pastille rouge : à traiter), avec le motif, l'extrait et l'auteur. <span class="ui">« Retirer le contenu »</span> (le message est remplacé partout, l'élément est supprimé), <span class="ui">« Retirer le joueur »</span> (son accès est coupé) ou <span class="ui">« Classer »</span>.</td></tr>
   </table>
   <ul>
-    <li><b><span class="ui">« Arrêt de jeu »</span></b>, en tête : écrivez le message (« Cessez le feu et restez sur place » est proposé), puis <span class="ui">« Arrêter le jeu »</span>. La partie passe en pause et l'alerte couvre l'écran de tous les joueurs, avec bips et vibration, jusqu'à <span class="ui">« Bien reçu »</span>. Le compte des reçus montre qui manque. <span class="ui">« Reprendre le jeu »</span> relance la partie. Un téléphone sans réseau n'est pas prévenu : gardez le signal sonore du terrain.</li>
+    <li><b><span class="ui">« Arrêt de jeu »</span></b>, en tête : écrivez le message (« Cessez le feu et restez sur place » est proposé), puis <span class="ui">« Arrêter le jeu »</span>. La partie passe en pause et l'alerte couvre l'écran de tous les joueurs, avec bips et vibration, jusqu'à <span class="ui">« Bien reçu »</span>. Le compte des reçus montre qui manque. <span class="ui">« Reprendre le jeu »</span> relance la partie. Une app fermée est prévenue par une notification, si le joueur les a acceptées ; un téléphone sans réseau ne l'est pas : gardez le signal sonore du terrain.</li>
     <li><b>Perks en cours</b> : la liste avec leur phase (en route, actif, brouillé) et <span class="ui">« Arrêter »</span>.</li>
     <li><b>Anomalie GPS</b> : un saut de position impossible est signalé et ignoré.</li>
     <li>La roue (clic droit) marche comme chez le joueur. Les marqueurs de l'orga se partagent à <span class="ui">« Toutes les équipes »</span>, à une équipe, ou <span class="ui">« Orgas seulement »</span>.</li>

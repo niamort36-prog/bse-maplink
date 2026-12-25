@@ -224,6 +224,8 @@ export interface ClientEvents {
   status: (p: { status: PlayerStatus }, ack?: Ack) => void;
   'orga:watch': (p: { gameId: string }, ack?: Ack) => void;
   sync: (p: Record<string, never>, ack?: Ack) => void;
+  /** Page du navigateur cachée ou revenue (D144) : cachée, elle s'endort et les notifications viennent du serveur. */
+  away: (p: { away: boolean }) => void;
   /** Relais Meshtastic (D73) : position ou statut d'un équipier entendu à la radio. */
   'mesh:relay': (p: unknown, ack?: Ack) => void;
 }

@@ -222,6 +222,19 @@ export const sessions = pgTable(
   ],
 );
 
+/** Appareil à prévenir app fermée (D144) : un par session, effacé avec elle. */
+export const pushDevices = pgTable('push_devices', {
+  sessionId: uuid('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  platform: text('platform').$type<'web' | 'android' | 'ios'>().notNull(),
+  /** Jeton Firebase ou Apple, ou adresse d'envoi du navigateur. */
+  token: text('token').notNull(),
+  keys: jsonb('keys').$type<{ p256dh: string; auth: string }>(),
+  /** Joueurs bloqués sur cet appareil (D108). */
+  blocked: jsonb('blocked').$type<string[]>().notNull().default([]),
+});
+
 /** Dernière position connue par membre (§7 temps réel). */
 export const positions = pgTable('positions', {
   membershipId: uuid('membership_id')

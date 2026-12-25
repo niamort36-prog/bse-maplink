@@ -10,6 +10,7 @@ import {
   REMOVED_MESSAGE_BODY,
   cleanText,
   type ChatActor,
+  type GameStatus,
   type Message,
   type MessageFacts,
   type Order,
@@ -66,6 +67,9 @@ export function messageAudience(m: MessageFacts & { gameId: string }): string[] 
 export const marshalsSee = (m: Pick<Message, 'channel'>) => m.channel === 'orga' || m.channel === 'staff';
 
 const lonLat = (lon: number | null, lat: number | null) => (lon !== null && lat !== null ? { lon, lat } : null);
+
+/** Même sujet pour l'arrêt et la reprise : la seconde notification remplace la première. */
+const STOP_TAG = 'game-stop';
 
 export class ChatService {
   constructor(private readonly app: FastifyInstance) {}
@@ -186,6 +190,12 @@ export class ChatService {
     const [msg] = await this.loadMessages(eq(messages.id, input.id), 1);
     const to = this.app.io.to(messageAudience(msg!));
     (marshalsSee(msg!) ? to : to.except(rooms.marshal(gameId))).emit('message:new', msg!);
+    this.app.push.send(
+      gameId,
+      messageAudience(msg!),
+      { title: msg!.senderName, body: msg!.body, tag: `msg-${msg!.channel === 'dm' ? `dm:${msg!.senderMembershipId ?? '?'}` : msg!.channel}` },
+      { from: msg!.senderMembershipId, except: marshalsSee(msg!) ? [] : [rooms.marshal(gameId)] },
+    );
     this.app.bus.publish(gameId, 'message.created', { message: msg! });
     // Interception radio adverse (D84) : seulement les messages rapides, à l'envoi.
     if (actor.kind === 'member' && !actor.marshal) await this.app.perks.intercept(gameId, actor.teamId, actor.membershipId, input.body);
@@ -342,8 +352,10 @@ export class ChatService {
   }
 
   /** Le jeu a repris (ou s'est terminé) : un arrêt pas encore accusé ne doit plus s'afficher. */
-  async endStops(gameId: string): Promise<void> {
-    await this.db.update(orders).set({ kind: 'stopEnded' }).where(and(eq(orders.gameId, gameId), eq(orders.kind, 'stop')));
+  async endStops(gameId: string, to: GameStatus): Promise<void> {
+    const ended = await this.db.update(orders).set({ kind: 'stopEnded' }).where(and(eq(orders.gameId, gameId), eq(orders.kind, 'stop'))).returning({ id: orders.id });
+    // Remplace l'alerte encore affichée sur les téléphones dont l'app est fermée.
+    if (ended.length) this.app.push.send(gameId, [rooms.game(gameId)], { title: to === 'running' ? 'Le jeu reprend' : 'Partie terminée', body: '', tag: STOP_TAG }, { urgent: true });
   }
 
   private async createOrder(
@@ -368,6 +380,13 @@ export class ChatService {
     });
     const [order] = await this.loadOrders(eq(orders.id, input.id));
     this.toOrderAudience(order!).emit('order:new', order!);
+    const stop = order!.kind === 'stop';
+    this.app.push.send(
+      gameId,
+      recipients.map(rooms.player),
+      { title: stop ? 'Arrêt de jeu' : `Ordre — ${order!.senderName}`, body: order!.body, tag: stop ? STOP_TAG : `order-${order!.id}` },
+      { from: order!.senderMembershipId, urgent: stop },
+    );
     this.app.bus.publish(order!.gameId, 'order.created', { order: order! });
     return order!;
   }

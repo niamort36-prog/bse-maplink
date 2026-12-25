@@ -225,6 +225,13 @@
       "when": 1798181642790,
       "tag": "0031_worried_thor",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798183834255,
+      "tag": "0032_premium_taskmaster",
+      "breakpoints": true
     }
   ]
 }

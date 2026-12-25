@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
@@ -22,8 +23,14 @@ export const IOS_PLUGINS = [
   '@capacitor/filesystem',
   '@capacitor/haptics',
   '@capacitor/local-notifications',
+  '@capacitor/push-notifications',
   '@capacitor/share',
 ];
+/**
+ * Android : les mêmes, plus la mise à jour depuis le site. Notifications app fermée (D144) seulement si le fichier
+ * Firebase est là : sans lui, le module ferait planter l'app à la première inscription.
+ */
+export const ANDROID_PLUGINS = [...IOS_PLUGINS, '@capgo/capacitor-updater'].filter((p) => p !== '@capacitor/push-notifications' || existsSync('android/app/google-services.json'));
 const config: CapacitorConfig = {
   appId: 'fr.bravosierraevents.maplink',
   appName: 'BSE MapLink',
@@ -36,6 +43,7 @@ const config: CapacitorConfig = {
   },
   ios: { includePlugins: IOS_PLUGINS },
   android: {
+    includePlugins: ANDROID_PLUGINS,
     // Sans le pont historique, Android coupe les positions au bout de 5 min en arrière-plan
     // (@capacitor-community/background-geolocation).
     useLegacyBridge: true,
@@ -59,6 +67,8 @@ const config: CapacitorConfig = {
     BluetoothLe: {
       displayStrings: { scanning: 'Recherche des modules…', cancel: 'Annuler', availableDevices: 'Modules à portée', noDeviceFound: 'Aucun module trouvé' },
     },
+    // App à l'écran : elle affiche elle-même ce qu'elle reçoit.
+    PushNotifications: { presentationOptions: [] },
     LocalNotifications: {
       smallIcon: 'ic_stat_bse',
       iconColor: '#C9A23A',

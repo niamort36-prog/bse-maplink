@@ -103,6 +103,11 @@ le Play Store.
   communication), public 12+ conseillé.
 - Public cible : adultes ; pas destinée aux enfants.
 
+## Notifications app fermée (D144)
+
+Elles demandent `web/android/app/google-services.json` (docs/DEPLOY.md). Sans ce fichier, l'app se construit sans le module.
+Dans la Play Console, « Sécurité des données » : ajouter « Identifiants de l'appareil » (jeton de notification), pour le fonctionnement de l'app.
+
 ## Construire en local
 
 Pré-requis : JDK 21, SDK Android (plateforme 36+), Node 24 pour la CLI

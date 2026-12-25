@@ -50,6 +50,7 @@ version d'essai (règle 2.2).
 Sandbox (D125) : dire dans les notes que l'entrée ouvre un plan partagé, sans position ni replay, et comment l'ouvrir (aucun compte).
 Sandbox d'une partie (D126) : menu ☰ → « Sandbox » dans une partie ouverte ; la position continue d'aller à la partie (déjà annoncée).
 Mes parties (D128) : accueil → « Mes parties » ; le replay d'une partie finie montre les deux équipes, sans compte ; il ne s'enregistre que sur l'appareil.
+Notifications app fermée (D144) : messages, ordres, arrêt de jeu et alertes de zone de la partie ; jamais de publicité, l'app marche sans (règle 4.5.4).
 Arrêt de jeu (D142) : console → Direct → « Arrêt de jeu » ; message de sécurité en plein écran chez les joueurs, retiré par « Bien reçu ».
 Mot de passe oublié (D141) : console → « Mot de passe oublié ? » ; lien par e-mail.
 Carte en PDF (D127) : crayon du sandbox → « Imprimer la carte » → « Télécharger le PDF » (menu de partage).
@@ -72,7 +73,7 @@ Notes de vérification : signaler le filtre, le signalement (drapeau à côté d
 
 1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers →
    **+** → App IDs → App. Bundle ID explicite : `fr.bravosierraevents.maplink`.
-   Aucune capacité spéciale à cocher.
+   Cocher **Push Notifications** (D144).
 2. https://appstoreconnect.apple.com → Apps → **+** → Nouvelle app : plateforme
    iOS, nom « BSE MapLink », langue principale Français, bundle ID ci-dessus,
    SKU libre (ex. `bse-maplink`).
@@ -141,7 +142,7 @@ questionnaire « App Privacy » :
 - **Localisation précise** : collectée, liée à l'utilisateur (pseudo de
   partie), pour la fonctionnalité de l'app, pas de suivi publicitaire.
 - **Contenu utilisateur** (messages, photos) : collecté, fonctionnalité de l'app.
-- **Identifiants** : aucun identifiant publicitaire ; pas de « tracking ».
+- **Identifiants** : jeton de notification de l'appareil (D144), fonctionnalité de l'app ; aucun identifiant publicitaire ; pas de « tracking ».
 
 Points de relecture à anticiper :
 

@@ -1,10 +1,10 @@
 import { Server, type Socket } from 'socket.io';
 import type { FastifyInstance } from 'fastify';
-import { COMMAND_MAX_LEVEL, playerStatusSchema, type Ack, type ClientEvents, type ServerEvents } from '@bse/shared';
+import { playerStatusSchema, type Ack, type ClientEvents, type ServerEvents } from '@bse/shared';
 import { resolveToken, type Principal } from '../auth/sessions.js';
 import { isGameOrga } from '../access/games.js';
 import { HttpError } from '../errors.js';
-import { rooms } from '../live/rooms.js';
+import { playerRooms, rooms } from '../live/rooms.js';
 import { buildSnapshot } from '../live/snapshot.js';
 import { loadUnits } from '../objects/service.js';
 import type { LiveService } from '../live/service.js';
@@ -87,28 +87,20 @@ export function attachRealtime(app: FastifyInstance, corsOrigins: string[], live
       sendSnapshot().then(() => reply(ack), (err: unknown) => reply(ack, err));
     });
     socket.on('orga:watch', (_input, ack) => reply(ack, new HttpError(403, 'FORBIDDEN', 'Réservé aux organisateurs.')));
+    // Page du navigateur cachée (D144) : elle va s'endormir, les notifications passent par le serveur.
+    let away = false;
+    const setAway = (next: boolean) => {
+      if (next !== away) live.presence.away(p.membershipId, (away = next) ? 1 : -1);
+    };
+    socket.on('away', (input) => setAway(input?.away === true));
     socket.on('disconnect', () => {
+      setAway(false);
       if (live.presence.disconnect(p.membershipId)) live.presenceChanged(sender, false);
     });
 
     if (live.presence.connect(p.membershipId)) live.presenceChanged(sender, true);
-    // Rooms d'unité : la sienne et toutes ses unités parentes (« mon escouade » d'un capitaine couvre ses groupes).
-    const unitRooms = async () => {
-      if (!p.unitId) return [];
-      const parentOf = new Map((await loadUnits(app.db, p.gameId)).map((u) => [u.id, u.parentId]));
-      const chain: string[] = [];
-      for (let id: string | null | undefined = p.unitId; id && !chain.includes(rooms.unit(id)); id = parentOf.get(id)) chain.push(rooms.unit(id));
-      return chain;
-    };
-    void unitRooms()
-      .then((unitList) => socket.join([
-          rooms.game(p.gameId),
-          rooms.player(p.membershipId),
-          ...(p.teamId ? [rooms.team(p.teamId)] : []),
-          ...(p.teamId && p.level <= COMMAND_MAX_LEVEL ? [rooms.command(p.teamId)] : []),
-          ...(p.marshal ? [rooms.orga(p.gameId), rooms.marshal(p.gameId)] : []),
-          ...unitList,
-        ]))
+    const joinRooms = async () => socket.join(playerRooms(p, p.unitId ? await loadUnits(app.db, p.gameId) : []));
+    void joinRooms()
       .then(sendSnapshot)
       .catch((err: unknown) => {
         // Sans ses rooms, il resterait « en ligne » sans rien recevoir : on coupe, il revient.

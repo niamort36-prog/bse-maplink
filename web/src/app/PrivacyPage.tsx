@@ -40,7 +40,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
       body: [
         "Les messages, marqueurs et pseudos passent par un filtre qui masque les insultes et termes haineux.",
         "Chaque joueur peut signaler un message, un élément de la carte ou un joueur : l'organisation de la partie reçoit le signalement (motif, extrait du contenu, auteur, auteur du signalement) et peut retirer le contenu ou le joueur. Les signalements sont effacés avec la partie.",
-        "Un joueur peut aussi en bloquer un autre : ses messages et éléments ne s'affichent plus sur l'appareil. Cette liste reste sur l'appareil.",
+        "Un joueur peut aussi en bloquer un autre : ses messages et éléments ne s'affichent plus sur l'appareil. Cette liste reste sur l'appareil ; si vous acceptez les notifications, le serveur la reçoit aussi, pour ne pas vous en envoyer de sa part.",
       ],
     },
     {
@@ -64,6 +64,7 @@ const FR: { title: string; intro: string; sections: Section[] } = {
         "Le serveur des parties est hébergé en France par l'organisateur. L'accès public passe par Tailscale (connexion chiffrée).",
         "Les fonds de carte et l'altimétrie viennent de l'IGN (Géoplateforme) et d'OpenStreetMap, et le relief 3D des « Terrain Tiles » servies par Amazon Web Services : votre appareil leur demande directement les images de carte, ils voient donc son adresse IP, comme pour tout site de cartographie. Une carte imprimée demande aussi à l'IGN le nom de la commune au centre de chaque feuille.",
         "Le site et les mises à jour de l'app sont servis par GitHub Pages.",
+        "Notifications, si vous les acceptez : elles arrivent même app fermée, par le service de votre appareil (Google Firebase sur Android, Apple sur iPhone, celui de votre navigateur sur le site). Il reçoit un identifiant de l'appareil et le texte de la notification (nom de l'auteur, message ou ordre) ; sur le site, ce texte est chiffré. L'identifiant est effacé avec la partie et ne sert plus dès que vous la quittez.",
       ],
     },
     {
@@ -114,7 +115,7 @@ const EN: typeof FR = {
       body: [
         'Messages, markers and nicknames go through a filter that masks insults and hate terms.',
         'Any player can report a message, a map item or a player: the game organisers receive the report (reason, excerpt of the content, author, reporter) and can remove the content or the player. Reports are deleted with the game.',
-        "A player can also block another: their messages and items no longer show on the device. This list stays on the device.",
+        "A player can also block another: their messages and items no longer show on the device. This list stays on the device; if you allow notifications, the server receives it too, so that none come from that player.",
       ],
     },
     {
@@ -135,6 +136,7 @@ const EN: typeof FR = {
         "The game server is hosted in France by the organiser. Public access goes through Tailscale (encrypted connection).",
         'Base maps and elevation come from IGN (Géoplateforme) and OpenStreetMap, and the 3D terrain from the “Terrain Tiles” served by Amazon Web Services: your device requests map images from them directly, so they see its IP address, as with any mapping site. Printing a map also asks IGN for the name of the town at the centre of each sheet.',
         'The website and app updates are served by GitHub Pages.',
+        "Notifications, if you allow them: they arrive even with the app closed, through your device's service (Google Firebase on Android, Apple on iPhone, your browser's on the website). It receives a device identifier and the notification text (author's name, message or order); on the website this text is encrypted. The identifier is deleted with the game and is no longer used once you leave it.",
       ],
     },
     {

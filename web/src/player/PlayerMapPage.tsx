@@ -61,6 +61,7 @@ import { JamStatic } from '../perks/JamStatic';
 import { OfflineMapPanel } from '../offline/OfflineMapPanel';
 import { useDrones } from '../drones/useDrones';
 import { LocationNotice, useLocationNotice } from './LocationNotice';
+import { usePush } from './usePush';
 import { isNative } from '../platform/native';
 import { nativePost } from '../platform/nativeHttp';
 import { ApiRequestError, apiBase } from '../api/client';
@@ -211,6 +212,8 @@ function PlayerMap() {
 
   const fix = geo.kind === 'fix' ? geo.fix : null;
   const live = useLiveGame({ token: profile ? token : null, cacheId: profile?.membershipId ?? null });
+  // Un sandbox ne prévient personne (D125).
+  usePush(token, profile && !profile.game.sandbox ? profile.game.id : null, live.connection === 'online');
   const trackedLive = sandbox ? waiting.live : live;
   const liveStatus = trackedLive.snapshot?.gameStatus ?? tracked?.profile.game.status;
   usePositionSender(tracked ? fix : null, trackedLive.connection, economy.on, trackedLive.sendPosition, tracked ? {

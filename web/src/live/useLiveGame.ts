@@ -4,6 +4,7 @@ import type { ClientEvents, LiveSnapshot, PlayerStatus, PositionBacklog, Positio
 import { readCache, writeCache } from '../offline/localCache';
 import { api, apiBase, ApiRequestError } from '../api/client';
 import { usePlayerSession, waitingSlot } from '../state/playerSession';
+import { isNative } from '../platform/native';
 import { applyLiveEvent, type LiveEvent } from './reducer';
 
 export type LiveSocket = Socket<ServerEvents, ClientEvents>;
@@ -105,6 +106,12 @@ export function useLiveGame({ token, watchGameId, cacheId, waiting = false }: Op
       heldPositions.clear();
     };
     document.addEventListener('visibilitychange', flushPositions);
+    // Navigateur : la page cachée va s'endormir, le serveur prend le relais des notifications (D144). Les apps restent éveillées.
+    const tellAway = () => {
+      if (!isNative && socket.connected) socket.emit('away', { away: document.visibilityState === 'hidden' });
+    };
+    socket.on('connect', tellAway);
+    document.addEventListener('visibilitychange', tellAway);
     socket.on('snapshot', (s) => {
       // Une photo complète est plus récente que les positions mises de côté.
       heldPositions.clear();
@@ -131,6 +138,7 @@ export function useLiveGame({ token, watchGameId, cacheId, waiting = false }: Op
       window.removeEventListener('online', retryNow);
       document.removeEventListener('visibilitychange', retryNow);
       document.removeEventListener('visibilitychange', flushPositions);
+      document.removeEventListener('visibilitychange', tellAway);
       window.clearTimeout(flushTimer);
       socket.close();
       socketRef.current = null;

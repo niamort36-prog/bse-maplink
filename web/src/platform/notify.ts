@@ -30,7 +30,17 @@ type Permission = NotificationPermission | 'unsupported';
 /** État connu de la permission native (lu au démarrage, l'API native est asynchrone). */
 let nativePermission: NotificationPermission = 'default';
 const fromNative = (s: string): NotificationPermission => (s === 'granted' ? 'granted' : s === 'denied' ? 'denied' : 'default');
-if (isNative) void LocalNotifications.checkPermissions().then((p) => (nativePermission = fromNative(p.display)), () => {});
+const permissionListeners = new Set<(p: Permission) => void>();
+const changed = (p: Permission): Permission => {
+  for (const l of permissionListeners) l(p);
+  return p;
+};
+/** Prévient quand l'accord est connu ou donné (inscription aux notifications app fermée, D144). */
+export function onNotificationPermission(l: (p: Permission) => void): () => void {
+  permissionListeners.add(l);
+  return () => permissionListeners.delete(l);
+}
+if (isNative) void LocalNotifications.checkPermissions().then((p) => changed((nativePermission = fromNative(p.display))), () => {});
 
 export function notificationsSupported(): boolean {
   return isNative || typeof Notification !== 'undefined';
@@ -45,11 +55,11 @@ export function notificationPermission(): Permission {
 export async function requestNotifications(): Promise<Permission> {
   if (isNative) {
     nativePermission = fromNative((await LocalNotifications.requestPermissions().catch(() => ({ display: 'denied' }))).display);
-    return nativePermission;
+    return changed(nativePermission);
   }
   if (!notificationsSupported()) return 'unsupported';
   if (Notification.permission !== 'default') return Notification.permission;
-  return Notification.requestPermission();
+  return changed(await Notification.requestPermission());
 }
 
 /** Identifiant numérique stable d'une étiquette : une notification par sujet, la nouvelle remplace l'ancienne. */

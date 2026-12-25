@@ -291,6 +291,16 @@ sous le tag `drapeaux` (droit `games:*` pour une clé) :
 Les perks `flagLock` et `flagAlarm` se lancent avec `flagId` dans le corps de
 `POST /games/{gameId}/perks/{perkId}/activate`, sur un drapeau de l'équipe.
 
+## Notifications app fermée (D144)
+
+Joueur seulement, un appareil par session :
+
+- `GET /me/push` : `{ vapidKey }`, clé publique pour s'abonner en Web Push ;
+- `PUT /me/push` : `{ "platform": "web", "token": <adresse d'envoi>, "keys": { "p256dh", "auth" } }`, ou
+  `{ "platform": "android" | "ios", "token": <jeton Firebase ou Apple> }` ; `blocked` : membres dont on ne veut rien recevoir.
+
+Une page cachée l'annonce par l'événement Socket.IO `away` `{ away: true }` : le serveur prend alors le relais.
+
 ## Arrêt de jeu (D142)
 
 `POST /games/{gameId}/stop` (orga, tag `parties`), corps `{ "id": "<uuid>", "body": "…" }` : met la partie en pause

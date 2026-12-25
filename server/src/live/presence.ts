@@ -24,6 +24,20 @@ export class Presence {
     return false;
   }
 
+  private hidden = new Map<string, number>();
+
+  /** Une liaison de plus (1) ou de moins (-1) dont la page est cachée. */
+  away(membershipId: string, delta: 1 | -1): void {
+    const n = (this.hidden.get(membershipId) ?? 0) + delta;
+    if (n > 0) this.hidden.set(membershipId, n);
+    else this.hidden.delete(membershipId);
+  }
+
+  /** L'app est ouverte quelque part et peut prévenir elle-même (D144). */
+  isAttentive(membershipId: string): boolean {
+    return (this.counts.get(membershipId) ?? 0) > (this.hidden.get(membershipId) ?? 0);
+  }
+
   isOnline(membershipId: string): boolean {
     return this.counts.has(membershipId);
   }

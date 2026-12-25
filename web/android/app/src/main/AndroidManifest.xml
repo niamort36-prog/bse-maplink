@@ -25,6 +25,11 @@
 
         </activity>
 
+        <!-- Notifications app fermée (D144) : l'icône au trait de l'app, comme les notifications locales. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_bse" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

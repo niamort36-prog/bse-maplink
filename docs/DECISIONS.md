@@ -2154,7 +2154,7 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
 - C'est un ordre d'un genre à part (`orders.kind = 'stop'`, sans équipe) : accusés, file hors ligne et notification sont ceux des ordres. Une
   app pas encore à jour l'affiche comme un ordre ordinaire.
 - « Reprendre le jeu », ou tout changement de statut hors pause, retire l'alerte de qui n'a pas accusé : elle ne vaut plus.
-- L'alerte passe par la liaison temps réel : un téléphone sans réseau, ou dont l'app est fermée, ne la reçoit qu'à son retour. Le signal
+- L'alerte passe par la liaison temps réel : un téléphone sans réseau ne la reçoit qu'à son retour (app fermée : D144). Le signal
   sonore du terrain reste indispensable.
 
 ## D143 — Ligne de front collée à une zone, terrain rempli
@@ -2165,3 +2165,17 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   ligne redevient libre.
 - Une seule équipe tient des drapeaux : toute la zone est à elle. Calculé sur l'appareil, replay compris ; rien de plus n'est envoyé.
 - Le remplissage passe sous les zones, les noms et les dessins. Mode drapeaux coupé : sa ligne de front ne s'affiche plus.
+
+## D144 — Notifications app fermée
+
+- Demande du propriétaire. Messages, ordres, arrêt de jeu (et reprise), alertes de zone : prévenus même si l'app ou la page est fermée. Il faut
+  avoir accepté les notifications, et du réseau. Joueurs seulement ; l'orga garde sa console ouverte.
+- Trois chemins : Web Push pour le site (rien à régler, clés tirées de `INVITE_SECRET`), Firebase pour Android (seul moyen), et directement Apple
+  pour l'iPhone, sans module Firebase dans l'app. Clés dans le `.env` du serveur ; absentes, ce chemin est coupé et le reste marche.
+- Même cloisonnement que le temps réel : `playerRooms` donne les rooms d'un joueur absent, comme celles de sa liaison. Auteurs bloqués exclus :
+  leur liste est donc envoyée au serveur.
+- Pas de doublon : app en liaison, elle affiche elle-même. Une page de navigateur cachée le dit (`away`), car elle s'endort. L'arrêt de jeu part
+  à toutes les apps, même en liaison : mieux vaut deux alertes qu'aucune.
+- Le texte passe par Google (Android) et Apple (iPhone), chiffré pour le site seulement : dit dans les règles de confidentialité. 200 caractères au
+  plus ; abandonné après 10 minutes.
+- Android : sans `google-services.json`, le module n'est pas embarqué (il ferait planter l'app). Version native 6 (1.5).

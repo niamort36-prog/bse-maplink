@@ -12,6 +12,8 @@
  *   game:<id>:marshal Marshalls (D93) : ils sont AUSSI dans la room orga (vue omnisciente) ;
  *                    ce qui ne les regarde pas (chat des équipes, ordres) part avec .except(marshal)
  */
+import { COMMAND_MAX_LEVEL } from '@bse/shared';
+
 /** Parties en Battle Royale solo (D99), tenues à jour par BrService : lues à chaque émission de position. */
 export const soloGames = new Set<string>();
 
@@ -24,6 +26,24 @@ export const rooms = {
   player: (membershipId: string) => `player:${membershipId}`,
   marshal: (gameId: string) => `game:${gameId}:marshal`,
 };
+
+/** Les rooms d'un joueur ; celles d'unité : la sienne et toutes ses unités parentes (« mon escouade » d'un capitaine couvre ses groupes). */
+export function playerRooms(
+  p: { membershipId: string; gameId: string; teamId: string | null; unitId: string | null; level: number; marshal?: boolean },
+  unitList: ReadonlyArray<{ id: string; parentId: string | null }>,
+): string[] {
+  const parentOf = new Map(unitList.map((u) => [u.id, u.parentId]));
+  const chain: string[] = [];
+  for (let id: string | null | undefined = p.unitId; id && !chain.includes(rooms.unit(id)); id = parentOf.get(id)) chain.push(rooms.unit(id));
+  return [
+    rooms.game(p.gameId),
+    rooms.player(p.membershipId),
+    ...(p.teamId ? [rooms.team(p.teamId)] : []),
+    ...(p.teamId && p.level <= COMMAND_MAX_LEVEL ? [rooms.command(p.teamId)] : []),
+    ...(p.marshal ? [rooms.orga(p.gameId), rooms.marshal(p.gameId)] : []),
+    ...chain,
+  ];
+}
 
 /**
  * Qui a le droit de voir la position et le statut d'un membre : son équipe et

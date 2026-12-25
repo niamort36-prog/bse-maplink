@@ -75,6 +75,7 @@ import { WebhookService } from './integrations/webhooks/service.js';
 import { webhookRoutes } from './integrations/webhooks/routes.js';
 import { exportRoutes } from './integrations/exports/routes.js';
 import { externalRefRoutes } from './integrations/refs/routes.js';
+import { PushService } from './push/service.js';
 import { createMailer, type SendMail } from './auth/mail.js';
 import { replayRoutes } from './replay/routes.js';
 import { ReplayService } from './replay/service.js';
@@ -85,6 +86,8 @@ declare module 'fastify' {
     config: Config;
     /** Envoi d'e-mails ; null si SMTP_URL est vide. */
     mail: SendMail | null;
+    /** Notifications app fermée (D144). */
+    push: PushService;
     io: LiveServer;
     live: LiveService;
     objects: ObjectService;
@@ -237,6 +240,7 @@ export async function buildApp(config: Config, opts: { logger?: boolean; /** Lec
 
   const live = new LiveService(app);
   app.decorate('live', live);
+  app.decorate('push', new PushService(app));
   app.decorate('objects', new ObjectService(app));
   app.decorate('moderation', new ModerationService(app));
   app.decorate('chat', new ChatService(app));

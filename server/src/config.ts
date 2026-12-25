@@ -14,6 +14,13 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default('').transform((s) => s.trim() || 'BSE MapLink <no-reply@localhost>'),
   /** Adresse publique du site, pour les liens des e-mails. */
   SITE_URL: z.string().default('http://localhost:5173').transform((s) => s.replace(/\/+$/, '')),
+  /* ---------- Notifications app fermée (D144) ---------- */
+  /** Clé de compte de service Firebase (fichier JSON en base64) ; vide = pas de notification app fermée sur Android. */
+  FCM_SERVICE_ACCOUNT: z.string().default(''),
+  /** Clé APNs d'Apple (fichier .p8 en base64), son identifiant et celui de l'équipe ; vides = pas sur iPhone. */
+  APNS_KEY: z.string().default(''),
+  APNS_KEY_ID: z.string().default(''),
+  APNS_TEAM_ID: z.string().default(''),
   /** Autoriser les webhooks vers des adresses internes et en HTTP (dev et tests seulement). */
   WEBHOOK_ALLOW_PRIVATE: z
     .string()

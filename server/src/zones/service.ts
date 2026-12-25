@@ -298,6 +298,7 @@ export class ZoneService {
     if (roomList.length) {
       const alert = { zoneId: zone.id, zoneName: zone.name, event, message, at: at.toISOString() };
       const orga = rooms.orga(gameId);
+      this.app.push.send(gameId, roomList, { title: zone.style.hideName ? 'Alerte de zone' : zone.name, body: message, tag: `zone-${zone.id}` });
       if (!zone.style.hideName) this.app.io.to(roomList).emit('zone:alert', alert);
       else {
         // Nom caché aux joueurs : l'orga le garde, les joueurs reçoivent l'alerte sans lui.

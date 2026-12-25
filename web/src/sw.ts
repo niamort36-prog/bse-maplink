@@ -47,3 +47,27 @@ registerRoute(
     return saved ?? runtime.handle(options);
   },
 );
+
+/** Notification app fermée (D144) : le message chiffré du serveur, affiché même sans page ouverte. */
+self.addEventListener('push', (event) => {
+  const { title, body, tag } = event.data?.json() as { title: string; body: string; tag: string };
+  event.waitUntil(
+    (async () => {
+      // La page cachée l'a peut-être déjà affichée : on la remplace sans sonner une seconde fois.
+      const shown = await self.registration.getNotifications({ tag });
+      const renotify = !shown.some((n) => n.body === body);
+      await self.registration.showNotification(title, { body, tag, renotify, icon: `${import.meta.env.BASE_URL}app-icon.svg` } as NotificationOptions);
+    })(),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const [page] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (page) await page.focus();
+      else await self.clients.openWindow(`${import.meta.env.BASE_URL}app`);
+    })(),
+  );
+});

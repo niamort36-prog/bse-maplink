@@ -36,6 +36,10 @@ services:
       # E-mails (mot de passe oublié, D141) : vide = indisponible. Voir docs/DEPLOY.md.
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
+      APNS_KEY: ${APNS_KEY:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
       SITE_URL: ${SITE_URL:-https://niamort36-prog.github.io/bse-maplink}
       # Drones (D65) : vidéo relayée depuis MediaMTX, position DJI par MQTT (port 1883 interne).
       MEDIAMTX_HLS_URL: http://mediamtx:8888
