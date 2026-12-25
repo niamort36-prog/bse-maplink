@@ -2252,3 +2252,12 @@ conditions de drapeau ; l'orga doit pouvoir passer un secteur de Ruée à un cam
   (12 km-effort = 100 %, relève dès 60 %, 25 points d'écart) choisis, pas mesurés sur de vrais joueurs.
 - Le code choisit qui relève qui, le modèle rédige l'ordre. Une unité qui passe le seuil est signalée une fois. Seuls l'heure et le total vont sur le
   disque, jamais une position.
+
+## D152 — Ligne de front des drapeaux : milieu neutre, deux fronts
+
+- Demande du propriétaire. Les drapeaux neutres comptent maintenant comme un camp sans couleur (avant, ils étaient ignorés, D91) : chaque équipe a
+  son front face à eux, d'un trait à sa seule couleur. Là où deux équipes se touchent, il ne reste qu'une ligne, trait de l'une et tirets de l'autre.
+- La jonction se fait donc portion par portion, pas d'un coup. Un drapeau neutre oublié derrière les lignes garde sa poche sans couleur : il reste à prendre.
+- Avec ou sans zone, même calcul (`zoneFront` ; sans zone, un carré autour des drapeaux dont le bord n'est pas tracé). À trois équipes et plus, chaque
+  frontière porte les couleurs des deux voisins. Une seule équipe et des neutres : son front s'affiche aussi. Ruée inchangée. Replay compris, même
+  pour les parties déjà jouées ; rien de plus n'est envoyé.

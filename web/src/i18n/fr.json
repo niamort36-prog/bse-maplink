@@ -1289,7 +1289,7 @@
       "durationSec": "Durée (secondes)",
       "diameter": "Diamètre de la zone (m)",
       "frontLine": "Afficher la ligne de front",
-      "frontLineHint": "Une ligne de front sépare les drapeaux tenus par chaque équipe et avance à chaque prise, sur la carte de tous les joueurs. Les drapeaux neutres ne comptent pas ; elle apparaît dès que deux équipes tiennent chacune un drapeau."
+      "frontLineHint": "Une ligne de front sépare les drapeaux tenus par chaque équipe et avance à chaque prise, sur la carte de tous les joueurs. Les drapeaux neutres gardent leur terrain sans couleur : au début, chaque équipe a son propre front face au milieu. Là où les deux équipes se touchent, au fil des prises, ils n'en font plus qu'un."
     },
     "scoring": {
       "enabled": "Calcul des points",

@@ -108,8 +108,7 @@ export function frontLines(state: FrontInput, zones: readonly Pick<Zone, 'id' | 
 /**
  * Frontière entre deux camps (points pondérés) : chaque point du terrain revient
  * au camp du point le plus proche (distance × poids), avec une légère ondulation.
- * Sert à la Ruée et à la ligne de front des drapeaux (D91). Vide si un camp n'a
- * aucun point. Pur.
+ * Vide si un camp n'a aucun point. Pur.
  */
 export function frontBetween(att: ReadonlyArray<{ p: LonLat; w: number }>, def: ReadonlyArray<{ p: LonLat; w: number }>): LonLat[][] {
   if (!att.length || !def.length) return [];

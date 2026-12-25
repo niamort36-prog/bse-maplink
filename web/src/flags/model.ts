@@ -1,6 +1,6 @@
 import { BLUFOR_COLOR, conditionsFor, prerequisitesMet, REDFOR_SHADES, type Flag, type Zone } from '@bse/shared';
 import { bearing, destination, distance, type LonLat } from '../objects/geometry';
-import { frontBetween } from '../rush/front';
+import { chaikin } from '../rush/front';
 import { zoneFront } from '../rush/zoneFront';
 
 /** Drapeau neutre : gris (D71). */
@@ -126,7 +126,7 @@ export function flagArrows(flags: readonly Flag[], viewer: FlagViewer): FlagArro
 
 export interface FlagFront {
   line: LonLat[];
-  /** Trait plein : couleur d'un camp ; tirets par-dessus : couleur de l'autre. */
+  /** Trait plein : couleur d'un camp ; tirets par-dessus : couleur de l'autre (la même face aux neutres). */
   color: string;
   dash: string;
 }
@@ -137,22 +137,22 @@ export interface FlagArea {
 }
 
 /**
- * Ligne de front des drapeaux (D91) : frontière entre les drapeaux tenus par chaque
- * équipe (les neutres ne comptent pas), qui avance à chaque prise. Deux équipes :
- * une ligne, trait de l'une, tirets de l'autre ; plus de deux : le contour de chaque
- * équipe face aux autres, à sa couleur. Vide tant que deux équipes ne tiennent pas
- * chacune un drapeau. Rattachée à une zone, voir `flagZoneFront`. Pur.
+ * Ligne de front des drapeaux (D91) : entre les drapeaux tenus par chaque équipe, elle avance à chaque prise. Les
+ * drapeaux neutres gardent leur terrain (D152) : chaque camp a son propre front face à eux, jusqu'à ce que les deux se
+ * touchent et n'en fassent plus qu'un. Rattachée à une zone, voir `flagZoneFront`. Pur.
  */
 export function flagFront(flags: readonly Flag[], viewer: FlagViewer): FlagFront[] {
-  const { byTeam, teams } = heldFlags(flags, viewer);
-  if (teams.length < 2) return [];
-  const [a, b] = teams as [string, string];
-  if (teams.length === 2) {
-    return frontBetween(byTeam.get(a)!, byTeam.get(b)!).map((line) => ({ line, color: flagColor(a, viewer), dash: flagColor(b, viewer) }));
-  }
-  return teams.flatMap((team) =>
-    frontBetween(byTeam.get(team)!, teams.filter((x) => x !== team).flatMap((x) => byTeam.get(x)!)).map((line) => ({ line, color: flagColor(team, viewer), dash: '#0A0F0F' })),
-  );
+  if (!flags.length) return [];
+  // Sans zone : un carré autour des drapeaux, dont le bord n'est jamais tracé.
+  const xs = flags.map((f) => f.position[0]!);
+  const ys = flags.map((f) => f.position[1]!);
+  const [w, e, s, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const side = Math.max(distance([w, s], [e, s]), distance([w, s], [w, n]), 200) * 0.95;
+  const mid: LonLat = [(w + e) / 2, (s + n) / 2];
+  const [north, east, south, west] = [0, 90, 180, 270].map((az) => destination(mid, az, side)) as [LonLat, LonLat, LonLat, LonLat];
+  const ring = [[west[0], south[1]], [east[0], south[1]], [east[0], north[1]], [west[0], north[1]], [west[0], south[1]]];
+  const zone = { geometry: { type: 'Polygon', coordinates: [ring] }, style: {} } as unknown as Pick<Zone, 'geometry' | 'style'>;
+  return flagZoneFront(flags, viewer, zone)!.lines.map((l) => ({ ...l, line: chaikin(l.line) }));
 }
 
 /** Réglage du front des drapeaux (D143) pour la couche carte ; `frontZone` null : ligne libre (aucune zone, ou zone supprimée). */
@@ -160,23 +160,22 @@ export function frontOf(rules: { frontZoneId?: string | null; frontFill?: number
   return { frontZone: (rules?.frontZoneId && zones.find((z) => z.id === rules.frontZoneId)) || null, frontFill: rules?.frontFill ?? 0 };
 }
 
-/** Drapeaux tenus par équipe ; celle du joueur d'abord : son trait est le plein. */
-function heldFlags(flags: readonly Flag[], viewer: FlagViewer) {
-  const byTeam = new Map<string, Array<{ p: LonLat; w: number }>>();
-  for (const f of flags) if (f.ownerTeamId) byTeam.set(f.ownerTeamId, [...(byTeam.get(f.ownerTeamId) ?? []), { p: f.position as LonLat, w: 1 }]);
-  return { byTeam, teams: [...byTeam.keys()].sort((a, b) => Number(b === viewer.teamId) - Number(a === viewer.teamId)) };
-}
-
-/** Même front, rattaché à une zone (D143) : lignes coupées à ses bords et part de chaque équipe. Null si la zone n'est pas une surface. Pur. */
+/** Même front, rattaché à une zone (D143) : lignes coupées à ses bords et part de chaque équipe, celle des neutres sans couleur. Null si la zone n'est pas une surface. Pur. */
 export function flagZoneFront(flags: readonly Flag[], viewer: FlagViewer, zone: Pick<Zone, 'geometry' | 'style'>): { lines: FlagFront[]; areas: FlagArea[] } | null {
-  const { byTeam, teams } = heldFlags(flags, viewer);
-  const front = zoneFront(zone, teams.map((x) => byTeam.get(x)!));
+  // L'équipe du joueur d'abord : son trait est le plein.
+  const teams = [...new Set(flags.flatMap((f) => f.ownerTeamId ?? []))].sort((a, b) => Number(b === viewer.teamId) - Number(a === viewer.teamId));
+  // Les neutres en dernier : un camp comme les autres pour le partage, mais ni couleur ni trait.
+  const front = zoneFront(zone, [...teams, null].map((x) => flags.filter((f) => f.ownerTeamId === x).map((f) => ({ p: f.position as LonLat, w: 1 }))));
   if (!front) return null;
   const color = (i: number) => flagColor(teams[i]!, viewer);
   return {
-    lines: teams.length === 2
-      ? front.lines[0]!.map((line) => ({ line, color: color(0), dash: color(1) }))
-      : front.lines.flatMap((lines, i) => lines.map((line) => ({ line, color: color(i), dash: '#0A0F0F' }))),
-    areas: front.areas.flatMap((area, i) => (area.length ? [{ color: color(i), area }] : [])),
+    lines: teams.flatMap((_, i) =>
+      front.lines[i]!.flatMap((line, n) => {
+        const other = front.facing[i]![n]!;
+        // Deux équipes au contact : une seule ligne, tracée une fois.
+        return other < i ? [] : [{ line, color: color(i), dash: color(other === teams.length ? i : other) }];
+      }),
+    ),
+    areas: teams.flatMap((_, i) => (front.areas[i]!.length ? [{ color: color(i), area: front.areas[i]! }] : [])),
   };
 }

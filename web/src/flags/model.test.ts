@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLUFOR_COLOR, type Flag } from '@bse/shared';
-import { ALL_TEAMS, arrowNames, capturableBy, flagArrows, flagColor, flagFront, NEUTRAL_FLAG_COLOR, SHARED_ARROW_COLOR } from './model';
+import { ALL_TEAMS, arrowNames, capturableBy, flagArrows, flagColor, flagFront, flagZoneFront, NEUTRAL_FLAG_COLOR, SHARED_ARROW_COLOR } from './model';
 
 const A = 'team-a';
 const B = 'team-b';
@@ -83,16 +83,32 @@ describe('drapeaux sur la carte (D71)', () => {
     const west = flag('w', A, [], [2, 47]);
     const mid = flag('m', null, [], [2.005, 47]);
     const east = flag('e', B, [], [2.01, 47]);
-    const lonOf = (fr: ReturnType<typeof flagFront>) => fr[0]!.line.reduce((sum, p) => sum + p[0], 0) / fr[0]!.line.length;
-    expect(flagFront([west, mid], { teamId: A })).toEqual([]);
+    const lonOf = (fr: ReturnType<typeof flagFront>, i = 0) => fr[i]!.line.reduce((sum, p) => sum + p[0], 0) / fr[i]!.line.length;
+    expect(flagFront([], { teamId: A })).toEqual([]);
+    expect(flagFront([mid], { teamId: A })).toEqual([]);
+    // Milieu neutre (D152) : un front par camp, chacun de sa seule couleur, de part et d'autre du drapeau à prendre.
     const before = flagFront([west, mid, east], { teamId: A });
-    expect(before).toHaveLength(1);
-    expect(before[0]!.color).toBe(BLUFOR_COLOR);
-    // Le front passe entre les deux camps, à peu près au milieu.
-    expect(lonOf(before)).toBeGreaterThan(2.003);
-    expect(lonOf(before)).toBeLessThan(2.007);
-    // Bleu prend le milieu : le front recule vers l'est.
+    expect(before.map((f) => [f.color, f.dash])).toEqual([[BLUFOR_COLOR, BLUFOR_COLOR], [flagColor(B, { teamId: A }), flagColor(B, { teamId: A })]]);
+    expect(lonOf(before)).toBeCloseTo(2.0025, 3);
+    expect(lonOf(before, 1)).toBeCloseTo(2.0075, 3);
+    // Bleu prend le milieu : les deux fronts se rejoignent en un seul, trait de l'un et tirets de l'autre.
     const after = flagFront([west, { ...mid, ownerTeamId: A }, east], { teamId: A });
-    expect(lonOf(after)).toBeGreaterThan(lonOf(before) + 0.001);
+    expect(after.map((f) => [f.color, f.dash])).toEqual([[BLUFOR_COLOR, flagColor(B, { teamId: A })]]);
+    expect(lonOf(after)).toBeCloseTo(2.0075, 3);
+  });
+
+  it('zone de front : le terrain des drapeaux neutres reste sans couleur, et les fronts se rejoignent là où les camps se touchent (D152)', () => {
+    const zone = { geometry: { type: 'Polygon', coordinates: [[[1.997, 46.997], [2.013, 46.997], [2.013, 47.013], [1.997, 47.013], [1.997, 46.997]]] }, style: {} } as never;
+    const south = [flag('w', A, [], [2, 47]), flag('e', B, [], [2.01, 47])];
+    const surface = (fr: ReturnType<typeof flagZoneFront>) =>
+      fr!.areas.reduce((s, a) => s + a.area.reduce((x, [r]) => x + Math.abs(r!.slice(1).reduce((y, p, i) => y + r![i]![0] * p[1] - p[0] * r![i]![1], 0)) / 2, 0), 0) / 0.016 ** 2;
+    expect(surface(flagZoneFront(south, { teamId: A }, zone))).toBeCloseTo(1, 1);
+    const met = flagZoneFront([...south, flag('n', null, [], [2.005, 47.01])], { teamId: A }, zone)!;
+    expect(met.areas).toHaveLength(2);
+    expect(surface(met)).toBeGreaterThan(0.4);
+    expect(surface(met)).toBeLessThan(0.75);
+    // Au sud une ligne commune, au nord un front par camp face au drapeau neutre.
+    expect(met.lines.filter((l) => l.color !== l.dash)).toHaveLength(1);
+    expect(new Set(met.lines.filter((l) => l.color === l.dash).map((l) => l.color)).size).toBe(2);
   });
 });

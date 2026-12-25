@@ -12,6 +12,8 @@ export type Seeds = ReadonlyArray<{ p: LonLat; w: number }>;
 export interface ZoneFront {
   /** Bord de chaque camp face aux autres (à deux camps : la même ligne, dans les deux listes). */
   lines: LonLat[][][];
+  /** Pour chaque ligne de `lines`, le camp d'en face : un bord se coupe là où le voisin change (D152). */
+  facing: number[][];
   /** Surface de chaque camp (MultiPolygon). */
   areas: LonLat[][][][];
 }
@@ -155,7 +157,7 @@ export function zoneFront(zone: ZoneShapeOf, camps: readonly Seeds[]): ZoneFront
   const grid = gridOf(zone);
   if (!grid) return null;
   const { ring, sd, toGrid, toLonLat } = grid;
-  const out: ZoneFront = { lines: camps.map(() => []), areas: camps.map(() => []) };
+  const out: ZoneFront = { lines: camps.map(() => []), facing: camps.map(() => []), areas: camps.map(() => []) };
   const seeds = camps.map((c) => c.map((s) => ({ p: toGrid(s.p), w: s.w })));
   const present = seeds.flatMap((s, k) => (s.length ? [k] : []));
   const close = (r: readonly XY[]) => [...r, r[0]!].map(toLonLat);
@@ -182,7 +184,19 @@ export function zoneFront(zone: ZoneShapeOf, camps: readonly Seeds[]): ZoneFront
   for (const k of present) {
     const f = dist.map((row) => row.map((d) => lead(d, k)));
     const lines = contour(GRID, (i, j) => f[j]![i]!).flatMap((l) => clip(l, ring));
-    out.lines[k] = lines.map((l) => l.map(toLonLat));
+    for (const l of lines) {
+      let start = 0;
+      const rivals = l.slice(1).map((p, i) => {
+        const d = own((p[0] + l[i]![0]) / 2, (p[1] + l[i]![1]) / 2);
+        return present.filter((o) => o !== k).reduce((m, o) => (d[o]! < d[m]! ? o : m));
+      });
+      rivals.forEach((r, i) => {
+        if (r === rivals[i + 1]) return;
+        out.lines[k]!.push(l.slice(start, i + 2).map(toLonLat));
+        out.facing[k]!.push(r);
+        start = i + 1;
+      });
+    }
     // Surface : dans la zone ET chez ce camp ; le bord est la première des deux limites rencontrée.
     const rings = contour(GRID, (i, j) => f[j]![i]!, (i, j) => sd[j]![i]!).map((r) => r.slice(0, -1));
     const exact = [...ring.filter((p) => lead(own(p[0], p[1]), k) < 0), ...lines.flatMap((l) => [l[0]!, l.at(-1)!])];

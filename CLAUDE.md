@@ -442,7 +442,7 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **Arrêt de jeu** (D142) : un ordre peut être sans équipe (`teamId` nul). Tout ce qui affiche ou trie des ordres regarde `kind` ; `applyGameStatus`
   clôt les arrêts (`endStops`), le client fait de même sur `game:status`.
 - **Ligne de front** (D91, D143) : un réglage commun aux deux modes va dans `frontFields` (shared/front.ts) ; les parts remplies se posent sous
-  `underZones(map)`. Un nouveau mode à ligne de front réutilise `zoneFront`.
+  `underZones(map)`. Drapeaux : les neutres sont un camp sans couleur (D152), le dernier donné à `zoneFront`. Un nouveau mode à ligne de front réutilise `zoneFront`.
 - **Batterie** (D105) : une minuterie de couche carte passe par `visibleInterval` (map/power.ts), un clignotement
   décoratif par `pulse` (fixe en économie). L'écran joueur ne doit pas se recalculer chaque seconde sans raison :
   horloge par `useClock(actif)`, jamais de `setInterval` qui fait un `setState` permanent.

@@ -1289,7 +1289,7 @@
       "durationSec": "Duration (seconds)",
       "diameter": "Zone diameter (m)",
       "frontLine": "Show the front line",
-      "frontLineHint": "A front line separates the flags held by each team and moves with every capture, on every player's map. Neutral flags do not count; it shows once two teams each hold a flag."
+      "frontLineHint": "A front line separates the flags held by each team and moves with every capture, on every player's map. Neutral flags keep their ground uncoloured: at first, each team has its own front facing the middle. Where the two teams touch, as flags are captured, they become a single line."
     },
     "scoring": {
       "enabled": "Scoring",
