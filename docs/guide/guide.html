@@ -355,7 +355,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
       <h3>Au centre</h3>
       <p>Votre position, vos équipiers en <span style="color:var(--friend)"><b>bleu</b></span>, les ennemis révélés en <span style="color:var(--hostile)"><b>rouge</b></span>, les marqueurs, dessins, zones et drapeaux.</p>
     </div>
-    <figure class="phone"><img src="img/tel-carte.jpg" alt=""><figcaption>La carte d'un chef de groupe</figcaption></figure>
+    <figure class="phone"><img src="img/tel-carte.jpg" alt=""><figcaption>La carte d'un soldat</figcaption></figure>
   </div>
   <h2>La colonne de boutons (à droite)</h2>
   <table class="w2">
@@ -365,8 +365,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td><span class="sym">▦</span> Fond de carte</td><td>Fonds, boussole, grille MGRS, relief 3D, carte hors ligne (chapitre 7).</td></tr>
     <tr><td><span class="sym">◎</span> Me suivre</td><td>Ramène la carte sur votre position et la garde centrée sur vous à chaque déplacement (bouton doré). Faire glisser la carte à la main, ou retoucher le bouton, arrête le suivi. Grisé tant que le GPS n'a pas de position.</td></tr>
     <tr><td><span class="sym">N</span> / <span class="sym">⇧</span></td><td><span class="ui">« Nord en haut »</span>, ou <span class="ui">« Suivre le cap »</span> : la carte tourne avec vous.</td></tr>
-    <tr><td><span class="sym">☾</span> Mode nuit</td><td>Carte et textes rouges, écran assombri : préserve la vision nocturne et ne vous éclaire pas dans le noir. Unités, marqueurs, dessins, drapeaux et statuts gardent leurs couleurs, en plus discret.</td></tr>
-    <tr><td><span class="sym">⚙</span> Réglages</td><td>Coordonnées, unités, plein écran sur ordinateur (chapitre 8).</td></tr>
+    <tr><td><span class="sym">⚙</span> Réglages</td><td>Mode nuit, coordonnées, unités, plein écran sur ordinateur (chapitre 8).</td></tr>
     <tr><td><span class="sym">△</span> <span class="ui">« Alerter l'orga »</span></td><td>Prévenir l'orga d'un problème réel : blessé, danger, triche (chapitre 8). Pour une urgence vitale, appelez d'abord le 112.</td></tr>
   </table>
   <h2>Gestes sur la carte</h2>
@@ -441,6 +440,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Plein écran »</td><td>Sur ordinateur seulement : masque les barres du navigateur. Absent sur téléphone et dans les apps, où il n'apporte rien.</td></tr>
     <tr><td>« Coordonnées »</td><td>Degrés décimaux (DD), degrés minutes (DMM), degrés minutes secondes (DMS), MGRS, UTM. Toucher les coordonnées en haut à gauche passe aussi de l'un à l'autre.</td></tr>
     <tr><td>« Disposition de l'écran »</td><td>Dans <span class="ui">« Carte et marqueurs »</span>. <span class="ui">« Boutons à droite »</span>, ou <span class="ui">« Bandeaux haut et bas »</span> sur téléphone couché, tablette et ordinateur (décrit sous ce tableau).</td></tr>
+    <tr><td>« Mode nuit »</td><td>Dans <span class="ui">« Carte et marqueurs »</span>. Carte et textes rouges, écran assombri : préserve la vision nocturne et ne vous éclaire pas dans le noir. Unités, marqueurs, dessins, drapeaux et statuts gardent leurs couleurs, en plus discret.</td></tr>
     <tr><td>« Messages sur la carte »</td><td>Dans <span class="ui">« Carte et marqueurs »</span>, pour les deux dispositions. ON : le bouton des messages les affiche ou les cache sur la carte. OFF : il ouvre directement la fenêtre complète.</td></tr>
     <tr><td>« Distances »</td><td>Mètres / kilomètres, pieds / miles, yards / miles.</td></tr>
     <tr><td>« Azimuts »</td><td>Degrés + millièmes, degrés, millièmes (mils).</td></tr>
@@ -454,7 +454,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <h2>La disposition « Bandeaux haut et bas »</h2>
   <figure><img src="img/tel-bandeaux.jpg" alt=""><figcaption>Téléphone couché, messages affichés sur la carte</figcaption></figure>
   <ul>
-    <li><b>En haut</b> : GPS, réseau et Meshtastic (vert : tout va bien ; ambre : en cours ; rouge : coupé ; pâle : module non relié), coordonnées, azimut visé (sans boussole : celui du haut de la carte), échelle, puis ma position, nord en haut, boussole, fond de carte et grille, mode nuit, réglages.</li>
+    <li><b>En haut</b> : GPS, réseau et Meshtastic (vert : tout va bien ; ambre : en cours ; rouge : coupé ; pâle : module non relié), coordonnées, azimut visé (sans boussole : celui du haut de la carte), échelle, puis ma position, nord en haut, boussole, fond de carte et grille, réglages.</li>
     <li><b>En bas</b> : votre statut, votre nom (touchez-le pour ouvrir le menu ☰), l'objectif actuel (phase en cours de votre dernière mission, sinon dernier ordre reçu), puis messages, ORBAT, sandbox, économie et alerte à l'orga. Dans un sandbox, le crayon doré y ouvre le plan, les invités et les autorisations.</li>
     <li><b>Messages</b> : le bouton affiche ou cache les derniers messages d'un canal sur la carte, avec une ligne pour répondre. Touchez une bulle pour ouvrir la fenêtre complète.</li>
     <li><b>Économie</b> : points de l'équipe, prix des perks et ce qu'il en reste. On les lance toujours par appui long sur la carte.</li>

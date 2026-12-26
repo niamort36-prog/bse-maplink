@@ -113,6 +113,13 @@ export function SettingsGroups({ prefix = '', position = null }: { prefix?: stri
 
       <SettingsGroup title={t('mapSettings.groups.map')}>
         <div className="field">
+          <label htmlFor={`${prefix}night`}>{t('map.night')}</label>
+          <button id={`${prefix}night`} className="btn" aria-pressed={settings.nightMode} onClick={() => settings.set({ nightMode: !settings.nightMode })}>
+            {settings.nightMode ? 'ON' : 'OFF'}
+          </button>
+          <span className="hint">{t('map.nightHint')}</span>
+        </div>
+        <div className="field">
           <label htmlFor={`${prefix}layout`}>{t('mapSettings.layout')}</label>
           <select id={`${prefix}layout`} value={settings.mapLayout} onChange={(e) => settings.set({ mapLayout: e.target.value as 'side' | 'bars' })}>
             <option value="side">{t('mapSettings.layouts.side')}</option>

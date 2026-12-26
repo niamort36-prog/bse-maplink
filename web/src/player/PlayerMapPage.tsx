@@ -982,7 +982,6 @@ function PlayerMap() {
           <HudButton icon={followHeading ? 'chevrons' : 'north'} label={followHeading ? t('map.followHeading') : t('map.northUp')} pressed={followHeading} onClick={() => setFollowHeading((f) => !f)} />
           <HudButton icon="compass" label={t('tools.compass')} pressed={settings.compass} onClick={() => settings.set({ compass: !settings.compass })} />
           <HudButton icon="grid" label={t('map.layers')} open={layersOpen} onClick={() => setLayersOpen((o) => !o)} />
-          <HudButton icon="moon" label={t('map.night')} pressed={settings.nightMode} onClick={() => settings.set({ nightMode: !settings.nightMode })} />
           <HudButton icon="gear" label={t('mapSettings.title')} open={panel === 'settings'} onClick={() => toggle('settings')} />
         </HudTop>
       )}
@@ -1137,9 +1136,6 @@ function PlayerMap() {
           onClick={() => setFollowHeading((f) => !f)}
         >
           {followHeading ? '⇧' : 'N'}
-        </button>
-        <button className="btn btn-icon" aria-label={t('map.night')} aria-pressed={settings.nightMode} onClick={() => settings.set({ nightMode: !settings.nightMode })}>
-          ☾
         </button>
         <button
           className="btn btn-icon"

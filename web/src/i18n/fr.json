@@ -234,6 +234,7 @@
     "recenter": "Recentrer sur moi",
     "fullscreen": "Plein écran",
     "night": "Mode nuit",
+    "nightHint": "Écran rouge et sombre, pour garder votre vision de nuit. Sur la carte, unités et marqueurs gardent leurs couleurs, atténuées.",
     "northUp": "Nord en haut",
     "followHeading": "Suivre le cap",
     "noFix": "Pas de position GPS",

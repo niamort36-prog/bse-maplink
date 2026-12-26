@@ -207,7 +207,7 @@ try {
   // Carte ouverte
   await go('/app');
   await look(C, 15.4);
-  await shot('map', { invite: '=Inviter des amis', layers: '=Fond de carte', follow: '=Me suivre', north: '=Nord en haut', night: '=Mode nuit', settings: '=Réglages', coords: '.map-hud', back: '=Retour' });
+  await shot('map', { invite: '=Inviter des amis', layers: '=Fond de carte', follow: '=Me suivre', north: '=Nord en haut', settings: '=Réglages', coords: '.map-hud', back: '=Retour' });
   await tap('=Fond de carte');
   await shot('map-layers', { basemaps: '=Satellite', compass: '=Boussole', grid: '=Grille MGRS', terrain: '=Relief 3D', offline: '=Carte hors ligne' });
   await tap('=Carte hors ligne');
@@ -349,7 +349,7 @@ try {
     await go('/app');
     await look(off(10, -30), 16);
   };
-  const BUTTONS = { menu: '=Menu', chat: '=Ouvrir les messages', layers: '=Fond de carte', follow: '=Me suivre', night: '=Mode nuit' };
+  const BUTTONS = { menu: '=Menu', chat: '=Ouvrir les messages', layers: '=Fond de carte', follow: '=Me suivre' };
 
   // Soldat
   await player('soldier');

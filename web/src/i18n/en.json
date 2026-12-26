@@ -234,6 +234,7 @@
     "recenter": "Centre on me",
     "fullscreen": "Full screen",
     "night": "Night mode",
+    "nightHint": "Dark red screen, to keep your night vision. On the map, units and markers keep their colours, dimmed.",
     "northUp": "North up",
     "followHeading": "Follow heading",
     "noFix": "No GPS fix",
