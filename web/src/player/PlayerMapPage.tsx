@@ -1015,7 +1015,8 @@ function PlayerMap() {
             />
           )}
           {profile?.team && !profile.game.parentId && <HudButton icon="orbat" label={t('orbat.open')} open={panel === 'orbat'} onClick={() => toggle('orbat')} />}
-          {(sandbox || openSandbox) && <HudButton icon="tactics" label={t('sandbox.title')} open={panel === 'sandbox'} onClick={openSandbox ?? (() => toggle('sandbox'))} />}
+          {sandbox && <HudButton icon="pencil" className="hud-sandbox" label={t('sandbox.open')} open={panel === 'sandbox'} onClick={() => toggle('sandbox')} />}
+          {openSandbox && <HudButton icon="tactics" label={t('sandbox.title')} open={panel === 'sandbox'} onClick={openSandbox} />}
           {(myPoints !== null || offers.length > 0) && <HudButton icon="coin" label={t('economy.title')} open={panel === 'economy'} onClick={() => toggle('economy')} />}
           {canAlert && <HudButton icon="alert" className="hud-alert" label={t('orgaAlert.title')} open={panel === 'alert'} onClick={() => toggle('alert')} />}
         </HudBottom>

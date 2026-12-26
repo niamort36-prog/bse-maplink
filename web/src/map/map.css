@@ -785,6 +785,7 @@
 .hud-bar svg { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
 .hud-btn strong { font: 700 1.5rem/1 var(--font-nav); }
 .hud-btn:is([aria-pressed='true'], [aria-expanded='true']) { color: var(--gold); }
+.hud-bar .hud-sandbox { color: var(--gold); }
 .hud-btn:disabled { opacity: 0.4; cursor: default; }
 :is(.hud-btn, .map-controls .btn).hud-alert { color: #FF6B4A; }
 .hud-btn .count-badge { position: absolute; top: 1px; right: -2px; margin: 0; }
