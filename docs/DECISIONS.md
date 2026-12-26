@@ -2445,7 +2445,7 @@ Demandes du propriétaire.
 - Patrouille demandée ou ordonnée : jusqu'à quatre points de passage numérotés et leur circuit sur la carte, jamais à moins de 100 m d'un contact.
 - Un ordre d'observation du commandant IA pose aussi son marqueur.
 
-## D163 — Commandant IA : il réfléchit, lit toute la zone et tient un plan
+## D165 — Commandant IA : il réfléchit, lit toute la zone et tient un plan
 
 Il répondait au dernier message sans suite dans les idées, et n'analysait que 450 m autour de trois lieux.
 
