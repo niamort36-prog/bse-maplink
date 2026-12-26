@@ -120,15 +120,13 @@ export function SettingsGroups({ prefix = '', position = null }: { prefix?: stri
           </select>
           <span className="hint">{t('mapSettings.layoutHint')}</span>
         </div>
-        {settings.mapLayout === 'bars' && (
-          <div className="field">
-            <label htmlFor={`${prefix}messages`}>{t('mapSettings.mapMessages')}</label>
-            <button id={`${prefix}messages`} className="btn" aria-pressed={settings.mapMessages} onClick={() => settings.set({ mapMessages: !settings.mapMessages })}>
-              {settings.mapMessages ? 'ON' : 'OFF'}
-            </button>
-            <span className="hint">{t('mapSettings.mapMessagesHint')}</span>
-          </div>
-        )}
+        <div className="field">
+          <label htmlFor={`${prefix}messages`}>{t('mapSettings.mapMessages')}</label>
+          <button id={`${prefix}messages`} className="btn" aria-pressed={settings.mapMessages} onClick={() => settings.set({ mapMessages: !settings.mapMessages })}>
+            {settings.mapMessages ? 'ON' : 'OFF'}
+          </button>
+          <span className="hint">{t('mapSettings.mapMessagesHint')}</span>
+        </div>
         <div className="field">
           <label htmlFor={`${prefix}grid`}>{t('mapSettings.grid')}</label>
           <select id={`${prefix}grid`} value={settings.gridFormat} onChange={(e) => settings.set({ gridFormat: e.target.value as 'mgrs' | 'dd' })}>

@@ -2434,7 +2434,7 @@ l'économie montre le solde et les prix.
 
 Demandes du propriétaire.
 
-- Réglage `mapMessages` (bandeaux seulement, activé par défaut) : désactivé, le bouton des messages ouvre la fenêtre complète.
+- Réglage `mapMessages` (les deux dispositions, activé par défaut ; pas avec une vidéo de drone, faute de place) : désactivé, le bouton des messages ouvre la fenêtre complète.
 - « Alerter l'orga » (D163) existe aussi dans la colonne de boutons, en dernier ; mêmes conditions (`canAlert`).
 - Mode nuit de l'écran joueur : le voile rouge sur toute la page effaçait les couleurs. Le fond de carte et les images superposées
   rougissent dans la carte (`map/nightLayer.ts`, sous les couches métier), les textes par les variables de couleur, et un voile sombre

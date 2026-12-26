@@ -121,7 +121,7 @@ const go = async (path) => {
 /** Ouvre l'app avec la session donnée : { player: { token, profile } } ou { session: { token, account } }. */
 const as = async (who) => {
   await go('/');
-  const settings = { language: 'fr', apiUrl: '', basemap: 'ign-ortho', nightMode: false, keepAwake: false, economy: false, economyAuto: false, coordFormat: 'mgrs', mgrsGrid: false, compass: false, terrain3d: false };
+  const settings = { language: 'fr', apiUrl: '', basemap: 'ign-ortho', nightMode: false, mapMessages: false, keepAwake: false, economy: false, economyAuto: false, coordFormat: 'mgrs', mgrsGrid: false, compass: false, terrain3d: false };
   await js(`localStorage.clear(); localStorage.setItem('bse.settings', ${JSON.stringify(JSON.stringify({ state: settings, version: 0 }))});`);
   if (who?.player) await js(`localStorage.setItem('bse.player', ${JSON.stringify(JSON.stringify({ state: { ...who.player, endedReason: null }, version: 0 }))})`);
   if (who?.session) await js(`localStorage.setItem('bse.session', ${JSON.stringify(JSON.stringify({ state: who.session, version: 0 }))})`);

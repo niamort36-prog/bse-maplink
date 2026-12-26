@@ -37,7 +37,7 @@ interface SettingsState {
   compactGameInfo: boolean;
   /** Écran de la carte, hors téléphone debout (D163) : boutons à droite, ou bandeaux en haut et en bas. */
   mapLayout: 'side' | 'bars';
-  /** Bandeaux (D164) : le bouton des messages les pose sur la carte ; sinon il ouvre la fenêtre complète. */
+  /** Le bouton des messages les pose sur la carte (D164) ; sinon il ouvre la fenêtre complète. */
   mapMessages: boolean;
   /** Cases retirées du bandeau d'état (D135) ; vide = tout affiché, y compris une case ajoutée plus tard. */
   stripHidden: StripItem[];

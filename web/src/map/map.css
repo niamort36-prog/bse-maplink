@@ -835,6 +835,14 @@
 /* Messages sur la carte : seules les bulles arrêtent le doigt. */
 .chat-bubbles { position: absolute; z-index: 12; right: var(--edge-r); bottom: 8px; width: min(330px, 46%); max-height: calc(100% - 16px); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .chat-bubbles > * { pointer-events: auto; }
+/* Boutons à droite : à gauche de leur colonne (deux, téléphone couché) ; téléphone debout, au-dessus du statut, sous l'encadré du haut. */
+.player-split:not(.bars) .chat-bubbles { right: calc(var(--edge-r) + var(--touch) + 8px); }
+@media (max-height: 500px) and (orientation: landscape) {
+  .player-split:not(.bars) .chat-bubbles { right: calc(var(--edge-r) + 2 * 56px + 16px); max-height: calc(100% - var(--strip-h, 0px) - 16px); }
+}
+@media (max-width: 559px) {
+  .player-split:not(.bars) .chat-bubbles { left: 12px; width: auto; bottom: calc(44px + var(--touch) + env(safe-area-inset-bottom)); max-height: 45%; }
+}
 .bubble-list { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 0; overflow: hidden; pointer-events: none; }
 .bubble { align-self: flex-start; display: flex; flex: 0 0 auto; max-width: 100%; margin: 0; background: rgba(10, 15, 15, 0.62); border-radius: 6px; pointer-events: auto; }
 .bubble.mine { align-self: flex-end; }
@@ -851,6 +859,16 @@
 .bubble-form input { flex: 1 1 0; width: 0; }
 .bubble-form .btn { flex: 0 0 40px; min-width: 40px; width: 40px; min-height: 40px; padding: 0; background: rgba(10, 15, 15, 0.62); }
 .map-pane:has(.draw-bar, .player-panel, .layer-menu) .chat-bubbles { visibility: hidden; }
+/* Boutons à droite : le menu de statut s'ouvre à la place des messages. */
+.player-split:not(.bars) .map-pane:has(.status-menu) .chat-bubbles { visibility: hidden; }
+/* Guidage, dispositif et bandeau de pause, en bas : les messages se posent au-dessus. */
+@media (max-width: 559px) {
+  .player-split:not(.bars) .map-pane:has(> .game-banner) > .chat-bubbles { bottom: calc(148px + env(safe-area-inset-bottom)); max-height: 40%; }
+}
+.bars .map-pane:has(> :is(.stance-bar, .bloodhound)) > .chat-bubbles { bottom: 80px; max-height: calc(100% - 96px); }
+.bars .map-pane:has(> .stance-bar):has(> .bloodhound) > .chat-bubbles { bottom: 148px; max-height: calc(100% - 164px); }
+.player-split:not(.bars) .map-pane:has(> :is(.stance-bar, .bloodhound)) > .chat-bubbles { bottom: calc(164px + env(safe-area-inset-bottom)); max-height: 40%; }
+.player-split:not(.bars) .map-pane:has(> .stance-bar):has(> .bloodhound) > .chat-bubbles { bottom: calc(236px + env(safe-area-inset-bottom)); max-height: 35%; }
 /* Téléphone couché : la fenêtre ouverte prend aussi la place du bandeau du bas. */
 @media (max-height: 500px) {
   .player-split.bars:has(.map-pane > .player-panel:not(.measure-panel)) .map-pane { --bar-b: 0px; }

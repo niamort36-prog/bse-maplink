@@ -735,7 +735,14 @@ function PlayerMap() {
   const chatMe = profile && { membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick };
   const objective = bars && chatMe && !marshal ? objectiveOf(missions.missions, chat.orders, chatMe.membershipId, playerChannels(chatMe)) : null;
   /** Messages posés sur la carte (D163), si le joueur ne les a pas désactivés ; l'arbitre a toujours la fenêtre complète. */
-  const onMap = settings.mapMessages && !marshal;
+  const onMap = settings.mapMessages && !marshal && !watched;
+  const shownOnMap = onMap && bubbles && !panel && !menuOpen;
+  const toggleMessages = () => {
+    if (!onMap) return toggle('chat');
+    setBubbles(!shownOnMap && panel !== 'chat');
+    setPanel(null);
+    setMenuOpen(false);
+  };
   const canAlert = !!profile?.team && !profile.game.quick && !marshal && canWrite;
   const openThread = (key: ThreadKey) => {
     setMenuOpen(false);
@@ -1002,14 +1009,9 @@ function PlayerMap() {
             <HudButton
               icon="chat"
               label={t(onMap ? 'bubbles.toggle' : 'chat.open')}
-              open={panel === 'chat' || (onMap && bubbles && !panel && !menuOpen)}
+              open={panel === 'chat' || shownOnMap}
               badge={toRead}
-              onClick={() => {
-                if (!onMap) return toggle('chat');
-                setBubbles((b) => !(b && !panel && !menuOpen) && panel !== 'chat');
-                setPanel(null);
-                setMenuOpen(false);
-              }}
+              onClick={toggleMessages}
             />
           )}
           {profile?.team && !profile.game.parentId && <HudButton icon="orbat" label={t('orbat.open')} open={panel === 'orbat'} onClick={() => toggle('orbat')} />}
@@ -1018,7 +1020,7 @@ function PlayerMap() {
           {canAlert && <HudButton icon="alert" className="hud-alert" label={t('orgaAlert.title')} open={panel === 'alert'} onClick={() => toggle('alert')} />}
         </HudBottom>
       )}
-      {bars && onMap && bubbles && profile && chatMe && !panel && !menuOpen && (
+      {shownOnMap && profile && chatMe && (
         <ChatBubbles chat={meshChat} gameId={profile.game.id} me={chatMe} canWrite={canWrite} onOpen={openThread} onLocate={locate} />
       )}
       {panel === 'economy' && profile && <EconomyPanel points={myPoints} perks={offers} onClose={() => setPanel(null)} />}
@@ -1095,7 +1097,7 @@ function PlayerMap() {
           </button>
         )}
         {profile && (
-          <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
+          <button className="btn btn-icon" aria-label={t(onMap ? 'bubbles.toggle' : 'chat.open')} aria-expanded={panel === 'chat' || shownOnMap} onClick={toggleMessages}>
             <Icon name="mail" />{toRead > 0 && <span className="count-badge">{toRead}</span>}
           </button>
         )}
