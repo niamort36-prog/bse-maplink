@@ -2414,3 +2414,17 @@ Même essai, ensuite :
 - La liste des contacts en cours est donnée à l'IA : elle ne les re-marque pas.
 - Tour d'initiative : réglable, 0 par défaut. En Autonome, un chef offensif reprend la situation et donne au plus un ordre à la fois.
 - 20 envois par minute au lieu de 12, retraits non comptés : remplacer des marqueurs faisait taire le commandant.
+
+## D163 — Disposition « bandeaux haut et bas », alerte à l'orga
+
+Demande et modèle du propriétaire ; réponses : le triangle rouge prévient l'orga, les messages s'affichent en bulles par le bouton,
+l'économie montre le solde et les prix.
+
+- Réglage de l'appareil `mapLayout` : `side` (par défaut) ou `bars`. Les bandeaux valent pour le téléphone couché, la tablette et l'ordinateur ;
+  téléphone debout ou vidéo de drone ouverte : boutons à droite.
+- `.map-pane` se réduit à l'espace entre les bandeaux, seule la carte passe dessous : fenêtres et alertes n'ont rien à décaler.
+- Azimut : boussole, sinon direction de marche, sinon haut de la carte. Échelle : trait fixe, distance variable, au centre de la carte.
+- Objectif : phase en cours de la dernière mission ouverte, sinon dernier ordre reçu (jamais un arrêt de jeu).
+- Le nom ouvre le menu ☰ (absent du modèle, mais il faut pouvoir inviter et quitter). Boutons médical et Marshall ajoutés quand ils existent.
+- Alerte à l'orga : un message du canal orga qui commence par `[ALERTE]` (`isOrgaAlert`), donc ni table ni route nouvelle, et file hors ligne comprise.
+  Elle passe malgré un brouilleur. La console la montre en rouge et bipe jusqu'à « Traité », retenu sur l'appareil seulement.

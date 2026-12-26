@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { COMMAND_MAX_LEVEL, missionOpen, missionThread, ORDER_CHANNELS, type Mission, type OrderChannel } from '@bse/shared';
+import { missionOpen, missionThread, ORDER_CHANNELS, type Mission, type OrderChannel } from '@bse/shared';
 import { MissionCard, type MissionActions } from '../missions/MissionCard';
 import { hhmm } from '../objects/render';
 import { notificationPermission, requestNotifications } from '../platform/notify';
 import { ApiRequestError } from '../api/client';
 import { errorMessage } from '../ui/errors';
-import { isUnread, ordersToAck, threadOf, threadOfOrder, type OrderGroup, type ShownMessage, type ThreadKey } from './model';
+import { inThread, isUnread, ordersToAck, playerChannels, threadOf, threadOfOrder, type OrderGroup, type ShownMessage, type ThreadKey } from './model';
 import { OrderAcks } from './OrderAcks';
 import type { ChatState } from './useChat';
 import { Icon } from '../ui/Icon';
@@ -41,19 +41,21 @@ interface Props {
   orderGroupsIn?: (channel: OrderChannel, peer: string | null) => OrderGroup[];
   /** Partie du joueur : signaler un message, bloquer son auteur (D108). */
   gameId?: string | null;
+  /** Fil montré à l'ouverture ; par défaut le premier onglet. */
+  initialThread?: ThreadKey;
 }
 
 /** Chat (§4.8) : canaux équipe, escouade, commandement, orga, messages privés. */
-export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], missionActions, canPhoto, orderGroupsIn, gameId = null }: Props) {
+export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myPosition, canWrite, onLocate, onClose, embedded, missions = [], missionActions, canPhoto, orderGroupsIn, gameId = null, initialThread }: Props) {
   const { t, i18n } = useTranslation();
   const tabs: Tab[] =
     mode === 'orga'
       ? ['orga', 'staff', 'listen']
       : mode === 'marshal'
         ? ['orga', 'staff']
-        : (['team', ...(me.hasUnit ? ['unit'] : []), ...(me.level <= COMMAND_MAX_LEVEL ? ['command'] : []), ...(me.noOrga ? [] : ['orga']), 'dm'] as Tab[]);
-  const [tab, setTab] = useState<Tab>(tabs[0]!);
-  const [peer, setPeer] = useState<string | null>(null);
+        : [...playerChannels(me), 'dm'];
+  const [tab, setTab] = useState<Tab>(tabs.find((x) => x === initialThread) ?? (initialThread?.startsWith('dm:') ? 'dm' : tabs[0]!));
+  const [peer, setPeer] = useState<string | null>(initialThread?.startsWith('dm:') ? initialThread.slice(3) : null);
   const [orgaTeam, setOrgaTeam] = useState<string>('');
   const [text, setText] = useState('');
   const [withPosition, setWithPosition] = useState(false);
@@ -68,7 +70,7 @@ export function ChatPanel({ chat, mode, me, teammates, teams, quickMessages, myP
   const visible = useMemo(() => {
     if (tab === 'listen') return chat.messages.filter((m) => m.channel !== 'orga' && m.channel !== 'staff');
     if (!thread) return [];
-    return chat.messages.filter((m) => threadOf(m, me.membershipId) === thread && !(m.senderMembershipId && blocked.includes(m.senderMembershipId)));
+    return inThread(chat.messages, thread, me.membershipId, blocked);
   }, [chat.messages, tab, thread, me.membershipId, blocked]);
 
   // Les ordres se lisent dans leur discussion (D122) ; la console a son propre onglet « Ordres ».

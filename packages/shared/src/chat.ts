@@ -97,6 +97,13 @@ export function canReadMessage(actor: ChatActor, m: MessageFacts, units: readonl
   }
 }
 
+/**
+ * Alerte d'un joueur à l'orga (D163) : un message du canal orga qui commence par ce repère, le même dans toutes les langues.
+ * La console la montre à part ; un brouilleur ne l'arrête pas.
+ */
+export const ORGA_ALERT_PREFIX = '[ALERTE]';
+export const isOrgaAlert = (m: { channel: ChannelKind; body: string }) => m.channel === 'orga' && m.body.startsWith(ORGA_ALERT_PREFIX);
+
 export type SendVerdict = { ok: true } | { ok: false; reason: 'NO_TEAM' | 'NO_UNIT' | 'NOT_COMMAND' | 'ORGA_CHANNEL_ONLY' | 'STAFF_ONLY' };
 
 /** Qui peut écrire où. L'orga et le Marshall écrivent dans le canal orga (annonces, réponses aux équipes) et le staff. */

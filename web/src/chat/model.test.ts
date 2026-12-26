@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Message, Order } from '@bse/shared';
-import { applyAck, applyRead, endStops, isUnread, mergeMessages, mergeOrders, orderGroups, orderTargets, ordersToAck, threadOf, threadOfOrder } from './model';
+import type { Message, Mission, Order } from '@bse/shared';
+import { applyAck, applyRead, endStops, isUnread, mergeMessages, mergeOrders, objectiveOf, orderGroups, orderTargets, ordersToAck, threadOf, threadOfOrder } from './model';
 
 const msg = (over: Partial<Message>): Message => ({
   id: 'm1', gameId: 'g', channel: 'team', teamId: 'A', unitId: null, recipientMembershipId: null,
@@ -87,5 +87,23 @@ describe('ordres', () => {
     ];
     expect(orderTargets({ kind: 'member', membershipId: 'sl', teamId: 'A', unitId: 'G1', level: 4 }, 'A', units).map((t) => t.unitId)).toEqual(['G1']);
     expect(orderTargets({ kind: 'member', membershipId: 'c', teamId: 'A', unitId: null, level: 2 }, 'A', units)).toHaveLength(4);
+  });
+});
+
+describe('bandeau du bas (D163)', () => {
+  const order = (id: string, body: string, createdAt: string, to = 'moi', kind = 'order') =>
+    ({ id, body, createdAt, kind, channel: 'team', unitId: null, senderMembershipId: 'chef', recipients: [{ membershipId: to, name: '', ackAt: null }] }) as unknown as Order;
+  const mission = (title: string, assignedAt: string, phases: Array<{ text: string; doneAt: string | null }>, status = 'assigned') => ({ title, assignedAt, phases, status, target: 'unit' }) as unknown as Mission;
+  const tabs = ['team', 'unit'];
+
+  it('objectif : la phase en cours de la dernière mission ouverte', () => {
+    const missions = [mission('Ancienne', '2026-12-26T10:00:00Z', []), mission('India', '2026-12-26T11:00:00Z', [{ text: 'Approche', doneAt: '2026-12-26T11:05:00Z' }, { text: 'Capturer India 6', doneAt: null }]), mission('Finie', '2026-12-26T12:00:00Z', [], 'success')];
+    expect(objectiveOf(missions, [], 'moi', tabs)).toEqual({ text: 'Capturer India 6', thread: 'unit' });
+  });
+
+  it('sans mission : le dernier ordre que j\'ai reçu, jamais un arrêt de jeu ni l\'ordre d\'un autre', () => {
+    const orders = [order('1', 'Tenez le pont', '2026-12-26T10:00:00Z'), order('2', 'Pour un autre', '2026-12-26T11:00:00Z', 'lui'), order('3', 'Pause', '2026-12-26T12:00:00Z', 'moi', 'stop')];
+    expect(objectiveOf([], orders, 'moi', tabs)).toEqual({ text: 'Tenez le pont', thread: 'team' });
+    expect(objectiveOf([], [], 'moi', tabs)).toBeNull();
   });
 });

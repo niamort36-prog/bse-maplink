@@ -24,12 +24,17 @@ import { usePositionSender } from '../live/usePositionSender';
 import { memberAt, useLiveLayer } from '../map/liveLayer';
 import { LiveBadge } from '../live/LiveBadge';
 import { StatusStrip } from './StatusStrip';
+import { HudBottom, HudButton, HudTop, useBars } from './HudBars';
+import { OrgaAlertPanel } from './OrgaAlertPanel';
+import { ChatBubbles } from '../chat/ChatBubbles';
+import { objectiveOf, playerChannels, type ThreadKey } from '../chat/model';
+import { EconomyPanel, type PerkOffer } from '../command/EconomyPanel';
 import { useBattery } from '../platform/battery';
 import { setLowPower } from '../map/power';
 import { useClock } from '../ui/useClock';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
-import { BLUFOR_COLOR, canEditObject, canLeadStance, channelOrderRecipients, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES, sandboxAllowedIn, sandboxCanEdit, stanceUnits, type StanceInput } from '@bse/shared';
+import { BLUFOR_COLOR, canEditObject, canLeadStance, channelOrderRecipients, FLAG_PERKS, LEVEL, missionIcons, missionOpen, REDFOR_SHADES, sandboxAllowedIn, sandboxCanEdit, stanceUnits, type PlayerStatus, type StanceInput } from '@bse/shared';
 import { captureRatio, useFlags } from '../flags/useFlags';
 import { flagAt, useFlagsLayer } from '../map/flagsLayer';
 import { FlagPanel } from '../flags/FlagPanel';
@@ -160,7 +165,12 @@ function PlayerMap() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | 'sandbox' | 'import' | 'print' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | 'sandbox' | 'import' | 'print' | 'economy' | 'alert' | null>(null);
+  /** Bandeaux (D163) : derniers messages posés sur la carte, et fil où ouvrir la fenêtre complète. */
+  const [bubbles, setBubbles] = useState(false);
+  const [thread, setThread] = useState<ThreadKey | undefined>();
+  /** Alerte à l'orga partie, pas encore confirmée par le serveur. */
+  const [alertId, setAlertId] = useState<string | null>(null);
   /** Drone dont la vidéo occupe la moitié de l'écran (D65). */
   const [watching, setWatching] = useState<string | null>(null);
   // Juste après une sortie rapide (D59) : le menu s'ouvre directement sur l'invitation.
@@ -398,6 +408,17 @@ function PlayerMap() {
     [objects.objects, blocked],
   );
   const chat = useChat({ socket: live.socket, gameId: profile?.game.id ?? null, as: 'player', me: owner, labels: useMemo(() => ({ order: t('orders.incoming'), stop: t('stop.title') }), [t]) });
+  useEffect(() => {
+    if (!alertId || !chat.messages.some((m) => m.id === alertId && !m.pending)) return;
+    setAlertId(null);
+    setNotice(t('orgaAlert.sent'));
+  }, [alertId, chat.messages, t]);
+  // Refus du serveur : dit dans la fenêtre des messages ; fenêtre fermée (bulles, alerte), il se dit ici.
+  useEffect(() => {
+    if (chat.refused === null || panel === 'chat') return;
+    setAlertId(null);
+    setNotice(errorMessage(chat.refused, t, i18n.language));
+  }, [chat.refused]); // eslint-disable-line react-hooks/exhaustive-deps
   // Alerte d'une zone que le joueur voit (géofence, escorte) : son contour clignote un moment.
   const [flashing, setFlashing] = useState<string[]>([]);
   const onZoneAlert = useCallback(
@@ -603,8 +624,10 @@ function PlayerMap() {
   );
   const myTeam = live.snapshot?.teams.filter((x) => x.id === profile?.team?.id) ?? [];
   const canWrite = gameStatus !== 'archived';
-  const toggle = (p: 'chat' | 'referee') => {
+  const toggle = (p: NonNullable<typeof panel>) => {
     setMenuOpen(false);
+    setLayersOpen(false);
+    setThread(undefined);
     setPanel((cur) => (cur === p ? null : p));
   };
 
@@ -698,11 +721,48 @@ function PlayerMap() {
   const meshOn = useMeshState((s) => s.status === 'on');
   const shownDrones = jammed ? [] : drones.drones;
   useDronesLayer(map, shownDrones, { stale: t('drones.lostShort'), live: t('drones.liveShort') }, setWatching);
+  const wantBars = useBars();
   const watched = watching ? (shownDrones.find((d) => d.id === watching) ?? null) : null;
+  // Vidéo de drone : la moitié de l'écran ne suffit pas aux bandeaux.
+  const bars = wantBars && !watched;
+  const offers: PerkOffer[] = profile?.game.quick ? [] : perks.grants.filter((g) => !FLAG_PERKS.includes(g.perkId)).map((g) => ({
+    id: g.perkId,
+    left: g.uses === null ? null : g.uses - g.used,
+    wait: g.readyAt ? Math.max(0, Date.parse(g.readyAt) - now) : 0,
+    cost: myPoints !== null ? (command.state?.costs[g.perkId] ?? 0) : null,
+  }));
+  const toRead = chat.unread.total + missionAcks + chat.toAck.length;
+  const chatMe = profile && { membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick };
+  const objective = bars && chatMe && !marshal ? objectiveOf(missions.missions, chat.orders, chatMe.membershipId, playerChannels(chatMe)) : null;
+  const openThread = (key: ThreadKey) => {
+    setMenuOpen(false);
+    setLayersOpen(false);
+    setThread(key);
+    setPanel('chat');
+  };
+  const toggleMenu = () => {
+    setPanel(null);
+    setMenuOpen((o) => !o);
+  };
+  const toggleFollow = () => {
+    if (!follow) setRecenter((n) => n + 1);
+    setFollow((f) => !f);
+  };
+  const changeStatus = (status: PlayerStatus) => {
+    live.sendStatus(status);
+    mesh.sendStatus(status);
+    // Affichage immédiat, même hors ligne : le serveur confirmera (ou corrigera) à la reconnexion.
+    if (me) live.dispatch({ type: 'status', membershipId: me.membershipId, status });
+  };
+  const coords = fix && !off.has('coords') ? formatCoords(fix.lon, fix.lat, settings.coordFormat) : null;
+  const openSandbox = !sandbox && profile?.team && sandboxAllowedIn(gameStatus!) ? () => {
+    setInvited(0);
+    toggle('sandbox');
+  } : undefined;
   const cycleCoords = () => settings.set({ coordFormat: COORD_FORMATS[(COORD_FORMATS.indexOf(settings.coordFormat) + 1) % COORD_FORMATS.length]! });
 
   return (
-    <div className={`player-split${watched ? ' with-video' : ''}`}>
+    <div className={`player-split${watched ? ' with-video' : ''}${bars ? ' bars' : ''}`}>
     <div className="map-pane">
       <TacticalMap
         basemap={settings.basemap}
@@ -751,19 +811,16 @@ function PlayerMap() {
             setMeasureFrom(null);
             setRoute({ start: at });
           }}
-          perks={profile.game.quick ? undefined : perks.grants.filter((g) => !FLAG_PERKS.includes(g.perkId)).map((g) => {
-            const left = g.uses === null ? null : g.uses - g.used;
-            const wait = g.readyAt ? Date.parse(g.readyAt) - now : 0;
-            const allowed = g.allowedLevels.includes(profile.level);
-            const cost = myPoints !== null ? (command.state?.costs[g.perkId] ?? 0) : null;
+          perks={profile.game.quick ? undefined : offers.map(({ id, left, wait, cost }) => {
+            const allowed = perks.grants.find((g) => g.perkId === id)!.allowedLevels.includes(profile.level);
             return {
-              id: g.perkId,
-              icon: <Icon name={perkIcon(g.perkId)} />,
-              label: `${t(`perks.ids.${g.perkId}`)}${wait > 0 ? ` ${mmss(wait)}` : left !== null ? ` (${left})` : ''}${cost !== null ? ` · ${t('command.cost', { n: cost })}` : ''}`,
+              id,
+              icon: <Icon name={perkIcon(id)} />,
+              label: `${t(`perks.ids.${id}`)}${wait > 0 ? ` ${mmss(wait)}` : left !== null ? ` (${left})` : ''}${cost !== null ? ` · ${t('command.cost', { n: cost })}` : ''}`,
               disabled: !allowed || left === 0 || wait > 0 || gameStatus !== 'running' || (cost !== null && myPoints! < cost),
               onLaunch: (at) =>
-                void perks.launch(g.perkId, at).then(
-                  () => flash(t('perks.launched', { name: t(`perks.ids.${g.perkId}`) })),
+                void perks.launch(id, at).then(
+                  () => flash(t('perks.launched', { name: t(`perks.ids.${id}`) })),
                   (err: unknown) => flash(errorMessage(err, t, i18n.language)),
                 ),
             };
@@ -897,27 +954,94 @@ function PlayerMap() {
         <RefereePanel profile={profile} snapshot={live.snapshot} onVisibility={setProfile} onLocate={locate} onClose={() => setPanel(null)} />
       )}
       {profile && <RefereeAlerts notes={refNotes} onDismiss={(key) => setRefNotes((list) => list.filter((n) => n.key !== key))} />}
-      {profile && !marshal && !sandbox && !panel && !menuOpen && <StatusPicker
-          status={me?.status ?? 'alive'}
-          onChange={(status) => {
-            live.sendStatus(status);
-            mesh.sendStatus(status);
-            // Affichage immédiat, même hors ligne : le serveur confirmera (ou corrigera) à la reconnexion.
-            if (me) live.dispatch({ type: 'status', membershipId: me.membershipId, status });
-          }}
-        />}
+      {!bars && profile && !marshal && !sandbox && !panel && !menuOpen && <StatusPicker status={me?.status ?? 'alive'} onChange={changeStatus} />}
 
-      <StatusStrip
+      {bars && (
+        <HudTop
+          map={map}
+          geo={geo}
+          economy={economy.on}
+          connection={profile ? live.connection : null}
+          waiting={objects.pendingCount + chat.pendingCount}
+          mesh={profile?.team && !sandbox ? { on: meshOn, open: () => toggle('mesh') } : null}
+          coords={coords}
+          onCoords={cycleCoords}
+          onSay={setNotice}
+        >
+          <HudButton icon="pin" label={follow ? t('map.followStop') : t('map.follow')} pressed={follow} disabled={!fix} onClick={toggleFollow} />
+          <HudButton icon={followHeading ? 'chevrons' : 'north'} label={followHeading ? t('map.followHeading') : t('map.northUp')} pressed={followHeading} onClick={() => setFollowHeading((f) => !f)} />
+          <HudButton icon="compass" label={t('tools.compass')} pressed={settings.compass} onClick={() => settings.set({ compass: !settings.compass })} />
+          <HudButton icon="grid" label={t('map.layers')} open={layersOpen} onClick={() => setLayersOpen((o) => !o)} />
+          <HudButton icon="moon" label={t('map.night')} pressed={settings.nightMode} onClick={() => settings.set({ nightMode: !settings.nightMode })} />
+          <HudButton icon="gear" label={t('mapSettings.title')} open={panel === 'settings'} onClick={() => toggle('settings')} />
+        </HudTop>
+      )}
+      {bars && (
+        <HudBottom
+          left={profile ? (
+            <>
+              {!marshal && !sandbox && <StatusPicker compact status={me?.status ?? 'alive'} onChange={changeStatus} />}
+              <button className="hud-name" aria-label={`${t('player.menu')} : ${profile.nickname}`} title={t('player.menu')} aria-expanded={menuOpen} onClick={toggleMenu}>
+                <span aria-hidden>☰</span> <span className="hud-name-text">{profile.nickname}{profile.callsign && ` - ${profile.callsign}`}</span>
+                {invited > 0 && !sandbox && <span className="count-badge">{invited}</span>}
+              </button>
+            </>
+          ) : (
+            <Link className="hud-name" to="/">← {t('common.back')}</Link>
+          )}
+          objective={objective?.text ?? null}
+          onObjective={() => objective && openThread(objective.thread)}
+        >
+          {!profile && <HudButton icon="group" label={t('quick.open')} open={panel === 'quick'} onClick={() => toggle('quick')} />}
+          {profile && marshal && <HudButton icon="whistle" label={t('referee.title')} open={panel === 'referee'} onClick={() => toggle('referee')} />}
+          {profile && medic.enabled && <HudButton icon="medic" label={t('medic.button')} onClick={() => void medic.open()} />}
+          {profile && (
+            <HudButton
+              icon="chat"
+              label={t(marshal ? 'chat.open' : 'bubbles.toggle')}
+              open={panel === 'chat' || (bubbles && !panel && !menuOpen)}
+              badge={toRead}
+              onClick={() => {
+                if (marshal) return toggle('chat');
+                setBubbles((b) => !(b && !panel && !menuOpen) && panel !== 'chat');
+                setPanel(null);
+                setMenuOpen(false);
+              }}
+            />
+          )}
+          {profile?.team && !profile.game.parentId && <HudButton icon="orbat" label={t('orbat.open')} open={panel === 'orbat'} onClick={() => toggle('orbat')} />}
+          {(sandbox || openSandbox) && <HudButton icon="tactics" label={t('sandbox.title')} open={panel === 'sandbox'} onClick={openSandbox ?? (() => toggle('sandbox'))} />}
+          {(myPoints !== null || offers.length > 0) && <HudButton icon="coin" label={t('economy.title')} open={panel === 'economy'} onClick={() => toggle('economy')} />}
+          {profile?.team && !profile.game.quick && !marshal && canWrite && <HudButton icon="alert" className="hud-alert" label={t('orgaAlert.title')} open={panel === 'alert'} onClick={() => toggle('alert')} />}
+        </HudBottom>
+      )}
+      {bars && bubbles && profile && chatMe && !marshal && !panel && !menuOpen && (
+        <ChatBubbles chat={meshChat} gameId={profile.game.id} me={chatMe} canWrite={canWrite} onOpen={openThread} onLocate={locate} />
+      )}
+      {panel === 'economy' && profile && <EconomyPanel points={myPoints} perks={offers} onClose={() => setPanel(null)} />}
+      {panel === 'alert' && profile && (
+        <OrgaAlertPanel
+          hasPosition={!!myPosition}
+          onSend={(body, withPosition) => {
+            setPanel(null);
+            setAlertId(chat.send({ channel: 'orga', body, recipientMembershipId: null, teamId: null, position: withPosition && myPosition ? { lon: myPosition[0], lat: myPosition[1] } : null }));
+            if (live.connection !== 'online') setNotice(t('orgaAlert.waiting'));
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
+
+      {!bars && <StatusStrip
         battery={battery}
         economy={economy.on}
         geo={geo}
         connection={profile ? live.connection : null}
         waiting={objects.pendingCount + chat.pendingCount}
         meshOn={meshOn}
-        coords={fix && !off.has('coords') ? formatCoords(fix.lon, fix.lat, settings.coordFormat) : null}
+        coords={coords}
         onCoords={cycleCoords}
         onSay={setNotice}
-      />
+      />}
       <div className="map-hud">
         {profile ? <LiveBadge connection={live.connection} /> : <ServerBadge />}
         {profile && (
@@ -956,9 +1080,9 @@ function PlayerMap() {
         </div>
       </div>
 
-      <div className="map-controls">
+      {!bars && <div className="map-controls">
         {profile ? (
-          <button className="btn btn-icon" aria-label={t('player.menu')} aria-expanded={menuOpen} onClick={() => { setPanel(null); setMenuOpen((o) => !o); }}>☰{invited > 0 && !sandbox && <span className="count-badge">{invited}</span>}</button>
+          <button className="btn btn-icon" aria-label={t('player.menu')} aria-expanded={menuOpen} onClick={toggleMenu}>☰{invited > 0 && !sandbox && <span className="count-badge">{invited}</span>}</button>
         ) : (
           <Link className="btn btn-icon" to="/" aria-label={t('common.back')}>←</Link>
         )}
@@ -969,7 +1093,7 @@ function PlayerMap() {
         )}
         {profile && (
           <button className="btn btn-icon" aria-label={t('chat.open')} aria-expanded={panel === 'chat'} onClick={() => toggle('chat')}>
-            <Icon name="mail" />{chat.unread.total + missionAcks + chat.toAck.length > 0 && <span className="count-badge">{chat.unread.total + missionAcks + chat.toAck.length}</span>}
+            <Icon name="mail" />{toRead > 0 && <span className="count-badge">{toRead}</span>}
           </button>
         )}
         {sandbox && (
@@ -996,10 +1120,7 @@ function PlayerMap() {
           title={follow ? t('map.followStop') : t('map.follow')}
           aria-pressed={follow}
           disabled={!fix}
-          onClick={() => {
-            if (!follow) setRecenter((n) => n + 1);
-            setFollow((f) => !f);
-          }}
+          onClick={toggleFollow}
         >
           ◎
         </button>
@@ -1026,7 +1147,7 @@ function PlayerMap() {
         >
           <Icon name="gear" />
         </button>
-      </div>
+      </div>}
 
       {menuOpen && profile && (
         <PlayerMenu
@@ -1040,11 +1161,7 @@ function PlayerMap() {
             setMenuOpen(false);
             setPanel('orbat');
           }}
-          onOpenSandbox={!sandbox && profile.team && sandboxAllowedIn(gameStatus) ? () => {
-            setMenuOpen(false);
-            setInvited(0);
-            setPanel('sandbox');
-          } : undefined}
+          onOpenSandbox={openSandbox}
           onReturn={waiting.slot ? () => {
             setMenuOpen(false);
             setPanel('import');
@@ -1167,7 +1284,8 @@ function PlayerMap() {
           chat={meshChat}
           gameId={profile.game.id}
           mode={marshal ? 'marshal' : 'player'}
-          me={{ membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick }}
+          me={chatMe!}
+          initialThread={thread}
           teammates={teammates}
           teams={marshal ? (live.snapshot?.teams ?? []) : myTeam}
           quickMessages={marshal ? [] : (live.snapshot?.quickMessages ?? [])}

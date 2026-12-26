@@ -69,6 +69,28 @@ const PATHS = {
       <path d="M15.5 8.5l-2 5-5 2 2-5z" />
     </>
   ),
+  /** Disposition en bandeaux (D163) : réseau, nuit, tactique, économie, état du joueur, bulles. */
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z" />
+    </>
+  ),
+  moon: <path d="M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z" />,
+  tactics: (
+    <>
+      <path d="M3.5 4l4 4M7.5 4l-4 4M3.5 16l4 4M7.5 16l-4 4M12 6h6M15.5 3.5L18 6l-2.5 2.5" />
+      <circle cx="17" cy="17" r="2.5" />
+    </>
+  ),
+  coin: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.7 0-3 .8-3 2.1 0 3 6 1.5 6 4.5 0 1.3-1.3 2.2-3 2.2-1.5 0-2.7-.7-3.1-1.8M12 5.8v12.4" />
+    </>
+  ),
+  pulse: <path d="M2.5 12.5H7l2.5-7 5 13 2.5-6h4.5" />,
+  chat: <path d="M3.5 4.5h12V13H9l-3 2.8V13H3.5zM18.5 8.5h2V17H18v2.8L15 17h-4" />,
   battery: (
     <>
       <rect x="2.5" y="7.5" width="17" height="9" rx="1.5" />

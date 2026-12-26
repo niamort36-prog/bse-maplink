@@ -439,6 +439,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <table class="w2">
     <tr><td>« Plein écran »</td><td>Sur ordinateur seulement : masque les barres du navigateur. Absent sur téléphone et dans les apps, où il n'apporte rien.</td></tr>
     <tr><td>« Coordonnées »</td><td>Degrés décimaux (DD), degrés minutes (DMM), degrés minutes secondes (DMS), MGRS, UTM. Toucher les coordonnées en haut à gauche passe aussi de l'un à l'autre.</td></tr>
+    <tr><td>« Disposition de l'écran »</td><td>Dans <span class="ui">« Carte et marqueurs »</span>. <span class="ui">« Boutons à droite »</span>, ou <span class="ui">« Bandeaux haut et bas »</span> sur téléphone couché, tablette et ordinateur (décrit sous ce tableau).</td></tr>
     <tr><td>« Distances »</td><td>Mètres / kilomètres, pieds / miles, yards / miles.</td></tr>
     <tr><td>« Azimuts »</td><td>Degrés + millièmes, degrés, millièmes (mils).</td></tr>
     <tr><td>« Grille »</td><td>MGRS ou degrés décimaux (DD), pour la grille du menu du fond de carte.</td></tr>
@@ -448,6 +449,16 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td>« Maintenir l'écran allumé », « Mode économie (GPS moins fréquent) », « Économie automatique sur batterie faible »</td><td>Les mêmes réglages que sur la page Réglages de l'accueil, ici pour ne pas quitter la partie.</td></tr>
     <tr><td>« Langue, guide, serveur… »</td><td>Replié : langue, manuel PDF, adresse du serveur, règles de confidentialité et version de l'app.</td></tr>
   </table>
+  <h2>La disposition « Bandeaux haut et bas »</h2>
+  <figure><img src="img/tel-bandeaux.jpg" alt=""><figcaption>Téléphone couché, messages affichés sur la carte</figcaption></figure>
+  <ul>
+    <li><b>En haut</b> : GPS, réseau et Meshtastic (vert : tout va bien ; ambre : en cours ; rouge : coupé ; pâle : module non relié), coordonnées, azimut visé (sans boussole : celui du haut de la carte), échelle, puis ma position, nord en haut, boussole, fond de carte et grille, mode nuit, réglages.</li>
+    <li><b>En bas</b> : votre statut, votre nom (touchez-le pour ouvrir le menu ☰), l'objectif actuel (phase en cours de votre dernière mission, sinon dernier ordre reçu), puis messages, ORBAT, sandbox, économie et alerte à l'orga.</li>
+    <li><b>Messages</b> : le bouton affiche ou cache les derniers messages d'un canal sur la carte, avec une ligne pour répondre. Touchez une bulle pour ouvrir la fenêtre complète.</li>
+    <li><b>Économie</b> : points de l'équipe, prix des perks et ce qu'il en reste. On les lance toujours par appui long sur la carte.</li>
+    <li><b><span class="ui">« Alerter l'orga »</span></b> : blessé réel, danger, triche ou autre, avec votre position. L'orga la voit en rouge en haut de l'onglet « Direct », jusqu'à <span class="ui">« Traité »</span>. Pour une urgence vitale, appelez d'abord le 112.</li>
+    <li>Téléphone debout, ou vidéo d'un drone ouverte : les boutons à droite reviennent.</li>
+  </ul>
 </section>
 
 <section class="chap" id="c9">

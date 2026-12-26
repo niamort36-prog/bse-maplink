@@ -55,6 +55,7 @@ import { useOverlaysLayer } from '../map/overlaysLayer';
 import { useOverlays } from '../overlays/useOverlays';
 import { OverlaysPanel } from '../overlays/OverlaysPanel';
 import { StopGame } from './StopGame';
+import { OrgaAlerts } from './OrgaAlerts';
 
 
 const ORGA_OWNER = { membershipId: null, name: 'Orga', teamId: null, unitId: null };
@@ -268,6 +269,7 @@ export function LiveTab({ game, onChanged }: { game: Game; /** Statut changé d'
             <button className="btn" onClick={() => live.dismissAlert(a.id)}>{t('live.dismiss')}</button>
           </div>
         ))}
+        <OrgaAlerts gameId={game.id} messages={chat.messages} onLocate={locate} />
         <StopGame gameId={game.id} status={live.snapshot?.gameStatus ?? game.status} orders={chat.orders} guard={guard} onChanged={onChanged} />
         <div className="chat-tabs live-tabs" role="tablist">
           {(Object.keys(SIDE_TABS) as SideTab[]).filter((x) => (x !== 'flags' || showFlags) && ((x !== 'escort' && x !== 'rush' && x !== 'br') || game.modes.includes(x))).map((x) => (

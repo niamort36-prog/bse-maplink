@@ -138,8 +138,12 @@ describe('drone et brouilleur (§5.1, §5.2)', () => {
     const ca = await client(s.a);
     await emit(ca.socket, 'position', { lon: 2.3501, lat: 48.85, accuracy: 5 });
     await launch(s, s.r, 'jammer', [2.35, 48.85]);
-    const send = (h: Headers) => app.inject({ method: 'POST', url: `${G(s)}/messages`, headers: h, payload: { id: crypto.randomUUID(), channel: 'team', body: 'Contact' } });
+    const send = (h: Headers, channel = 'team', body = 'Contact') => app.inject({ method: 'POST', url: `${G(s)}/messages`, headers: h, payload: { id: crypto.randomUUID(), channel, body } });
     expect((await send(s.a)).json().error.code).toBe('JAMMED');
+    // Une alerte à l'orga passe toujours (D163) ; un message ordinaire à l'orga, ou le même texte à l'équipe, non.
+    expect((await send(s.a, 'orga', '[ALERTE] Blessé réel')).statusCode).toBe(200);
+    expect((await send(s.a, 'orga')).json().error.code).toBe('JAMMED');
+    expect((await send(s.a, 'team', '[ALERTE] Contact')).json().error.code).toBe('JAMMED');
     expect((await send(s.b)).statusCode).toBe(200); // hors zone (aucune position)
     expect((await send(s.r)).statusCode).toBe(200); // l'équipe du brouilleur parle librement
   });

@@ -1,4 +1,4 @@
-import { canSendOrder, isInSubtree, type ChatActor, type Message, type Order, type SendChannelOrder, type SendMessage, type SendOrder } from '@bse/shared';
+import { canSendOrder, COMMAND_MAX_LEVEL, currentPhase, isInSubtree, missionOpen, missionThread, type ChatActor, type Message, type Mission, type Order, type SendChannelOrder, type SendMessage, type SendOrder } from '@bse/shared';
 
 /*
  * Règles d'affichage du chat, pures et testées. Le serveur a déjà filtré ce
@@ -34,6 +34,23 @@ export function threadOfOrder(o: Order, me: string | null, tabs: readonly string
   if (o.channel === 'dm') return `dm:${o.senderMembershipId === me ? (o.recipients[0]?.membershipId ?? '?') : (o.senderMembershipId ?? '?')}`;
   const wanted = o.senderMembershipId === null ? 'orga' : (o.channel ?? (o.unitId ? 'unit' : 'team'));
   return tabs.includes(wanted) ? wanted : 'team';
+}
+
+/** Canaux du joueur, dans l'ordre des onglets. `noOrga` : sortie rapide (D59), personne ne lirait le canal orga. */
+export function playerChannels(me: { level: number; hasUnit: boolean; noOrga?: boolean }): Array<'team' | 'unit' | 'command' | 'orga'> {
+  return ['team', ...(me.hasUnit ? (['unit'] as const) : []), ...(me.level <= COMMAND_MAX_LEVEL ? (['command'] as const) : []), ...(me.noOrga ? [] : (['orga'] as const))];
+}
+
+/** Messages d'un fil, sans ceux des joueurs bloqués (D108). */
+export const inThread = (messages: readonly ShownMessage[], thread: ThreadKey, me: string | null, blocked: readonly string[]) =>
+  messages.filter((m) => threadOf(m, me) === thread && !(m.senderMembershipId && blocked.includes(m.senderMembershipId)));
+
+/** Objectif du bandeau (D163) : la phase en cours de la dernière mission reçue, sinon le dernier ordre reçu. */
+export function objectiveOf(missions: readonly Mission[], orders: readonly Order[], me: string | null, tabs: readonly string[]): { text: string; thread: ThreadKey } | null {
+  const mission = missions.filter(missionOpen).sort((a, b) => Date.parse(a.assignedAt ?? '') - Date.parse(b.assignedAt ?? '')).at(-1);
+  if (mission) return { text: currentPhase(mission)?.text ?? mission.title, thread: missionThread(mission) };
+  const order = orders.filter((o) => o.kind === 'order' && o.recipients.some((r) => r.membershipId === me)).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)).at(-1);
+  return order ? { text: order.body, thread: threadOfOrder(order, me, tabs) } : null;
 }
 
 export interface OrderGroup {

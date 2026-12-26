@@ -168,7 +168,7 @@ web/src
   console/            Console orga (§3, D118) : ConsoleLayout (cadre), GameNav (menu), GameHead (avancement), cover (photo de partie),
                       GeneralTab, LiveTab… ; mode-ui (pièces communes des réglages de modes, D119) ; styles dans console.css
   invites/            InvitePanel : générer, afficher plein écran, imprimer, révoquer (console ET téléphone)
-  player/             App joueur (§4) ; StatusStrip : bandeau d'état du téléphone couché (D134)
+  player/             App joueur (§4) ; StatusStrip : bandeau d'état du téléphone couché (D134) ; HudBars : disposition en bandeaux (D163) ; OrgaAlertPanel
   map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx, liveLayer.ts
   live/               temps réel client : useLiveGame (socket), reducer (pur), features
                       (symboles à dessiner, BLUFOR/REDFOR, repli), symbolImage (milsymbol → canvas)
@@ -332,6 +332,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   ne pas lui donner de position propre hors de cette règle.
 - **Téléphone couché** (D134) : le haut de l'écran est pris par `.status-strip` ; un élément posé en haut de `.map-pane` se décale de
   `var(--strip-h)` (fin de map/map.css). `.map-hud` y reste dans la page, seulement caché (PerkBar mesure sa hauteur).
+- **Deux dispositions de l'écran joueur** (D163) : un bouton ajouté à `.map-controls` s'ajoute aussi à `HudTop` ou `HudBottom` (PlayerMapPage). Avec `.bars`,
+  `.map-pane` est réduite entre les bandeaux et sans `transform` ; un voile qui couvre la carte rejoint `.tactical-map-layer` et `.jam-static` dans la règle de map.css.
 - **Transparence** (D113) : dans l'écran joueur, les fenêtres redéfinissent `--bg-panel`, `--bg-raised`, `--line`, `--text`, `--gold`
   (fin de map/map.css). Un nouvel élément posé sur la carte du téléphone, sous les fenêtres, doit se cacher avec elles ; une alerte reste pleine.
 - **Textes sur la carte** : les fonds sont raster, sans glyphes. Les libellés

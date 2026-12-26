@@ -27,29 +27,59 @@ function Clock() {
   return <span className="data">{time}</span>;
 }
 
-type Light = 'ok' | 'wait' | 'bad';
+type Light = 'ok' | 'wait' | 'bad' | 'off';
 
 /** Voyant : icône et pastille. Toucher dit en toutes lettres ce que la couleur résume. */
-function Lamp({ icon, light, text, onTap }: { icon: ReactNode; light: Light; text: string; onTap: () => void }) {
+export function Lamp({ icon, light, text, onTap }: { icon: ReactNode; light: Light; text: string; onTap: () => void }) {
   return (
-    <button className="strip-lamp" aria-label={text} title={text} onClick={onTap}>
+    <button className={`strip-lamp ${light}`} aria-label={text} title={text} onClick={onTap}>
       {icon}
       <span className={`strip-dot ${light}`} />
     </button>
   );
 }
 
-function Plug({ state, waiting = 0, onSay }: { state: Connection | 'checking'; waiting?: number; onSay: (text: string) => void }) {
+interface PlugProps {
+  waiting?: number;
+  onSay: (text: string) => void;
+  icon?: ReactNode;
+  /** Réseau du téléphone (« 5G »), ajouté au texte. */
+  network?: string | null;
+}
+
+function Plug({ state, waiting = 0, onSay, icon = <Icon name="plug" size={18} />, network }: PlugProps & { state: Connection | 'checking' }) {
   const { t } = useTranslation();
   const text = [
     state === 'checking' ? t('server.checking') : t(`live.${state}`),
+    network,
     waiting > 0 && t('objects.pendingCount', { count: waiting }),
   ].filter(Boolean).join(' · ');
-  return <Lamp icon={<Icon name="plug" size={18} />} light={state === 'online' ? 'ok' : state === 'offline' ? 'bad' : 'wait'} text={text} onTap={() => onSay(text)} />;
+  return <Lamp icon={icon} light={state === 'online' ? 'ok' : state === 'offline' ? 'bad' : 'wait'} text={text} onTap={() => onSay(text)} />;
 }
 
 /** Carte libre : pas de temps réel, on montre si le serveur répond. */
-const ServerPlug = ({ onSay }: { onSay: (text: string) => void }) => <Plug state={useServerStatus()} onSay={onSay} />;
+const ServerPlug = (props: PlugProps) => <Plug state={useServerStatus()} {...props} />;
+
+export const ConnectionLamp = ({ connection, ...props }: PlugProps & { connection: Connection | null }) => (connection ? <Plug state={connection} {...props} /> : <ServerPlug {...props} />);
+
+/** GPS : le toucher ouvre aussi les réglages quand la position est refusée. */
+export function GpsLamp({ geo, onSay, size = 18 }: { geo: GeoState; onSay: (text: string) => void; size?: number }) {
+  const { t } = useTranslation();
+  const distanceUnit = useSettings((s) => s.distanceUnit);
+  const fix = geo.kind === 'fix' ? geo.fix : null;
+  const gps = fix ? `${t('strip.gps')} ${t('map.accuracy', { d: formatDistance(fix.accuracy, distanceUnit) })}` : geo.kind === 'denied' ? t('map.geoDenied') : geo.kind === 'locating' ? t('map.locating') : t('map.noFix');
+  return (
+    <Lamp
+      icon={<Icon name="satellite" size={size} />}
+      light={fix ? 'ok' : geo.kind === 'locating' ? 'wait' : 'bad'}
+      text={gps}
+      onTap={() => {
+        onSay(gps);
+        if (geo.kind === 'denied') openLocationSettings();
+      }}
+    />
+  );
+}
 
 interface Props {
   battery: BatteryInfo | null;
@@ -75,7 +105,6 @@ export function StatusStrip(props: Props) {
 function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onCoords, onSay }: Props) {
   const { t } = useTranslation();
   const angleUnit = useSettings((s) => s.angleUnit);
-  const distanceUnit = useSettings((s) => s.distanceUnit);
   const hidden = useSettings((s) => s.stripHidden);
   const show = (item: StripItem) => !hidden.includes(item);
   const compass = useCompass(show('azimuth'), economy);
@@ -83,7 +112,6 @@ function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onC
   const fix = geo.kind === 'fix' ? geo.fix : null;
   // Sans boussole : la direction de marche donnée par le GPS.
   const heading = compass.heading ?? fix?.heading ?? null;
-  const gps = fix ? `${t('strip.gps')} ${t('map.accuracy', { d: formatDistance(fix.accuracy, distanceUnit) })}` : geo.kind === 'denied' ? t('map.geoDenied') : geo.kind === 'locating' ? t('map.locating') : t('map.noFix');
   const level = battery && Math.round(battery.level * 100);
   const azimuth = heading === null ? '—' : <><strong>{cardinal(heading)}</strong> {formatBearing(heading, angleUnit)}</>;
   return (
@@ -109,16 +137,8 @@ function Strip({ battery, economy, geo, connection, waiting, meshOn, coords, onC
       <div className="strip-side strip-end">
         {show('network') && network && <span className="strip-net">{t(`strip.net.${network}`, { defaultValue: network })}</span>}
         {show('mesh') && meshOn && <Lamp icon={<MeshLogo size={20} />} light="ok" text={t('strip.mesh')} onTap={() => onSay(t('strip.mesh'))} />}
-        {show('gps') && <Lamp
-          icon={<Icon name="satellite" size={18} />}
-          light={fix ? 'ok' : geo.kind === 'locating' ? 'wait' : 'bad'}
-          text={gps}
-          onTap={() => {
-            onSay(gps);
-            if (geo.kind === 'denied') openLocationSettings();
-          }}
-        />}
-        {!show('server') ? null : connection ? <Plug state={connection} waiting={waiting} onSay={onSay} /> : <ServerPlug onSay={onSay} />}
+        {show('gps') && <GpsLamp geo={geo} onSay={onSay} />}
+        {show('server') && <ConnectionLamp connection={connection} waiting={waiting} onSay={onSay} />}
         {show('clock') && <Clock />}
       </div>
     </div>

@@ -6,6 +6,7 @@ import {
   canSendOrder,
   channelOrderRecipients,
   isInSubtree,
+  isOrgaAlert,
   LEVEL,
   REMOVED_MESSAGE_BODY,
   cleanText,
@@ -150,8 +151,8 @@ export class ChatService {
     }
     const verdict = canSendMessage(actor, input.channel);
     if (!verdict.ok) throw forbidden(REASONS[verdict.reason]);
-    // Brouilleur adverse qui coupe le chat (§5.2, option orga).
-    if (actor.kind === 'member' && !actor.marshal && (await this.app.perks.chatJammed(gameId, actor.membershipId, actor.teamId))) {
+    // Brouilleur adverse qui coupe le chat (§5.2, option orga) ; une alerte à l'orga passe toujours (D163).
+    if (actor.kind === 'member' && !isOrgaAlert(input) && !actor.marshal && (await this.app.perks.chatJammed(gameId, actor.membershipId, actor.teamId))) {
       throw new HttpError(409, 'JAMMED', 'Brouillage : impossible d\'émettre depuis cette zone.');
     }
 

@@ -113,6 +113,14 @@ export function SettingsGroups({ prefix = '', position = null }: { prefix?: stri
 
       <SettingsGroup title={t('mapSettings.groups.map')}>
         <div className="field">
+          <label htmlFor={`${prefix}layout`}>{t('mapSettings.layout')}</label>
+          <select id={`${prefix}layout`} value={settings.mapLayout} onChange={(e) => settings.set({ mapLayout: e.target.value as 'side' | 'bars' })}>
+            <option value="side">{t('mapSettings.layouts.side')}</option>
+            <option value="bars">{t('mapSettings.layouts.bars')}</option>
+          </select>
+          <span className="hint">{t('mapSettings.layoutHint')}</span>
+        </div>
+        <div className="field">
           <label htmlFor={`${prefix}grid`}>{t('mapSettings.grid')}</label>
           <select id={`${prefix}grid`} value={settings.gridFormat} onChange={(e) => settings.set({ gridFormat: e.target.value as 'mgrs' | 'dd' })}>
             <option value="mgrs">{t('mapSettings.gridFormats.mgrs')}</option>

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../ui/Icon';
 import { PLAYER_STATUSES, type PlayerStatus } from '@bse/shared';
 
 const ICON: Record<PlayerStatus, string> = { alive: '●', hit: '✕', medic: '✚', out: '–' };
 
-/** Gros boutons de statut (§4.4) : utilisables avec des gants, en courant. */
-export function StatusPicker({ status, onChange }: { status: PlayerStatus; onChange: (s: PlayerStatus) => void }) {
+/** Gros boutons de statut (§4.4) : utilisables avec des gants, en courant. `compact` : le symbole seul, dans le bandeau du bas (D163). */
+export function StatusPicker({ status, onChange, compact = false }: { status: PlayerStatus; compact?: boolean; onChange: (s: PlayerStatus) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -16,7 +17,7 @@ export function StatusPicker({ status, onChange }: { status: PlayerStatus; onCha
         aria-label={`${t('playerStatus.change')} : ${t(`playerStatus.${status}`)}`}
         onClick={() => setOpen((o) => !o)}
       >
-        <span aria-hidden>{ICON[status]}</span> {t(`playerStatus.${status}`)}
+        <span aria-hidden>{compact && status === 'alive' ? <Icon name="pulse" size={28} /> : ICON[status]}</span>{!compact && ` ${t(`playerStatus.${status}`)}`}
       </button>
       {open && (
         <div className="status-menu" role="menu">
