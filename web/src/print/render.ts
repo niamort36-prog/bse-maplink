@@ -2,6 +2,7 @@ import { Map as MlMap, type GeoJSONSource, type StyleSpecification } from 'mapli
 import geomagnetism from 'geomagnetism';
 import type { TFunction } from 'i18next';
 import bseLogo from '../app/assets/bse-logo.png';
+import { RELIEF_LAYER } from '../map/basemaps';
 import { toMils, type AngleUnit, type DistanceUnit } from '../objects/geometry';
 import type { ShownObject } from '../objects/outbox';
 import { objectImageKey, renderObjectImage } from '../objects/render';
@@ -277,7 +278,7 @@ async function composePage(job: PrintJob, layout: Layout, sheet: Sheet, index: n
   ctx.strokeRect(x0, by, quarter * 4, 1.5);
   for (const i of [0, 2, 4]) text(`${((length * i) / 4).toLocaleString(job.language)}${i === 4 ? ` ${unitName}` : ''}`, x0 + i * quarter, by - 1, 2.5, { ...mono, align: i ? 'center' : 'left' });
   text(t('print.check', { mm: (Math.round(quarter * 40) / 10).toLocaleString(job.language) }), x0, y + 27, 2.5, { color: GREY, max: info });
-  const credits = [...new Set(Object.values(job.map.getStyle().sources).flatMap((s) => ('attribution' in s && s.type === 'raster' && s.attribution ? [s.attribution.replace(/<[^>]+>/g, '')] : [])))];
+  const credits = [...new Set(Object.entries(job.map.getStyle().sources).flatMap(([id, s]) => ('attribution' in s && (s.type === 'raster' || id === RELIEF_LAYER) && s.attribution ? [s.attribution.replace(/<[^>]+>/g, '')] : [])))];
   text(`${t('print.sources')} ${credits.join(' · ')}`, x0, y + 30.6, 2.5, { color: GREY, max: info });
 
   // Les trois nords ; le nord géographique est en haut de la feuille.

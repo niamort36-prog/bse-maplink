@@ -429,6 +429,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <tr><td><span class="sym">✣</span> « Boussole »</td><td>Une rose des caps sur la carte, en degrés et en millièmes.</td></tr>
     <tr><td><span class="sym">#</span> « Grille MGRS » ou « Grille en degrés »</td><td>Le carroyage militaire, pour annoncer une position à la radio, ou une grille en degrés décimaux : au choix dans les réglages (<span class="ui">« Grille »</span>).</td></tr>
     <tr><td><span class="sym">△</span> « Relief 3D »</td><td>La carte en relief : inclinez-la à deux doigts pour lire talus, ravins et crêtes.</td></tr>
+    <tr><td><span class="sym">◭</span> « Relief en couleur »</td><td>Les altitudes en couleur sur le fond choisi, du bleu (bas) au brun (haut) : creux, buttes et pentes se voient d'un coup d'œil. Les couleurs s'ajustent à la zone affichée ; l'altitude des deux extrêmes est écrite sous le bouton.</td></tr>
     <tr><td><span class="sym">⛉</span> « Unités affichées »</td><td><span class="ui">« Tout »</span> (chacun son symbole de près, l'escouade en dézoomant), <span class="ui">« Groupes seulement »</span> (un symbole par unité à tout zoom, plus de joueurs isolés) ou <span class="ui">« Sections seulement »</span> (groupes et équipes de feu remontent à leur section) ; décocher une unité la masque avec ses sous-unités ; <span class="ui">« Tout réafficher »</span> annule. Affichage de l'appareil seulement.</td></tr>
     <tr><td><span class="sym">⤓</span> « Carte hors ligne »</td><td>Télécharger le terrain pour jouer sans réseau (chapitre 19).</td></tr>
   </table>
@@ -455,9 +456,10 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <figure><img src="img/tel-bandeaux.jpg" alt=""><figcaption>Téléphone couché, messages affichés sur la carte</figcaption></figure>
   <ul>
     <li><b>En haut</b> : GPS, réseau et Meshtastic (vert : tout va bien ; ambre : en cours ; rouge : coupé ; pâle : module non relié), coordonnées, azimut visé (sans boussole : celui du haut de la carte), échelle, puis ma position, nord en haut, boussole, fond de carte et grille, réglages.</li>
-    <li><b>En bas</b> : votre statut, votre nom (touchez-le pour ouvrir le menu ☰), l'objectif actuel (phase en cours de votre dernière mission, sinon dernier ordre reçu), puis messages, ORBAT, sandbox, économie et alerte à l'orga. Dans un sandbox, le crayon doré y ouvre le plan, les invités et les autorisations.</li>
+    <li><b>En bas</b> : votre statut, votre nom (touchez-le pour ouvrir le menu ☰), l'objectif actuel (phase en cours de votre dernière mission, sinon dernier ordre reçu), puis messages, ORBAT, sandbox, perks, économie et alerte à l'orga. Perks et économie n'apparaissent que si la partie en a. Dans un sandbox, le crayon doré y ouvre le plan, les invités et les autorisations.</li>
     <li><b>Messages</b> : le bouton affiche ou cache les derniers messages d'un canal sur la carte, avec une ligne pour répondre. Touchez une bulle pour ouvrir la fenêtre complète.</li>
-    <li><b>Économie</b> : points de l'équipe, prix des perks et ce qu'il en reste. On les lance toujours par appui long sur la carte.</li>
+    <li><b>Perks</b> (étoile) : choisissez un perk, puis touchez la carte à l'endroit visé ; il part aussitôt. <span class="ui">« Annuler »</span> renonce.</li>
+    <li><b>Économie</b> : points de l'équipe, prix des perks et ce qu'il en reste.</li>
     <li><b><span class="ui">« Alerter l'orga »</span></b> : blessé réel, danger, triche ou autre, avec votre position. L'orga la voit en rouge en haut de l'onglet « Direct », jusqu'à <span class="ui">« Traité »</span>. Pour une urgence vitale, appelez d'abord le 112.</li>
     <li>Téléphone debout, ou vidéo d'un drone ouverte : les boutons à droite reviennent.</li>
   </ul>
@@ -681,7 +683,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
   <p class="lead">Des capacités accordées à votre équipe par l'orga, en nombre limité, parfois réservées à certains grades.</p>
   <h2>Lancer un perk</h2>
   <ol class="steps">
-    <li>Partie en cours : appui long là où le perk doit agir → <span class="ui">« Perks »</span>.</li>
+    <li>Partie en cours : appui long là où le perk doit agir → <span class="ui">« Perks »</span>. Avec les bandeaux haut et bas : bouton étoile, choisissez le perk, puis touchez la carte.</li>
     <li>Choisissez le perk : il est lancé (<span class="ui">« Drone lancé. »</span>).</li>
     <li>Un compte à rebours apparaît tout en haut de l'écran : <span class="ui">« arrive dans … »</span>, puis la durée restante. Téléphone en portrait : les pastilles se rangent sous l'encadré de votre indicatif ; pour qu'elles prennent moins de place, activez « Réduire les infos de jeu » (chapitre 8). Touchez la pastille pour centrer la carte sur le perk.</li>
   </ol>
@@ -946,7 +948,7 @@ figcaption { font: 500 7.5pt 'JetBrains Mono', monospace; color: var(--dim); mar
     <li><b>Perks en cours</b> : la liste avec leur phase (en route, actif, brouillé) et <span class="ui">« Arrêter »</span>.</li>
     <li><b>Anomalie GPS</b> : un saut de position impossible est signalé et ignoré.</li>
     <li>La roue (clic droit) marche comme chez le joueur. Les marqueurs de l'orga se partagent à <span class="ui">« Toutes les équipes »</span>, à une équipe, ou <span class="ui">« Orgas seulement »</span>.</li>
-    <li><span class="ui">« Relief 3D »</span> est en haut de la carte.</li>
+    <li><span class="ui">« Relief 3D »</span> et <span class="ui">« Relief en couleur »</span> sont en haut de la carte.</li>
   </ul>
 </section>
 

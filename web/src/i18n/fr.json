@@ -243,6 +243,8 @@
     "accuracy": "± {{d}}",
     "terrain3d": "Relief 3D",
     "terrain3dHint": "Fond de carte en relief : inclinez la carte en glissant deux doigts vers le haut ou le bas (clic droit glissé à la souris).",
+    "colorRelief": "Relief en couleur",
+    "colorReliefHint": "Altitudes en couleur, du bleu (bas) au brun (haut). Les couleurs s'ajustent à la zone affichée.",
     "follow": "Me suivre (recentrer en continu)",
     "followStop": "Arrêter le suivi"
   },
@@ -838,6 +840,11 @@
     "jammedShort": "signal perdu",
     "signalLost": "Signal perdu : votre drone est brouillé.",
     "launched": "{{name}} lancé.",
+    "pick": "Choisissez un perk, puis touchez la carte à l'endroit visé.",
+    "aim": "{{name}} : touchez la carte à l'endroit visé.",
+    "busy": "Terminez d'abord le tracé ou la mesure en cours.",
+    "notAllowed": "réservé à d'autres grades",
+    "notRunning": "Les perks se lancent quand la partie est en cours.",
     "running": "Perks en cours",
     "stop": "Arrêter",
     "phase": {
@@ -878,6 +885,7 @@
     "intercepted": "Capté : « {{body}} »"
   },
   "offline": {
+    "terrain": "Relief (3D et en couleur)",
     "title": "Carte hors ligne",
     "unsupported": "Ce navigateur ne permet pas de garder la carte hors ligne.",
     "hint": "Téléchargez la zone de jeu avant de partir : la carte restera affichée sans réseau.",
@@ -1405,7 +1413,7 @@
   },
   "hud": {"top": "État et carte", "bottom": "Joueur et outils", "mapAzimuth": "Azimut du haut de la carte", "azimuth": "Azimut visé", "scale": "Échelle : {{d}}", "objective": "OBJ", "objectiveOpen": "Objectif : {{text}}. Ouvrir la discussion", "meshOff": "Module Meshtastic non relié"},
   "bubbles": {"title": "Derniers messages", "channel": "Canal", "all": "Tous les messages", "toggle": "Messages sur la carte"},
-  "economy": {"title": "Économie", "balance": "Points de l'équipe", "left_one": "reste {{count}}", "left_other": "reste {{count}}", "unlimited": "sans limite", "ready": "prêt dans {{t}}", "how": "Pour lancer un perk : appui long sur la carte, puis « Perks ».", "none": "Aucun perk pour votre équipe."},
+  "economy": {"title": "Économie", "balance": "Points de l'équipe", "left_one": "reste {{count}}", "left_other": "reste {{count}}", "unlimited": "sans limite", "ready": "prêt dans {{t}}", "how": "Pour lancer un perk : bouton « Perks » (étoile) du bandeau, ou appui long sur la carte.", "none": "Aucun perk pour votre équipe."},
   "orgaAlert": {"title": "Alerter l'orga", "kinds": {"injury": "Blessé réel", "danger": "Danger", "cheat": "Triche", "other": "Autre"}, "detail": "Précision (facultatif)", "position": "Joindre ma position", "send": "Envoyer l'alerte", "emergency": "Urgence vitale : appelez d'abord le 112.", "sent": "Orga prévenue", "waiting": "Alerte en attente : elle partira dès le retour du réseau.", "console": "Alerte d'un joueur", "done": "Traité"},
   "mapSettings": {
     "mapMessages": "Messages sur la carte",

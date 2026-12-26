@@ -17,8 +17,8 @@ export function OfflineMapPanel({ gameBbox, viewBbox, basemap, onClose }: { game
   const [area, setArea] = useState<'game' | 'view'>(gameBbox ? 'game' : 'view');
   const bbox = area === 'game' ? gameBbox : viewBbox;
   const [ids, setIds] = useState<BasemapId[]>(() => (getBasemap(basemap).offline === false ? ['ign-plan'] : [basemap]));
-  // Relief 3D (D69) : proposé d'office quand il est activé sur la carte.
-  const [terrain, setTerrain] = useState(() => useSettings.getState().terrain3d);
+  // Altitudes du relief 3D (D69) et en couleur (D167) : proposées d'office quand l'un est activé sur la carte.
+  const [terrain, setTerrain] = useState(() => useSettings.getState().terrain3d || useSettings.getState().colorRelief);
   const layerSets = [...ids.map((id) => getBasemap(id).layers), ...(terrain ? [[TERRAIN_LAYER]] : [])];
   const count = bbox ? layerSets.flat().reduce((m, l) => m + countTiles(bbox, MIN_ZOOM, Math.min(maxZoom, l.maxzoom)), 0) : 0;
   const tooBig = count > MAX_OFFLINE_TILES;
@@ -55,7 +55,7 @@ export function OfflineMapPanel({ gameBbox, viewBbox, basemap, onClose }: { game
               </label>
             ))}
             <label>
-              <input type="checkbox" disabled={running} checked={terrain} onChange={() => setTerrain((v) => !v)} /> {t('map.terrain3d')}
+              <input type="checkbox" disabled={running} checked={terrain} onChange={() => setTerrain((v) => !v)} /> {t('offline.terrain')}
             </label>
           </div>
           <label className="field-row">

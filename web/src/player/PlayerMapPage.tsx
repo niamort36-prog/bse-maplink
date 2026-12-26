@@ -109,6 +109,7 @@ import { RefereeAlerts, RefereePanel } from '../referee/RefereePanel';
 import { missionsToAck, useMissions } from '../missions/useMissions';
 import { useMissionIcons, useMissionMarkers } from '../missions/missionMarkers';
 import { pointsOf, useCommand } from '../command/useCommand';
+import { ReliefLegend } from '../map/ReliefLegend';
 import { useStance } from '../stance/useStance';
 import { placeSlots } from '../stance/ghosts';
 import { PlayerWheel } from '../stance/PlayerWheel';
@@ -165,7 +166,7 @@ function PlayerMap() {
   // Suivi GPS : le bouton de position recentre et suit ; un geste sur la carte l'arrête.
   const [follow, setFollow] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | 'sandbox' | 'import' | 'print' | 'economy' | 'alert' | null>(null);
+  const [panel, setPanel] = useState<'chat' | 'orbat' | 'offline' | 'quick' | 'drones' | 'mesh' | 'settings' | 'units' | 'referee' | 'member' | 'sandbox' | 'import' | 'print' | 'economy' | 'perks' | 'alert' | null>(null);
   /** Bandeaux (D163) : derniers messages posés sur la carte, et fil où ouvrir la fenêtre complète. */
   const [bubbles, setBubbles] = useState(false);
   const [thread, setThread] = useState<ThreadKey | undefined>();
@@ -212,6 +213,8 @@ function PlayerMap() {
     };
   }, [map, viewOf, sandbox]);
   const [measureFrom, setMeasureFrom] = useState<LonLat | null>(null);
+  /** Perk choisi dans le bandeau (D167) : le prochain toucher de la carte le lance là. */
+  const [aiming, setAiming] = useState<string | null>(null);
   // Cheminement par points de passage : repris à l'ouverture s'il en reste un pour cette partie.
   const [route, setRoute] = useState<{ start: LonLat | null } | null>(() => (profile && loadRoute(profile.game.id) ? { start: null } : null));
   const [routePlanning, setRoutePlanning] = useState(false);
@@ -376,15 +379,20 @@ function PlayerMap() {
   const onToolsBusy = useCallback((busy: boolean) => void (toolsBusy.current = busy), []);
   const pickMember = (p: { x: number; y: number }) =>
     map && profile && !flagAt(map, p) ? memberAt(map, p, fix ? { id: profile.membershipId, at: [fix.lon, fix.lat] } : null) : null;
-  const tapRef = useRef<(p: { x: number; y: number }) => void>(() => {});
-  tapRef.current = (p) => {
+  type Tap = { point: { x: number; y: number }; lngLat: { lng: number; lat: number } };
+  const tapRef = useRef<(e: Tap) => void>(() => {});
+  tapRef.current = ({ point: p, lngLat }) => {
+    if (aimed) {
+      setAiming(null);
+      return launchPerk(aimed.id, [lngLat.lng, lngLat.lat]);
+    }
     const id = toolsBusy.current || measureFrom || routePlanning ? null : pickMember(p);
     const rect = map?.getContainer().getBoundingClientRect();
     if (id && rect) setWheel({ id, x: p.x + rect.left, y: p.y + rect.top });
   };
   useEffect(() => {
     if (!map) return;
-    const click = (e: { point: { x: number; y: number } }) => tapRef.current(e.point);
+    const click = (e: Tap) => tapRef.current(e);
     map.on('click', click);
     return () => {
       map.off('click', click);
@@ -532,6 +540,7 @@ function PlayerMap() {
     [profile?.team?.id, profile?.team?.name],
   );
   const selectFlag = (id: string) => {
+    if (aimed) return;
     setMenuOpen(false);
     setPanel(null);
     setFlagId(id);
@@ -595,6 +604,20 @@ function PlayerMap() {
     (!!escort.state?.enabled || (!!flags.score?.enabled && flags.flags.length > 0) || flags.captures.some((c) => c.paused === null) || !!openFlag);
   const clockNow = useClock(needClock);
   const now = Math.max(perks.now, clockNow);
+  // Perks de carte de mon équipe : roue, bandeau (D167) et économie.
+  const offers: PerkOffer[] = !profile || profile.game.quick ? [] : perks.grants.filter((g) => !FLAG_PERKS.includes(g.perkId)).map((g) => {
+    const left = g.uses === null ? null : g.uses - g.used;
+    const wait = g.readyAt ? Math.max(0, Date.parse(g.readyAt) - now) : 0;
+    const cost = myPoints !== null ? (command.state?.costs[g.perkId] ?? 0) : null;
+    const allowed = g.allowedLevels.includes(profile.level);
+    return { id: g.perkId, left, wait, cost, allowed, ready: allowed && left !== 0 && wait === 0 && gameStatus === 'running' && (cost === null || myPoints! >= cost) };
+  });
+  const aimed = offers.find((o) => o.id === aiming && o.ready) ?? null;
+  const launchPerk = (id: string, at: LonLat) =>
+    void perks.launch(id, at).then(
+      () => flash(t('perks.launched', { name: t(`perks.ids.${id}`) })),
+      (err: unknown) => flash(errorMessage(err, t, i18n.language)),
+    );
   const banner =
     gameStatus === 'paused' ? t('live.paused') : gameStatus === 'ended' || gameStatus === 'archived' ? t(sandbox ? 'sandbox.closed' : 'live.ended') : gameStatus === 'open' || gameStatus === 'draft' ? t('live.notRunning') : null;
 
@@ -720,17 +743,11 @@ function PlayerMap() {
   );
   const meshOn = useMeshState((s) => s.status === 'on');
   const shownDrones = jammed ? [] : drones.drones;
-  useDronesLayer(map, shownDrones, { stale: t('drones.lostShort'), live: t('drones.liveShort') }, setWatching);
+  useDronesLayer(map, shownDrones, { stale: t('drones.lostShort'), live: t('drones.liveShort') }, (id) => !aimed && setWatching(id));
   const wantBars = useBars();
   const watched = watching ? (shownDrones.find((d) => d.id === watching) ?? null) : null;
   // Vidéo de drone : la moitié de l'écran ne suffit pas aux bandeaux.
   const bars = wantBars && !watched;
-  const offers: PerkOffer[] = profile?.game.quick ? [] : perks.grants.filter((g) => !FLAG_PERKS.includes(g.perkId)).map((g) => ({
-    id: g.perkId,
-    left: g.uses === null ? null : g.uses - g.used,
-    wait: g.readyAt ? Math.max(0, Date.parse(g.readyAt) - now) : 0,
-    cost: myPoints !== null ? (command.state?.costs[g.perkId] ?? 0) : null,
-  }));
   const toRead = chat.unread.total + missionAcks + chat.toAck.length;
   const chatMe = profile && { membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick };
   const objective = bars && chatMe && !marshal ? objectiveOf(missions.missions, chat.orders, chatMe.membershipId, playerChannels(chatMe)) : null;
@@ -801,7 +818,7 @@ function PlayerMap() {
           myPosition={myPosition}
           teammates={teammates}
           hasUnit={profile.unit !== null}
-          paused={measureFrom !== null || (route !== null && routePlanning)}
+          paused={aimed !== null || measureFrom !== null || (route !== null && routePlanning)}
           onPressFeature={(p) => {
             const id = map && profile ? flagAt(map, p) : null;
             if (id) selectFlag(id);
@@ -821,20 +838,13 @@ function PlayerMap() {
             setMeasureFrom(null);
             setRoute({ start: at });
           }}
-          perks={profile.game.quick ? undefined : offers.map(({ id, left, wait, cost }) => {
-            const allowed = perks.grants.find((g) => g.perkId === id)!.allowedLevels.includes(profile.level);
-            return {
+          perks={profile.game.quick ? undefined : offers.map(({ id, left, wait, cost, ready }) => ({
               id,
               icon: <Icon name={perkIcon(id)} />,
               label: `${t(`perks.ids.${id}`)}${wait > 0 ? ` ${mmss(wait)}` : left !== null ? ` (${left})` : ''}${cost !== null ? ` · ${t('command.cost', { n: cost })}` : ''}`,
-              disabled: !allowed || left === 0 || wait > 0 || gameStatus !== 'running' || (cost !== null && myPoints! < cost),
-              onLaunch: (at) =>
-                void perks.launch(id, at).then(
-                  () => flash(t('perks.launched', { name: t(`perks.ids.${id}`) })),
-                  (err: unknown) => flash(errorMessage(err, t, i18n.language)),
-                ),
-            };
-          })}
+              disabled: !ready,
+              onLaunch: (at) => launchPerk(id, at),
+            }))}
           onTrack={off.has('bloodhound') ? undefined : (o) => setTrack({ kind: 'object', id: o.id, name: o.label || t(`objects.kind.${o.kind}`) })}
           onSight={off.has('lineOfSight') ? undefined : (at, name) => {
             setPanel(null);
@@ -1016,14 +1026,35 @@ function PlayerMap() {
           {profile?.team && !profile.game.parentId && <HudButton icon="orbat" label={t('orbat.open')} open={panel === 'orbat'} onClick={() => toggle('orbat')} />}
           {sandbox && <HudButton icon="pencil" className="hud-sandbox" label={t('sandbox.open')} open={panel === 'sandbox'} onClick={() => toggle('sandbox')} />}
           {openSandbox && <HudButton icon="tactics" label={t('sandbox.title')} open={panel === 'sandbox'} onClick={openSandbox} />}
-          {(myPoints !== null || offers.length > 0) && <HudButton icon="coin" label={t('economy.title')} open={panel === 'economy'} onClick={() => toggle('economy')} />}
+          {offers.length > 0 && <HudButton icon="perks" label={t('perks.title')} open={panel === 'perks' || aimed !== null} onClick={() => { setAiming(null); toggle('perks'); }} />}
+          {myPoints !== null && <HudButton icon="coin" label={t('economy.title')} open={panel === 'economy'} onClick={() => toggle('economy')} />}
           {canAlert && <HudButton icon="alert" className="hud-alert" label={t('orgaAlert.title')} open={panel === 'alert'} onClick={() => toggle('alert')} />}
         </HudBottom>
       )}
       {shownOnMap && profile && chatMe && (
         <ChatBubbles chat={meshChat} gameId={profile.game.id} me={chatMe} canWrite={canWrite} onOpen={openThread} onLocate={locate} />
       )}
-      {panel === 'economy' && profile && <EconomyPanel points={myPoints} perks={offers} onClose={() => setPanel(null)} />}
+      {panel === 'economy' && profile && <EconomyPanel points={myPoints} perks={offers} running={gameStatus === 'running'} onClose={() => setPanel(null)} />}
+      {panel === 'perks' && profile && (
+        <EconomyPanel
+          points={myPoints}
+          perks={offers}
+          running={gameStatus === 'running'}
+          onPick={(id) => {
+            setPanel(null);
+            // Le même toucher poserait aussi un point du tracé.
+            if (toolsBusy.current || measureFrom || routePlanning) return flash(t('perks.busy'));
+            setAiming(id);
+          }}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {aimed && (
+        <div className="draw-bar aim-bar" role="status">
+          <span className="hint"><Icon name={perkIcon(aimed.id)} /> {t('perks.aim', { name: t(`perks.ids.${aimed.id}`) })}</span>
+          <button className="btn" onClick={() => setAiming(null)}>{t('common.cancel')}</button>
+        </div>
+      )}
       {panel === 'alert' && profile && (
         <OrgaAlertPanel
           hasPosition={!!myPosition}
@@ -1384,6 +1415,17 @@ function PlayerMap() {
           >
             △ {t('map.terrain3d')}
           </button>
+          <button
+            role="menuitemcheckbox"
+            aria-checked={settings.colorRelief}
+            aria-pressed={settings.colorRelief}
+            className="btn"
+            title={t('map.colorReliefHint')}
+            onClick={() => settings.set({ colorRelief: !settings.colorRelief })}
+          >
+            ◭ {t('map.colorRelief')}
+          </button>
+          {settings.colorRelief && <ReliefLegend />}
           <hr className="layer-sep" />
           <button
             role="menuitem"

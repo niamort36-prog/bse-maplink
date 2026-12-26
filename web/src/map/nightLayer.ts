@@ -52,9 +52,9 @@ function nightLayer(red: number): maplibregl.CustomLayerInterface {
   };
 }
 
-/** Première couche métier (donc hors fond, ombrage et images superposées). */
+/** Première couche métier (donc hors fond, relief en couleur et images superposées). */
 export function firstBusinessLayer(map: maplibregl.Map): string | undefined {
-  return map.getStyle().layers.find((l) => l.type !== 'background' && l.type !== 'raster' && l.type !== 'hillshade')?.id;
+  return map.getStyle().layers.find((l) => l.type !== 'background' && l.type !== 'raster' && l.type !== 'color-relief')?.id;
 }
 
 export function applyNight(map: maplibregl.Map, on: boolean, basemap: BasemapId) {

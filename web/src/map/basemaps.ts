@@ -1,5 +1,5 @@
 import type { BasemapId } from '@bse/shared';
-import type { StyleSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import { tileSourceUrl } from '../offline/tiles';
 
 /**
@@ -85,12 +85,20 @@ export const TERRAIN_LAYER: RasterLayerDef = {
 export const TERRAIN_EXAGGERATION = 1.5;
 export const TERRAIN_SOURCE = 'terrain-dem';
 
+/** Relief en couleur (D167), sur le fond choisi : du bleu (bas) au brun (haut). Source à part, comme MapLibre le demande quand la 3D est active. */
+export const RELIEF_LAYER = 'basemap-relief-color';
+export const RELIEF_COLORS = ['#2C7FB8', '#41B6A6', '#8FD07A', '#F7E27A', '#E8A04A', '#8C4A2A'] as const;
+export type ReliefRange = [low: number, high: number];
+export const reliefColor = ([low, high]: ReliefRange) =>
+  ['interpolate', ['linear'], ['elevation'], ...RELIEF_COLORS.flatMap((c, i) => [low + ((high - low) * i) / (RELIEF_COLORS.length - 1), c])] as unknown as ExpressionSpecification;
+
 /**
  * Style MapLibre complet pour un fond donné. Les couches métier viennent par-dessus.
  * `viaProtocol` : tuiles demandées par le protocole hors ligne de l'app iPhone (D67).
  * `terrain` : fond drapé sur le relief en 3D (D69).
+ * `relief` : altitudes aux deux bouts de la palette du relief en couleur (D167) ; null : sans.
  */
-export function basemapStyle(id: BasemapId, viaProtocol = false, terrain = false): StyleSpecification {
+export function basemapStyle(id: BasemapId, viaProtocol = false, terrain = false, relief: ReliefRange | null = null): StyleSpecification {
   const basemap = getBasemap(id);
   const style: StyleSpecification = {
     version: 8,
@@ -113,15 +121,20 @@ export function basemapStyle(id: BasemapId, viaProtocol = false, terrain = false
       paint: layer.opacity !== undefined ? { 'raster-opacity': layer.opacity } : {},
     });
   }
+  const dem = {
+    type: 'raster-dem' as const,
+    tiles: [tileSourceUrl(TERRAIN_LAYER.tiles, viaProtocol)],
+    encoding: 'terrarium' as const,
+    tileSize: 256,
+    maxzoom: TERRAIN_LAYER.maxzoom,
+    attribution: TERRAIN_LAYER.attribution,
+  };
+  if (relief) {
+    style.sources[RELIEF_LAYER] = dem;
+    style.layers.push({ id: RELIEF_LAYER, type: 'color-relief', source: RELIEF_LAYER, paint: { 'color-relief-opacity': 0.55, 'color-relief-color': reliefColor(relief) } });
+  }
   if (terrain) {
-    style.sources[TERRAIN_SOURCE] = {
-      type: 'raster-dem',
-      tiles: [tileSourceUrl(TERRAIN_LAYER.tiles, viaProtocol)],
-      encoding: 'terrarium',
-      tileSize: 256,
-      maxzoom: TERRAIN_LAYER.maxzoom,
-      attribution: TERRAIN_LAYER.attribution,
-    };
+    style.sources[TERRAIN_SOURCE] = dem;
     // Pas de `style.terrain` ici : après un setStyle, il resterait branché sur l'ancienne
     // source (taches noires). TacticalMap l'active par setTerrain une fois le style chargé.
     // Ciel au-dessus de l'horizon quand la carte est inclinée.

@@ -243,6 +243,8 @@
     "accuracy": "± {{d}}",
     "terrain3d": "3D terrain",
     "terrain3dHint": "Base map in relief: tilt the map by sliding two fingers up or down (right-click drag with a mouse).",
+    "colorRelief": "Colour terrain",
+    "colorReliefHint": "Heights in colour, from blue (low) to brown (high). Colours adjust to the area on screen.",
     "follow": "Follow me (keep centred)",
     "followStop": "Stop following"
   },
@@ -838,6 +840,11 @@
     "jammedShort": "signal lost",
     "signalLost": "Signal lost: your drone is jammed.",
     "launched": "{{name}} launched.",
+    "pick": "Choose a perk, then tap the target point on the map.",
+    "aim": "{{name}}: tap the target point on the map.",
+    "busy": "Finish the current drawing or measurement first.",
+    "notAllowed": "for other ranks only",
+    "notRunning": "Perks can be launched once the game is running.",
     "running": "Running perks",
     "stop": "Stop",
     "phase": {
@@ -878,6 +885,7 @@
     "intercepted": "Intercepted: “{{body}}”"
   },
   "offline": {
+    "terrain": "Terrain (3D and colour)",
     "title": "Offline map",
     "unsupported": "This browser cannot keep the map offline.",
     "hint": "Download the play area before heading out: the map will stay visible without network.",
@@ -1405,7 +1413,7 @@
   },
   "hud": {"top": "Status and map", "bottom": "Player and tools", "mapAzimuth": "Azimuth of the top of the map", "azimuth": "Aimed azimuth", "scale": "Scale: {{d}}", "objective": "OBJ", "objectiveOpen": "Objective: {{text}}. Open the conversation", "meshOff": "Meshtastic module not connected"},
   "bubbles": {"title": "Latest messages", "channel": "Channel", "all": "All messages", "toggle": "Messages on the map"},
-  "economy": {"title": "Economy", "balance": "Team points", "left_one": "{{count}} left", "left_other": "{{count}} left", "unlimited": "no limit", "ready": "ready in {{t}}", "how": "To launch a perk: long press on the map, then “Perks”.", "none": "No perk for your team."},
+  "economy": {"title": "Economy", "balance": "Team points", "left_one": "{{count}} left", "left_other": "{{count}} left", "unlimited": "no limit", "ready": "ready in {{t}}", "how": "To launch a perk: “Perks” button (star) in the bar, or long press on the map.", "none": "No perk for your team."},
   "orgaAlert": {"title": "Alert the organisers", "kinds": {"injury": "Real injury", "danger": "Danger", "cheat": "Cheating", "other": "Other"}, "detail": "Details (optional)", "position": "Attach my position", "send": "Send the alert", "emergency": "Life-threatening emergency: call 112 first.", "sent": "Organisers alerted", "waiting": "Alert waiting: it will leave as soon as the network is back.", "console": "Player's alert", "done": "Handled"},
   "mapSettings": {
     "mapMessages": "Messages on the map",

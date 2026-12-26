@@ -340,6 +340,8 @@
 .stance-text .dim { font-size: 0.85rem; }
 .perk-chip.stance-chip { border-color: var(--gold); }
 .perk-chip.stance-chip.in-place { border-color: #4CAF6E; }
+.relief-legend { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; white-space: nowrap; }
+.relief-legend i { flex: 1; height: 10px; min-width: 40px; border-radius: 2px; }
 .layer-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 .coords-button { color: inherit; text-align: left; padding: 0; }
 .player-panel.measure-panel { right: auto; width: min(420px, calc(100vw - 24px)); max-height: 50vh; padding: 0.6rem 0.8rem; }
@@ -501,8 +503,10 @@
 }
 
 /* Relief 3D (D69) sur les cartes de la console : en haut à droite, au-dessus de la carte. */
-.map-3d-toggle { position: absolute; top: 10px; right: 10px; z-index: 5; min-height: 36px; padding: 0 0.75rem; background: var(--bg-panel); }
-.map-3d-toggle[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.map-3d-toggle { position: absolute; top: 10px; right: 10px; z-index: 5; display: grid; gap: 6px; }
+@media (max-width: 600px) { .map-3d-toggle { top: 90px; } }
+.map-3d-toggle .btn { min-height: 36px; padding: 0 0.75rem; background: var(--bg-panel); }
+.map-3d-toggle .btn[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
 /* Capture de drapeau avec délai (D72) : barre de chargement, dorée en pause. */
 .capture-bar { height: 10px; background: rgba(255,255,255,0.08); border: 1px solid var(--line, #2A3333); border-radius: 5px; overflow: hidden; }
 .capture-bar > span { display: block; height: 100%; background: #4DA3FF; transition: width 0.5s linear; }
@@ -785,6 +789,10 @@
 .hud-bar svg { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); }
 .hud-btn strong { font: 700 1.5rem/1 var(--font-nav); }
 .hud-btn:is([aria-pressed='true'], [aria-expanded='true']) { color: var(--gold); }
+/* Perk choisi, à lancer d'un toucher (D167) : consigne et « Annuler » sur une ligne. */
+.player-split .draw-bar.aim-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; width: max-content; max-width: calc(100% - 24px); }
+.player-split .draw-bar.aim-bar .hint { position: static; margin: 0; width: auto; }
+.perk-pick { width: 100%; justify-content: space-between; gap: 12px; text-transform: none; }
 .hud-bar .hud-sandbox { color: var(--gold); }
 .hud-btn:disabled { opacity: 0.4; cursor: default; }
 :is(.hud-btn, .map-controls .btn).hud-alert { color: #FF6B4A; }

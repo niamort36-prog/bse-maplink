@@ -25,7 +25,8 @@ async function trimRuntime(cache: Cache): Promise<void> {
   await Promise.all(keys.slice(0, Math.max(0, keys.length - RUNTIME_MAX)).map((k) => cache.delete(k)));
 }
 
-async function loadTile(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
+/** Tuile gardée sur l'appareil, sinon prise sur le réseau. */
+export async function fetchTile(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
   const withCache = typeof caches !== 'undefined';
   if (withCache) {
     const saved = (await caches.open(OFFLINE_TILE_CACHE).then((c) => c.match(url))) ?? (await caches.open(RUNTIME_TILE_CACHE).then((c) => c.match(url)));
@@ -47,5 +48,5 @@ let registered = false;
 export function registerTileProtocol(): void {
   if (!tileProtocolEnabled || registered) return;
   registered = true;
-  addProtocol(TILE_PROTOCOL, async (params, abort) => ({ data: await loadTile(networkUrl(params.url), abort.signal) }));
+  addProtocol(TILE_PROTOCOL, async (params, abort) => ({ data: await fetchTile(networkUrl(params.url), abort.signal) }));
 }

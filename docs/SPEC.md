@@ -135,7 +135,7 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Pas de création de compte obligatoire pour un joueur (compte optionnel plus tard).
 
 ### 4.2 Carte
-- Fonds de carte au choix : **IGN Plan**, **Satellite (ortho IGN)**, **Relief (ombrage / SCAN25 si dispo)**, plus OSM en secours. Sélecteur de couches simple.
+- Fonds de carte au choix : **IGN Plan**, **Satellite (ortho IGN)**, **Relief (ombrage / SCAN25 si dispo)**, plus OSM en secours. Sélecteur de couches simple. Relief en couleur en option par-dessus n'importe quel fond (D167).
 - Position du joueur (avec cap si disponible), alliés en temps réel.
 - Boutons : recentrer sur moi, verrouiller le nord / suivre le cap, plein écran, alerter l'orga (D163). Mode nuit dans les réglages (carte et textes rouges, couleurs des unités et marqueurs gardées en atténué, D164).
 - Coordonnées affichables au choix : lat/long, MGRS, UTM.

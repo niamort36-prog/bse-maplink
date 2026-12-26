@@ -2468,3 +2468,15 @@ Il traitait un drapeau comme un simple lieu, et ne connaissait ni score, ni perk
 - Zone de combat : une zone de MapLink choisie dans la web app borne tout envoi de joueurs, sauf vers une réapparition ou une zone neutre.
 - Battle Royale : MapLink compte le bot parmi les joueurs. Il se déclare hors jeu quand tous ses hommes le sont, sinon son équipe ne serait jamais éliminée.
 - Ordres reçus : accusés dans MapLink, « reçu » de vive voix garanti par le code, gardés deux heures dans chaque décision. La demande d'un joueur reste une demande : n'importe qui commanderait sinon l'équipe.
+
+## D167 — Bouton perks dans le bandeau du bas, relief en couleur
+
+Demandes du propriétaire.
+
+- Bandeau du bas : « Perks » (étoile) si l'équipe a des perks de carte, « Économie » si la partie compte des points ; sinon ni l'un ni l'autre.
+  Choisir un perk, puis toucher la carte : il part là, même sur un drapeau, un joueur ou un objet. Pas de confirmation, comme dans la roue. Mêmes contrôles qu'elle, et le serveur décide.
+- Relief en couleur : réglage de l'appareil `colorRelief`, par-dessus n'importe quel fond, avec les mêmes tuiles d'altitude que la 3D (donc hors ligne de la même façon).
+  Un fond de plus dans `BASEMAP_IDS` aurait demandé de mettre à jour le serveur, et retiré les chemins ou la photo.
+- La palette s'étale entre le point bas et le point haut de la zone affichée (20 m au moins) : sur une échelle fixe, un terrain de jeu serait d'une seule couleur.
+  Contrepartie : une couleur ne vaut pas toujours la même altitude ; la légende du menu de carte donne les deux extrêmes.
+- Pas de rouge dans la palette : il reste aux ennemis. De nuit, tout rougit : on ne lit plus que clair et sombre.

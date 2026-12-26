@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as maplibregl from 'maplibre-gl';
-import { HIDDEN, lonLatToWorld, metersPerPixel, terrariumHeight, VISIBLE, viewshed, visibleShare, worldToLonLat } from '@bse/shared';
-import { TERRAIN_LAYER } from '../map/basemaps';
+import { HIDDEN, lonLatToWorld, metersPerPixel, VISIBLE, viewshed, visibleShare, worldToLonLat } from '@bse/shared';
+import { loadHeights } from '../map/elevation';
 import { whenStyleReady } from '../map/whenReady';
 import type { LonLat } from '../objects/geometry';
 import { Icon } from '../ui/Icon';
@@ -21,27 +21,6 @@ interface Result {
   share: number;
 }
 
-/** Tuile de relief (terrarium) décodée en altitudes ; null si elle manque (hors ligne). */
-async function loadTile(x: number, y: number): Promise<Float32Array | null> {
-  const url = TERRAIN_LAYER.tiles.replace('{z}', String(ZOOM)).replace('{x}', String(x)).replace('{y}', String(y));
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const bmp = await createImageBitmap(await res.blob());
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext('2d', { willReadFrequently: true })!;
-    ctx.drawImage(bmp, 0, 0);
-    const px = ctx.getImageData(0, 0, 256, 256).data;
-    const out = new Float32Array(256 * 256);
-    for (let i = 0; i < out.length; i++) out[i] = terrariumHeight(px[i * 4]!, px[i * 4 + 1]!, px[i * 4 + 2]!);
-    return out;
-  } catch {
-    return null;
-  }
-}
-
 /** Calcule ce qui se voit depuis `at` dans un rayon donné (D86). */
 async function compute(at: LonLat, radiusM: number, observerH: number, targetH: number): Promise<Result | null> {
   const [cx, cy] = lonLatToWorld(at[0], at[1], ZOOM);
@@ -54,7 +33,7 @@ async function compute(at: LonLat, radiusM: number, observerH: number, targetH: 
   const jobs: Promise<void>[] = [];
   for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + size - 1) / 256); tx++) {
     for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + size - 1) / 256); ty++) {
-      jobs.push(loadTile(tx, ty).then((h) => void tiles.set(`${tx}/${ty}`, h)));
+      jobs.push(loadHeights(ZOOM, tx, ty).then((h) => void tiles.set(`${tx}/${ty}`, h)));
     }
   }
   await Promise.all(jobs);

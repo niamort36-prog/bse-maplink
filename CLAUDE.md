@@ -313,6 +313,7 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
 - **Relief 3D** (D69) : le terrain se pose par `setTerrain` sur chaque `style.load` (`applyTerrain`,
   TacticalMap), jamais dans le style : après un `setStyle`, MapLibre le laisserait branché sur l'ancienne
   source (tuiles noires suspendues). Une couche métier en 3D se drape seule sur le relief.
+- **Relief en couleur** (D167) : couche du style (`RELIEF_LAYER`, basemaps.ts), palette recalculée à chaque `moveend` (`map/reliefLayer.ts`). Altitudes d'une tuile : `loadHeights` (map/elevation.ts), jamais un `fetch` direct (iPhone hors ligne).
 - **Socket.IO côté serveur** : brancher tous les `socket.on(...)` **avant** le
   premier `await` du gestionnaire de connexion, sinon les messages envoyés
   juste après la connexion sont perdus.

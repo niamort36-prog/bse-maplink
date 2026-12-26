@@ -33,6 +33,8 @@ interface SettingsState {
   compass: boolean;
   /** Relief 3D (D69) : fond drapé sur le terrain, carte inclinable. */
   terrain3d: boolean;
+  /** Relief en couleur sur le fond choisi (D167). */
+  colorRelief: boolean;
   /** Infos de jeu réduites (pastilles de perks et de modes : icône et chiffres seulement). */
   compactGameInfo: boolean;
   /** Écran de la carte, hors téléphone debout (D163) : boutons à droite, ou bandeaux en haut et en bas. */
@@ -63,6 +65,7 @@ export const useSettings = create<SettingsState>()(
       markerMenu: 'wheel',
       compass: false,
       terrain3d: false,
+      colorRelief: false,
       compactGameInfo: false,
       mapLayout: 'side',
       mapMessages: true,

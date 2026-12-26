@@ -6,7 +6,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // pré-bundling de Vite casse : on lui donne l'URL explicitement.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { BasemapId, Polygon } from '@bse/shared';
-import { basemapStyle, TERRAIN_EXAGGERATION, TERRAIN_SOURCE } from './basemaps';
+import { basemapStyle, TERRAIN_EXAGGERATION, TERRAIN_SOURCE, type ReliefRange } from './basemaps';
+import { followRelief, useReliefRange } from './reliefLayer';
 import { applyNight } from './nightLayer';
 import { whenStyleReady } from './whenReady';
 import { registerTileProtocol, tileProtocolEnabled } from '../offline/tileProtocol';
@@ -80,6 +81,9 @@ function applyTerrain(map: MlMap, on: boolean) {
   if (on && map.getSource(TERRAIN_SOURCE)) map.setTerrain({ source: TERRAIN_SOURCE, exaggeration: TERRAIN_EXAGGERATION });
 }
 
+/** Palette du relief en couleur : celle de la dernière zone vue, en attendant les altitudes d'ici. */
+const reliefStart = (on: boolean): ReliefRange | null => (on ? (useReliefRange.getState().range ?? [0, 500]) : null);
+
 export function boundsBox(bounds: Polygon): [[number, number], [number, number]] {
   const ring = bounds.coordinates[0] ?? [];
   const lons = ring.map((c) => c[0]);
@@ -101,6 +105,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
   const terrain = useSettings((s) => s.terrain3d);
   const terrainRef = useRef(terrain);
   terrainRef.current = terrain;
+  const relief = useSettings((s) => s.colorRelief);
   const night = useSettings((s) => s.nightMode);
   const nightRef = useRef(night);
   nightRef.current = night;
@@ -113,7 +118,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     installSetDataGuard();
     const m = new maplibregl.Map({
       container: container.current,
-      style: basemapStyle(basemap, tileProtocolEnabled, terrain),
+      style: basemapStyle(basemap, tileProtocolEnabled, terrain, reliefStart(relief)),
       ...(startView ?? DEFAULT_VIEW),
       attributionControl: { compact: true },
       // Écrans très denses (×3) : dessinée en ×2, la carte (fonds raster) reste nette pour bien moins de calcul graphique.
@@ -152,8 +157,10 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
 
   useEffect(() => {
     // diff:false garantit l'événement style.load, qui retrace les couches métier.
-    map?.setStyle(basemapStyle(basemap, tileProtocolEnabled, terrain), { diff: false });
-  }, [map, basemap, terrain]);
+    map?.setStyle(basemapStyle(basemap, tileProtocolEnabled, terrain, reliefStart(relief)), { diff: false });
+  }, [map, basemap, terrain, relief]);
+
+  useEffect(() => (map && relief ? followRelief(map) : undefined), [map, relief]);
 
   // Relief 3D : la carte s'incline (deux doigts glissés vers le haut ou le bas, ou clic droit
   // glissé) ; sans relief, elle reste vue de dessus.

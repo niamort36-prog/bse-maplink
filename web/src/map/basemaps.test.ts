@@ -30,4 +30,12 @@ describe('fonds de carte (§4.2)', () => {
     // App iPhone : l'altitude passe aussi par le protocole hors ligne.
     expect(JSON.stringify(basemapStyle('ign-plan', true, true).sources['terrain-dem'])).toContain('bsetile://s3.amazonaws.com/elevation-tiles-prod/');
   });
+
+  it('relief en couleur : au-dessus du fond, six couleurs entre les deux altitudes (D167)', () => {
+    expect(basemapStyle('ign-plan').layers.some((l) => l.type === 'color-relief')).toBe(false);
+    const layer = basemapStyle('ign-plan', false, false, [100, 200]).layers.at(-1)!;
+    expect(layer.type).toBe('color-relief');
+    const stops = (layer.paint as Record<string, unknown[]>)['color-relief-color']!.slice(3).filter((v) => typeof v === 'number');
+    expect(stops).toEqual([100, 120, 140, 160, 180, 200]);
+  });
 });
