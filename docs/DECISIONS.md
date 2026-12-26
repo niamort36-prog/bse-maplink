@@ -2441,3 +2441,6 @@ Demandes du propriétaire.
   atténue le tout : unités, marqueurs, dessins, statuts et voyants restent reconnaissables. Plans clairs assombris de moitié, sinon un
   ennemi rouge s'y perd. Photos et vidéos rougissent ; le QR plein écran reste blanc, pour être scanné. Accueil et console : voile rouge complet, comme avant.
 - Contrepartie : un peu de bleu et de vert dans l'écran, donc une vision nocturne un peu moins protégée qu'avec le rouge seul.
+- « Où me mettre en observation ? » : le code choisit le poste sur le terrain et le marque ; à défaut, un point permis en retrait, en disant que la vue n'est pas garantie.
+- Patrouille demandée ou ordonnée : jusqu'à quatre points de passage numérotés et leur circuit sur la carte, jamais à moins de 100 m d'un contact.
+- Un ordre d'observation du commandant IA pose aussi son marqueur.

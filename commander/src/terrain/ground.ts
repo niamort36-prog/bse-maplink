@@ -34,6 +34,9 @@ export interface Focus {
 export const keywords = (s: string) => plain(s).trim().split(' ').filter((w) => w.length >= 4).map((w) => w.replace(/[sx]$/, ''));
 
 /** Le terrain vu d'un camp : ses limites, ses lieux L, ses positions P. Rien n'y vient de l'autre camp. */
+/** Un guetteur caché s'approche plus que ne le veut le style défensif. */
+const OBSERVE_STANDOFF_M = 80;
+
 export class Ground {
   places: Place[] = [];
   positions: Position[] = [];
@@ -67,6 +70,15 @@ export class Ground {
     const found = findPositions(grid, { target: { ref: 'but', at: foe }, units: [{ ref: 'eux', at: from }], contacts: [{ ref: 'but', at: foe }], mask: this.mask, maxSlope: this.maxSlope, style: 'guerrilla', standoffM: DOCTRINE.guerrilla.standoffM, all: true, first: 'embuscade' });
     const at = (...kinds: PositionKind[]): LonLat | null => kinds.map((k) => found.find((p) => p.kind === k)?.at).find((x) => !!x) ?? null;
     return { post: at('embuscade', 'appui', 'observation'), rally: at('regroupement') };
+  }
+
+  /** Meilleur poste vers `toward`, au plus près de `from` ; `sees` : il voit le but. Null : rien de convenable. */
+  observe(from: LonLat, toward: LonLat, foe: LonLat | null): { at: LonLat; sees: boolean } | null {
+    const { grid } = this.terrain;
+    if (!grid || this.mask.length !== grid.width * grid.height) return null;
+    const found = findPositions(grid, { target: { ref: 'but', at: toward }, units: [{ ref: 'eux', at: from }], contacts: foe ? [{ ref: 'but', at: foe }] : [], mask: this.mask, maxSlope: this.maxSlope, style: 'defensive', standoffM: OBSERVE_STANDOFF_M, all: true, first: 'observation' });
+    const best = (['observation', 'appui', 'défense', 'embuscade'] as const).map((k) => found.find((p) => p.kind === k)).find((p) => !!p);
+    return best ? { at: best.at, sees: best.facts.includes('vue dessus') } : null;
   }
 
   /** Itinéraire favorable entre deux points ; null sans terrain analysé ou sans passage. Après `update`. */

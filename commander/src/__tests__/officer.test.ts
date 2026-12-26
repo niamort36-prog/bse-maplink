@@ -1033,6 +1033,44 @@ describe('fiche de contact et initiative', () => {
   });
 });
 
+describe('repères d\'observation et de patrouille', () => {
+  const here = async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+  };
+
+  it('une patrouille demandée met les points de passage et le circuit sur la carte', async () => {
+    await here();
+    tell('blue', 'Organise-nous une patrouille');
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('point 1 à'));
+    const labels = sent('blue', 'objects').map((o) => o.label);
+    expect(labels).toEqual(expect.arrayContaining(['Patrouille 1', 'Patrouille 2', 'Circuit de patrouille']));
+  });
+
+  it('un ordre d\'observation est marqué sur la carte', async () => {
+    await here();
+    answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'U1', text: 'Prenez un poste d\'observation au nord.', place: { ref: 'U1', bearingDeg: null, distanceM: null } }] });
+    tell('blue', 'Faucon, quelle est la suite ?');
+    await until(() => expect(sent('blue', 'objects').map((o) => o.label)).toContain('Poste d\'observation'));
+  });
+
+  it('un poste d\'observation demandé est marqué, même sans terrain analysé', async () => {
+    await here();
+    tell('blue', 'Donne-moi un marqueur pour me mettre en observation');
+    await until(() => expect(sent('blue', 'objects').map((o) => o.label)).toContain('Poste d\'observation'));
+  });
+
+  it('« j\'observe la route » ne demande rien', async () => {
+    await here();
+    tell('blue', 'J\'observe la route, rien à signaler');
+    await pause(300);
+    expect(sent('blue', 'objects')).toEqual([]);
+  });
+});
+
 describe('mémoire de l\'événement', () => {
   const facts = () => camps.all.A.view().chronicle.facts.map((f) => f.text);
 

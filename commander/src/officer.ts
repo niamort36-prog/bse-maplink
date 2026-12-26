@@ -71,6 +71,15 @@ const MAX_KNOWN = 6;
 const INITIATIVE = 'TOUR D\'INITIATIVE : personne ne vous demande rien. Reprenez la situation et décidez vous-même la suite, en chef offensif : patrouille ou nouveau point à contrôler, approche, appui, contournement ou repli. Donnez UN ordre à une équipe sur le terrain, avec son lieu, et UN message court qui dit ce que vous décidez et pourquoi. Ne répétez pas un ordre déjà donné ; si rien ne change, une seule action "none". Aucun tir sur des gens non identifiés.';
 const AMBUSH = 'Embuscade';
 const RALLY = 'Point de repli';
+const OBSERVE = 'Poste d\'observation';
+const PATROL = 'Patrouille';
+const PATROL_ROUTE = 'Circuit de patrouille';
+/** Rayons essayés pour un point de passage, du plus large au plus court. */
+const PATROL_M = [150, 110, 70];
+const PATROL_FRESH_MS = 10 * 60_000;
+/** Une demande, et non le récit de ce qu'on fait (« j'observe la route »). */
+const ASKS = /\b(?:marqu\w*|donn\w*|indiqu\w*|propos\w*|montr\w*|trouv\w*|plac(?:e|es|er|ez)|organis\w*|prepar\w*|trac\w*|besoin|demand\w*|peux|peut|pouvez|fais|faites|lance\w*)\b|\bou (?:je |on |nous |me |se |dois|doit|devons|puis)/;
+const BEARINGS: Array<[RegExp, number]> = [[/\bnord est\b/, 45], [/\bsud est\b/, 135], [/\bsud ouest\b/, 225], [/\bnord ouest\b/, 315], [/\b(?:au|vers le) nord\b/, 0], [/\b(?:a l|vers l) ?est\b/, 90], [/\b(?:au|vers le) sud\b/, 180], [/\b(?:a l|vers l) ?ouest\b/, 270]];
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
@@ -383,7 +392,7 @@ export class Officer {
       const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
-      if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m))) continue;
+      if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m) || this.plotObservation(m) || this.plotPatrol(m))) continue;
       if (talk && this.settings.contactSheet) void this.readSheet(m).catch((err: unknown) => (err instanceof BrainError ? undefined : console.error(err)));
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
@@ -480,7 +489,7 @@ export class Officer {
     const own = state.objects.filter((o) => o.ownerMembershipId === me && o.style.affiliation !== 'friend');
     const arrows = state.objects.filter((o) => o.ownerMembershipId === me && o.kind === 'arrow');
     // Nos propres poses (embuscade, repli, itinéraire) sont alliées : elles finissent avec l'affaire.
-    const ours = state.objects.filter((o) => o.ownerMembershipId === me && [AMBUSH, RALLY, ROUTE].includes(o.label ?? ''));
+    const ours = state.objects.filter((o) => o.ownerMembershipId === me && [AMBUSH, RALLY, ROUTE, OBSERVE, PATROL_ROUTE].includes(o.label ?? '') || (o.label ?? '').startsWith(`${PATROL} `));
     const named = /\brepli\b/.test(t) ? RALLY : /\bembuscade\b/.test(t) && !done ? AMBUSH : null;
     const wanted = (o: MapObject) =>
       named ? o.label === named :
@@ -569,6 +578,111 @@ export class Officer {
    * « Trace-nous un itinéraire » : calculé sur le terrain (couvert, pente, eau, vue de l'ennemi), tracé et annoncé par le
    * code. Sans but connu ou sans terrain à cet endroit, l'IA répond comme d'habitude.
    */
+  /** Pose les repères du code et retire ceux qu'ils remplacent. Rend ceux qui sont partis. */
+  private place(marks: ReadonlyArray<{ at: LonLat; icon: 'hide-point' | 'waypoint-point'; label: string }>, replaces: (label: string) => boolean): LonLat[] {
+    const ctx = this.commander.situation();
+    const { state } = ctx;
+    if (!state) return [];
+    const before = state.objects.filter((o) => o.ownerMembershipId === state.profile.membershipId && replaces(o.label ?? ''));
+    for (const o of before) {
+      const old = planAction({ type: 'removeMarker', ref: ctx.refs.of('M', o.id) }, { ...ctx, state });
+      if ('plan' in old) void this.execute(old.plan);
+    }
+    return marks.flatMap((x) => {
+      const full = { ...ctx, state, places: new Map([...ctx.places, ['X0', x.at] as const]) };
+      const plan = planAction({ type: 'addMarker', icon: x.icon, affiliation: 'friend', label: x.label, comment: '', place: { ref: 'X0', bearingDeg: null, distanceM: null }, to: null }, full);
+      if (!('plan' in plan)) {
+        this.log('refused', `${x.label} : ${plan.refused}`);
+        return [];
+      }
+      void this.execute(plan.plan);
+      return [x.at];
+    });
+  }
+
+  private reply(m: Message, text: string): void {
+    const ctx = this.commander.situation();
+    if (ctx.state) {
+      const say = planAction({ type: 'say', channel: m.channel as 'team' | 'command' | 'dm', to: m.channel === 'dm' ? m.senderName : null, text }, { ...ctx, state: ctx.state });
+      if ('plan' in say) void this.execute(say.plan);
+    }
+    this.record(`${m.senderName} : ${quote(m.body)}`);
+  }
+
+  /** « Où je me mets en observation ? » : le code choisit sur le terrain, le marque et dit où c'est. */
+  private plotObservation(m: Message): boolean {
+    const t = plain(m.body);
+    if (!this.commander.state || !this.ready || !/\b(?:observ\w*|guet|guetter|surveill\w*)\b/.test(t) || !ASKS.test(t)) return false;
+    const now = Date.now() + this.commander.clockSkew;
+    const from = this.positionOf(m.senderMembershipId, now);
+    if (!from) return false;
+    const foe = this.commander.reports.filter((r) => r.p && r.what !== 'Piège' && now - r.at < 20 * 60_000).at(-1)?.p ?? null;
+    const way = BEARINGS.find(([re]) => re.test(t))?.[1];
+    const toward = way === undefined ? (foe ?? from) : destination(from, way, 250);
+    const ctx = this.commander.situation();
+    // Rien de bon sur le terrain : un point permis en retrait vaut mieux que pas de marqueur, mais on le dit.
+    const back = foe ? bearing(foe, from) : (way ?? 0);
+    const found = ctx.ground?.observe(from, toward, foe)
+      ?? [60, 40, 20].flatMap((d) => [0, 30, -30].map((off) => destination(from, back + off, d))).filter((p) => (!ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) && !ctx.ground?.problem(p, true)).map((at) => ({ at, sees: false }))[0]
+      ?? null;
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const posed = found ? this.place([{ at: found.at, icon: 'hide-point', label: OBSERVE }], (l) => l === OBSERVE) : [];
+    this.reply(m, posed.length
+      ? `${m.senderName}, poste d'observation marqué à ${Math.round(distance(from, found!.at) / 10) * 10} m, azimut ${Math.round(bearing(from, found!.at)) % 360}.${found!.sees ? '' : ' Je ne garantis pas la vue de là : ajustez de quelques mètres.'} Approchez à couvert, restez en retrait, et vérifiez sur place : vous avez le dernier mot.`
+      : `${m.senderName}, je n'ai pas de poste d'observation sûr à vous marquer ici : prenez un couvert en retrait avec vue ${toward === from ? 'sur le secteur' : 'vers eux'} et dites-moi où vous êtes.`);
+    return true;
+  }
+
+  /** Points de passage autour de `center`, permis et praticables, reliés par une flèche. Vide : rien de convenable. */
+  private patrolAround(center: LonLat): LonLat[] {
+    const ctx = this.commander.situation();
+    if (!ctx.state) return [];
+    const foes = this.commander.reports.filter((r) => r.p && r.what !== 'Piège' && Date.now() + this.commander.clockSkew - r.at < 20 * 60_000).map((r) => r.p!);
+    // On ne fait passer personne sur un contact.
+    const fine = (p: LonLat) => foes.every((f) => distance(f, p) >= DANGER_M) && (!ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) && !ctx.ground?.problem(p, true);
+    const points = [0, 90, 180, 270].flatMap((deg) => {
+      const p = PATROL_M.flatMap((d) => [0, 25, -25].map((off) => destination(center, deg + off, d))).find(fine);
+      return p ? [p] : [];
+    });
+    if (points.length < 2) return [];
+    const posed = this.place(points.map((at, i) => ({ at, icon: 'waypoint-point', label: `${PATROL} ${i + 1}` })), (l) => l === PATROL_ROUTE || l.startsWith(`${PATROL} `));
+    if (posed.length < 2) return posed;
+    const full = { ...ctx, state: ctx.state, places: new Map([...ctx.places, ...[...posed, posed[0]!].map((p, i) => [`X${i}`, p] as const)]) };
+    const arrow = planAction(shape('arrow', [...posed, posed[0]!], PATROL_ROUTE, 'friend').action, full);
+    if ('plan' in arrow) void this.execute(arrow.plan);
+    else this.log('refused', `${PATROL_ROUTE} : ${arrow.refused}`);
+    return posed;
+  }
+
+  /** « Organise une patrouille » : les points de passage sur la carte. */
+  private plotPatrol(m: Message): boolean {
+    const t = plain(m.body);
+    if (!this.commander.state || !this.ready || !/\bpatrouill\w*\b|\bpoints? de passage\b/.test(t) || !ASKS.test(t)) return false;
+    const from = this.positionOf(m.senderMembershipId, Date.now() + this.commander.clockSkew);
+    if (!from) return false;
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const points = this.patrolAround(from);
+    this.reply(m, points.length
+      ? `${m.senderName}, patrouille sur la carte : ${points.map((p, i) => `point ${i + 1} à ${Math.round(distance(from, p) / 10) * 10} m, azimut ${Math.round(bearing(from, p)) % 360}`).join(' ; ')}. Faites-les dans l'ordre et rendez compte à chacun.`
+      : `${m.senderName}, je ne trouve pas de points de passage sûrs autour de vous : dites-moi quel secteur patrouiller.`);
+    return true;
+  }
+
+  /** Un ordre d'observation ou de patrouille sans repère sur la carte ne dit pas où aller : le code le pose. */
+  private markOrder(plan: Plan): void {
+    const { state } = this.commander;
+    const at = plan.points[0];
+    if (!state || !at) return;
+    const t = plain(plan.text);
+    const mine = state.objects.filter((o) => o.ownerMembershipId === state.profile.membershipId);
+    if (/\b(?:poste|position|point) d observation\b|\ben observation\b|\bsurveill\w*/.test(t)) {
+      if (!mine.some((o) => o.label === OBSERVE && distance(middle(o.geometry), at) < SAME_REPORT_M)) this.place([{ at, icon: 'hide-point', label: OBSERVE }], (l) => l === OBSERVE);
+    } else if (/\bpatrouill\w*/.test(t)) {
+      const now = Date.now() + this.commander.clockSkew;
+      if (!mine.some((o) => o.label === `${PATROL} 1` && now - Date.parse(o.createdAt) < PATROL_FRESH_MS)) this.patrolAround(at);
+    }
+  }
+
   private plotRoute(m: Message): boolean {
     const { state, reports } = this.commander;
     const t = plain(m.body);
@@ -1644,6 +1758,7 @@ export class Officer {
         const { text } = plan;
         if ((plan.path === 'messages' || plan.path === 'orders') && asksGear(text)) this.gearAskedAt = Date.now();
         if (plan.path === 'orders') {
+          this.markOrder(plan);
           void this.tellPeers(plan);
           this.expectReport(plan);
           this.record(plan.text);
