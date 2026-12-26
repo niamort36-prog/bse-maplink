@@ -4,11 +4,12 @@ import { bearing, destination, distance, type LonLat } from '@web/objects/geomet
 import { discordProblem, planAction, planProblem, removal, replySchema, type Action } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
-import { addFact, digestDue, digestProblem, digestSchema, digestTurns, DIGEST_MS, EMPTY, situationFact, type Chronicle } from './chronicle';
+import { addFact, digestDue, digestProblem, digestSchema, digestTurns, DIGEST_MS, EMPTY, recall, situationFact, type Chronicle } from './chronicle';
 import { Commander } from './commander';
 import { hazardOf, HAZARDS, type HazardId, EMERGENCY_REPLY, isEmergency } from './emergency';
 import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, type Sitrep, type UnitPlaces } from './events';
-import { calls, DEFAULT_SETTINGS, DOCTRINE, type Settings } from './profile';
+import { ASKS_PLAN, demand, GIVES_MISSION, planSchema, planText, planTurns, progress, withoutBearings, type MissionPlan, type Step, type Task } from './plan';
+import { calls, DEFAULT_SETTINGS, DOCTRINE, knownScenario, personaText, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
 import { asksDrawing, asksPast } from './tactics';
@@ -17,14 +18,14 @@ import { settled, triageSchema, triageTurns, type Heard } from './triage';
 import { around, clears, shape, type Env, directed, forbidden, grantsFire, handle, holdsFire, kindsOf, namedUnit, OPEN_MS, urgency, type Case, type Draw, type Handling, type Must, type Open } from './cases';
 import { plain } from './emergency';
 import { TIRED } from './fatigue';
-import { fatigueOf, reliefs } from './forces';
+import { employment, fatigueOf, maneuverUnits, menOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
 import { geometry } from './radio';
 import { insideRing } from './limits';
 import { checked, sheetSchema, sheetTurns, symbolFor, type Known } from './sheet';
 import { instructions, countOf, readReport, reportName, scout, symbolOf, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
-import { asksGear, bulletins, gearOf, gearReply, readGear, sunProblem } from './sky';
+import { asksGear, bulletins, gearOf, gearReply, readGear, skyAdvice, sunProblem } from './sky';
 import { middle, quote } from './summary';
 import type { Alert, CampState, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
@@ -42,7 +43,8 @@ export interface Pace {
   haste: number;
 }
 export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watchMs: 10_000, haste: 1 };
-const MAX_SENDS_PER_MINUTE = 20;
+/** Une étape du plan à trois unités en prend onze : il doit en rester pour répondre. */
+const MAX_SENDS_PER_MINUTE = 30;
 const MAX_JOURNAL = 200;
 const MAX_REPORTS = 10;
 /** Faits montrés dans la web app. */
@@ -68,6 +70,11 @@ const ROUTE = 'Itinéraire conseillé';
 const STANDOFF_M = 60;
 const AWAY_M = 150;
 const MAX_KNOWN = 6;
+/** Le plan attend que l'échange en cours soit fini, et ne change pas sans arrêt. */
+const PLAN_QUIET_MS = 30_000;
+const PLAN_GAP_MS = 3 * 60_000;
+const STEP = 'Étape ';
+const seconds = (since: number) => `${Math.max(1, Math.round((Date.now() - since) / 1000))} s`;
 const INITIATIVE = 'TOUR D\'INITIATIVE : personne ne vous demande rien. Reprenez la situation et décidez vous-même la suite, en chef offensif : patrouille ou nouveau point à contrôler, approche, appui, contournement ou repli. Donnez UN ordre à une équipe sur le terrain, avec son lieu, et UN message court qui dit ce que vous décidez et pourquoi. Ne répétez pas un ordre déjà donné ; si rien ne change, une seule action "none". Aucun tir sur des gens non identifiés.';
 const AMBUSH = 'Embuscade';
 const RALLY = 'Point de repli';
@@ -159,6 +166,9 @@ export class Officer {
   private nextInitiative = 0;
   private seenByInitiative = '';
   private heardAt = 0;
+  private planning: AbortController | null = null;
+  /** Pas de nouveau plan avant cette heure, sauf demande. */
+  private planAt = 0;
 
   constructor(
     readonly side: Side,
@@ -209,9 +219,20 @@ export class Officer {
     return this.store.data.sessions[this.side]?.chronicle ?? EMPTY;
   }
 
+  private get plan(): MissionPlan | null {
+    return this.store.data.sessions[this.side]?.plan ?? null;
+  }
+  private keepPlan(plan: MissionPlan): void {
+    this.store.update((d) => {
+      const s = d.sessions[this.side];
+      if (s) s.plan = plan;
+    });
+    this.onChange();
+  }
+
   view(): CampView {
     this.expire();
-    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, chronicle: { ...this.chronicle, facts: this.chronicle.facts.slice(-SHOWN_FACTS) }, silence: this.silence(), held: this.held(), discord: { active: this.channelId !== null, channel: this.channelId ? (this.discord?.channel(this.channelId) ?? null) : null }, thinking: this.thinking !== null };
+    return { ...this.commander.view(), settings: this.settings, journal: this.journal, proposals: this.proposals, alerts: this.alerts, notes: this.notes, chronicle: { ...this.chronicle, facts: this.chronicle.facts.slice(-SHOWN_FACTS) }, plan: this.plan && planText(this.plan), silence: this.silence(), held: this.held(), discord: { active: this.channelId !== null, channel: this.channelId ? (this.discord?.channel(this.channelId) ?? null) : null }, thinking: this.thinking !== null };
   }
 
   configure(patch: Partial<Settings>): void {
@@ -249,6 +270,12 @@ export class Officer {
     if (silence) throw new ApiError(409, 'SILENT', `Le commandant se tait : ${silence}.`);
     this.log('received', `Vous : ${text}`);
     this.record(`Consigne de l'orga : ${quote(text)}`);
+    // Une mission se prépare : le plan donnera les ordres, pas une réponse à chaud.
+    const t = plain(text);
+    if (this.settings.missionPlan && this.ready && !/\?\s*$/.test(text) && (GIVES_MISSION.test(t) || ASKS_PLAN.test(t))) {
+      void this.makePlan(demand('L\'orga', text));
+      return;
+    }
     this.directives.push(text);
     this.schedule(0);
   }
@@ -309,6 +336,8 @@ export class Officer {
     this.recon.clear();
     this.digesting?.abort();
     this.digesting = null;
+    this.planning?.abort();
+    this.planning = null;
     this.followUps = [];
     this.answers.clear();
     this.sequels.clear();
@@ -332,6 +361,8 @@ export class Officer {
     this.recorded.clear();
     this.open = [];
     this.digestAt = Date.now();
+    this.planAt = 0;
+    this.commander.situation().ground?.seen.clear();
     this.pointAt = 0;
     this.lastPoint = '';
     this.last = null;
@@ -342,6 +373,7 @@ export class Officer {
       delete d.sessions[this.side]?.notes;
       delete d.sessions[this.side]?.effort;
       delete d.sessions[this.side]?.chronicle;
+      delete d.sessions[this.side]?.plan;
       delete d.sessions[this.side]?.night;
     });
   }
@@ -392,6 +424,7 @@ export class Officer {
       const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
+      this.heardAt = Date.now();
       if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m) || this.plotObservation(m) || this.plotPatrol(m))) continue;
       if (talk && this.settings.contactSheet) void this.readSheet(m).catch((err: unknown) => (err instanceof BrainError ? undefined : console.error(err)));
       // « On a des lampes » n'est pas une lumière suspecte.
@@ -404,8 +437,12 @@ export class Officer {
       if (report && this.takeInitiative(m, report)) continue;
       const kinds = m.channel === 'orga' ? [] : this.follow(m, report);
       if (geared?.reply && !kinds.length) this.sequels.set(m.id, geared.reply);
-      this.heardAt = Date.now();
       if (talk && this.greenLight(m)) continue;
+      if (called && talk && this.settings.missionPlan && this.ready && ASKS_PLAN.test(plain(m.body)) && !/\?\s*$/.test(m.body)) {
+        this.log('received', `${m.senderName} : ${m.body}`);
+        void this.makePlan(demand(m.senderName, m.body));
+        continue;
+      }
       // « Peux-tu tracer l'itinéraire ? », sans appeler le commandant : la demande est pour lui.
       const asked = called || (this.ready && (kinds.length > 0 || this.sequels.has(m.id) || (talk && asksDrawing(m.body))));
       const answered = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.answer(m) : null;
@@ -672,7 +709,8 @@ export class Officer {
   private markOrder(plan: Plan): void {
     const { state } = this.commander;
     const at = plan.points[0];
-    if (!state || !at) return;
+    // Une étape du plan a déjà son repère.
+    if (!state || !at || this.plan?.steps.some((s) => s.orders.includes(plan.id))) return;
     const t = plain(plan.text);
     const mine = state.objects.filter((o) => o.ownerMembershipId === state.profile.membershipId);
     if (/\b(?:poste|position|point) d observation\b|\ben observation\b|\bsurveill\w*/.test(t)) {
@@ -749,6 +787,146 @@ export class Officer {
     if (said && 'plan' in said) void this.execute(said.plan);
     this.record(`Feu vert donné à ${m.senderName} : ${quote(m.body)}`);
     return true;
+  }
+
+  /* ---------- Plan de mission ---------- */
+
+  /** Fait avancer le plan : le code suit les positions, l'IA n'est rappelée que s'il en faut un autre. */
+  private conduct(now: number): void {
+    const { state } = this.commander.situation();
+    const { haste } = this.pace;
+    if (!this.settings.missionPlan || !state || !this.ready || this.planning || this.thinking || (Date.now() - this.heardAt) * haste < PLAN_QUIET_MS) return;
+    const due = Date.now() >= this.planAt;
+    const { plan } = this;
+    if (!plan) {
+      if (due) void this.makePlan('Vous n\'avez pas encore de plan.');
+      return;
+    }
+    const step = plan.steps[plan.step];
+    const there = step?.tasks.filter((t) => t.arrivedAt !== null).length;
+    const at = progress(plan, state, now, haste);
+    if (step && there !== step.tasks.filter((t) => t.arrivedAt !== null).length) this.keepPlan(plan);
+    if (at === 'start') return void this.startStep(plan);
+    if (at === 'done') {
+      step!.doneAt = now;
+      this.keepPlan({ ...plan, step: plan.step + 1 });
+      this.log('decided', `Étape ${plan.step + 1} faite : ${step!.goal}`);
+      this.record(`Étape ${plan.step + 1} du plan faite : ${step!.goal}`);
+      return;
+    }
+    if (!due) return;
+    const foe = this.commander.reports.filter((r) => r.hostile && r.p && r.at > plan.madeAt).at(-1);
+    const why = {
+      finished: 'Toutes les étapes du plan précédent sont faites. Préparez la suite de la mission, sans refaire la même chose.',
+      late: `L'étape en cours a pris du retard : ${step?.tasks.filter((t) => t.arrivedAt === null).map((t) => t.unitName).join(', ')} n'est pas arrivé. Choisissez plus près ou autrement.`,
+      diverted: 'Une unité a reçu un autre ordre depuis : repartez de la situation actuelle.',
+      gone: 'Une unité du plan n\'a plus personne en jeu : repartez avec ce qui reste.',
+      going: foe ? `Ennemi signalé depuis que le plan est fait : ${this.reportFact(foe)}. Le plan doit en tenir compte.` : null,
+    }[at];
+    if (why) void this.makePlan(why);
+  }
+
+  private async makePlan(why: string): Promise<void> {
+    const ctx = this.commander.situation();
+    const { state } = ctx;
+    const now = Date.now() + this.commander.clockSkew;
+    if (!state) return;
+    this.planAt = Date.now() + PLAN_GAP_MS / this.pace.haste;
+    const placed = this.unitPlaces();
+    const units = maneuverUnits(state, now).filter((u) => placed.has(u.id));
+    if (!units.length) return;
+    this.planning?.abort();
+    const mine = new AbortController();
+    this.planning = mine;
+    const started = Date.now();
+    const { callsign, nickname } = state.profile;
+    const scenario = knownScenario(this.settings, now);
+    const turns = planTurns({
+      me: callsign ?? nickname, persona: personaText(this.settings.persona, units.length), scenario, summary: ctx.summary,
+      memory: recall(this.chronicle, [scenario, why], callsign ?? nickname), why, previous: this.plan && planText(this.plan),
+      units: units.map((u) => `${u.name}, ${menOf(state, u.id).filter((x) => x.status !== 'out').length} joueur(s)`), advice: [...employment(state, now), ...skyAdvice(state)],
+    });
+    try {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const reply = await this.brain.ask(this.side, 0, turns, planSchema, mine.signal, { measured: false });
+        if (mine.signal.aborted) return;
+        const problems: string[] = [];
+        const steps = reply.etapes.flatMap((e): Step[] => {
+          const tasks = e.taches.flatMap((t): Task[] => {
+            const unit = units.find((u) => plain(u.name) === plain(t.unite.replace(/^U\d+\s*/, '')) || ctx.refs.idOf(t.unite.trim()) === u.id);
+            const ref = /^[KLPFZMS]\d+/.exec(t.lieu.trim())?.[0] ?? '';
+            const at = ctx.places.get(ref);
+            const order = unit && at ? planAction({ type: 'order', unit: unit.name, text: t.tache, place: { ref, bearingDeg: null, distanceM: null } }, { ...ctx, state, now }) : null;
+            const problem = !unit ? `unité inconnue ou indisponible : ${t.unite}` : !at ? `lieu inconnu : ${t.lieu}` : 'refused' in order! ? order.refused : this.commander.reports.some((r) => r.hostile && r.p && distance(r.p, at) < STANDOFF_M) ? `${ref} est sur un ennemi` : null;
+            if (problem) problems.push(problem);
+            return problem ? [] : [{ unitId: unit!.id, unitName: unit!.name, text: withoutBearings(t.tache), at: at!, where: ctx.ground?.landmark(at!) ?? null, arrivedAt: null }];
+          }).filter((t, i, all) => all.findIndex((x) => x.unitId === t.unitId) === i);
+          const idle = units.filter((u) => !e.taches.some((t) => plain(t.unite).includes(plain(u.name).trim())));
+          if (idle.length) problems.push(`étape « ${e.but.trim()} » : ${idle.map((u) => u.name).join(' et ')} sans tâche`);
+          return tasks.length ? [{ goal: withoutBearings(e.but), tasks, holdMs: Math.min(15, Math.max(1, e.minutes)) * 60_000, startedAt: null, orders: [], doneAt: null }] : [];
+        });
+        if (problems.length && attempt === 1) {
+          turns.push({ role: 'user', content: `Votre plan : ${JSON.stringify(reply)}\nRefusé : ${[...new Set(problems)].join(' ; ')}. Corrigez ces points et redonnez le plan entier.` });
+          continue;
+        }
+        if (!steps.length) return this.log('refused', `Plan refusé : ${[...new Set(problems)].join(' ; ')}`);
+        const plan: MissionPlan = { objective: withoutBearings(reply.objectif), steps, step: 0, madeAt: Date.now() + this.commander.clockSkew };
+        this.log('decided', `Plan de mission en ${steps.length} étape${steps.length > 1 ? 's' : ''} (${seconds(started)}) : ${plan.objective} Choix : ${reply.reflexion.choix}`);
+        for (const o of reply.reflexion.options) this.log('decided', `Option pesée : ${o}`);
+        this.record(`Nouveau plan : ${plan.objective}`);
+        this.keepPlan(plan);
+        return;
+      }
+    } catch (err) {
+      if (mine.signal.aborted) return;
+      if (!(err instanceof BrainError)) console.error(err);
+      this.log('error', 'Plan de mission non préparé : nouvel essai plus tard.');
+    } finally {
+      if (this.planning === mine) this.planning = null;
+    }
+  }
+
+  /** Lance l'étape en cours : repères et axes sur la carte, un ordre par unité, puis une phrase à l'équipe. */
+  private async startStep(plan: MissionPlan): Promise<void> {
+    const step = plan.steps[plan.step]!;
+    const n = plan.step + 1;
+    const ctx = this.commander.situation();
+    const { state } = ctx;
+    if (!state) return;
+    const now = Date.now() + this.commander.clockSkew;
+    step.startedAt = now;
+    const from = this.unitPlaces();
+    const act = (a: Action, points: readonly LonLat[]) => planAction(a, { ...ctx, state, now, places: new Map([...ctx.places, ...points.map((p, i) => [`X${i}`, p] as const)]) });
+    const orders = step.tasks.flatMap((t) => {
+      const text = t.where ? `Votre point : ${t.where}. ${t.text}` : t.text;
+      const done = act({ type: 'order', unit: t.unitName, text: isRecon(t.text) ? asksReport(text) : text, place: { ref: 'X0', bearingDeg: null, distanceM: null } }, [t.at]);
+      if ('refused' in done) {
+        this.log('refused', `Étape ${n}, ${t.unitName} : ${done.refused}`);
+        return [];
+      }
+      if (isRecon(t.text)) this.recon.set(done.plan.id, { what: 'ce que vous avez demandé', target: null, goal: t.at, unitName: t.unitName });
+      return [done.plan];
+    });
+    // Notés avant l'envoi : ses propres ordres ne doivent pas passer pour ceux d'un autre.
+    step.orders = orders.map((o) => o.id);
+    this.keepPlan(plan);
+    this.place([
+      ...step.tasks.map((t) => ({ at: t.at, icon: 'waypoint-point' as const, label: `${STEP}${n} : ${t.unitName}` })),
+      ...plan.steps.slice(n, n + 2).map((s, i) => ({ at: s.tasks[0]!.at, icon: 'waypoint-point' as const, label: `${STEP}${n + 1 + i} (à venir)` })),
+    ], (l) => l.startsWith(STEP));
+    const foes = this.commander.reports.filter((r) => r.p && r.what !== 'Piège').map((r) => r.p!);
+    for (const t of step.tasks) {
+      const a = from.get(t.unitId);
+      if (!a || distance(a, t.at) < SAME_REPORT_M) continue;
+      const points = ctx.ground?.route(a, t.at, foes)?.points ?? [a, t.at];
+      const axis = act(shape('arrow', points, `${STEP}${n} : axe ${t.unitName}`, 'friend').action, points);
+      if ('plan' in axis) await this.execute(axis.plan);
+      else this.log('refused', `Axe ${t.unitName} : ${axis.refused}`);
+    }
+    for (const o of orders) await this.execute(o);
+    const say = act({ type: 'say', channel: 'team', to: null, text: `${n === 1 ? `Plan : ${plan.objective} ` : ''}Étape ${n} sur ${plan.steps.length} : ${step.goal} Vos points sont sur la carte.` }, []);
+    if ('plan' in say) await this.execute(say.plan);
+    else this.log('refused', `Annonce de l'étape : ${say.refused}`);
   }
 
   /** Note un fait dans la mémoire de l'événement. `key` : le même, répété, n'est noté qu'une fois en 3 min. */
@@ -1302,7 +1480,8 @@ export class Officer {
   private initiativeTime(): boolean {
     const { initiativeMinutes, persona } = this.settings;
     const { state } = this.commander;
-    if (!initiativeMinutes || !state || !this.autonomous || !this.ready || this.silence() || this.thinking || (persona.style !== 'offensive' && persona.boldness < 7)) return false;
+    // Un plan en cours est déjà son initiative.
+    if (!initiativeMinutes || !state || (this.settings.missionPlan && this.plan) || this.planning || !this.autonomous || !this.ready || this.silence() || this.thinking || (persona.style !== 'offensive' && persona.boldness < 7)) return false;
     const period = (initiativeMinutes * 60_000) / this.pace.haste;
     const now = Date.now();
     if (now < this.nextInitiative || now - this.heardAt < period / 2 || !state.live?.members.some((x) => x.membershipId !== state.profile.membershipId && x.position)) return false;
@@ -1355,6 +1534,8 @@ export class Officer {
 
     const units = this.unitPlaces();
     this.keepChronicle(state, units);
+    this.commander.situation().ground?.visit((state.live?.members ?? []).flatMap((x) => (x.membershipId !== state.profile.membershipId && x.position && x.status !== 'out' ? [[x.position.lon, x.position.lat] as LonLat] : [])), serverNow);
+    this.conduct(serverNow);
     // Ses propres objets, périmés : rien à demander à l'orga.
     for (const { object, why } of toClean(state, units, this.settings.contactMinutes * 60_000, serverNow).slice(0, 3)) {
       if (Date.now() - (this.cleaned.get(object.id) ?? 0) < 60_000) continue;
@@ -1478,7 +1659,7 @@ export class Officer {
     const open = this.contacts(this.whereIs(messages.at(-1)?.senderMembershipId ?? null));
     if (open.length && !calm && !cases.length) reports.push(`CONTACTS EN COURS (déjà sur la carte, ne les re-marquez pas) : ${open.map((k, i) => `${i + 1}. ${k.text}`).join(' ; ')}.`);
     if (initiative) reports.push(INITIATIVE);
-    const request = { reports, calm: calm || only || (sequels.length > 0 && sequels.length + cases.length === messages.length), follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
+    const request = { plan: this.settings.missionPlan && this.plan ? planText(this.plan) : null, reports, calm: calm || only || (sequels.length > 0 && sequels.length + cases.length === messages.length), follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
     if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
     this.thinking = mine;
@@ -1545,9 +1726,11 @@ export class Officer {
         return !reported.length ? 'une question ne donne pas d\'ordre' : plan && !reported.includes(unitOf(plan) ?? '') ? 'un compte rendu ne déplace que l\'unité qui l\'a fait' : null;
       };
       for (let attempt = 1; attempt <= 2; attempt++) {
+        const asked0 = Date.now();
         const reply = await this.brain.ask(this.side, directives.length ? 2 : asked.length || follow.length ? 1 : 0, turns, replySchema, mine.signal);
         if (mine.signal.aborted) return;
-        this.log('decided', reply.reason);
+        const { options } = reply.reflexion;
+        this.log('decided', options.length ? `${reply.reason} (${seconds(asked0)}, options pesées : ${options.join(' / ')})` : reply.reason);
         const refusals: string[] = [];
         const accepted: string[] = [];
         let lostOrder = false;

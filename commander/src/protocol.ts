@@ -61,6 +61,8 @@ export interface CampView {
   notes: string[];
   /** Mémoire de l'événement ; seuls les derniers faits sont montrés. */
   chronicle: Chronicle;
+  /** Plan de mission en cours, ou null. */
+  plan: string | null;
   /** Pourquoi il se tait en ce moment (pause, arrêt de jeu…), ou null. */
   silence: string | null;
   /** Urgence réelle à l'écran, dans un camp ou l'autre : ni initiative, ni ordre sans clic. */

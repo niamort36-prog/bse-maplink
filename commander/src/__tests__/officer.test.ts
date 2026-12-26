@@ -948,10 +948,10 @@ describe('nettoyage de la carte', () => {
     camps.all.A.configure({ mode: 'autonomous' });
     tell('blue', 'Il y a du mouvement à 50 m, azimut 14');
     await until(() => expect(sent('blue', 'objects')).toHaveLength(1));
-    camps.all.A.commander.state!.objects.push(marker(2, at, { ownerMembershipId: me }));
+    camps.all.A.commander.state!.objects.push(marker(2, at, { ownerMembershipId: me, createdAt: now(), updatedAt: now() }));
     tell('blue', 'Menace éliminer');
     await until(() => expect(fake.sent.filter((x) => x.method === 'DELETE').map((x) => x.path)).toEqual([`objects/${uuid(302)}`]));
-    expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('menace traitée');
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('menace traitée'));
   });
 });
 
@@ -1061,6 +1061,19 @@ describe('repères d\'observation et de patrouille', () => {
     await here();
     tell('blue', 'Donne-moi un marqueur pour me mettre en observation');
     await until(() => expect(sent('blue', 'objects').map((o) => o.label)).toContain('Poste d\'observation'));
+  });
+
+  it('le plan de mission donne ses ordres, se dessine et enchaîne les étapes', async () => {
+    const step = (but: string) => ({ but, taches: [{ unite: 'Alpha', tache: 'Tenez la colline.', lieu: 'M1' }], minutes: 1 });
+    answer = (p) => (p.includes('PLAN DE MISSION\\n') ? JSON.stringify({ reflexion: { situation: 's', options: ['a', 'b'], choix: 'a' }, objectif: 'Tenir la colline.', etapes: [step('Prendre la colline.'), step('La garder.')] }) : say('Bien reçu.'));
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [marker(9, CENTER, { label: 'Colline' })];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous', missionPlan: true });
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body))).toEqual(expect.arrayContaining([expect.stringContaining('Étape 1 sur 2'), expect.stringContaining('Étape 2 sur 2')])));
+    expect(sent('blue', 'orders').map((o) => o.body)).toContain('Tenez la colline.');
+    expect(sent('blue', 'objects').map((o) => o.label)).toEqual(expect.arrayContaining(['Étape 1 : Alpha', 'Étape 2 (à venir)']));
   });
 
   it('« j\'observe la route » ne demande rien', async () => {

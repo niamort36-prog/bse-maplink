@@ -56,6 +56,8 @@ export const settingsSchema = z.object({
   contactSheet: z.boolean(),
   /** Minutes entre deux tours d'initiative d'un chef offensif en Autonome ; 0 : jamais. */
   initiativeMinutes: z.number().int().min(0).max(30),
+  /** Il conçoit un plan par étapes, le suit et le dessine ; il remplace alors les tours d'initiative. */
+  missionPlan: z.boolean(),
   /** Minutes entre deux points de situation ; 0 : jamais. */
   sitrepMinutes: z.number().int().min(0).max(60),
   /** Minutes avant de retirer un contact qu'il a posé et que rien ne confirme. */
@@ -76,6 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: 'validation',
   contactSheet: true,
   initiativeMinutes: 0,
+  missionPlan: false,
   sitrepMinutes: 5,
   contactMinutes: 10,
   discord: { channelId: '', listen: 'mention', roleId: '', bound: '' },

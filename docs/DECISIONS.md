@@ -2444,3 +2444,13 @@ Demandes du propriétaire.
 - « Où me mettre en observation ? » : le code choisit le poste sur le terrain et le marque ; à défaut, un point permis en retrait, en disant que la vue n'est pas garantie.
 - Patrouille demandée ou ordonnée : jusqu'à quatre points de passage numérotés et leur circuit sur la carte, jamais à moins de 100 m d'un contact.
 - Un ordre d'observation du commandant IA pose aussi son marqueur.
+
+## D163 — Commandant IA : il réfléchit, lit toute la zone et tient un plan
+
+Il répondait au dernier message sans suite dans les idées, et n'analysait que 450 m autour de trois lieux.
+
+- Réflexion guidée avant chaque décision (situation, options, choix), dans le même appel. La réflexion libre de gemma4:26b prenait 50 à 65 s sans finir ; celle-ci donne une décision en 9 à 14 s.
+- Secteurs : toute la zone permise en carrés de 150 à 400 m, avec le meilleur point de chacun et l'heure du dernier passage. Les douze plus proches de l'équipe sont donnés à l'IA.
+- Plan de mission (réglage, coupé par défaut) : l'IA conçoit 1 à 4 étapes, le code donne les ordres, dessine points et axes, suit les arrivées et enchaîne. Autre plan si l'étape traîne, si un ennemi est signalé, si une unité est détournée ou vide, ou sur demande ; jamais plus d'un en 3 min sans demande.
+- Les directions écrites par l'IA dans le plan sont ôtées : souvent fausses. Le code donne l'endroit exact.
+- 30 envois par minute au lieu de 20 : une étape à trois unités en prend onze.

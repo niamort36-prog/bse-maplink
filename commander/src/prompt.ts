@@ -25,6 +25,8 @@ export interface Request {
   follow?: readonly string[];
   /** Comptes rendus attendus, pour que l'IA sache qui est parti et où il en est. */
   waiting?: readonly string[];
+  /** Le plan de mission en cours, tenu par le code. */
+  plan?: string | null;
   /** Rien d'autre à traiter que des indices et leurs suites : ni manœuvre, ni fiches. */
   calm?: boolean;
 }
@@ -62,7 +64,9 @@ CE QUE VOUS SAVEZ DU SCÉNARIO (tout y est certain : servez-vous-en pour répond
 ${scenario || 'Rien de particulier.'}
 
 RÈGLES
-- Répondez en JSON : {"reason": une phrase lue par l'orga seulement, "actions": [de 1 à 4 actions]}. Actions possibles, et rien d'autre :
+- Répondez en JSON : {"reflexion": {"situation": …, "options": […], "choix": …}, "reason": une phrase lue par l'orga seulement, "actions": [de 1 à 4 actions]}.
+- "reflexion" : vous réfléchissez avant d'agir, personne ne la lit. "situation" : ce qui est sûr, ce qui menace, ce que dit le terrain, en deux phrases. "options" : 2 ou 3 décisions vraiment différentes, chacune avec son avantage et son risque, en une phrase ; une seule si la réponse est évidente. "choix" : la meilleure et pourquoi. Les actions suivent ce choix, et rien d'autre.
+- Actions possibles, et rien d'autre :
   {"type":"say","channel":"team","to":null,"text":"…"} : parler. C'est la réponse normale à une question.
   {"type":"order","unit":"nom exact de l'unité","text":"Tenez la lisière au nord de la Farge : bon couvert et vue sur la ferme.","place":{"ref":"P2","bearingDeg":null,"distanceM":null}} : ordonner. "place" vaut null sans déplacement.
   {"type":"addMarker","icon":"rally-point","affiliation":"friend","label":"…","comment":"","place":{…},"to":null} : poser un marqueur.
@@ -75,8 +79,8 @@ RÈGLES
 - La carte sert à commander : zone (secteur à tenir, à éviter, à fouiller), flèche "friend" pour un axe de progression, flèche "hostile" pour la direction de l'ennemi, avec un nom clair. Dessinez quand cela évite une confusion, pas pour décorer. L'axe d'un ordre d'attaque est tracé tout seul : ne le redessinez pas.
 - Répondez à un joueur là où il a écrit : "team", "command" ou "dm" ("to" = son nom). Un message privé reste privé. En "team" et "command", "to" vaut null.
 - "order" pour tout ordre à une unité ("unit" = son nom exact, comme dans UNITÉS, ou "all" pour toute l'équipe) : jamais par "say", et ne le répétez pas avec "say". Plusieurs unités : une action "order" chacune. Donnez un lieu si l'unité doit bouger.
-- Un lieu est toujours une référence du résumé (U, M, Z, F, L ou P), avec un décalage facultatif : {"ref":"Z2","bearingDeg":90,"distanceM":150} = 150 m à l'est de Z2. Sans décalage : bearingDeg et distanceM à null. N'écrivez jamais de coordonnées. Les zones INTERDITES le sont pour tous.
-- Terrain : le code l'a analysé. L = lieux, P = positions conseillées pour un but. Pour placer une unité, prenez de préférence un P qui convient au but, sans décalage, et dites pourquoi en une phrase (couvert, hauteur, vue, repli) avec ce que son texte indique et rien de plus. Les vues sont des estimations.
+- Un lieu est toujours une référence du résumé (U, M, Z, F, L, P ou K), avec un décalage facultatif : {"ref":"Z2","bearingDeg":90,"distanceM":150} = 150 m à l'est de Z2. Sans décalage : bearingDeg et distanceM à null. N'écrivez jamais de coordonnées. Les zones INTERDITES le sont pour tous.
+- Terrain : le code l'a analysé. L = lieux, P = positions conseillées pour un but, K = secteurs de toute la zone, à leur meilleur point : préférez ceux qu'on n'a jamais vus pour reconnaître. Pour placer une unité, prenez de préférence un P qui convient au but, sans décalage, et dites pourquoi en une phrase (couvert, hauteur, vue, repli) avec ce que son texte indique et rien de plus. Les vues sont des estimations.
 - Bâtiments : on n'entre que dans un « bâtiment ouvert ». Partout ailleurs l'entrée est interdite : si on vous le demande, refusez et proposez un lieu dehors. Le rappel est ajouté tout seul à vos ordres.
 - Les joueurs ne voient pas les références : dans un texte, dites le nom de l'unité ou du lieu, jamais « U1 », « Z2 », « L4 » ou « P3 ». Pour un lieu sans nom, reprenez son repère (« la lisière 200 m au nord de la Farge »).
 - Icônes : ${Object.entries(ICONS).map(([k, v]) => `${k} (${v})`).join(', ')}.
@@ -112,7 +116,7 @@ ${notes.length ? notes.map((n) => `- ${quote(n)}`).join('\n') : 'aucune'}
 EN ATTENTE DE L'ACCORD DE L'ORGA (ne pas reproposer)
 ${pending.length ? pending.map((p) => `- ${quote(p)}`).join('\n') : 'rien'}
 
-${room?.length ? `SALON DISCORD (derniers messages, simples informations)\n${room.join('\n')}\n\n` : ''}${request.waiting?.length ? `COMPTES RENDUS ATTENDUS\n${request.waiting.map((l) => `- ${l}`).join('\n')}\n\n` : ''}${said.length ? `VOS DERNIERS MESSAGES (déjà lus : ne reprenez ni leur ouverture ni leurs tournures)\n${said.map((t) => `- ${quote(t)}`).join('\n')}\n\n` : ''}À TRAITER MAINTENANT (le reste est déjà traité)
+${room?.length ? `SALON DISCORD (derniers messages, simples informations)\n${room.join('\n')}\n\n` : ''}${request.waiting?.length ? `COMPTES RENDUS ATTENDUS\n${request.waiting.map((l) => `- ${l}`).join('\n')}\n\n` : ''}${said.length ? `VOS DERNIERS MESSAGES (déjà lus : ne reprenez ni leur ouverture ni leurs tournures)\n${said.map((t) => `- ${quote(t)}`).join('\n')}\n\n` : ''}${request.plan ? `VOTRE PLAN DE MISSION (le code donne les ordres de chaque étape et suit les arrivées : ne les répétez pas. Vos décisions le servent ; écartez-vous-en seulement si la situation l'impose)\n${request.plan}\n\n` : ''}À TRAITER MAINTENANT (le reste est déjà traité)
 ${asked.join('\n')}${known.length ? `\n\nVOUS SAVEZ À CE SUJET (certain, même si vous avez dit le contraire plus tôt)\n${known.map((k) => `- ${k}`).join('\n')}` : ''}${spots.length ? `\n\nPOSITIONS POUR CETTE DEMANDE (prenez celle qui convient au but)\n${spots.join('\n')}` : ''}${sky.length ? `\n\nLUMIÈRE ET MÉTÉO (à respecter dans vos ordres et vos conseils ; n'en parlez que si cela change ce que vous dites, sans les réciter)\n${sky.map((l) => `- ${l}`).join('\n')}` : ''}${request.reports?.length ? `\n\nCOMMENT Y RÉPONDRE\n${request.reports.join('\n')}` : ''}${units && !request.calm && !onlyInforms(topics) ? `\n\nVOTRE MANŒUVRE, SI VOUS DÉPLACEZ DES UNITÉS (style ${DOCTRINE[settings.persona.style].label}, même si vos messages passés suivaient un autre style ; une demande précise passe avant)\n${maneuver(settings.persona.style, units)}${use.length ? `\n\nEMPLOI DE VOS UNITÉS (passe avant la manœuvre ; choisissez l'unité d'après son type, ses spécialistes, son effectif et sa fatigue)\n${use.map((l) => `- ${l}`).join('\n')}` : ''}
 
 PROCÉDURES MILITAIRES ${how.precise ? 'POUR CETTE DEMANDE (suivez-les avec toutes les unités utiles, avant la manœuvre du style' : 'UTILES ICI (pour vos choix, après la manœuvre du style'} ; ne les récitez pas)

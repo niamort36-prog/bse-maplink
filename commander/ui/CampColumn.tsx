@@ -67,6 +67,13 @@ export function CampColumn({ camp }: { camp: CampView }) {
       </form>
       {error && <p className="error small" role="alert">{error}</p>}
 
+      {camp.plan && (
+        <details className="fold" open>
+          <summary>Plan de mission</summary>
+          <pre className="summary" tabIndex={0}>{camp.plan}</pre>
+        </details>
+      )}
+
       <h3>Journal</h3>
       <ul className="rows feed">
         {[...camp.journal].reverse().map((e) => (

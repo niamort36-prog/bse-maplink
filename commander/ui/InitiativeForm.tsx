@@ -24,6 +24,9 @@ export function InitiativeForm({ side, settings }: { side: Side; settings: Setti
 
   return (
     <form onSubmit={save}>
+      <label className="check">
+        <input type="checkbox" checked={settings.missionPlan} disabled={busy} onChange={(e) => void run(() => send(side, 'settings', { missionPlan: e.target.checked }))} /> Plan de mission : il prépare des étapes, les dessine, suit les arrivées et change de plan au besoin
+      </label>
       {minutes('initiativeMinutes', 'Tour d\'initiative (minutes)', 0, 30, 'En Autonome, un chef offensif reprend la situation et décide seul. 0 : jamais.')}
       {minutes('sitrepMinutes', 'Point de situation (minutes)', 0, 60, 'Envoyé à l\'équipe seulement si quelque chose a changé. 0 : jamais.')}
       {minutes('contactMinutes', 'Durée d\'un contact non confirmé (minutes)', 1, 120, 'Un contact ennemi posé par l\'IA est retiré après ce délai si personne ne le confirme.')}

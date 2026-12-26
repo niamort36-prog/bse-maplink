@@ -21,6 +21,7 @@ export const OLD_POSITION_MS = 3 * 60_000;
 export const OLD_CONTACT_MS = 10 * 60_000;
 const MOVE_WINDOW_MS = 2 * 60_000;
 const MAX_OBJECTS = 40;
+const MAX_SECTORS = 12;
 const MAX_MESSAGES = 15;
 
 /** Référence courte (U1, M3…) d'un élément, gardée d'un résumé à l'autre. */
@@ -29,7 +30,7 @@ export class Refs {
   private readonly byRef = new Map<string, string>();
   private readonly count = new Map<string, number>();
 
-  of(prefix: 'U' | 'M' | 'Z' | 'F' | 'L' | 'P' | 'S', id: string): string {
+  of(prefix: 'U' | 'M' | 'Z' | 'F' | 'L' | 'P' | 'S' | 'K', id: string): string {
     const known = this.byId.get(id);
     if (known) return known;
     const n = (this.count.get(prefix) ?? 0) + 1;
@@ -316,10 +317,23 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
         `LE LIEU DEMANDÉ est ${wanted.ref} ${quote(wanted.name)}, marqué sur la carte de l'équipe${by ? `, ${by}` : ''}.${close ? ` Pour le prendre ou l'occuper, donnez ${close.ref} comme lieu.` : ''}${twins.length ? ` Ce n'est PAS ${twins.slice(0, 4).map((l) => `${refs.of('L', l.id)} ${placeTitle(l)}`).join(', ni ')} : n'y envoyez personne et n'écrivez pas ces noms.` : ''}`,
       );
     }
+    // Les plus proches d'abord : sur un grand terrain, la liste suit l'équipe.
+    const sectors = on.sectors
+      .map((x) => ({ x, d: unitSpots.length ? Math.min(...unitSpots.map((u) => distance(u.p, x.at))) : 0 }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, MAX_SECTORS)
+      .map(({ x }) => {
+        const ref = refs.of('K', x.id);
+        places.set(ref, x.at);
+        const seenAt = on.seen.get(x.id);
+        const foes = fresh.filter((c) => distance(c.p, x.at) <= x.sizeM / 2).length;
+        return [`${ref} ${x.text}`, near(x.at, unitSpots, 1)[0], seenAt === undefined ? 'JAMAIS VU' : `vu il y a ${age(now - seenAt)}`, foes ? 'ENNEMI signalé ici' : ''].filter(Boolean).join(', ');
+      });
     const list = (spots: readonly SpotView[]) => spots.map((x) => `${x.ref} ${x.text}`);
     if (!on.grid) section('TERRAIN', [], 'pas encore analysé : n\'en dites rien');
     else {
       section(on.grid.data.reliefOnly ? 'LIEUX (relief seul, sol inconnu)' : 'LIEUX', list(terrain.places), 'aucun');
+      section('SECTEURS DE LA ZONE (carrés de même taille ; le lieu donné est le meilleur point de chacun)', sectors, 'aucun');
       section('POSITIONS CONSEILLÉES (vues estimées)', list(terrain.positions), 'aucune');
     }
   }

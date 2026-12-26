@@ -177,7 +177,7 @@ export class Brain {
       try {
         raw = await this.request(
           '/api/chat',
-          { model, messages: turns, format: z.toJSONSchema(schema), stream: false, think: await this.think(model), keep_alive: KEEP_ALIVE, options: { num_ctx: NUM_CTX, num_predict: 1200, temperature } },
+          { model, messages: turns, format: z.toJSONSchema(schema), stream: false, think: await this.think(model), keep_alive: KEEP_ALIVE, options: { num_ctx: NUM_CTX, num_predict: 2400, temperature } },
           AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
         );
       } catch (err) {

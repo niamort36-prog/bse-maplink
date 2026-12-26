@@ -1,3 +1,4 @@
+import { reflectionSchema } from './plan';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, type LiveMember, type LiveUnit, type MapGeometry, type MapObject } from '@bse/shared';
@@ -109,8 +110,11 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('none'), reason: z.string() }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
-/** `reason` d'abord : le modèle pèse la situation avant d'agir, et l'orga lit pourquoi. */
-export const replySchema = z.object({ reason: z.string(), actions: z.array(actionSchema).min(1).max(4) });
+/**
+ * La réflexion d'abord : le modèle écrit dans l'ordre du schéma, donc il compare avant de choisir. Sa réflexion libre, essayée
+ * avec gemma4:26b, prenait une minute sans finir ; celle-ci coûte quelques secondes. `reason` : pour l'orga.
+ */
+export const replySchema = z.object({ reflexion: reflectionSchema.default({ situation: '', options: [], choix: '' }), reason: z.string(), actions: z.array(actionSchema).min(1).max(4) });
 
 export interface Context {
   state: CampState;
@@ -159,7 +163,7 @@ function pathProblem(ctx: Pick<Context, 'state' | 'limits'>, points: readonly Lo
 /** Référence écrite par le modèle : « U1 », mais aussi « U1 Alpha » ou le nom exact d'une seule unité. */
 function refIn({ state, refs }: Context, text: string): string {
   const t = text.trim();
-  const ref = /^[UMZFLPS]\d+\b/.exec(t)?.[0];
+  const ref = /^[UMZFLPSK]\d+\b/.exec(t)?.[0];
   if (ref) return ref;
   const named = (state.live?.units ?? []).filter((u) => u.name.toLowerCase() === t.toLowerCase());
   if (named.length === 1) return refs.of('U', named[0]!.id);
@@ -200,7 +204,7 @@ const textOf = (s: string, max: number, what: string, refs: Refs): string => {
   if (hasBannedWord(t)) refuse(`${what} insultant`);
   // Les joueurs ne connaissent pas les références du résumé.
   // Seules celles qui existent : « P90 » ou « M4 » sont d'abord des répliques.
-  const ref = [...t.matchAll(/\b[UMZFLPS]\d{1,3}\b/g)].find((m) => refs.idOf(m[0]));
+  const ref = [...t.matchAll(/\b[UMZFLPSK]\d{1,3}\b/g)].find((m) => refs.idOf(m[0]));
   if (ref && what !== 'note') refuse(`${what} avec une référence interne (${ref[0]}), à remplacer par un nom ou une direction`);
   if (t.length > max) refuse(`${what} trop long (${t.length} caractères sur ${max})`);
   // C'est de l'airsoft : un nom d'arme réelle, repris d'un joueur, ne part jamais tel quel.

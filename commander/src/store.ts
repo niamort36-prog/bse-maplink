@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DEFAULT_EMERGENCY_WORDS } from './emergency';
 import type { Chronicle } from './chronicle';
+import type { MissionPlan } from './plan';
 import type { Persona, Settings } from './profile';
 import type { Side } from './protocol';
 import type { NightGear } from './sky';
@@ -14,6 +15,8 @@ export interface SavedSession {
   notes?: string[];
   /** Journal de l'événement : faits datés et résumé. */
   chronicle?: Chronicle;
+  /** Plan de mission en cours : il survit à un redémarrage. */
+  plan?: MissionPlan;
   /** Fatigue estimée des joueurs, sans leurs positions. */
   effort?: Record<string, { at: number; km: number }>;
   /** Matériel de nuit annoncé par les joueurs, par unité. */

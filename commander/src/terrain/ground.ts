@@ -7,6 +7,7 @@ import type { Limits } from '../protocol';
 import { BUILDING, WATER, type Grid } from './grid';
 import { cardinal, centerOf, choosePlaces, describeSpot, placeTitle, settingAt, type Place } from './places';
 import { findPositions, routeBetween, type Position, type PositionKind, type Spot } from './positions';
+import { findSectors, type Sector } from './sectors';
 import type { Terrain } from './terrain';
 
 const REFRESH_MS = 15_000;
@@ -33,11 +34,17 @@ export interface Focus {
 /** Mots assez longs pour porter un sens, au singulier. */
 export const keywords = (s: string) => plain(s).trim().split(' ').filter((w) => w.length >= 4).map((w) => w.replace(/[sx]$/, ''));
 
-/** Le terrain vu d'un camp : ses limites, ses lieux L, ses positions P. Rien n'y vient de l'autre camp. */
 /** Un guetteur caché s'approche plus que ne le veut le style défensif. */
 const OBSERVE_STANDOFF_M = 80;
 
+/** Passé à moins de cela du meilleur point d'un secteur, on l'a vu. */
+const SEEN_M = 80;
+
+/** Le terrain vu d'un camp : ses limites, ses lieux L, ses positions P, ses secteurs K. Rien n'y vient de l'autre camp. */
 export class Ground {
+  sectors: Sector[] = [];
+  /** Dernier passage des nôtres, par secteur. */
+  readonly seen = new Map<string, number>();
   places: Place[] = [];
   positions: Position[] = [];
   private mask = new Uint8Array(0);
@@ -72,6 +79,11 @@ export class Ground {
     return { post: at('embuscade', 'appui', 'observation'), rally: at('regroupement') };
   }
 
+  /** Où sont les nôtres : les secteurs qu'ils voient sont notés. */
+  visit(points: readonly LonLat[], now: number): void {
+    for (const s of this.sectors) if (points.some((p) => distance(p, s.at) <= Math.max(SEEN_M, s.sizeM / 3))) this.seen.set(s.id, now);
+  }
+
   /** Meilleur poste vers `toward`, au plus près de `from` ; `sees` : il voit le but. Null : rien de convenable. */
   observe(from: LonLat, toward: LonLat, foe: LonLat | null): { at: LonLat; sees: boolean } | null {
     const { grid } = this.terrain;
@@ -102,6 +114,7 @@ export class Ground {
       if (!grid || !limits.source) {
         this.places = [];
         this.positions = [];
+        this.sectors = [];
         return;
       }
       this.mask = new Uint8Array(grid.width * grid.height);
@@ -109,6 +122,7 @@ export class Ground {
       for (const z of special.filter((x) => x.type !== 'forbidden')) grid.polygon([zoneRing(z) ?? []], (i) => this.mask[i] && (this.mask[i] = 2));
       for (const z of special.filter((x) => x.type === 'forbidden')) grid.polygon([zoneRing(z) ?? []], (i) => (this.mask[i] = 0));
       this.places = choosePlaces(grid, [...this.openBuildings(grid), ...this.terrain.places], (i) => this.mask[i] !== 0 && grid.standable(i, this.maxSlope));
+      this.sectors = findSectors(grid, this.mask, this.maxSlope, (p) => this.landmark(p));
     }
     if (!grid || !limits.source || this.held) return;
 
