@@ -2429,3 +2429,15 @@ l'économie montre le solde et les prix.
 - Le nom ouvre le menu ☰ (absent du modèle, mais il faut pouvoir inviter et quitter). Boutons médical et Marshall ajoutés quand ils existent.
 - Alerte à l'orga : un message du canal orga qui commence par `[ALERTE]` (`isOrgaAlert`), donc ni table ni route nouvelle, et file hors ligne comprise.
   Elle passe malgré un brouilleur. La console la montre en rouge et bipe jusqu'à « Traité », retenu sur l'appareil seulement.
+
+## D164 — Messages sur la carte au choix, alerte dans la colonne, couleurs la nuit
+
+Demandes du propriétaire.
+
+- Réglage `mapMessages` (bandeaux seulement, activé par défaut) : désactivé, le bouton des messages ouvre la fenêtre complète.
+- « Alerter l'orga » (D163) existe aussi dans la colonne de boutons, en dernier ; mêmes conditions (`canAlert`).
+- Mode nuit de l'écran joueur : le voile rouge sur toute la page effaçait les couleurs. Le fond de carte et les images superposées
+  rougissent dans la carte (`map/nightLayer.ts`, sous les couches métier), les textes par les variables de couleur, et un voile sombre
+  atténue le tout : unités, marqueurs, dessins, statuts et voyants restent reconnaissables. Plans clairs assombris de moitié, sinon un
+  ennemi rouge s'y perd. Photos et vidéos rougissent ; le QR plein écran reste blanc, pour être scanné. Accueil et console : voile rouge complet, comme avant.
+- Contrepartie : un peu de bleu et de vert dans l'écran, donc une vision nocturne un peu moins protégée qu'avec le rouge seul.

@@ -3,6 +3,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { overlayCorners, type MapOverlay } from '@bse/shared';
 import type { Identity } from '../api/client';
 import { croppedOverlayUrl } from '../overlays/images';
+import { firstBusinessLayer, NIGHT_LAYER } from './nightLayer';
 import { whenStyleReady } from './whenReady';
 
 const PREFIX = 'overlay-';
@@ -14,10 +15,8 @@ interface Drawn {
 
 const cropKey = (o: MapOverlay) => `${o.crop.x},${o.crop.y},${o.crop.w},${o.crop.h}`;
 
-/** Premier calque métier : les images passent sous lui, au-dessus du fond de carte. */
-function firstBusinessLayer(map: maplibregl.Map): string | undefined {
-  return map.getStyle().layers.find((l) => l.type !== 'background' && l.type !== 'raster' && l.type !== 'hillshade')?.id;
-}
+/** Les images passent au-dessus du fond de carte, sous les couches métier et sous le rouge du mode nuit (D164). */
+const beforeLayer = (map: maplibregl.Map) => map.getLayer(NIGHT_LAYER)?.id ?? firstBusinessLayer(map);
 
 /**
  * Images superposées sur la carte (D100) : chacune est une source « image » posée par
@@ -75,12 +74,12 @@ export function useOverlaysLayer(map: maplibregl.Map | null, gameId: string | nu
           }
           if (map.getSource(PREFIX + o.id) || !whenStyleReady(map, draw)) return;
           map.addSource(PREFIX + o.id, { type: 'image', url, coordinates: overlayCorners({ ...latest, crop: o.crop }) as Coords });
-          map.addLayer({ id: PREFIX + o.id, type: 'raster', source: PREFIX + o.id, paint: { 'raster-opacity': latest.opacity, 'raster-fade-duration': 0 } }, firstBusinessLayer(map));
+          map.addLayer({ id: PREFIX + o.id, type: 'raster', source: PREFIX + o.id, paint: { 'raster-opacity': latest.opacity, 'raster-fade-duration': 0 } }, beforeLayer(map));
           draw(); // remet l'ordre et rattrape un réglage arrivé pendant le chargement
         });
       }
       // Ordre d'empilement : le plus grand `order` au-dessus.
-      const before = firstBusinessLayer(map);
+      const before = beforeLayer(map);
       for (const o of shown) if (map.getLayer(PREFIX + o.id)) map.moveLayer(PREFIX + o.id, before);
     };
     redrawRef.current = draw;

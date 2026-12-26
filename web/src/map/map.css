@@ -786,7 +786,7 @@
 .hud-btn strong { font: 700 1.5rem/1 var(--font-nav); }
 .hud-btn:is([aria-pressed='true'], [aria-expanded='true']) { color: var(--gold); }
 .hud-btn:disabled { opacity: 0.4; cursor: default; }
-.hud-btn.hud-alert { color: #FF6B4A; }
+:is(.hud-btn, .map-controls .btn).hud-alert { color: #FF6B4A; }
 .hud-btn .count-badge { position: absolute; top: 1px; right: -2px; margin: 0; }
 /* Bandeaux de 36 px : les boutons gardent 44 px de haut et débordent un peu, sans rien dessiner. */
 /* La couleur de l'icône est l'état ; le toucher et l'infobulle le disent en toutes lettres. */
@@ -862,3 +862,19 @@
 }
 .orga-alert { border-color: #FF4D4D; background: rgba(180, 35, 42, 0.25); }
 .orga-alert-body { flex: 1 1 100%; overflow-wrap: anywhere; }
+
+/*
+ * Mode nuit de l'écran joueur (D164) : textes et cadres en rouge, fond de carte rougi par map/nightLayer.ts ; unités, marqueurs,
+ * statuts et voyants gardent leurs couleurs, atténuées par le voile sombre. Ailleurs, voile rouge sur tout (ui/theme.css).
+ */
+body:has(.player-split) > #root .night-filter { background: none; mix-blend-mode: normal; }
+body:has(.player-split) > #root .night-filter::after { opacity: 0.42; }
+:root[data-night] .player-split,
+:root[data-night] .player-split :is(.status-strip, .hud-bar, .chat-bubbles, .map-hud, .map-controls, .layer-menu, .status-picker, .radial, .draw-bar, .player-panel) {
+  --line: rgba(255, 80, 64, 0.4); --text: #ff5a4a; --text-dim: #e0503f; --gold: #ff9440; --gold-dim: #c8682a;
+  color: var(--text);
+}
+:root[data-night] .player-split :is(input, select, textarea, .bubble, .btn:not(.btn-primary, .btn-danger, .hud-alert, [aria-pressed='true'], [aria-expanded='true'])) { color: var(--text) !important; }
+:root[data-night] .player-split ::placeholder { color: var(--text-dim) !important; }
+/* Surfaces claires : rouges, elles aussi. */
+:root[data-night] :is(.photo-viewer img, .player-split video, .player-split .maplibregl-ctrl) { filter: brightness(0.45) sepia(1) hue-rotate(-50deg) saturate(8); }

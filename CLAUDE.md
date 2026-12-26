@@ -334,6 +334,8 @@ Tout changement de l'app (web compris : l'iPhone embarque le même code) doit re
   `var(--strip-h)` (fin de map/map.css). `.map-hud` y reste dans la page, seulement caché (PerkBar mesure sa hauteur).
 - **Deux dispositions de l'écran joueur** (D163) : un bouton ajouté à `.map-controls` s'ajoute aussi à `HudTop` ou `HudBottom` (PlayerMapPage). Avec `.bars`,
   `.map-pane` est réduite entre les bandeaux et sans `transform` ; un voile qui couvre la carte rejoint `.tactical-map-layer` et `.jam-static` dans la règle de map.css.
+- **Mode nuit du joueur** (D164) : plus de voile rouge sur l'écran joueur. `map/nightLayer.ts` rougit ce qui est dessous ; une image ou un raster de
+  fond s'insère avant `NIGHT_LAYER`, une couche métier au-dessus. Dans l'écran joueur, un texte prend `var(--text)`, sinon il reste blanc la nuit.
 - **Transparence** (D113) : dans l'écran joueur, les fenêtres redéfinissent `--bg-panel`, `--bg-raised`, `--line`, `--text`, `--gold`
   (fin de map/map.css). Un nouvel élément posé sur la carte du téléphone, sous les fenêtres, doit se cacher avec elles ; une alerte reste pleine.
 - **Textes sur la carte** : les fonds sont raster, sans glyphes. Les libellés

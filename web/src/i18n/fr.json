@@ -1407,6 +1407,8 @@
   "economy": {"title": "Économie", "balance": "Points de l'équipe", "left_one": "reste {{count}}", "left_other": "reste {{count}}", "unlimited": "sans limite", "ready": "prêt dans {{t}}", "how": "Pour lancer un perk : appui long sur la carte, puis « Perks ».", "none": "Aucun perk pour votre équipe."},
   "orgaAlert": {"title": "Alerter l'orga", "kinds": {"injury": "Blessé réel", "danger": "Danger", "cheat": "Triche", "other": "Autre"}, "detail": "Précision (facultatif)", "position": "Joindre ma position", "send": "Envoyer l'alerte", "emergency": "Urgence vitale : appelez d'abord le 112.", "sent": "Orga prévenue", "waiting": "Alerte en attente : elle partira dès le retour du réseau.", "console": "Alerte d'un joueur", "done": "Traité"},
   "mapSettings": {
+    "mapMessages": "Messages sur la carte",
+    "mapMessagesHint": "Activé : le bouton des messages les affiche ou les cache sur la carte. Désactivé : il ouvre la fenêtre complète.",
     "layout": "Disposition de l'écran",
     "layouts": {"side": "Boutons à droite", "bars": "Bandeaux haut et bas"},
     "layoutHint": "Téléphone couché, tablette et ordinateur. Téléphone debout, ou vidéo de drone ouverte : toujours les boutons à droite.",

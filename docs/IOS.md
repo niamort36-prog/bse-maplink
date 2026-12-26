@@ -52,7 +52,7 @@ Sandbox d'une partie (D126) : menu ☰ → « Sandbox » dans une partie ouverte
 Mes parties (D128) : accueil → « Mes parties » ; le replay d'une partie finie montre les deux équipes, sans compte ; il ne s'enregistre que sur l'appareil.
 Notifications app fermée (D144) : messages, ordres, arrêt de jeu et alertes de zone de la partie ; jamais de publicité, l'app marche sans (règle 4.5.4).
 Arrêt de jeu (D142) : console → Direct → « Arrêt de jeu » ; message de sécurité en plein écran chez les joueurs, retiré par « Bien reçu ».
-Alerte à l'orga (D163) : réglages de la carte → « Disposition de l'écran » → « Bandeaux haut et bas », téléphone couché, triangle rouge ; message à l'orga
+Alerte à l'orga (D163) : réglages de la carte → « Disposition de l'écran » → triangle rouge sur l'écran de la carte ; message à l'orga
 de la partie avec la position si le joueur le veut ; la fenêtre rappelle d'appeler d'abord le 112, l'app ne remplace pas les secours.
 Mot de passe oublié (D141) : console → « Mot de passe oublié ? » ; lien par e-mail.
 Carte en PDF (D127) : crayon du sandbox → « Imprimer la carte » → « Télécharger le PDF » (menu de partage).

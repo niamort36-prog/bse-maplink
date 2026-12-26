@@ -734,6 +734,9 @@ function PlayerMap() {
   const toRead = chat.unread.total + missionAcks + chat.toAck.length;
   const chatMe = profile && { membershipId: profile.membershipId, level: profile.level, hasUnit: profile.unit !== null, noOrga: profile.game.quick };
   const objective = bars && chatMe && !marshal ? objectiveOf(missions.missions, chat.orders, chatMe.membershipId, playerChannels(chatMe)) : null;
+  /** Messages posés sur la carte (D163), si le joueur ne les a pas désactivés ; l'arbitre a toujours la fenêtre complète. */
+  const onMap = settings.mapMessages && !marshal;
+  const canAlert = !!profile?.team && !profile.game.quick && !marshal && canWrite;
   const openThread = (key: ThreadKey) => {
     setMenuOpen(false);
     setLayersOpen(false);
@@ -998,11 +1001,11 @@ function PlayerMap() {
           {profile && (
             <HudButton
               icon="chat"
-              label={t(marshal ? 'chat.open' : 'bubbles.toggle')}
-              open={panel === 'chat' || (bubbles && !panel && !menuOpen)}
+              label={t(onMap ? 'bubbles.toggle' : 'chat.open')}
+              open={panel === 'chat' || (onMap && bubbles && !panel && !menuOpen)}
               badge={toRead}
               onClick={() => {
-                if (marshal) return toggle('chat');
+                if (!onMap) return toggle('chat');
                 setBubbles((b) => !(b && !panel && !menuOpen) && panel !== 'chat');
                 setPanel(null);
                 setMenuOpen(false);
@@ -1012,10 +1015,10 @@ function PlayerMap() {
           {profile?.team && !profile.game.parentId && <HudButton icon="orbat" label={t('orbat.open')} open={panel === 'orbat'} onClick={() => toggle('orbat')} />}
           {(sandbox || openSandbox) && <HudButton icon="tactics" label={t('sandbox.title')} open={panel === 'sandbox'} onClick={openSandbox ?? (() => toggle('sandbox'))} />}
           {(myPoints !== null || offers.length > 0) && <HudButton icon="coin" label={t('economy.title')} open={panel === 'economy'} onClick={() => toggle('economy')} />}
-          {profile?.team && !profile.game.quick && !marshal && canWrite && <HudButton icon="alert" className="hud-alert" label={t('orgaAlert.title')} open={panel === 'alert'} onClick={() => toggle('alert')} />}
+          {canAlert && <HudButton icon="alert" className="hud-alert" label={t('orgaAlert.title')} open={panel === 'alert'} onClick={() => toggle('alert')} />}
         </HudBottom>
       )}
-      {bars && bubbles && profile && chatMe && !marshal && !panel && !menuOpen && (
+      {bars && onMap && bubbles && profile && chatMe && !panel && !menuOpen && (
         <ChatBubbles chat={meshChat} gameId={profile.game.id} me={chatMe} canWrite={canWrite} onOpen={openThread} onLocate={locate} />
       )}
       {panel === 'economy' && profile && <EconomyPanel points={myPoints} perks={offers} onClose={() => setPanel(null)} />}
@@ -1147,6 +1150,11 @@ function PlayerMap() {
         >
           <Icon name="gear" />
         </button>
+        {canAlert && (
+          <button className="btn btn-icon hud-alert" aria-label={t('orgaAlert.title')} title={t('orgaAlert.title')} aria-expanded={panel === 'alert'} onClick={() => toggle('alert')}>
+            <Icon name="alert" />
+          </button>
+        )}
       </div>}
 
       {menuOpen && profile && (

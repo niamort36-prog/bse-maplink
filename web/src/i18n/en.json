@@ -1407,6 +1407,8 @@
   "economy": {"title": "Economy", "balance": "Team points", "left_one": "{{count}} left", "left_other": "{{count}} left", "unlimited": "no limit", "ready": "ready in {{t}}", "how": "To launch a perk: long press on the map, then “Perks”.", "none": "No perk for your team."},
   "orgaAlert": {"title": "Alert the organisers", "kinds": {"injury": "Real injury", "danger": "Danger", "cheat": "Cheating", "other": "Other"}, "detail": "Details (optional)", "position": "Attach my position", "send": "Send the alert", "emergency": "Life-threatening emergency: call 112 first.", "sent": "Organisers alerted", "waiting": "Alert waiting: it will leave as soon as the network is back.", "console": "Player's alert", "done": "Handled"},
   "mapSettings": {
+    "mapMessages": "Messages on the map",
+    "mapMessagesHint": "On: the messages button shows or hides them on the map. Off: it opens the full window.",
     "layout": "Screen layout",
     "layouts": {"side": "Buttons on the right", "bars": "Top and bottom bars"},
     "layoutHint": "Phone held sideways, tablet and computer. Phone upright, or drone video open: always the buttons on the right.",

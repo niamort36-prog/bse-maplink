@@ -7,6 +7,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { BasemapId, Polygon } from '@bse/shared';
 import { basemapStyle, TERRAIN_EXAGGERATION, TERRAIN_SOURCE } from './basemaps';
+import { applyNight } from './nightLayer';
 import { whenStyleReady } from './whenReady';
 import { registerTileProtocol, tileProtocolEnabled } from '../offline/tileProtocol';
 import { useSettings } from '../state/settings';
@@ -100,6 +101,11 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
   const terrain = useSettings((s) => s.terrain3d);
   const terrainRef = useRef(terrain);
   terrainRef.current = terrain;
+  const night = useSettings((s) => s.nightMode);
+  const nightRef = useRef(night);
+  nightRef.current = night;
+  const basemapRef = useRef(basemap);
+  basemapRef.current = basemap;
   const scaleRef = useRef<maplibregl.ScaleControl | null>(null);
 
   useEffect(() => {
@@ -126,6 +132,7 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     m.on('style.load', () => {
       drawBounds(m, boundsRef.current);
       applyTerrain(m, terrainRef.current);
+      applyNight(m, nightRef.current, basemapRef.current);
     });
     m.on('load', () => {
       if (!startView && fitToBounds && boundsRef.current) m.fitBounds(boundsBox(boundsRef.current), { padding: 40, duration: 0 });
@@ -165,6 +172,13 @@ export function TacticalMap({ basemap, fix, followHeading = false, recenterSigna
     const draw = () => drawBounds(map, boundsRef.current);
     if (whenStyleReady(map, draw)) draw();
   }, [map, bounds]);
+
+  // Mode nuit : le fond rougit, les symboles gardent leurs couleurs (D164).
+  useEffect(() => {
+    if (!map) return;
+    const draw = () => applyNight(map, nightRef.current, basemapRef.current);
+    if (whenStyleReady(map, draw)) draw();
+  }, [map, night]);
 
   // Marqueur « moi » : point doré + flèche de cap si disponible.
   useEffect(() => {
