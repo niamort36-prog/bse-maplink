@@ -2424,6 +2424,7 @@ l'économie montre le solde et les prix.
   téléphone debout ou vidéo de drone ouverte : boutons à droite.
 - `.map-pane` se réduit à l'espace entre les bandeaux, seule la carte passe dessous : fenêtres et alertes n'ont rien à décaler.
 - Azimut : boussole, sinon direction de marche, sinon haut de la carte. Échelle : trait fixe, distance variable, au centre de la carte.
+  Bandeaux de 36 px, échelle à cheval sur le bord (demande du propriétaire) ; les boutons gardent 44 px de haut au toucher.
 - Objectif : phase en cours de la dernière mission ouverte, sinon dernier ordre reçu (jamais un arrêt de jeu).
 - Le nom ouvre le menu ☰ (absent du modèle, mais il faut pouvoir inviter et quitter). Boutons médical et Marshall ajoutés quand ils existent.
 - Alerte à l'orga : un message du canal orga qui commence par `[ALERTE]` (`isOrgaAlert`), donc ni table ni route nouvelle, et file hors ligne comprise.

@@ -760,8 +760,8 @@
  * Bandeaux en haut et en bas (D163), au choix dans les réglages. La carte passe dessous ; tout le reste (alertes, fenêtres,
  * mesures) se place dans .map-pane, réduite à l'espace entre les deux : rien à décaler un par un.
  */
-.player-split.bars { --bar-t: calc(48px + env(safe-area-inset-top)); --bar-b: calc(44px + min(env(safe-area-inset-bottom), 12px)); }
-.player-split.bars:has(> .sandbox-frame) { --bar-t: calc(55px + env(safe-area-inset-top)); --bar-b: calc(51px + min(env(safe-area-inset-bottom), 12px)); }
+.player-split.bars { --bar: 36px; --bar-t: calc(var(--bar) + env(safe-area-inset-top)); --bar-b: calc(var(--bar) + min(env(safe-area-inset-bottom), 12px)); }
+.player-split.bars:has(> .sandbox-frame) { --bar-t: calc(var(--bar) + 7px + env(safe-area-inset-top)); --bar-b: calc(var(--bar) + 7px + min(env(safe-area-inset-bottom), 12px)); }
 /* Sans `transform` : la roue et les alertes plein écran, en position fixe, se placent sur l'écran et non sur cet espace réduit. */
 .player-split.bars .map-pane { margin-top: var(--bar-t); margin-bottom: var(--bar-b); overflow: visible; transform: none; }
 .bars .map-pane > :is(.tactical-map-layer, .jam-static) { top: calc(-1 * var(--bar-t)); bottom: calc(-1 * var(--bar-b)); }
@@ -770,13 +770,13 @@
 /* À gauche : à droite, le « i » tomberait sur les messages. */
 .bars .maplibregl-ctrl-bottom-right { right: auto; left: 0; }
 .hud-bar { position: absolute; left: 0; right: 0; z-index: 15; container-type: inline-size; box-sizing: border-box; background: var(--bg-panel); }
-.hud-top { bottom: 100%; height: var(--bar-t); padding-top: calc(var(--bar-t) - 48px); }
+.hud-top { bottom: 100%; height: var(--bar-t); padding-top: calc(var(--bar-t) - var(--bar)); }
 .hud-bottom { top: 100%; height: var(--bar-b); z-index: 16; }
 .hud-row {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; height: 100%; box-sizing: border-box;
+  display: grid; grid-template: 100% / 1fr auto 1fr; align-items: center; gap: 10px; height: 100%; box-sizing: border-box;
   padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); white-space: nowrap;
 }
-.hud-bottom .hud-row { grid-template-columns: 1fr minmax(0, auto) 1fr; height: 44px; }
+.hud-bottom .hud-row { grid-template-columns: 1fr minmax(0, auto) 1fr; height: var(--bar); }
 .hud-side { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .hud-end { justify-content: flex-end; min-width: max-content; }
 .hud-bar button, .hud-bar a { color: inherit; font: inherit; text-shadow: inherit; text-decoration: none; }
@@ -788,6 +788,7 @@
 .hud-btn:disabled { opacity: 0.4; cursor: default; }
 .hud-btn.hud-alert { color: #FF6B4A; }
 .hud-btn .count-badge { position: absolute; top: 1px; right: -2px; margin: 0; }
+/* Bandeaux de 36 px : les boutons gardent 44 px de haut et débordent un peu, sans rien dessiner. */
 /* La couleur de l'icône est l'état ; le toucher et l'infobulle le disent en toutes lettres. */
 .hud-bar .strip-dot { display: none; }
 .hud-bar .strip-lamp.ok { color: #4DCC66; }
@@ -795,13 +796,13 @@
 .hud-bar .strip-lamp.bad { color: #FF6B6B; }
 .hud-bar .strip-lamp.off { opacity: 0.45; }
 .hud-coords { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: 8px !important; }
-.hud-azimuth { display: grid; justify-items: center; }
+.hud-azimuth { position: relative; display: grid; justify-items: center; align-content: start; height: 100%; }
 .hud-bar .hud-azimuth button { min-height: 28px; height: 28px; }
 .hud-tape { display: block; width: 230px; height: 28px; stroke: currentColor; fill: currentColor; }
 .hud-tape text { stroke: none; font: 600 12px var(--font-nav); text-anchor: middle; }
 .hud-tape .hud-heading { font-size: 18px; font-weight: 700; }
-/* Trait de longueur fixe entre deux butées, la distance au milieu. */
-.hud-scale { display: flex; align-items: center; gap: 6px; height: 14px; font-size: 0.72rem; line-height: 1; border: solid currentColor; border-width: 0 2px; }
+/* Trait de longueur fixe entre deux butées, la distance au milieu ; à cheval sur le bord du bandeau. */
+.hud-scale { position: absolute; top: calc(100% - 7px); pointer-events: none; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000); display: flex; align-items: center; gap: 6px; height: 14px; font-size: 0.72rem; line-height: 1; border: solid currentColor; border-width: 0 2px; }
 .hud-scale::before, .hud-scale::after { content: ''; flex: 1; border-top: 2px dashed currentColor; }
 .hud-bar .status-picker { position: relative; left: auto; bottom: auto; z-index: 1; visibility: visible; }
 .hud-bar .status-current { min-width: 44px; width: 44px; min-height: 44px; padding: 0; background: none; border: 0; box-shadow: none; font-size: 1.5rem; }
@@ -824,10 +825,10 @@
 }
 /* Ce qui se plaçait autour de la colonne de boutons et du statut. */
 .bars .map-pane > .layer-menu { top: 8px; right: var(--edge-r); z-index: 13; max-height: calc(100% - 16px); }
-.bars .map-pane > :is(.zone-alerts, .map-toast) { top: 8px; }
-.bars .map-pane > .game-banner { top: 0; bottom: auto; border-top: 0; max-width: calc(100% - 24px); }
-.bars .map-pane > .perk-bar { top: 8px; left: 12px; right: 12px; transform: none; max-width: none; justify-content: center; }
-.bars .map-pane:has(> .game-banner) > .perk-bar { top: 40px; }
+.bars .map-pane > :is(.zone-alerts, .map-toast) { top: 14px; }
+.bars .map-pane > .game-banner { top: 12px; bottom: auto; max-width: calc(100% - 24px); }
+.bars .map-pane > .perk-bar { top: 14px; left: 12px; right: 12px; transform: none; max-width: none; justify-content: center; }
+.bars .map-pane:has(> .game-banner) > .perk-bar { top: 52px; }
 .player-split.bars .map-pane > :is(.draw-bar, .stance-bar, .bloodhound) { left: 50%; transform: translateX(-50%); bottom: 12px; }
 .bars .map-pane:has(> .bloodhound) > .stance-bar { bottom: 80px; }
 .bars .map-pane > .br-warning { bottom: calc(var(--bar-b) + 12px); }
