@@ -870,6 +870,10 @@
 .bubble-form input { flex: 1 1 0; width: 0; }
 .bubble-form .btn { flex: 0 0 40px; min-width: 40px; width: 40px; min-height: 40px; padding: 0; background: rgba(10, 15, 15, 0.62); }
 .map-pane:has(.draw-bar, .player-panel, .layer-menu) .chat-bubbles { visibility: hidden; }
+
+/* Toucher à côté d'une fenêtre la ferme (D169) : les bandeaux d'état, souvent tout ce qui reste visible sur un téléphone, laissent passer le doigt jusqu'à la carte. */
+.map-pane:has(.player-panel, .layer-menu) :is(.map-hud, .status-strip, .hud-bar, .game-banner, .perk-bar, .perk-chip) { pointer-events: none; }
+.map-pane:has(.player-panel, .layer-menu) :is(.map-hud, .status-strip, .hud-bar, .perk-bar) :is(button, a) { pointer-events: auto; }
 /* Boutons à droite : le menu de statut s'ouvre à la place des messages. */
 .player-split:not(.bars) .map-pane:has(.status-menu) .chat-bubbles { visibility: hidden; }
 /* Guidage, dispositif et bandeau de pause, en bas : les messages se posent au-dessus. */

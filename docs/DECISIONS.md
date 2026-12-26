@@ -2490,3 +2490,13 @@ Choix du propriétaire parmi quatre propositions (lasso dans la roue, bouton per
 - Déplacer : on touche la nouvelle place du premier objet choisi, les autres gardent leur écart.
 - Modifier : faction, couleur, partage. Rien n'est coché au départ, ce qu'on ne touche pas ne change pas ; ce qui n'a pas de sens pour un objet (faction d'un trait) est ignoré.
 - Pas de route de groupe : une modification par objet dans la file habituelle, donc hors ligne, historique et droits inchangés.
+
+## D169 — Toucher à côté d'une fenêtre la ferme
+
+Demande du propriétaire.
+
+- Écran joueur (partie, sandbox, carte libre) : une touche sur la carte ferme la fenêtre ou le menu de carte ouvert ; la croix et Échap restent. Glisser ou zoomer ne ferme rien.
+- Toucher un objet, un joueur ou un drapeau ferme la fenêtre et ouvre ce qui est touché, comme avant.
+- Exception : un texte écrit et pas encore envoyé garde la fenêtre ouverte, sinon un doigt à côté l'effacerait. Vaut aussi pour les formulaires d'objet, joueur et console.
+- Mesure, cheminement et ligne de vue gardent leur fenêtre : toucher la carte y sert à poser des points. Les alertes à accuser ne se ferment pas ainsi.
+- Fenêtre ouverte, les bandeaux d'état laissent passer le doigt jusqu'à la carte (sauf leurs boutons) : sur un téléphone debout, ils occupent presque tout ce qui reste visible.

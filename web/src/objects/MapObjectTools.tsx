@@ -17,6 +17,7 @@ import { RadialMenu, type WheelItem } from './RadialMenu';
 import { ICON_CATALOG, ICON_CATEGORIES, type IconCategory } from '../icons';
 import { iconUrl } from '../icons/catalog';
 import { Icon } from '../ui/Icon';
+import { hasTypedText } from '../ui/typed';
 import { newId } from './outbox';
 import { preparePhoto, uploadPhoto, type PreparedPhoto } from './photos';
 import { PhotoViewer } from './PhotoViewer';
@@ -162,6 +163,7 @@ export function MapObjectTools(props: Props) {
       return setMode({ kind: 'many', step, ids: ids.includes(o.id) ? ids.filter((x) => x !== o.id) : [...ids, o.id] });
     }
     if (m === 'draw' || m === 'move' || m === 'wheel') return;
+    if ((m === 'create' || m === 'edit' || m === 'info') && hasTypedText()) return;
     if (id && memberAtRef.current?.(at)) return;
     // Toucher une photo l'agrandit ; ses actions sont dans la visionneuse.
     const o = id ? objectsRef.current.find((x) => x.id === id) : undefined;

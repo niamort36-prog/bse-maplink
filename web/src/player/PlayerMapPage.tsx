@@ -31,6 +31,7 @@ import { objectiveOf, playerChannels, type ThreadKey } from '../chat/model';
 import { EconomyPanel, type PerkOffer } from '../command/EconomyPanel';
 import { useBattery } from '../platform/battery';
 import { setLowPower } from '../map/power';
+import { hasTypedText } from '../ui/typed';
 import { useClock } from '../ui/useClock';
 import { effectiveEconomy } from '../live/economy';
 import { StatusPicker } from '../live/StatusPicker';
@@ -386,7 +387,10 @@ function PlayerMap() {
       setAiming(null);
       return launchPerk(aimed.id, [lngLat.lng, lngLat.lat]);
     }
-    const id = toolsBusy.current || measureFrom || routePlanning ? null : pickMember(p);
+    if (toolsBusy.current || measureFrom || routePlanning) return;
+    // Toucher la carte ferme la fenêtre ouverte (D169).
+    if (!hasTypedText()) closeWindows();
+    const id = pickMember(p);
     const rect = map?.getContainer().getBoundingClientRect();
     if (id && rect) setWheel({ id, x: p.x + rect.left, y: p.y + rect.top });
   };
@@ -545,16 +549,23 @@ function PlayerMap() {
     setPanel(null);
     setFlagId(id);
   };
+  const closeWindows = () => {
+    setPanel(null);
+    setMenuOpen(false);
+    setInviteFirst(false);
+    setLayersOpen(false);
+    // Un autre drapeau touché au même instant garde sa fenêtre.
+    setFlagId((cur) => (cur === flagId ? null : cur));
+  };
+  const closeRef = useRef(closeWindows);
+  closeRef.current = closeWindows;
   // Clavier (ordinateur, D83) : Échap ferme la fenêtre ouverte. Pas pendant une saisie : le champ garde Échap.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
-      setPanel(null);
-      setMenuOpen(false);
-      setLayersOpen(false);
-      setFlagId(null);
+      closeRef.current();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
