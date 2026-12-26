@@ -11,6 +11,10 @@ export interface GameEvent {
   text: string;
   /** Marqueur concerné : sa référence est donnée à l'IA. */
   objectId?: string;
+  /** Objectif du mode de jeu pris ou perdu : s'il y a un plan de mission, c'est lui qui continue ou se refait, pas un ordre à chaud qui le contredirait. */
+  goal?: 'won' | 'lost';
+  /** Drapeau menacé (alarme) : à verrouiller si possible. */
+  flagId?: string;
 }
 
 /** Un contact déplacé de moins que cela est le même. */
@@ -40,7 +44,7 @@ export const chatEvent = (m: Message): GameEvent | null =>
 export function flagEvent(f: Flag, before: Flag | undefined, team: string | null): GameEvent | null {
   if (!before || before.ownerTeamId === f.ownerTeamId) return null;
   const by = f.ownerTeamId === null ? 'redevient neutre' : f.ownerTeamId === team ? 'est pris par votre équipe' : 'est pris par l\'ennemi';
-  return { key: `flag:${f.id}:${f.updatedAt}`, text: `Le drapeau ${quote(f.name)} ${by}` };
+  return { key: `flag:${f.id}:${f.updatedAt}`, text: `Le drapeau ${quote(f.name)} ${by}`, goal: f.ownerTeamId === null ? undefined : f.ownerTeamId === team ? 'won' : 'lost' };
 }
 
 export function hitEvent(live: LiveSnapshot | null, membershipId: string, status: PlayerStatus, me: string): GameEvent | null {

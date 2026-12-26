@@ -9,14 +9,21 @@ export function zoneRing(z: Pick<Zone, 'geometry' | 'style'>): LonLat[] | null {
   return null;
 }
 
+/** Une zone où l'on peut cantonner un commandant : une surface, et pas une zone où personne ne combat. */
+export const canFight = (z: Pick<Zone, 'type' | 'geometry' | 'style'>) => !['forbidden', 'safe', 'respawn', 'grid'].includes(z.type) && zoneRing(z) !== null;
+
 /** Limites du terrain, toujours reprises de MapLink : zones de jeu vues par l'équipe, sinon emprise, sinon rien. */
-export function limitsOf(zones: readonly Zone[], bounds: Polygon | null): Limits {
+export function limitsOf(zones: readonly Zone[], bounds: Polygon | null, combatZoneId: string | null = null): Limits {
+  const chosen = zones.find((z) => z.id === combatZoneId);
+  const ring = chosen && canFight(chosen) ? zoneRing(chosen) : null;
+  const combat = ring && { id: chosen!.id, name: chosen!.name, ring };
   const areas = zones
     .filter((z) => z.type === 'playArea')
     .map(zoneRing)
     .filter((r) => r !== null);
-  if (areas.length) return { source: 'playArea', areas };
-  return bounds ? { source: 'bounds', areas: [bounds.coordinates[0]!] } : { source: null, areas: [] };
+  if (areas.length) return { source: 'playArea', areas, combat };
+  if (bounds) return { source: 'bounds', areas: [bounds.coordinates[0]!], combat };
+  return combat ? { source: 'combat', areas: [combat.ring], combat } : { source: null, areas: [] };
 }
 
 export function insideRing([x, y]: LonLat, ring: readonly LonLat[]): boolean {

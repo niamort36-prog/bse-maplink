@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { MapObject, Message } from '@bse/shared';
+import { FLAG_PERKS, type MapObject, type Message } from '@bse/shared';
 import { bearing, destination, distance, type LonLat } from '@web/objects/geometry';
-import { discordProblem, planAction, planProblem, removal, replySchema, type Action } from './actions';
+import { discordProblem, mayGo, planAction, planProblem, removal, replySchema, SCANS, type Action } from './actions';
 import { ApiError } from './api';
 import { BrainError, type Brain } from './brain';
 import { addFact, digestDue, digestProblem, digestSchema, digestTurns, DIGEST_MS, EMPTY, recall, situationFact, type Chronicle } from './chronicle';
 import { Commander } from './commander';
 import { hazardOf, HAZARDS, type HazardId, EMERGENCY_REPLY, isEmergency } from './emergency';
 import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, type Sitrep, type UnitPlaces } from './events';
-import { ASKS_PLAN, demand, GIVES_MISSION, planSchema, planText, planTurns, progress, withoutBearings, type MissionPlan, type Step, type Task } from './plan';
+import { ASKS_PLAN, demand, GIVES_MISSION, planSchema, planText, planTurns, progress, withoutRefs, type MissionPlan, type PlanReply, type Step, type Task } from './plan';
 import { calls, DEFAULT_SETTINGS, DOCTRINE, knownScenario, personaText, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns } from './prompt';
@@ -20,13 +20,14 @@ import { plain } from './emergency';
 import { TIRED } from './fatigue';
 import { employment, fatigueOf, maneuverUnits, menOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
+import { asMessage, changesPlan, isCommand, keepStanding } from './standing';
+import { brProblem, contactEye, flagGuard, flagIssue, hasPerks, howTo, perkProblem, reached, setback, targetOf, targetProblem } from './mode';
 import { geometry } from './radio';
-import { insideRing } from './limits';
 import { checked, sheetSchema, sheetTurns, symbolFor, type Known } from './sheet';
 import { instructions, countOf, readReport, reportName, scout, symbolOf, type Report } from './reports';
 import { isShared, orderProblem, peers } from './sharing';
 import { asksGear, bulletins, gearOf, gearReply, readGear, skyAdvice, sunProblem } from './sky';
-import { middle, quote } from './summary';
+import { middle, quote, type Refs } from './summary';
 import type { Alert, CampState, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import type { Ground } from './terrain/ground';
@@ -45,6 +46,7 @@ export interface Pace {
 export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watchMs: 10_000, haste: 1 };
 /** Une étape du plan à trois unités en prend onze : il doit en rester pour répondre. */
 const MAX_SENDS_PER_MINUTE = 30;
+const SPARE_SENDS = 10;
 const MAX_JOURNAL = 200;
 const MAX_REPORTS = 10;
 /** Faits montrés dans la web app. */
@@ -73,6 +75,13 @@ const MAX_KNOWN = 6;
 /** Le plan attend que l'échange en cours soit fini, et ne change pas sans arrêt. */
 const PLAN_QUIET_MS = 30_000;
 const PLAN_GAP_MS = 3 * 60_000;
+const REPLAN_MS = 60_000;
+/** Au-delà, un ordre jamais lu n'a plus de sens. */
+const ORDER_AGE_MS = 30 * 60_000;
+const GUARD_GAP_MS = 30_000;
+const EYE_GAP_MS = 5 * 60_000;
+/** Un ennemi vu près d'un drapeau le menace pendant ce temps. */
+const THREAT_MS = 3 * 60_000;
 const STEP = 'Étape ';
 const seconds = (since: number) => `${Math.max(1, Math.round((Date.now() - since) / 1000))} s`;
 const INITIATIVE = 'TOUR D\'INITIATIVE : personne ne vous demande rien. Reprenez la situation et décidez vous-même la suite, en chef offensif : patrouille ou nouveau point à contrôler, approche, appui, contournement ou repli. Donnez UN ordre à une équipe sur le terrain, avec son lieu, et UN message court qui dit ce que vous décidez et pourquoi. Ne répétez pas un ordre déjà donné ; si rien ne change, une seule action "none". Aucun tir sur des gens non identifiés.';
@@ -169,6 +178,14 @@ export class Officer {
   private planning: AbortController | null = null;
   /** Pas de nouveau plan avant cette heure, sauf demande. */
   private planAt = 0;
+  private plannedAt = 0;
+  /** Ordre reçu dont le plan ne tient pas encore compte. */
+  private replan: string | null = null;
+  /** Messages qui donnent un ordre, à acquitter de vive voix. */
+  private commands = new Set<string>();
+  /** Dernière alarme de chaque drapeau, et derniers perks lancés pour le garder. */
+  private alarmed = new Map<string, number>();
+  private guarded = new Map<string, number>();
 
   constructor(
     readonly side: Side,
@@ -184,8 +201,10 @@ export class Officer {
   ) {
     this.commander = new Commander(side, store, onChange, { messages: (m) => this.receive(m), event: (e) => {
         this.record(e.text, e.key);
+        if (e.flagId) this.alarmed.set(e.flagId, Date.now());
         this.notice(e);
-      }, reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground, weather);
+        if (e.flagId) this.quickPerks();
+      }, orders: () => this.takeOrders(), reset: () => this.reset(), ready: () => this.mode !== 'mute' && this.brain.warm() }, ground, weather);
     this.watch = setInterval(() => this.patrol(), pace.watchMs);
   }
 
@@ -236,6 +255,7 @@ export class Officer {
   }
 
   configure(patch: Partial<Settings>): void {
+    const before = this.settings.combatZoneId;
     if (patch.discord) {
       const { binding } = this;
       if (patch.discord.channelId && !binding) throw new ApiError(409, 'NO_GAME', 'Rejoignez d\'abord la partie : le salon est choisi pour une équipe précise.');
@@ -252,6 +272,13 @@ export class Officer {
     // Passer en Autonome n'accepte pas ce qui attendait un clic : l'IA le renverrait, et un clic ferait un doublon.
     if (patch.mode === 'autonomous') for (const p of this.proposals.splice(0)) this.log('refused', `${p.plan.text} (abandonné : passage en Autonome)`);
     if (patch.sitrepMinutes !== undefined) this.planSitrep();
+    // Autre zone de combat : le plan fait pour l'ancienne ne vaut plus rien.
+    if (patch.combatZoneId !== undefined && patch.combatZoneId !== before) {
+      this.planning?.abort();
+      this.planning = null;
+      this.planAt = 0;
+      this.store.update((d) => delete d.sessions[this.side]?.plan);
+    }
     this.onChange();
   }
 
@@ -339,6 +366,8 @@ export class Officer {
     this.planning?.abort();
     this.planning = null;
     this.followUps = [];
+    this.replan = null;
+    this.commands.clear();
     this.answers.clear();
     this.sequels.clear();
   }
@@ -352,6 +381,8 @@ export class Officer {
     this.warned.clear();
     this.room = [];
     this.known.clear();
+    this.alarmed.clear();
+    this.guarded.clear();
     this.cleaned.clear();
     this.tired.clear();
     this.announced.clear();
@@ -403,6 +434,99 @@ export class Officer {
 
   /* ---------- Écoute ---------- */
 
+  /** Ordres de MapLink qui l'attendent : accusés, gardés en mémoire, puis exécutés. En Muet, il ne les a pas lus : rien n'est accusé. */
+  private takeOrders(): void {
+    const { state } = this.commander;
+    if (!state || this.mode === 'mute') return;
+    const me = state.profile.membershipId;
+    const now = Date.now() + this.commander.clockSkew;
+    for (const o of state.orders) {
+      if (o.kind !== 'order' || o.senderMembershipId === me || !o.recipients.some((r) => r.membershipId === me && !r.ackAt) || now - Date.parse(o.createdAt) > ORDER_AGE_MS) continue;
+      this.commander.acknowledge(o);
+      if (this.seen.has(o.id)) continue;
+      this.seen.add(o.id);
+      const m = asMessage(o);
+      this.log('received', `Ordre de ${o.senderName}, accusé de réception envoyé : ${o.body}`);
+      if (isEmergency(o.body, emergencyWords(this.store.data))) {
+        void this.emergency(m);
+        continue;
+      }
+      const planned = this.hold(m, o.position && [o.position.lon, o.position.lat]);
+      const silence = this.silence();
+      if (silence) this.log('decided', `Ordre gardé pour la suite : ${silence}`);
+      else if (!planned) {
+        if (o.senderMembershipId === null) this.directives.push(o.body);
+        else {
+          this.commands.add(m.id);
+          this.messages.push(m);
+        }
+        this.schedule(0);
+      }
+    }
+  }
+
+  /** Garde un ordre pour toutes les décisions à venir. Vrai : c'est une mission, le nouveau plan suffit à y répondre. */
+  private hold(m: Message, position: LonLat | null = null): boolean {
+    const { state } = this.commander;
+    if (!state) return false;
+    const now = Date.now() + this.commander.clockSkew;
+    const rank = m.senderMembershipId === null ? 'orga' : peers(state).some((p) => p.membershipId === m.senderMembershipId) ? 'chief' : 'player';
+    this.store.update((d) => {
+      const s = d.sessions[this.side];
+      if (s) s.standing = keepStanding(s.standing ?? [], { id: m.id, at: now, by: m.senderName, rank, text: m.body, position }, now);
+    });
+    this.record(`Ordre reçu de ${m.senderName} : ${quote(m.body)}`);
+    this.heardAt = Date.now();
+    if (!this.settings.missionPlan || !this.ready) return false;
+    const t = plain(m.body);
+    if (rank !== 'player' && (GIVES_MISSION.test(t) || ASKS_PLAN.test(t))) {
+      this.confirm(m, 'je refais le plan là-dessus. Ordres dans un instant');
+      void this.makePlan(demand(m.senderName, m.body));
+      return true;
+    }
+    if (changesPlan(m.body)) this.replan = demand(m.senderName, m.body);
+    return false;
+  }
+
+  /** « Reçu » de vive voix, dit par le code. */
+  private confirm(m: Message, what: string): void {
+    const ctx = this.commander.situation();
+    const channel = m.channel === 'dm' ? 'dm' : m.channel === 'command' ? 'command' : 'team';
+    const said = ctx.state && planAction({ type: 'say', channel, to: channel === 'dm' ? m.senderName : null, text: `${m.senderName}, reçu : ${what}.` }, { ...ctx, state: ctx.state });
+    if (said && 'plan' in said) void this.execute(said.plan);
+  }
+
+  /** Verrou et alarme des drapeaux à nous, drone sur un contact frais : trop urgent, ou trop régulier, pour attendre une décision de l'IA. */
+  private quickPerks(): void {
+    const { state, refs, ...ctx } = this.commander.situation();
+    if (!state || !this.ready || !hasPerks(state)) return;
+    const real = Date.now();
+    const now = real + this.commander.clockSkew;
+    const recent = (at: number, ms: number) => real - at < ms;
+    if ([...this.guarded.values()].some((at) => recent(at, GUARD_GAP_MS / this.pace.haste)) || this.proposals.some((p) => p.plan.path?.startsWith('perks/flag'))) return;
+    const foes = [
+      ...this.commander.reports.filter((r) => r.hostile && r.p && now - r.at < THREAT_MS).map((r) => r.p!),
+      ...state.droneContacts.filter((c) => now - Date.parse(c.seenAt) < THREAT_MS).map((c): LonLat => [c.lon, c.lat]),
+    ];
+    const g = flagGuard(state, foes, new Set([...this.alarmed].filter(([, at]) => recent(at, THREAT_MS)).map(([id]) => id)), now);
+    // Lancé il y a peu sans qu'on le voie en cours : brouillé, ou perdu en route. Pas de second achat tout de suite.
+    if (!g) {
+      const eye = recent(this.guarded.get('drone') ?? 0, EYE_GAP_MS) || this.proposals.some((p) => p.plan.path?.startsWith('perks/')) ? null : contactEye(state, now);
+      const look = eye && planAction({ type: 'perk', perk: 'drone', place: { ref: 'X0', bearingDeg: null, distanceM: null } }, { ...ctx, state, refs, now, places: new Map([...ctx.places, ['X0', eye.at]]) });
+      if (!look || 'refused' in look) return;
+      this.guarded.set('drone', real);
+      this.log('decided', `Drone sur le contact signalé par ${eye.by}.`);
+      return void this.execute(look.plan);
+    }
+    if (recent(this.guarded.get(`${g.perk}:${g.flag.id}`) ?? 0, 3 * 60_000)) return;
+    const ref = refs.of('F', g.flag.id);
+    const done = planAction({ type: 'perk', perk: g.perk, place: { ref, bearingDeg: null, distanceM: null } }, { ...ctx, state, refs, now, places: new Map([...ctx.places, [ref, g.flag.position as LonLat]]) });
+    if ('refused' in done) return;
+    this.guarded.set(`${g.perk}:${g.flag.id}`, real);
+    this.log('decided', `Drapeau ${quote(g.flag.name)} : ${g.why}.`);
+    void this.execute(done.plan);
+  }
+
   private receive(list: readonly Message[]): void {
     const { state } = this.commander;
     if (!state) return;
@@ -429,22 +553,32 @@ export class Officer {
       if (talk && this.settings.contactSheet) void this.readSheet(m).catch((err: unknown) => (err instanceof BrainError ? undefined : console.error(err)));
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
-      const report = talk && !geared ? this.note(m) : null;
-      if (report && this.turnedHostile(m)) {
+      const commanded = !geared && (called || m.senderMembershipId === null) && !this.kindsOf(m).length && isCommand(m.body);
+      // « Envoyez Charlie reconnaître ce contact » ne signale rien de neuf : sans distance, un ordre n'est pas un compte rendu.
+      const report = talk && !geared && !(commanded && !/\d\s*m/i.test(m.body)) ? this.note(m) : null;
+      if (report && !commanded && this.turnedHostile(m)) {
         this.takeInitiative(m, report);
         continue;
       }
-      if (report && this.takeInitiative(m, report)) continue;
+      if (report && !commanded && this.takeInitiative(m, report)) continue;
       const kinds = m.channel === 'orga' ? [] : this.follow(m, report);
       if (geared?.reply && !kinds.length) this.sequels.set(m.id, geared.reply);
       if (talk && this.greenLight(m)) continue;
+      if (commanded) {
+        if (this.hold(m)) {
+          this.log('received', `${m.senderName} : ${m.body}`);
+          continue;
+        }
+        this.commands.add(m.id);
+      }
       if (called && talk && this.settings.missionPlan && this.ready && ASKS_PLAN.test(plain(m.body)) && !/\?\s*$/.test(m.body)) {
         this.log('received', `${m.senderName} : ${m.body}`);
+        this.confirm(m, 'je refais le plan');
         void this.makePlan(demand(m.senderName, m.body));
         continue;
       }
       // « Peux-tu tracer l'itinéraire ? », sans appeler le commandant : la demande est pour lui.
-      const asked = called || (this.ready && (kinds.length > 0 || this.sequels.has(m.id) || (talk && asksDrawing(m.body))));
+      const asked = called || commanded || (this.ready && (kinds.length > 0 || this.sequels.has(m.id) || (talk && asksDrawing(m.body))));
       const answered = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm' ? this.answer(m) : null;
       const secret = m.channel === 'dm' ? '[en privé] ' : '';
       if (answered === 'report') this.record(`${secret}Compte rendu de ${m.senderName}, envoyé voir ${this.answers.get(m.id)!.mission.what} : ${quote(m.body)}`);
@@ -582,7 +716,7 @@ export class Officer {
     const marks = [
       { at: found.post, icon: 'hide-point', label: AMBUSH },
       // Près du bord de l'emprise, un repli plus court vaut mieux que rien.
-      { at: found.rally ?? [AWAY_M, AWAY_M / 2, AWAY_M / 4].map((d) => destination(from, bearing(foe, from), d)).find((p) => !ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) ?? null, icon: 'rally-point', label: RALLY },
+      { at: found.rally ?? [AWAY_M, AWAY_M / 2, AWAY_M / 4].map((d) => destination(from, bearing(foe, from), d)).find((p) => mayGo({ ...ctx, state }, p)) ?? null, icon: 'rally-point', label: RALLY },
     ] as const;
     const me = state.profile.membershipId;
     const before = state.objects.filter((o) => o.ownerMembershipId === me && marks.some((x) => x.label === o.label));
@@ -660,7 +794,7 @@ export class Officer {
     // Rien de bon sur le terrain : un point permis en retrait vaut mieux que pas de marqueur, mais on le dit.
     const back = foe ? bearing(foe, from) : (way ?? 0);
     const found = ctx.ground?.observe(from, toward, foe)
-      ?? [60, 40, 20].flatMap((d) => [0, 30, -30].map((off) => destination(from, back + off, d))).filter((p) => (!ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) && !ctx.ground?.problem(p, true)).map((at) => ({ at, sees: false }))[0]
+      ?? [60, 40, 20].flatMap((d) => [0, 30, -30].map((off) => destination(from, back + off, d))).filter((p) => mayGo({ ...ctx, state: ctx.state! }, p) && !ctx.ground?.problem(p, true)).map((at) => ({ at, sees: false }))[0]
       ?? null;
     this.log('received', `${m.senderName} : ${m.body}`);
     const posed = found ? this.place([{ at: found.at, icon: 'hide-point', label: OBSERVE }], (l) => l === OBSERVE) : [];
@@ -676,7 +810,7 @@ export class Officer {
     if (!ctx.state) return [];
     const foes = this.commander.reports.filter((r) => r.p && r.what !== 'Piège' && Date.now() + this.commander.clockSkew - r.at < 20 * 60_000).map((r) => r.p!);
     // On ne fait passer personne sur un contact.
-    const fine = (p: LonLat) => foes.every((f) => distance(f, p) >= DANGER_M) && (!ctx.limits.source || ctx.limits.areas.some((ring) => insideRing(p, ring))) && !ctx.ground?.problem(p, true);
+    const fine = (p: LonLat) => foes.every((f) => distance(f, p) >= DANGER_M) && mayGo({ ...ctx, state: ctx.state! }, p) && !ctx.ground?.problem(p, true);
     const points = [0, 90, 180, 270].flatMap((deg) => {
       const p = PATROL_M.flatMap((d) => [0, 25, -25].map((off) => destination(center, deg + off, d))).find(fine);
       return p ? [p] : [];
@@ -798,6 +932,7 @@ export class Officer {
     if (!this.settings.missionPlan || !state || !this.ready || this.planning || this.thinking || (Date.now() - this.heardAt) * haste < PLAN_QUIET_MS) return;
     const due = Date.now() >= this.planAt;
     const { plan } = this;
+    if (this.replan) return void this.makePlan(this.replan);
     if (!plan) {
       if (due) void this.makePlan('Vous n\'avez pas encore de plan.');
       return;
@@ -806,7 +941,15 @@ export class Officer {
     const there = step?.tasks.filter((t) => t.arrivedAt !== null).length;
     const at = progress(plan, state, now, haste);
     if (step && there !== step.tasks.filter((t) => t.arrivedAt !== null).length) this.keepPlan(plan);
-    if (at === 'start') return void this.startStep(plan);
+    if (at === 'start') {
+      const goals = step!.tasks.flatMap((t) => t.target ?? []);
+      // Pris plus tôt que prévu : ni ordre, ni perk pour rien.
+      if (goals.length && goals.every((g) => reached(state, g))) {
+        this.log('decided', `Étape ${plan.step + 1} déjà faite : ${step!.goal}`);
+        return this.keepPlan({ ...plan, step: plan.step + 1 });
+      }
+      return void this.startStep(plan);
+    }
     if (at === 'done') {
       step!.doneAt = now;
       this.keepPlan({ ...plan, step: plan.step + 1 });
@@ -816,12 +959,14 @@ export class Officer {
     }
     if (!due) return;
     const foe = this.commander.reports.filter((r) => r.hostile && r.p && r.at > plan.madeAt).at(-1);
+    const lost = setback(state, plan.madeAt);
     const why = {
       finished: 'Toutes les étapes du plan précédent sont faites. Préparez la suite de la mission, sans refaire la même chose.',
       late: `L'étape en cours a pris du retard : ${step?.tasks.filter((t) => t.arrivedAt === null).map((t) => t.unitName).join(', ')} n'est pas arrivé. Choisissez plus près ou autrement.`,
       diverted: 'Une unité a reçu un autre ordre depuis : repartez de la situation actuelle.',
       gone: 'Une unité du plan n\'a plus personne en jeu : repartez avec ce qui reste.',
-      going: foe ? `Ennemi signalé depuis que le plan est fait : ${this.reportFact(foe)}. Le plan doit en tenir compte.` : null,
+      stuck: `Sur place, ${step?.tasks.filter((t) => t.target).map((t) => t.unitName).join(', ')} n'arrive pas à prendre l'objectif. Venez plus nombreux, par un autre côté, ou visez-en un autre.`,
+      going: lost ?? (step?.tasks.some((t) => brProblem(state, t.at, now)) ? 'La zone du Battle Royale bouge : un point du plan va se retrouver dehors.' : null) ?? (foe ? `Ennemi signalé depuis que le plan est fait : ${this.reportFact(foe)}. Le plan doit en tenir compte.` : null),
     }[at];
     if (why) void this.makePlan(why);
   }
@@ -832,6 +977,8 @@ export class Officer {
     const now = Date.now() + this.commander.clockSkew;
     if (!state) return;
     this.planAt = Date.now() + PLAN_GAP_MS / this.pace.haste;
+    this.plannedAt = Date.now();
+    this.replan = null;
     const placed = this.unitPlaces();
     const units = maneuverUnits(state, now).filter((u) => placed.has(u.id));
     if (!units.length) return;
@@ -841,36 +988,49 @@ export class Officer {
     const started = Date.now();
     const { callsign, nickname } = state.profile;
     const scenario = knownScenario(this.settings, now);
+    /** Lu par les joueurs : un drapeau y porte son nom. */
+    const spoken = (text: string) => withoutRefs(text).replace(/\bF\d{1,3}\b/g, (ref) => state.flags.find((f) => f.id === ctx.refs.idOf(ref))?.name ?? ref);
+    const sentence = (text: string) => spoken(text).replace(/([^.!?])$/, '$1.');
     const turns = planTurns({
       me: callsign ?? nickname, persona: personaText(this.settings.persona, units.length), scenario, summary: ctx.summary,
       memory: recall(this.chronicle, [scenario, why], callsign ?? nickname), why, previous: this.plan && planText(this.plan),
-      units: units.map((u) => `${u.name}, ${menOf(state, u.id).filter((x) => x.status !== 'out').length} joueur(s)`), advice: [...employment(state, now), ...skyAdvice(state)],
+      perks: hasPerks(state), units: units.map((u) => `${u.name}, ${menOf(state, u.id).filter((x) => x.status !== 'out').length} joueur(s)`), advice: [...employment(state, now), ...skyAdvice(state)],
     });
     try {
       for (let attempt = 1; attempt <= 2; attempt++) {
         const reply = await this.brain.ask(this.side, 0, turns, planSchema, mine.signal, { measured: false });
         if (mine.signal.aborted) return;
         const problems: string[] = [];
-        const steps = reply.etapes.flatMap((e): Step[] => {
+        /** Objectifs pris par une étape d'avant : ensuite, on les tient. */
+        const taken = new Set<string>();
+        const steps = reply.etapes.flatMap((e, rank): Step[] => {
+          /** Fermé aujourd'hui, mais les étapes d'avant prennent peut-être ce qui y mène. */
+          const later = (id: string | undefined) => {
+            const f = state.flags.find((x) => x.id === id);
+            return !!f && rank > 0 && /d'abord tenir/.test(flagIssue(state, f, now) ?? '');
+          };
           const tasks = e.taches.flatMap((t): Task[] => {
             const unit = units.find((u) => plain(u.name) === plain(t.unite.replace(/^U\d+\s*/, '')) || ctx.refs.idOf(t.unite.trim()) === u.id);
             const ref = /^[KLPFZMS]\d+/.exec(t.lieu.trim())?.[0] ?? '';
             const at = ctx.places.get(ref);
-            const order = unit && at ? planAction({ type: 'order', unit: unit.name, text: t.tache, place: { ref, bearingDeg: null, distanceM: null } }, { ...ctx, state, now }) : null;
-            const problem = !unit ? `unité inconnue ou indisponible : ${t.unite}` : !at ? `lieu inconnu : ${t.lieu}` : 'refused' in order! ? order.refused : this.commander.reports.some((r) => r.hostile && r.p && distance(r.p, at) < STANDOFF_M) ? `${ref} est sur un ennemi` : null;
+            const id = ctx.refs.idOf(ref);
+            const order = unit && at ? planAction({ type: 'order', unit: unit.name, text: spoken(t.tache), place: { ref: later(id) ? 'X0' : ref, bearingDeg: null, distanceM: null } }, { ...ctx, state, now, places: new Map([...ctx.places, ['X0', at]]) }) : null;
+            const target = unit && id ? targetOf(state, id, unit.id, now) : null;
+            const problem = !unit ? `unité inconnue ou indisponible : ${t.unite}` : !at ? `lieu inconnu : ${t.lieu}` : 'refused' in order! ? order.refused : unit && id && targetProblem(state, id, unit.id, now) && !later(id) ? targetProblem(state, id, unit.id, now) : !target && this.commander.reports.some((r) => r.hostile && r.p && distance(r.p, at) < STANDOFF_M) ? `${ref} est sur un ennemi` : null;
             if (problem) problems.push(problem);
-            return problem ? [] : [{ unitId: unit!.id, unitName: unit!.name, text: withoutBearings(t.tache), at: at!, where: ctx.ground?.landmark(at!) ?? null, arrivedAt: null }];
+            return problem ? [] : [{ unitId: unit!.id, unitName: unit!.name, text: spoken(t.tache), at: at!, where: state.flags.some((f) => f.id === id) ? `drapeau ${quote(state.flags.find((f) => f.id === id)!.name)}` : (ctx.ground?.landmark(at!) ?? null), arrivedAt: null, target: id && taken.has(id) ? null : (target ?? (id && state.flags.some((f) => f.id === id && f.ownerTeamId !== state.profile.team?.id) ? { kind: 'flag', id } : null)), flagId: state.flags.some((f) => f.id === id) ? id : null }];
           }).filter((t, i, all) => all.findIndex((x) => x.unitId === t.unitId) === i);
+          for (const t of tasks) if (t.target) taken.add(t.target.id);
           const idle = units.filter((u) => !e.taches.some((t) => plain(t.unite).includes(plain(u.name).trim())));
           if (idle.length) problems.push(`étape « ${e.but.trim()} » : ${idle.map((u) => u.name).join(' et ')} sans tâche`);
-          return tasks.length ? [{ goal: withoutBearings(e.but), tasks, holdMs: Math.min(15, Math.max(1, e.minutes)) * 60_000, startedAt: null, orders: [], doneAt: null }] : [];
+          return tasks.length ? [{ goal: sentence(e.but), tasks, holdMs: Math.min(15, Math.max(1, e.minutes)) * 60_000, startedAt: null, orders: [], doneAt: null, perk: this.planPerk(e.perk, rank, ctx.refs, ctx.places, problems) }] : [];
         });
         if (problems.length && attempt === 1) {
           turns.push({ role: 'user', content: `Votre plan : ${JSON.stringify(reply)}\nRefusé : ${[...new Set(problems)].join(' ; ')}. Corrigez ces points et redonnez le plan entier.` });
           continue;
         }
         if (!steps.length) return this.log('refused', `Plan refusé : ${[...new Set(problems)].join(' ; ')}`);
-        const plan: MissionPlan = { objective: withoutBearings(reply.objectif), steps, step: 0, madeAt: Date.now() + this.commander.clockSkew };
+        const plan: MissionPlan = { objective: sentence(reply.objectif), steps, step: 0, madeAt: Date.now() + this.commander.clockSkew };
         this.log('decided', `Plan de mission en ${steps.length} étape${steps.length > 1 ? 's' : ''} (${seconds(started)}) : ${plan.objective} Choix : ${reply.reflexion.choix}`);
         for (const o of reply.reflexion.options) this.log('decided', `Option pesée : ${o}`);
         this.record(`Nouveau plan : ${plan.objective}`);
@@ -886,6 +1046,20 @@ export class Officer {
     }
   }
 
+  /** Perk voulu par une étape. Seul celui de la première doit être prêt tout de suite. */
+  private planPerk(want: PlanReply['etapes'][number]['perk'], rank: number, refs: Refs, places: ReadonlyMap<string, LonLat>, problems: string[]): Step['perk'] {
+    const { state } = this.commander.situation();
+    if (!want || !state || !hasPerks(state)) return null;
+    const ref = /^[KLPFZMS]\d+/.exec(want.lieu.trim())?.[0] ?? '';
+    const at = places.get(ref) ?? null;
+    const problem = rank === 0 ? perkProblem(state, want.perk, Date.now() + this.commander.clockSkew) : null;
+    if (problem || (!at && want.perk !== 'satellite')) {
+      problems.push(`perk ${want.perk} : ${problem ?? `lieu inconnu : ${want.lieu}`}`);
+      return null;
+    }
+    return { id: want.perk, at, flagId: ref.startsWith('F') ? (refs.idOf(ref) ?? null) : null };
+  }
+
   /** Lance l'étape en cours : repères et axes sur la carte, un ordre par unité, puis une phrase à l'équipe. */
   private async startStep(plan: MissionPlan): Promise<void> {
     const step = plan.steps[plan.step]!;
@@ -897,8 +1071,12 @@ export class Officer {
     step.startedAt = now;
     const from = this.unitPlaces();
     const act = (a: Action, points: readonly LonLat[]) => planAction(a, { ...ctx, state, now, places: new Map([...ctx.places, ...points.map((p, i) => [`X${i}`, p] as const)]) });
+    /** Pris entre-temps : on ne le fait pas scanner, et on n'éclaire pas ce qu'on tient. */
+    const ours = (id: string | null | undefined) => !!id && state.flags.some((f) => f.id === id && f.ownerTeamId === state.profile.team?.id);
     const orders = step.tasks.flatMap((t) => {
-      const text = t.where ? `Votre point : ${t.where}. ${t.text}` : t.text;
+      // Les règles ont pu changer depuis le plan : la façon de prendre l'objectif est relue maintenant.
+      const goal = t.target && targetOf(state, t.target.id, t.unitId, now);
+      const text = `${t.where ? `Votre point : ${t.where}. ` : ''}${ours(t.flagId) && SCANS.test(plain(t.text)) ? 'Ce drapeau est à nous : tenez-le, un homme au moins tout près.' : t.text}${goal ? ` ${howTo(state, goal)}` : ''}`;
       const done = act({ type: 'order', unit: t.unitName, text: isRecon(t.text) ? asksReport(text) : text, place: { ref: 'X0', bearingDeg: null, distanceM: null } }, [t.at]);
       if ('refused' in done) {
         this.log('refused', `Étape ${n}, ${t.unitName} : ${done.refused}`);
@@ -914,6 +1092,12 @@ export class Officer {
       ...step.tasks.map((t) => ({ at: t.at, icon: 'waypoint-point' as const, label: `${STEP}${n} : ${t.unitName}` })),
       ...plan.steps.slice(n, n + 2).map((s, i) => ({ at: s.tasks[0]!.at, icon: 'waypoint-point' as const, label: `${STEP}${n + 1 + i} (à venir)` })),
     ], (l) => l.startsWith(STEP));
+    const { perk } = step;
+    if (perk && (FLAG_PERKS.includes(perk.id) || !ours(perk.flagId))) {
+      const launch = act({ type: 'perk', perk: perk.id, place: perk.flagId ? { ref: ctx.refs.of('F', perk.flagId), bearingDeg: null, distanceM: null } : perk.at && { ref: 'X0', bearingDeg: null, distanceM: null } }, perk.at ? [perk.at] : []);
+      if ('plan' in launch) await this.execute(launch.plan);
+      else this.log('refused', `Étape ${n}, perk : ${launch.refused}`);
+    }
     const foes = this.commander.reports.filter((r) => r.p && r.what !== 'Piège').map((r) => r.p!);
     for (const t of step.tasks) {
       const a = from.get(t.unitId);
@@ -1465,6 +1649,11 @@ export class Officer {
     if (now - (this.known.get(e.key) ?? 0) < (e.key.startsWith('ack:') ? ACK_REPEAT_MS : EVENT_REPEAT_MS)) return;
     this.known.set(e.key, now);
     this.log('received', `Événement : ${e.text}`);
+    if (e.goal && this.settings.missionPlan && this.plan) {
+      // Repris et perdu sans cesse, un drapeau ne fait pas refaire le plan à chaque fois : la garde s'en charge alors.
+      if (e.goal === 'lost' && (now - this.plannedAt) * this.pace.haste > REPLAN_MS) void this.makePlan(`${e.text}. Réagissez : reprendre, ou compenser ailleurs.`);
+      return;
+    }
     this.events.push({ ...e, at: now });
     this.scheduleInitiative();
   }
@@ -1518,6 +1707,8 @@ export class Officer {
     if (!state || !this.ready) return;
     const serverNow = Date.now() + this.commander.clockSkew;
     for (const e of this.unacked()) this.notice(e);
+    this.takeOrders();
+    this.quickPerks();
     this.followMissions(state, serverNow);
     void this.announce();
     for (const { unit, text } of reliefs(this.commander.situation().state!, serverNow)) {
@@ -1614,9 +1805,11 @@ export class Officer {
       return a ? [{ ...a, m, hostile: chatEvent({ ...m, channel: 'team' }) !== null }] : [];
     });
     const hints = messages.filter((m) => !this.recognized(m) && !this.sequels.has(m.id) && !answers.some((a) => a.m === m)).flatMap((m) => this.commander.reports.filter((r) => r.id === m.id && !r.hostile).map((r) => ({ r, channel: m.channel as string })));
+    /** Ces messages sont des ordres : ils peuvent faire bouger des unités, même s'ils parlent d'une situation déjà traitée. */
+    const orderers = messages.filter((m) => this.commands.delete(m.id));
     /** Rien que des indices et leurs suites : une réponse, une seule unité, pas de manœuvre. */
     // Un tracé demandé n'est pas un simple indice : le dessin ne doit pas être refusé.
-    const calm = !asked.some(asksDrawing) && messages.length + follow.length > 0 && hints.length + answers.length === messages.length && !answers.some((a) => a.hostile) && !directives.length && !events.length && !discord.length && !moved.length;
+    const calm = !orderers.length && !asked.some(asksDrawing) && messages.length + follow.length > 0 && hints.length + answers.length === messages.length && !answers.some((a) => a.hostile) && !directives.length && !events.length && !discord.length && !moved.length;
     // « surveiller » : les positions d'observation passent en premier.
     this.commander.focus({ texts: calm && hints.length ? [`surveiller ${reportName(hints.at(-1)!.r)}`] : [...asked, ...events.map((e) => e.text)], from: this.whereIs(messages.at(-1)?.senderMembershipId ?? null) });
     const { state, summary, terrain, refs, ground } = this.commander.situation();
@@ -1628,7 +1821,7 @@ export class Officer {
     const serverNow = Date.now() + this.commander.clockSkew;
     const cases = this.cases(messages, serverNow);
     /** Rien d'autre à traiter que des situations reconnues : leurs ordres suffisent. */
-    const only = cases.length > 0 && cases.length === messages.length && !directives.length && !events.length && !discord.length && !moved.length && !follow.length;
+    const only = !orderers.length && cases.length > 0 && cases.length === messages.length && !directives.length && !events.length && !discord.length && !moved.length && !follow.length;
     const reports = hints.map(({ r, channel }) => {
       const ref = r.p && refs.of('S', r.id);
       const look = ref && ground?.askedRef === ref ? (terrain.asked.map((x) => /^(P\d+) observation/.exec(x)?.[1]).find((x) => x) ?? null) : null;
@@ -1638,6 +1831,7 @@ export class Officer {
       const mark = mission.target && state.objects.find((o) => o.ownerMembershipId === state.profile.membershipId && o.style.affiliation === 'unknown' && distance(middle(o.geometry), mission.target!) < SAME_REPORT_M);
       reports.push(answerText(mission, answer, m.senderName, m.channel, mark ? refs.of('M', mark.id) : null, this.whereIs(m.senderMembershipId)));
     }
+    for (const m of orderers) reports.push(`${m.senderName} vous donne un ordre : accusez-en réception dans votre "say" en reprenant l'essentiel, et exécutez-le dans la même réponse.`);
     const sequels = messages.flatMap((m) => this.sequels.get(m.id) ?? []);
     for (const m of messages) this.sequels.delete(m.id);
     reports.push(...cases.map((x) => x.h.text), ...sequels);
@@ -1659,7 +1853,7 @@ export class Officer {
     const open = this.contacts(this.whereIs(messages.at(-1)?.senderMembershipId ?? null));
     if (open.length && !calm && !cases.length) reports.push(`CONTACTS EN COURS (déjà sur la carte, ne les re-marquez pas) : ${open.map((k, i) => `${i + 1}. ${k.text}`).join(' ; ')}.`);
     if (initiative) reports.push(INITIATIVE);
-    const request = { plan: this.settings.missionPlan && this.plan ? planText(this.plan) : null, reports, calm: calm || only || (sequels.length > 0 && sequels.length + cases.length === messages.length), follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
+    const request = { plan: this.settings.missionPlan && this.plan ? planText(this.plan) : null, reports, calm: calm || only || (!orderers.length && sequels.length > 0 && sequels.length + cases.length === messages.length), follow: follow.map((f) => nudgeText(f.mission, f.why, serverNow)), waiting: this.missions.filter((m) => m.nudges <= MAX_NUDGES).map((m) => waitingText(m, serverNow)), messages, directives, discord, changes: moved, events: events.map((e) => (e.objectId ? `${e.text} (${refs.of('M', e.objectId)} dans le résumé)` : e.text)) };
     if (events.length || moved.length) this.initiativeAt = Date.now() + DOCTRINE[this.settings.persona.style].initiativeMs / this.pace.haste;
     const mine = new AbortController();
     this.thinking = mine;
@@ -1682,6 +1876,9 @@ export class Officer {
       if (!twin) await give(action, points);
     };
     let settle: () => Promise<void> = () => Promise.resolve();
+    let said = false;
+    /** null : tout a été refusé. Faux : rien n'est parti, panne. */
+    let acted: boolean | null = null;
     try {
       const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null, this.chronicle);
       // Un contact déjà situé sur la carte : un second marqueur à la place du joueur tromperait.
@@ -1691,7 +1888,7 @@ export class Officer {
       const ordered = new Set<string | null>();
       /** Second essai après un refus partiel : seul l'ordre manquant est attendu. */
       let partial = false;
-      let said = false;
+      let launched = false;
       let drawn = false;
       let onlyDraw = false;
       const spoken: string[] = [];
@@ -1739,6 +1936,7 @@ export class Officer {
           const action = looks ? { ...raw, text: asksReport(raw.text) } : raw;
           // Les contacts sont marqués par le code : un second marqueur du modèle ne ferait que doubler.
           if (this.settings.contactSheet && action.type === 'addMarker' && action.affiliation !== 'friend' && this.commander.reports.length && !asked.some(asksDrawing)) continue;
+          if (action.type === 'perk' && launched) continue;
           // De lui-même, un seul ordre à la fois.
           if (initiative && !asked.length && !events.length && action.type === 'order' && ordered.size) continue;
           const silence = this.silence();
@@ -1788,6 +1986,7 @@ export class Officer {
           } else {
             accepted.push(result.plan.text);
             if (action.type === 'order') ordered.add(unitOf(result.plan));
+            launched ||= action.type === 'perk';
             said ||= action.type === 'say';
             if (action.type === 'say') spoken.push(action.text);
             if (looks && action.type === 'order' && result.plan.points[0]) {
@@ -1797,7 +1996,7 @@ export class Officer {
                 unitName: state.live?.units.find((u) => u.id === unitOf(result.plan))?.name ?? action.unit,
               });
             }
-            await this.execute(result.plan);
+            acted = (await this.execute(result.plan)) || !!acted;
             drawn ||= action.type === 'addDrawing';
             if (action.type === 'addDrawing' && action.shape === 'arrow') axes.push(result.plan.points.at(-1)!);
             // Ordre d'attaque avec un lieu : son axe va sur la carte, sans compter sur le modèle.
@@ -1845,9 +2044,12 @@ export class Officer {
       if (mine.signal.aborted) return;
       if (!(err instanceof BrainError)) console.error(err);
       this.log('error', err instanceof BrainError ? err.message : 'Erreur interne : ce tour est abandonné.');
+      acted ??= false;
       // IA en panne : ces situations n'attendent pas, le code répond.
       await settle();
     } finally {
+      // Qui donne un ordre sait toujours qu'il est reçu, même si le modèle a agi sans le dire.
+      if (acted !== false && !said && !mine.signal.aborted) for (const m of orderers) this.confirm(m, !acted ? 'je ne peux pas l\'exécuter tel quel. Précisez l\'unité et le lieu' : this.autonomous ? 'c\'est lancé' : 'je m\'en occupe');
       if (this.thinking === mine) {
         this.thinking = null;
         this.commander.focus(null);
@@ -1863,22 +2065,28 @@ export class Officer {
     return p ? [p.lon, p.lat] : null;
   }
 
-  private async execute(plan: Plan): Promise<void> {
+  /** Vrai : parti, ou en attente du clic de l'orga. */
+  private async execute(plan: Plan): Promise<boolean> {
     if (!plan.path) {
-      if (!plan.text) return;
+      if (!plan.text) return false;
       this.store.update((d) => {
         const s = d.sessions[this.side];
         if (s) s.notes = [...(s.notes ?? []), plan.text].slice(-MAX_NOTES);
       });
-      return this.log('decided', `Note : ${plan.text}`);
+      this.log('decided', `Note : ${plan.text}`);
+      return true;
     }
     const { state } = this.commander;
     if (plan.needsClick && (!this.autonomous || (plan.path === 'orders' && state && isShared(state, unitOf(plan))))) {
-      if (this.proposals.length >= MAX_PROPOSALS) return this.log('refused', `${plan.text} : trop de propositions attendent déjà`);
+      if (this.proposals.length >= MAX_PROPOSALS) {
+        this.log('refused', `${plan.text} : trop de propositions attendent déjà`);
+        return false;
+      }
       this.proposals = [...this.proposals, { id: plan.id, at: new Date().toISOString(), plan }];
-      return this.log('proposed', plan.text);
+      this.log('proposed', plan.text);
+      return true;
     }
-    await this.send(plan);
+    return (await this.send(plan)) === 'sent';
   }
 
   /** MapLink ne montre pas à un commandant les ordres de l'autre (D123) : l'IA annonce les siens. Un échec ne gêne pas l'ordre. */
@@ -1908,7 +2116,8 @@ export class Officer {
     this.sends = this.sends.filter((t) => Date.now() - t < 60_000);
     // Retirer ses propres marques ne coûte rien : remplacer un marqueur ne doit pas faire taire le commandant.
     const free = plan.method === 'DELETE';
-    if (!free && this.sends.length >= MAX_SENDS_PER_MINUTE) {
+    // Les dessins s'arrêtent avant : un ordre ou une réponse doit toujours pouvoir partir.
+    if (!free && this.sends.length >= MAX_SENDS_PER_MINUTE - (plan.path === 'objects' ? SPARE_SENDS : 0)) {
       this.log('refused', `${plan.text} : trop d'envois en une minute`);
       return 'refused';
     }
@@ -1940,6 +2149,7 @@ export class Officer {
         this.log('sent', plan.text);
         const { text } = plan;
         if ((plan.path === 'messages' || plan.path === 'orders') && asksGear(text)) this.gearAskedAt = Date.now();
+        if (plan.path!.startsWith('perks/')) this.record(plan.text);
         if (plan.path === 'orders') {
           this.markOrder(plan);
           void this.tellPeers(plan);
@@ -1950,7 +2160,8 @@ export class Officer {
       } catch (err) {
         const status = err instanceof ApiError ? err.status : 0;
         const offline = status === 0 || status >= 500;
-        if (offline && attempt < 3) {
+        // Un perk peut être parti malgré l'erreur : le renvoyer le paierait deux fois.
+        if (offline && attempt < 3 && !plan.path!.startsWith('perks/')) {
           await new Promise((r) => setTimeout(r, this.pace.retryMs));
           // Coupé ou mis en pause entre deux essais : l'envoi s'arrête là.
           const silence = this.mode === 'mute' ? 'mode Muet' : this.silence();
@@ -1993,6 +2204,8 @@ function describe(a: Action): string {
       return `Déplacer ${a.ref}`;
     case 'removeMarker':
       return `Retirer ${a.ref}`;
+    case 'perk':
+      return `Perk ${a.perk}`;
     default:
       return 'Note';
   }

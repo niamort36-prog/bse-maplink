@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Message } from '@bse/shared';
+import type { Message, Order } from '@bse/shared';
 import { Brain, suggestModel } from '../brain';
 import { Camps } from '../camps';
 import { EMERGENCY_REPLY } from '../emergency';
@@ -17,9 +17,9 @@ import { replySchema } from '../actions';
 import type { Sky } from '../sky';
 import { Terrain } from '../terrain/terrain';
 import { Weather } from '../weather';
-import { CENTER, marker, ME as fakeMe, member, message, order, square, state, uuid, zone } from './helpers';
+import { CENTER, flag, flagState, grant, marker, ME as fakeMe, member, message, order, square, state, TEAM, uuid, zone } from './helpers';
 import { data as land } from './land';
-import { destination } from '@web/objects/geometry';
+import { destination, distance } from '@web/objects/geometry';
 
 /** Faux Ollama : garde ce qu'on lui envoie, rend ce qu'on lui dicte. */
 interface Prompt {
@@ -1074,6 +1074,140 @@ describe('repères d\'observation et de patrouille', () => {
     await until(() => expect(sent('blue', 'messages').map((m) => String(m.body))).toEqual(expect.arrayContaining([expect.stringContaining('Étape 1 sur 2'), expect.stringContaining('Étape 2 sur 2')])));
     expect(sent('blue', 'orders').map((o) => o.body)).toContain('Tenez la colline.');
     expect(sent('blue', 'objects').map((o) => o.label)).toEqual(expect.arrayContaining(['Étape 1 : Alpha', 'Étape 2 (à venir)']));
+  });
+
+  it('le plan prend le drapeau : perk lancé une fois, QR dans l\'ordre, étape finie à la prise', async () => {
+    const step = (but: string, lieu: string, perk: object | null) => ({ but, taches: [{ unite: 'Alpha', tache: 'Foncez, scannez le moulin.', lieu }], perk, minutes: 1 });
+    answer = (p) => (p.includes('PLAN DE MISSION\\n') ? JSON.stringify({ reflexion: { situation: 's', options: ['a'], choix: 'a' }, objectif: 'Prendre le moulin.', etapes: [step('Prendre le moulin.', 'F1', { perk: 'drone', lieu: 'F1' }), step('Le garder', 'F1', { perk: 'drone', lieu: 'F1' })] }) : say('Bien reçu.'));
+    const live = state().live!;
+    const blue = fake.teams.blue;
+    blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    blue.flags = [flag(1, CENTER, null, { name: 'Moulin' })];
+    blue.mode = { 'flag-state': flagState(), perks: { grants: [grant('drone')], activations: [], mapJammedUntil: null } };
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous', missionPlan: true, usePerks: true });
+    await until(() => expect(sent('blue', 'orders')).toHaveLength(1));
+    expect(sent('blue', 'orders')[0]!.body).toContain('Scannez le QR code du drapeau');
+    expect(sent('blue', 'perks/drone/activate')).toEqual([{ center: CENTER }]);
+    // Sur place depuis longtemps à cette allure, mais le drapeau n'est pas pris : l'étape attend.
+    await pause(150);
+    expect(sent('blue', 'messages').map((m) => String(m.body)).join()).not.toContain('Étape 2 sur 2');
+    fake.io.to('blue').emit('flag:upserted', flag(1, CENTER, TEAM, { name: 'Moulin' }));
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('Étape 2 sur 2 : Le garder. Vos'));
+    expect(sent('blue', 'perks/drone/activate')).toHaveLength(1);
+    expect(sent('blue', 'orders').at(-1)!.body).toContain('Ce drapeau est à nous');
+  });
+
+  it('une étape dont l\'objectif est déjà pris est sautée, sans ordre ni perk ; un drapeau fermé peut venir ensuite', async () => {
+    const step = (but: string, tache: string, lieu: string, perk: object | null = null) => ({ but, taches: [{ unite: 'Alpha', tache, lieu }], perk, minutes: 1 });
+    answer = (p) => (p.includes('PLAN DE MISSION\\n') ? JSON.stringify({ reflexion: { situation: 's', options: ['a'], choix: 'a' }, objectif: 'Tout prendre.', etapes: [step('Approcher.', 'Tenez le puits.', 'M1'), step('Prendre F1.', 'Capturez-le.', 'F1', { perk: 'drone', lieu: 'F1' }), step('Prendre le fort.', 'Scannez le fort.', 'F2')] }) : say('Bien reçu.'));
+    const live = state().live!;
+    const blue = fake.teams.blue;
+    blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    blue.objects = [marker(9, CENTER, { label: 'Puits', style: mapObjectStyleSchema.parse({ affiliation: 'friend' }) })];
+    blue.flags = [flag(1, CENTER, null, { name: 'Moulin' }), flag(2, CENTER, null, { name: 'Fort', prerequisites: { flagIds: [uuid(601)], mode: 'all', byTeam: {} } })];
+    blue.mode = { 'flag-state': flagState(), perks: { grants: [grant('drone')], activations: [], mapJammedUntil: null } };
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous', missionPlan: true, usePerks: true });
+    await until(() => expect(sent('blue', 'orders')).toHaveLength(1));
+    expect(camps.all.A.view().plan).toContain('Prendre Moulin');
+    fake.io.to('blue').emit('flag:upserted', flag(1, CENTER, TEAM, { name: 'Moulin' }));
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('Étape 3 sur 3'));
+    expect(sent('blue', 'perks/drone/activate')).toEqual([]);
+    expect(sent('blue', 'orders').at(-1)!.body).toContain('QR code');
+  });
+
+  it('un perk refusé par le réglage ou en panne n\'est jamais payé deux fois', async () => {
+    const launch = () => JSON.stringify({ reason: 'r', actions: [{ type: 'say', channel: 'team', to: null, text: 'Drone en route.' }, { type: 'perk', perk: 'drone', place: { ref: 'U1', bearingDeg: null, distanceM: null } }] });
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.mode = { perks: { grants: [grant('drone')], activations: [], mapJammedUntil: null } };
+    await enter('A', 'blue', 'Faucon');
+    answer = launch;
+    camps.all.A.configure({ mode: 'autonomous', usePerks: false });
+    tell('blue', 'Faucon, envoyez le drone');
+    await until(() => expect(journal().filter((e) => e.kind === 'refused').map((e) => e.text).join()).toContain('perk non accordé'));
+    camps.all.A.configure({ usePerks: true });
+    fake.failWrites = 503;
+    fake.failed = 0;
+    answer = () => JSON.stringify({ reason: 'r', actions: [JSON.parse(launch()).actions[1]] });
+    tell('blue', 'Faucon, envoyez le drone maintenant');
+    await until(() => expect(journal().some((e) => e.kind === 'error' && e.text.startsWith('Perk drone'))).toBe(true));
+    expect(fake.failed).toBe(1);
+  });
+
+  it('ordre de MapLink : accusé une fois, gardé en mémoire, exécuté ; en Muet, pas lu', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'mute' });
+    const me = camps.all.A.view().state!.profile.membershipId;
+    const o = (n: number, body: string, from: string | null, extra: Partial<Order> = {}) => ({ ...order(n, 'order'), body, senderMembershipId: from, senderName: from ? 'Alpha-1' : 'Orga', createdAt: now(), recipients: [{ membershipId: me, name: 'Faucon', ackAt: null }], ...extra }) as Order;
+    const acks = () => fake.sent.filter((x) => x.path.endsWith('/ack')).map((x) => x.path);
+    fake.io.to('blue').emit('order:new', o(70, 'Tenez le pont coûte que coûte.', null, { position: { lon: CENTER[0], lat: CENTER[1] } }));
+    await pause(120);
+    expect(acks()).toEqual([]);
+    let prompt = '';
+    answer = (p) => ((prompt = p), JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'Alpha', text: 'Tenez le pont.', place: null }] }));
+    camps.all.A.configure({ mode: 'autonomous' });
+    await until(() => expect(sent('blue', 'orders')).toHaveLength(1));
+    expect(acks()).toEqual([`orders/${o(70, '', null).id}/ack`]);
+    expect(prompt).toContain('ORDRES REÇUS PAR VOUS');
+    expect(prompt).toMatch(/Orga \(l'orga\) : « Tenez le pont coûte que coûte\. », au lieu S1/);
+    // Toujours valable à la décision suivante, même sans rapport.
+    prompt = '';
+    answer = (p) => ((prompt = p), say('Alpha tient.'));
+    tell('blue', 'Faucon, où est Alpha ?');
+    await until(() => expect(prompt).toContain('Tenez le pont coûte que coûte'));
+    expect(acks()).toHaveLength(1);
+    // D'un autre joueur gradé : accusé, et « reçu » de vive voix même si le modèle l'oublie.
+    answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'Alpha', text: 'Avancez.', place: null }] });
+    fake.io.to('blue').emit('order:new', o(71, 'Faites avancer Alpha.', uuid(101)));
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('Alpha-1, reçu : je ne peux pas'));
+    expect(acks()).toHaveLength(2);
+  });
+
+  it('ordre donné dans le chat : « reçu » et mémoire ; une urgence réelle reste une urgence', async () => {
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'Alpha', text: 'Tenez ici.', place: null }] });
+    tell('blue', 'Faucon, gardez Alpha en réserve');
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toMatch(/reçu : c'est lancé/));
+    expect(camps.all.A.view().summary).toContain('gardez Alpha en réserve');
+    const me = camps.all.A.view().state!.profile.membershipId;
+    const count = prompts.length;
+    fake.io.to('blue').emit('order:new', { ...order(72, 'order'), body: 'Vrai blessé au pont, arrêtez tout', senderMembershipId: null, senderName: 'Orga', createdAt: now(), recipients: [{ membershipId: me, name: 'Faucon', ackAt: null }] });
+    await until(() => expect(camps.all.A.view().alerts).toHaveLength(1));
+    expect(prompts.length).toBe(count);
+  });
+
+  it('alarme de drapeau : le verrou part tout seul, une fois', async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.map((m) => ({ ...m, position: { ...m.position!, lon: CENTER[0] + 0.01, recordedAt: now() } })) };
+    fake.teams.blue.flags = [flag(1, CENTER, TEAM, { name: 'Pont' })];
+    fake.teams.blue.mode = { 'flag-state': flagState(), perks: { grants: [grant('flagLock')], activations: [], mapJammedUntil: null } };
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    await pause(80);
+    expect(sent('blue', 'perks/flagLock/activate')).toEqual([]);
+    for (let i = 0; i < 2; i++) fake.io.to('blue').emit('flag:alarm', { activationId: uuid(5), flagId: uuid(601), flagName: 'Pont', count: 2, at: now() });
+    await until(() => expect(sent('blue', 'perks/flagLock/activate')).toEqual([{ center: CENTER, flagId: uuid(601) }]));
+    await pause(120);
+    expect(sent('blue', 'perks/flagLock/activate')).toHaveLength(1);
+  });
+
+  it('zone de combat de l\'orga : aucun ordre en dehors', async () => {
+    const out = destination(CENTER, 90, 60);
+    fake.teams.blue.zones = [zone(1, 'playArea', CENTER), zone(2, 'objective', CENTER, { name: 'Secteur bleu', geometry: { type: 'Polygon', coordinates: [square(CENTER, 30)] } })];
+    fake.teams.blue.objects = [marker(9, out, { label: 'Grange', style: mapObjectStyleSchema.parse({ affiliation: 'friend' }) }), marker(8, CENTER, { label: 'Puits', style: mapObjectStyleSchema.parse({ affiliation: 'friend' }) })];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous', combatZoneId: uuid(202) });
+    expect(camps.all.A.view().summary).toContain('VOTRE ZONE DE COMBAT');
+    const refs = ['M1', 'M2'].map((ref) => [ref, camps.all.A.view().summary.includes(`${ref} « Grange »`)] as const);
+    const go = (outside: boolean) => ({ type: 'order', unit: 'Alpha', text: 'Rejoignez ce point.', place: { ref: refs.find(([, far]) => far === outside)![0], bearingDeg: null, distanceM: null } });
+    answer = () => JSON.stringify({ reason: 'r', actions: [go(true), go(false)] });
+    tell('blue', 'Faucon, on va où ?');
+    await until(() => expect(sent('blue', 'orders').length).toBeGreaterThan(0));
+    expect(journal().map((e) => e.text).join()).toContain('hors de votre zone de combat « Secteur bleu »');
+    expect(sent('blue', 'orders').every((o) => distance([(o.position as { lon: number }).lon, (o.position as { lat: number }).lat], CENTER) < 1)).toBe(true);
   });
 
   it('« j\'observe la route » ne demande rien', async () => {

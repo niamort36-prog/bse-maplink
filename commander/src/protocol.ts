@@ -1,6 +1,8 @@
+import type { Standing } from './standing';
 import type { Flag, LiveSnapshot, MapObject, Message, Order, PlayerProfile, RevealedMember, Zone } from '@bse/shared';
 import type { LonLat } from '@web/objects/geometry';
 import type { Chronicle } from './chronicle';
+import type { ModeState } from './mode';
 import type { Persona, Settings } from './profile';
 import type { Report } from './reports';
 import type { NightGear, Sky } from './sky';
@@ -23,6 +25,8 @@ export interface CampState {
   messages: Message[];
   orders: Order[];
   droneContacts: DroneContact[];
+  /** Règles et score du mode de jeu, perks de l'équipe. */
+  mode?: ModeState;
   /** Fatigue estimée de chaque joueur, en %, à l'heure du résumé. */
   fatigue?: Readonly<Record<string, number>>;
   /** Ce que des joueurs ont dit voir ou entendre, situé par le code. */
@@ -31,12 +35,16 @@ export interface CampState {
   sky?: Sky | null;
   /** Matériel de nuit annoncé, par unité. */
   night?: NightGear;
+  /** Ordres reçus, encore valables. */
+  standing?: readonly Standing[];
 }
 
 /** Limites du terrain : la réunion de `areas`. Sans source, aucun lieu n'est donné. */
 export interface Limits {
-  source: 'playArea' | 'bounds' | null;
+  source: 'playArea' | 'bounds' | 'combat' | null;
   areas: LonLat[][];
+  /** Zone de MapLink choisie par l'orga pour ce commandant : il n'envoie personne en dehors. */
+  combat?: { id: string; name: string; ring: LonLat[] } | null;
 }
 
 /** `lost` : le serveur ne reconnaît plus la session (bot retiré, partie effacée). */

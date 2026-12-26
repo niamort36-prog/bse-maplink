@@ -5,6 +5,7 @@ import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
 import { reportName } from './reports';
+import { brProblem, flagText, modeLines, perkLines } from './mode';
 import { ownerText, peers } from './sharing';
 import { skyText } from './sky';
 import { keywords, type Ground } from './terrain/ground';
@@ -112,7 +113,12 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
 
   lines.push(`Il est ${clock(now)}. Partie « ${s.profile.game.name} » : ${GAME_LABEL[live?.gameStatus ?? s.profile.game.status] ?? 'inconnue'}.`);
   lines.push(`Vous êtes ${s.profile.callsign ?? s.profile.nickname}, ${s.profile.rankLabel} de l'équipe ${s.profile.team?.name ?? '?'}.`);
-  lines.push({ playArea: 'Limites du terrain : zone de jeu.', bounds: 'Limites du terrain : emprise de la partie.', none: 'Limites du terrain : inconnues, ne donner aucun lieu.' }[limits.source ?? 'none']);
+  lines.push({ playArea: 'Limites du terrain : zone de jeu.', bounds: 'Limites du terrain : emprise de la partie.', combat: 'Limites du terrain : votre zone de combat.', none: 'Limites du terrain : inconnues, ne donner aucun lieu.' }[limits.source ?? 'none']);
+  if (limits.combat) {
+    const ref = refs.of('Z', limits.combat.id);
+    places.set(ref, anchorOf(limits.combat.ring));
+    lines.push(`VOTRE ZONE DE COMBAT : ${ref} ${quote(limits.combat.name || 'sans nom')}, choisie par l'orga. Toute votre action s'y déroule : n'envoyez personne en dehors, sauf vers une réapparition.`);
+  }
   if (s.sky) lines.push(skyText(s.sky));
   if (s.orders.some((o) => o.kind === 'stop')) lines.push('ARRÊT DE JEU en cours : ne rien envoyer.');
 
@@ -147,7 +153,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     objectives.push({ ref, name: f.name, p: f.position });
     named.push({ ref, name: f.name, p: f.position });
     const owner = f.ownerTeamId === null ? 'à personne' : f.ownerTeamId === team ? 'à nous' : "à l'ennemi";
-    return `${ref} ${f.name} : ${owner}${f.orgaLocked ? ', verrouillé' : ''}${f.capturedAt ? `, pris il y a ${age(now - Date.parse(f.capturedAt))}` : ''}${cell(f.position)}`;
+    return `${ref} ${f.name} : ${owner}${f.orgaLocked && !s.mode?.flags ? ', verrouillé' : ''}${flagText(s, f, now)}${f.capturedAt ? `, pris il y a ${age(now - Date.parse(f.capturedAt))}` : ''}${cell(f.position)}`;
   });
 
   // Les plus récents d'abord : ce sont eux qu'on garde si la liste est trop longue.
@@ -235,9 +241,13 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   const loose = members.filter((m) => !m.unitId || !units.some((u) => u.id === m.unitId));
   const total = strength(s, now);
   if (chiefs.length) lines.push(`Autre commandant de l'équipe : ${chiefs.map((m) => `${nameOf(m)}, ${whereabouts([m]).text}`).join(' ; ')}.`);
+  const rules = modeLines(s, refs, places, now);
+  const perks = perkLines(s, now, refs);
+  if (rules.length) section('MODE DE JEU, RÈGLES ET SCORE (c\'est ce qui décide de la victoire)', rules, 'aucun');
   section('UNITÉS', [...(total ? [total] : []), ...units.map((u) => (ownUnit(s, u.id) ? `${u.name} : votre section de commandement, c'est vous. Ne lui donnez ni ordre ni message ; adressez-vous à ses équipes.` : describe(u))), ...(loose.length ? [`Sans unité : ${loose.map((m) => `${nameOf(m)} (${STATUS_LABEL[m.status]})`).join(', ')}`] : [])], 'aucune');
   section('ZONES', zoneLines, 'aucune');
-  if (flagLines.length) section('DRAPEAUX', flagLines, 'aucun');
+  if (flagLines.length) section('DRAPEAUX', s.flags.map((f, i) => [flagLines[i], near(f.position, unitSpots, 1)[0]].filter(Boolean).join(', ')), 'aucun');
+  if (perks.length) section('PERKS DE L\'ÉQUIPE', perks, 'aucun');
   section('MARQUEURS ET DESSINS', objectLines, 'aucun');
 
   const reported = (s.reports ?? []).filter((r) => r.p);
@@ -256,7 +266,16 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     section('ENNEMIS VUS PAR DRONE', seen.map((c) => `il y a ${age(now - Date.parse(c.seenAt))}${cell([c.lon, c.lat])} : ${near([c.lon, c.lat], anchors, 1)[0] ?? 'lieu sans repère'}`), 'aucun');
   }
 
-  const orders = s.orders.filter((o) => o.kind === 'order').slice(-10);
+  if (s.standing?.length) {
+    const who = { orga: 'l\'orga', chief: 'l\'autre commandant', player: 'un joueur, simple demande' };
+    section('ORDRES REÇUS PAR VOUS, TOUJOURS VALABLES (appliquez-les dans chaque décision ; à rang égal, le plus récent l\'emporte ; l\'orga passe avant tous)', s.standing.map((x) => {
+      const ref = x.position && refs.of('S', x.id);
+      if (ref) places.set(ref, x.position!);
+      return `${clock(new Date(x.at).toISOString())} ${x.by} (${who[x.rank]}) : ${quote(x.text)}${ref ? `, au lieu ${ref}${cell(x.position!)}` : ''}`;
+    }), 'aucun');
+  }
+
+  const orders = s.orders.filter((o) => o.kind === 'order' && !s.standing?.some((x) => x.id === o.id)).slice(-10);
   section(
     'ORDRES',
     orders.map((o) => {
@@ -319,6 +338,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     }
     // Les plus proches d'abord : sur un grand terrain, la liste suit l'équipe.
     const sectors = on.sectors
+      .filter((x) => !brProblem(s, x.at, now))
       .map((x) => ({ x, d: unitSpots.length ? Math.min(...unitSpots.map((u) => distance(u.p, x.at))) : 0 }))
       .sort((a, b) => a.d - b.d)
       .slice(0, MAX_SECTORS)

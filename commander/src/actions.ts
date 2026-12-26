@@ -1,10 +1,11 @@
 import { reflectionSchema } from './plan';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, type LiveMember, type LiveUnit, type MapGeometry, type MapObject } from '@bse/shared';
+import { FLAG_PERKS, hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, PERK_IDS, type LiveMember, type LiveUnit, type MapGeometry, type MapObject } from '@bse/shared';
 import { bearing, destination, distance, translate, type LonLat } from '@web/objects/geometry';
 import { plain } from './emergency';
 import { insideLimits, insideRing, zoneRing } from './limits';
+import { brProblem, flagIssue, howTo, PERK_NAME, perkProblem, perkRuns, targetOf } from './mode';
 import type { CampState, Limits, Plan } from './protocol';
 import { commands, orderProblem, without } from './sharing';
 import { middle, nameOf, type Refs } from './summary';
@@ -106,6 +107,7 @@ export const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('addDrawing'), shape: z.enum(['arrow', 'line', 'circle', 'polygon']), places: z.array(place).min(1).max(8), radiusM: z.number().nullable(), label: z.string(), affiliation, to }),
   z.object({ type: z.literal('moveMarker'), ref: z.string(), place }),
   z.object({ type: z.literal('removeMarker'), ref: z.string() }),
+  z.object({ type: z.literal('perk'), perk: z.enum(PERK_IDS), place: place.nullable() }),
   z.object({ type: z.literal('remember'), text: z.string() }),
   z.object({ type: z.literal('none'), reason: z.string() }),
 ]);
@@ -145,6 +147,17 @@ export function placeProblem({ state, limits }: Pick<Context, 'state' | 'limits'
   const zone = state.zones.find((z) => z.type === 'forbidden' && insideRing(p, zoneRing(z) ?? []));
   return zone ? `lieu dans la zone interdite « ${zone.name} »` : null;
 }
+
+/** Où l'on n'envoie pas de joueurs, même si l'endroit est permis : hors de la zone de combat, ou hors du Battle Royale. */
+export function goalProblem({ state, limits, now = Date.now() }: Pick<Context, 'state' | 'limits' | 'now'>, p: LonLat): string | null {
+  const { combat } = limits;
+  // Un touché doit pouvoir rejoindre sa réapparition.
+  const spared = () => state.zones.some((z) => (z.type === 'respawn' || z.type === 'safe') && insideRing(p, zoneRing(z) ?? []));
+  if (combat && !insideRing(p, combat.ring) && !spared()) return `lieu hors de votre zone de combat « ${combat.name} »`;
+  return brProblem(state, p, now);
+}
+/** Le code peut-il proposer ce point à des joueurs ? */
+export const mayGo = (ctx: Pick<Context, 'state' | 'limits' | 'now'>, p: LonLat): boolean => (!ctx.limits.source || insideLimits(ctx.limits, p)) && !goalProblem(ctx, p);
 
 /** Un trait qui traverse une zone interdite y enverrait des joueurs, même si ses deux bouts sont dehors. */
 function pathProblem(ctx: Pick<Context, 'state' | 'limits'>, points: readonly LonLat[]): string | null {
@@ -192,7 +205,7 @@ export function resolvePlace(ctx: Context, p: Place): LonLat {
 export function planProblem(ctx: Pick<Context, 'state' | 'limits' | 'ground'>, plan: Plan): string | null {
   const problem = plan.points.map((p) => placeProblem(ctx, p)).find((x) => x) ?? (plan.isPath ? pathProblem(ctx, plan.points) : null);
   if (problem) return problem;
-  const ground = plan.goal && ctx.ground?.problem(plan.goal.at, plan.goal.chosen);
+  const ground = plan.goal && (goalProblem(ctx, plan.goal.at) ?? ctx.ground?.problem(plan.goal.at, plan.goal.chosen));
   if (ground) return ground;
   if (plan.objectId && !ctx.state.objects.some((o) => o.id === plan.objectId)) return 'cet élément n\'existe plus';
   return null;
@@ -215,6 +228,8 @@ const textOf = (s: string, max: number, what: string, refs: Refs): string => {
 const staysPut = (ctx: Context, p: Place) => !p.distanceM && refIn(ctx, p.ref).startsWith('U');
 
 const INDOORS = /\b(?:dans|(?:r)?entre[rz]?|penetre[rz]?|occupe[rz]?|investisse[rz]?|a l interieur|interieur)\b(?: \w+){0,4}? (?:batiment|maison|grange|hangar|garage|cabane|remise|bergerie|etable|ruine|chapelle|eglise|ecole|usine|moulin|chateau|immeuble|appartement|cave|grenier)s?\b/;
+export const SCANS = /\b(?:captur\w*|scan\w*)\b/;
+const TAKES = /\b(?:captur\w*|scan\w*|prenez|emparez)\b/;
 const NEGATED = /\b(?:ne|n|pas|aucun|aucune|jamais|sans|interdit|interdite|interdits|interdites|interdiction|defense|hors|evitez)\b/;
 /**
  * Le texte fait-il entrer des joueurs quelque part ? Une maison est privée et peut être dangereuse : le modèle en a déjà
@@ -284,7 +299,7 @@ function plan(a: Action, ctx: Context): Plan {
   const goalAt = (p: Place, at: LonLat): Plan['goal'] => {
     const chosen = (p.distanceM ?? 0) > 0;
     if (staysPut(ctx, p)) return null;
-    const problem = ctx.ground?.problem(at, chosen);
+    const problem = goalProblem(ctx, at) ?? ctx.ground?.problem(at, chosen);
     if (problem) refuse(`${problem} : choisissez un lieu L ou P`);
     return { at, chosen };
   };
@@ -357,7 +372,13 @@ function plan(a: Action, ctx: Context): Plan {
       const elsewhere = p && !staysPut(ctx, place!) ? (ctx.ground?.otherPlace(a.text, p, inside ? 400 : 500) ?? null) : null;
       if (elsewhere) refuse(inside ? `le texte parle de « ${elsewhere} », mais ce bâtiment ouvert est ailleurs : aucun n'est ouvert là-bas` : `le texte parle de « ${elsewhere} », mais le lieu donné en est à plus de 500 m : si c'est bien là que vous l'envoyez, prenez le L ou le P de cet endroit ; sinon retirez ce nom du texte`);
       const warn = !p ? '' : inside ? ` Seul bâtiment permis : ${ctx.ground!.landmark(p) ?? 'celui marqué sur la carte'}.` : ctx.ground?.nearClosed(p) && !plain(a.text).includes('entrez dans aucun batiment') ? ' N\'entrez dans aucun bâtiment.' : '';
-      const body = words(a.text.trim() && a.text.trim() + warn, MAX_TEXT, 'ordre');
+      // Un drapeau verrouillé fait courir pour rien ; un drapeau prenable se prend d'une façon précise.
+      const flag = p && !place!.distanceM ? state.flags.find((f) => f.id === refs.idOf(refIn(ctx, place!.ref))) : undefined;
+      const issue = flag && TAKES.test(plain(a.text)) ? flagIssue(state, flag, now) : null;
+      if (issue && flag!.ownerTeamId !== state.profile.team?.id) refuse(`le drapeau « ${flag!.name} » n'est pas prenable maintenant : ${issue}`);
+      if (flag && flag.ownerTeamId === state.profile.team?.id && SCANS.test(plain(a.text))) refuse(`le drapeau « ${flag.name} » est déjà à nous : faites-le tenir, pas scanner`);
+      const target = flag && unit && !plain(a.text).includes(' qr code ') ? targetOf(state, flag.id, unit.id, now) : null;
+      const body = words(a.text.trim() && `${a.text.trim()}${target ? ` ${howTo(state, target)}` : ''}${warn}`, MAX_TEXT, 'ordre');
       return {
         ...base,
         path: 'orders',
@@ -415,6 +436,21 @@ function plan(a: Action, ctx: Context): Plan {
     }
     case 'removeMarker': {
       return removal(mine(a.ref), `Retirer ${a.ref} ${mine(a.ref).label}`);
+    }
+    case 'perk': {
+      const problem = perkProblem(state, a.perk, now);
+      if (problem) refuse(`${PERK_NAME[a.perk]} : ${problem}`);
+      const ref = a.place && a.place.ref.trim().toLowerCase() !== 'null' ? a.place : null;
+      const onFlag = FLAG_PERKS.includes(a.perk);
+      const flag = onFlag && ref ? state.flags.find((f) => f.id === refs.idOf(refIn(ctx, ref.ref))) : undefined;
+      if (onFlag && flag?.ownerTeamId !== state.profile.team?.id) refuse(`${PERK_NAME[a.perk]} : donnez comme lieu un drapeau F à nous`);
+      // Le satellite voit toute la carte : le serveur veut un point, n'importe lequel.
+      const anywhere = a.perk === 'satellite' ? (ctx.limits.areas[0]?.[0] ?? null) : null;
+      const p: LonLat = flag?.position ?? anywhere ?? (ref ? resolvePlace(ctx, ref) : refuse(`${PERK_NAME[a.perk]} : lieu manquant`));
+      const seen = flag ?? (ref && !ref.distanceM ? state.flags.find((f) => f.id === refs.idOf(refIn(ctx, ref.ref))) : undefined);
+      if (perkRuns(state, a.perk, p, onFlag ? flag!.id : null, now)) refuse(`${PERK_NAME[a.perk]} : déjà en cours à cet endroit`);
+      const where = seen ? ` sur « ${seen.name} »` : a.perk === 'satellite' ? '' : ` ${ctx.ground?.landmark(p) ?? 'au point choisi'}`;
+      return { ...base, path: `perks/${a.perk}/activate`, body: { center: p, ...(flag ? { flagId: flag.id } : {}) }, text: `Perk ${PERK_NAME[a.perk]}${where}`, points: a.perk === 'satellite' ? [] : [p] };
     }
     case 'remember':
       return { ...base, path: null, body: null, text: words(a.text, 300, 'note'), needsClick: false };

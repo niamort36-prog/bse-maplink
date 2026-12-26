@@ -1,11 +1,13 @@
 import { io, type Socket } from 'socket.io-client';
-import { LEVEL, type ClientEvents, type Flag, type InvitePreview, type LiveSnapshot, type MapObject, type Message, type Order, type PlayerProfile, type ServerEvents, type Zone } from '@bse/shared';
+import { brStateSchema, commandStateSchema, escortStateSchema, flagStateSchema, LEVEL, perkActivationSchema, perkGrantSchema, rushStateSchema, type ClientEvents, type Flag, type InvitePreview, type LiveSnapshot, type MapObject, type Message, type Order, type PlayerProfile, type ServerEvents, type Zone } from '@bse/shared';
+import { z } from 'zod';
 import { applyLiveEvent, type LiveEvent } from '@web/live/reducer';
 import type { LonLat } from '@web/objects/geometry';
 import { api, ApiError, inviteToken } from './api';
 import { percent, walk, type Effort } from './fatigue';
 import type { Report } from './reports';
 import { limitsOf } from './limits';
+import { brOut, escortEvents, NO_MODE, rushEvents, wonEvent, type ModeState } from './mode';
 import type { CampState, CampView, Limits, Link, Side } from './protocol';
 import { isEmergency } from './emergency';
 import { contactEvent, flagEvent, hitEvent, type GameEvent } from './events';
@@ -23,6 +25,8 @@ const RETRY_MS = 5_000;
 const TRACK_MS = 3 * 60_000;
 const MAX_MESSAGES = 300;
 
+const perksSchema = z.object({ grants: z.array(perkGrantSchema), activations: z.array(perkActivationSchema) });
+
 const upsert = <T extends { id: string }>(list: readonly T[], item: T): T[] => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
 const without = <T extends { id: string }>(list: readonly T[], id: string): T[] => list.filter((x) => x.id !== id);
 
@@ -32,6 +36,8 @@ export interface Hooks {
   messages: (list: readonly Message[]) => void;
   /** Événement du jeu auquel le commandant peut réagir de lui-même. */
   event: (e: GameEvent) => void;
+  /** Ordres reçus, ou relus : à lui de trouver ceux qui l'attendent. */
+  orders: () => void;
   /** Partie quittée ou équipe changée : tout ce qui en vient est à oublier. */
   reset: () => void;
   /** Partie lue en entier. */
@@ -139,8 +145,12 @@ export class Commander {
     return this.skew;
   }
 
+  private get settings() {
+    return { ...DEFAULT_SETTINGS, ...this.store.data.settings?.[this.side] };
+  }
+
   get limits(): Limits {
-    return limitsOf(this.state?.zones ?? [], this.state?.profile.game.bounds ?? null);
+    return limitsOf(this.state?.zones ?? [], this.state?.profile.game.bounds ?? null, this.settings.combatZoneId);
   }
   /** Garde la fatigue sur le disque : un redémarrage ne rend pas tout le monde frais. */
   saveEffort(): void {
@@ -166,7 +176,8 @@ export class Commander {
   situation(now = Date.now()): { state: CampState | null; limits: Limits; refs: Refs; summary: string; places: Map<string, LonLat>; terrain: Summary['terrain']; ground: Ground | null } {
     const { refs, ground, limits } = this;
     const at = now + this.skew;
-    const state = this.state && { ...this.state, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])), reports: this.reports, sky: this.weather?.sky(at) ?? null, night: this.store.data.sessions[this.side]?.night ?? {} };
+    const { usePerks } = this.settings;
+    const state = this.state && { ...this.state, mode: this.state.mode && { ...this.state.mode, perks: usePerks ? this.state.mode.perks : (this.state.mode.perks && { grants: [], activations: this.state.mode.perks.activations }) }, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])), reports: this.reports, standing: this.store.data.sessions[this.side]?.standing ?? [], sky: this.weather?.sky(at) ?? null, night: this.store.data.sessions[this.side]?.night ?? {} };
     if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [], twins: new Map() }, ground };
     const words = emergencyWords(this.store.data);
     const style = (this.store.data.settings?.[this.side] ?? DEFAULT_SETTINGS).persona.style;
@@ -264,6 +275,7 @@ export class Commander {
     socket.on('member:status', (p) => {
       raise(hitEvent(this.state?.live ?? null, p.membershipId, p.status, me()));
       live({ type: 'status', ...p });
+      this.bowOut();
     });
     socket.on('member:presence', (p) => live({ type: 'presence', ...p }));
     socket.on('member:joined', (member) => live({ type: 'upsert', member }));
@@ -297,6 +309,35 @@ export class Commander {
     socket.on('zone:alert', (a) => raise({ key: `zone:${a.zoneId}:${a.event}`, text: `Alerte de zone${a.zoneName ? ` ${quote(a.zoneName)}` : ''} : ${quote(a.message)}` }));
     socket.on('flag:removed', ({ id }) => this.change((s) => ({ flags: without(s.flags, id) })));
     socket.on('flags:changed', () => void this.refresh());
+    socket.on('escort:changed', () => void this.readMode());
+    socket.on('command:changed', () => void this.readMode());
+    socket.on('perk:grants', () => void this.readMode());
+    const team = () => this.state?.profile.team?.id;
+    socket.on('flag:capture', (c) => {
+      const f = this.state?.flags.find((x) => x.id === c.flagId);
+      const known = this.state?.mode?.flags?.captures.some((x) => x.flagId === c.flagId && x.startedAt === c.startedAt);
+      if (f && !known && c.teamId !== team()) raise({ key: `capture:${c.flagId}:${c.startedAt}`, text: `L'ennemi est en train de prendre le drapeau ${quote(f.name)} : il lui faut ${Math.round((c.durationMs - c.progressMs) / 1000)} s, un des nôtres dans la zone du drapeau l'arrête` });
+      this.mode((m) => ({ flags: m.flags && { ...m.flags, captures: [...m.flags.captures.filter((x) => x.flagId !== c.flagId), c] } }));
+    });
+    socket.on('flag:captureEnded', (c) => this.mode((m) => ({ flags: m.flags && { ...m.flags, captures: m.flags.captures.filter((x) => x.flagId !== c.flagId) } })));
+    /** Comparé à l'état d'avant, puis retenu. */
+    const told = (events: (s: CampState) => GameEvent[], patch: (m: ModeState) => Partial<ModeState>) => {
+      for (const e of this.state ? events(this.state) : []) raise(e);
+      this.mode(patch);
+    };
+    socket.on('score:update', (score) => told((s) => wonEvent(s, s.mode?.flags?.score.victory, score.victory), (m) => ({ flags: m.flags && { ...m.flags, score } })));
+    socket.on('rush:update', (rush) => told((s) => [...rushEvents(s, rush), ...wonEvent(s, s.mode?.rush?.victory, rush.victory)], () => ({ rush })));
+    socket.on('escort:update', (escort) => told((s) => [...escortEvents(s, escort), ...wonEvent(s, s.mode?.escort?.victory, escort.victory)], () => ({ escort })));
+    socket.on('br:update', (br) => {
+      told((s) => wonEvent(s, s.mode?.br?.victory, br.victory), () => ({ br }));
+      this.bowOut();
+    });
+    socket.on('command:update', ({ teamId, points }) => this.mode((m) => ({ command: m.command && { ...m.command, balances: [...m.command.balances.filter((b) => b.teamId !== teamId), { teamId, points }] } })));
+    socket.on('perk:upserted', (a) => this.mode((m) => ({ perks: m.perks && { ...m.perks, activations: upsert(m.perks.activations, a) } })));
+    // Sans cette écoute, une alarme achetée ne servirait à rien.
+    socket.on('flag:alarm', ({ flagId, flagName, count }) => raise({ key: `alarm:${flagId}`, text: `Alarme : ${count} ennemi${count > 1 ? 's' : ''} près de votre drapeau ${quote(flagName)}`, ...(flagId ? { flagId } : {}) }));
+    socket.on('perk:jammed', () => raise({ key: 'jammed', text: 'Votre perk en cours est brouillé par l\'ennemi' }));
+    socket.on('perk:intercept', ({ body, at }) => raise({ key: `intercept:${at}`, text: `Interception radio, message ennemi capté : ${quote(body)}` }));
     socket.on('message:new', (m) => {
       this.change((s) => ({ messages: upsert(s.messages, m).slice(-MAX_MESSAGES) }));
       this.hooks.messages([m]);
@@ -304,12 +345,14 @@ export class Commander {
     socket.on('order:new', (o) => {
       this.change((s) => ({ orders: upsert(s.orders, o) }));
       this.acknowledgeStops([o]);
+      this.hooks.orders();
     });
     socket.on('order:ack', ({ orderId, membershipId, ackAt }) =>
       this.change((s) => ({ orders: s.orders.map((o) => (o.id === orderId ? { ...o, recipients: o.recipients.map((r) => (r.membershipId === membershipId ? { ...r, ackAt } : r)) } : o)) })),
     );
-    socket.on('perk:reveal', ({ members }) => {
-      if (members.length) raise({ key: 'drone', text: `Votre drone voit ${members.length} ennemi${members.length > 1 ? 's' : ''}` });
+    socket.on('perk:reveal', ({ activationId, members }) => {
+      const eye = this.state?.mode?.perks?.activations.find((a) => a.id === activationId)?.perkId === 'satellite' ? 'satellite' : 'drone';
+      if (members.length) raise({ key: 'drone', text: `Votre ${eye} voit ${members.length} ennemi${members.length > 1 ? 's' : ''}` });
       this.change((s) => {
         const seenAt = new Date(Date.now() + this.skew).toISOString();
         const ids = new Set(members.map((m) => m.membershipId));
@@ -363,15 +406,17 @@ export class Commander {
         this.refs = new Refs();
         this.track.clear();
       }
-      this.state = { profile, live: this.snapshot, zones, objects, flags, messages, orders, droneContacts: sameTeam ? (this.state?.droneContacts ?? []) : [] };
+      this.state = { profile, live: this.snapshot, zones, objects, flags, messages, orders, droneContacts: sameTeam ? (this.state?.droneContacts ?? []) : [], mode: sameTeam ? this.state?.mode : undefined };
       this.flush();
       this.read = true;
+      void this.readMode();
       this.acknowledgeStops(this.state.orders);
       const fit = profile.level === LEVEL.commander && profile.team !== null;
       this.setLink('online', fit ? null : 'Ce joueur n\'est plus Commandant d\'une équipe : ses ordres seront refusés. Rendez-lui son grade dans la console.');
       // Écrits pendant une coupure : une urgence ne doit pas y passer inaperçue. À l'arrivée, l'historique ne compte pas.
       if (known) this.hooks.messages(messages.filter((m) => !known.has(m.id)));
       this.hooks.ready();
+      this.hooks.orders();
     } catch (err) {
       if (generation !== this.generation) return;
       this.flush();
@@ -414,17 +459,57 @@ export class Commander {
     if (!profile || this.session !== session) return;
     // Équipe changée : tout est à relire, pas seulement le profil.
     if (profile.team?.id !== this.state?.profile.team?.id) void this.refresh();
-    else this.change(() => ({ profile }));
+    else {
+      this.change(() => ({ profile }));
+      void this.readMode();
+    }
   }
 
+  private mode(patch: (m: ModeState) => Partial<ModeState>): void {
+    this.change((s) => ({ mode: { ...(s.mode ?? NO_MODE), ...patch(s.mode ?? NO_MODE) } }));
+  }
+
+  /** Règles, score et perks. Une lecture ratée garde ce qu'on savait. */
+  private async readMode(): Promise<void> {
+    const { session, state } = this;
+    if (!state) return;
+    const read = async <T>(what: string, schema: z.ZodType<T>): Promise<T | null | undefined> => {
+      try {
+        const got = schema.safeParse(await this.call(`/games/${state.profile.game.id}/${what}`));
+        return got.success ? got.data : null;
+      } catch {
+        return undefined;
+      }
+    };
+    const [flags, rush, escort, br, perks, command] = await Promise.all([
+      read('flag-state', flagStateSchema), read('rush-state', rushStateSchema), read('escort-state', escortStateSchema), read('br-state', brStateSchema), read('perks', perksSchema), read('command', commandStateSchema),
+    ]);
+    if (this.session !== session || this.state?.profile.team?.id !== state.profile.team?.id) return;
+    this.mode(() => Object.fromEntries(Object.entries({ flags, rush, escort, br, perks, command }).filter(([, v]) => v !== undefined)));
+    this.bowOut();
+  }
+
+  /** Battle Royale : tous ses hommes éliminés, le bot se déclare hors jeu, sinon son équipe resterait en lice. */
+  private bowOut(): void {
+    if (this.state && brOut(this.state)) this.socket?.emit('status', { status: 'out' });
+  }
+
+  private acking = new Set<string>();
   /** Un arrêt de jeu s'adresse aussi au bot : sans accusé, l'orga le croirait non prévenu. */
   private acknowledgeStops(orders: readonly Order[]): void {
     const me = this.state?.profile.membershipId;
     for (const o of orders) {
-      if (o.kind !== 'stop' || !o.recipients.some((r) => r.membershipId === me && !r.ackAt)) continue;
-      this.call(`/games/${o.gameId}/orders/${o.id}/ack`, { method: 'POST' }).catch(() => {
-        // Relu et accusé à la prochaine reconnexion.
-      });
+      if (o.kind === 'stop' && o.recipients.some((r) => r.membershipId === me && !r.ackAt)) this.acknowledge(o);
     }
+  }
+  /** L'émetteur voit « reçu » dans MapLink. En cas d'échec, l'ordre reste à accuser : relu à la prochaine reconnexion ou au prochain tour de garde. */
+  acknowledge(o: Order): void {
+    const me = this.state?.profile.membershipId;
+    if (this.acking.has(o.id)) return;
+    this.acking.add(o.id);
+    this.call(`/games/${o.gameId}/orders/${o.id}/ack`, { method: 'POST' })
+      .then(() => this.change((s) => ({ orders: s.orders.map((x) => (x.id === o.id ? { ...x, recipients: x.recipients.map((r) => (r.membershipId === me ? { ...r, ackAt: r.ackAt ?? new Date(Date.now() + this.skew).toISOString() } : r)) } : x)) })))
+      .catch(() => undefined)
+      .finally(() => this.acking.delete(o.id));
   }
 }

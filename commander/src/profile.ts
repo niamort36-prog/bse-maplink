@@ -58,6 +58,10 @@ export const settingsSchema = z.object({
   initiativeMinutes: z.number().int().min(0).max(30),
   /** Il conçoit un plan par étapes, le suit et le dessine ; il remplace alors les tours d'initiative. */
   missionPlan: z.boolean(),
+  /** Il peut lancer les perks de l'équipe, donc dépenser ses points. */
+  usePerks: z.boolean(),
+  /** Zone de MapLink où il combat ; null : tout le terrain. */
+  combatZoneId: z.uuid().nullable(),
   /** Minutes entre deux points de situation ; 0 : jamais. */
   sitrepMinutes: z.number().int().min(0).max(60),
   /** Minutes avant de retirer un contact qu'il a posé et que rien ne confirme. */
@@ -79,6 +83,8 @@ export const DEFAULT_SETTINGS: Settings = {
   contactSheet: true,
   initiativeMinutes: 0,
   missionPlan: false,
+  usePerks: true,
+  combatZoneId: null,
   sitrepMinutes: 5,
   contactMinutes: 10,
   discord: { channelId: '', listen: 'mention', roleId: '', bound: '' },

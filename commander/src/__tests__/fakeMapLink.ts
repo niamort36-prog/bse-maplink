@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Server as IoServer } from 'socket.io';
-import type { LiveSnapshot, MapObject, Message, Order, PlayerProfile, Zone } from '@bse/shared';
+import type { Flag, LiveSnapshot, MapObject, Message, Order, PlayerProfile, Zone } from '@bse/shared';
 import { CENTER, GAME, marker, message, profile, state, uuid, zone } from './helpers';
 
 /** Faux serveur MapLink : mêmes routes et mêmes événements, deux équipes dont l'une ne voit jamais l'autre. */
@@ -14,6 +14,9 @@ interface FakeTeam {
   orders: Order[];
   /** Photo du temps réel ; par défaut celle des essais. */
   live?: LiveSnapshot;
+  flags?: Flag[];
+  /** Réponses des routes du mode de jeu et des perks, par chemin (« flag-state », « perks »…). */
+  mode?: Record<string, unknown>;
 }
 export const RED = uuid(9);
 
@@ -70,7 +73,7 @@ export async function fakeMapLink() {
         await fake.gate;
         return json(200, objects);
       }
-      return json(200, what === 'messages' ? t.messages : what === 'orders' ? t.orders : what === 'zones' ? t.zones : []);
+      return json(200, what === 'messages' ? t.messages : what === 'orders' ? t.orders : what === 'zones' ? t.zones : what === 'flags' ? (t.flags ?? []) : (t.mode?.[what] ?? []));
     })();
   });
   fake.io = new IoServer(http, { path: '/realtime' });

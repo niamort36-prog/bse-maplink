@@ -57,6 +57,9 @@ Le terrain (IGN et relief) est alors téléchargé et analysé, puis gardé sur 
 
 - **Scénario** : « Il sait » (briefing, règles, objectifs), « Il ignore » (vos notes, jamais envoyées à l'IA tant que vous ne les révélez pas),
   « Il croit à tort » (jamais sur la sécurité).
+- **Zone de combat** (rubrique Initiatives) : choisissez une zone tracée dans la console de MapLink et visible de cette équipe. Le commandant
+  n'envoie alors personne en dehors, sauf vers une réapparition ou une zone neutre. Il peut toujours y noter un ennemi vu plus loin. Zone
+  supprimée : il reprend tout le terrain. Sans zone de jeu ni emprise, elle sert aussi de limites.
 - **Initiatives** : temps entre deux points de situation, et durée de vie d'un contact non confirmé.
 
 **Vos unités et vos hommes.** L'IA lit l'ORBAT de MapLink en direct : niveau (section, groupe, équipe de feu), icône de l'unité, chef, effectif en
@@ -74,6 +77,34 @@ jeu, et rôle de chaque joueur. Changer une icône ou un rôle pendant la partie
 
 Deux équipes de feu d'un même groupe se couvrent l'une l'autre. Une unité de deux hommes ou moins n'attaque pas seule. Plus l'ORBAT est juste,
 meilleurs sont les ordres : un medic laissé « fusilier » est employé comme un fusilier.
+
+**Modes de jeu.** Rien à régler : il lit les règles, le score et les objectifs que MapLink montre à son équipe.
+
+| Mode | Ce qu'il en fait |
+|---|---|
+| Drapeaux | Sait lesquels sont prenables, verrouillés ou liés à un autre ; rappelle le QR code et le temps à tenir ; suit le score |
+| Ruée | Attaque ou défend le secteur actif, en nombre, et se replie sur le suivant s'il tombe |
+| Escorte | Protège l'escorté d'étape en étape, ou tient les étapes s'il est en face |
+| Battle Royale | N'envoie personne hors de la zone ni là où elle va se fermer ; se déclare hors jeu quand tous ses hommes le sont |
+
+Avec « Plan de mission », une étape de prise n'est finie qu'une fois l'objectif pris. Un objectif perdu fait refaire le plan.
+
+**Ordres reçus.** Un ordre de MapLink donné à toute son équipe ou à son unité (par l'orga ou l'autre commandant) est accusé tout de suite, puis exécuté.
+Un ordre écrit dans le chat (« Vautour, envoyez Bravo au moulin ») reçoit un « reçu » avec sa décision. Il garde les six derniers ordres pendant deux heures,
+en tient compte dans ses décisions et refait son plan s'ils changent la manœuvre. L'orga passe avant l'autre commandant ; la demande d'un simple joueur est suivie
+si elle sert la mission. En Muet, rien n'est lu ni accusé.
+
+**Perks.** Actifs d'office, dans tous les modes et même sans mode ; la case « Perks » d'Initiatives les coupe. L'orga doit en avoir accordé à l'équipe, pour le grade Commandant. Lancer un perk, c'est l'acheter : si
+l'économie est active, son prix part des points de commandement. Il ne peut dépasser ni le nombre d'utilisations, ni le délai entre deux. En
+Validation, chaque perk attend votre clic.
+
+| Lancé sans attendre l'IA | Quand |
+|---|---|
+| Verrou de drapeau | Drapeau à nous menacé : alarme, ennemi vu à moins de 120 m, prise en cours (elle est annulée) |
+| Alarme de drapeau | Drapeau à nous sans personne à moins de 50 m, s'il reste de quoi payer un verrou |
+| Drone | Ennemi signalé et situé depuis moins de 2 min, une fois toutes les 5 min au plus |
+
+Pour les autres (satellite, brouilleur, interception radio), l'IA choisit d'après les conseils que le code lui donne.
 
 **Fatigue.** Le programme estime la fatigue de chaque joueur d'après ses positions : distance, montée (100 m de montée comptent comme 1 km), course,
 et charge du mitrailleur. Le repos la fait baisser, d'épuisé à frais en une heure et demie. 12 km d'effort font 100 %. À partir de 60 %, l'unité est dite

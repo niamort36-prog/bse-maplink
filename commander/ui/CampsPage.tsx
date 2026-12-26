@@ -7,7 +7,7 @@ import { InitiativeForm } from './InitiativeForm';
 import { PersonaForm } from './PersonaForm';
 import { ScenarioForm } from './ScenarioForm';
 
-const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise de la partie' } as const;
+const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise de la partie', combat: 'Zone de combat' } as const;
 
 function CampCard({ camp, api, personas, hasToken }: { camp: CampView; api: string; personas: AppView['personas']; hasToken: boolean }) {
   const [form, setForm] = useState({ api, link: '', callsign: '' });
@@ -71,7 +71,7 @@ function CampCard({ camp, api, personas, hasToken }: { camp: CampView; api: stri
       </details>
       <details className="fold">
         <summary>Initiatives</summary>
-        <InitiativeForm side={camp.side} settings={camp.settings} />
+        <InitiativeForm camp={camp} />
       </details>
       <details className="fold">
         <summary>Discord</summary>

@@ -1,5 +1,5 @@
-import type { LiveMember, MapObject, Message, Order, PlayerProfile, Zone } from '@bse/shared';
-import { mapObjectStyleSchema, zoneStyleSchema } from '@bse/shared';
+import type { Flag, FlagState, LiveMember, MapObject, Message, Order, PerkGrant, PerkId, PlayerProfile, Scoreboard, Zone } from '@bse/shared';
+import { flagRulesSchema, mapObjectStyleSchema, zoneStyleSchema } from '@bse/shared';
 import { destination, type LonLat } from '@web/objects/geometry';
 import type { CampState } from '../protocol';
 
@@ -130,3 +130,9 @@ export const state = (extra: Partial<CampState> = {}): CampState => ({
   droneContacts: [],
   ...extra,
 });
+
+export const flag = (n: number, at: LonLat, owner: string | null, extra: Partial<Flag> = {}): Flag => ({
+  id: uuid(600 + n), gameId: GAME, name: `Drapeau${n}`, position: [...at], ownerTeamId: owner, orgaLocked: false, prerequisites: { flagIds: [], mode: 'all', byTeam: {} }, tagId: null, hasQr: true, value: 1, capturedAt: null, updatedAt: ago(5), ...extra,
+});
+export const flagState = (rules: object = {}, score: Partial<Scoreboard> = {}): FlagState => ({ rules: flagRulesSchema.parse(rules), captures: [], score: { enabled: false, scores: [], playedMs: 0, victory: null, at: ago(0), ...score } });
+export const grant = (perkId: PerkId, extra: Partial<PerkGrant> = {}): PerkGrant => ({ id: uuid(700), gameId: GAME, teamId: TEAM, perkId, uses: 2, allowedLevels: [2], cooldownSec: 0, params: {}, used: 0, readyAt: null, ...extra });

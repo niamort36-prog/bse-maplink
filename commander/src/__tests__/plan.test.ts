@@ -1,6 +1,6 @@
 import { destination } from '@web/objects/geometry';
 import { describe, expect, it } from 'vitest';
-import { ASKS_PLAN, planText, progress, withoutBearings, type MissionPlan } from '../plan';
+import { ASKS_PLAN, planText, progress, withoutBearings, withoutRefs, type MissionPlan } from '../plan';
 import { plain } from '../emergency';
 import { Grid } from '../terrain/grid';
 import { findSectors } from '../terrain/sectors';
@@ -40,6 +40,10 @@ describe('plan de mission', () => {
     expect(withoutBearings('Tenez à l\'est de la Farge.')).toBe('Tenez.');
     expect(withoutBearings('Avancez vers le secteur nord-est, le flanc est exposé.')).toBe('Avancez vers le secteur, le flanc est exposé.');
     expect(withoutBearings('Il est armé, restez au contact.')).toBe('Il est armé, restez au contact.');
+  });
+
+  it('ôte les références internes', () => {
+    expect(withoutRefs('Prendre le Moulin (F2) et tenir le Pont (F1, K3).')).toBe('Prendre le Moulin et tenir le Pont.');
   });
 
   it('distingue une demande de plan d\'une question', () => {

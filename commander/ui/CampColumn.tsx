@@ -3,7 +3,7 @@ import type { CampView, Entry } from '../src/protocol';
 import type { Settings } from '../src/profile';
 import { LINK_LABEL, linkStatus, send, useCommand } from './client';
 
-const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise' } as const;
+const LIMITS_LABEL = { playArea: 'Zone de jeu', bounds: 'Emprise', combat: 'Zone de combat' } as const;
 const ENTRY_LABEL: Record<Entry['kind'], string> = { received: 'Reçu', decided: 'Décidé', proposed: 'Proposé', sent: 'Envoyé', refused: 'Refusé', alert: 'Urgence', error: 'Panne' };
 const MODE_LABEL: Record<Settings['mode'], string> = { mute: 'Muet', validation: 'Validation', autonomous: 'Autonome' };
 /** Ce qu'il fait en ce moment, en une phrase. */

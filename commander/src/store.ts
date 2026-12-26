@@ -1,3 +1,4 @@
+import type { Standing } from './standing';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DEFAULT_EMERGENCY_WORDS } from './emergency';
@@ -19,6 +20,8 @@ export interface SavedSession {
   plan?: MissionPlan;
   /** Fatigue estimée des joueurs, sans leurs positions. */
   effort?: Record<string, { at: number; km: number }>;
+  /** Ordres reçus en jeu, encore valables. */
+  standing?: Standing[];
   /** Matériel de nuit annoncé par les joueurs, par unité. */
   night?: NightGear;
 }

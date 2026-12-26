@@ -2454,3 +2454,15 @@ Il répondait au dernier message sans suite dans les idées, et n'analysait que 
 - Plan de mission (réglage, coupé par défaut) : l'IA conçoit 1 à 4 étapes, le code donne les ordres, dessine points et axes, suit les arrivées et enchaîne. Autre plan si l'étape traîne, si un ennemi est signalé, si une unité est détournée ou vide, ou sur demande ; jamais plus d'un en 3 min sans demande.
 - Les directions écrites par l'IA dans le plan sont ôtées : souvent fausses. Le code donne l'endroit exact.
 - 30 envois par minute au lieu de 20 : une étape à trois unités en prend onze.
+
+## D166 — Commandant IA : modes de jeu, perks et zone de combat
+
+Il traitait un drapeau comme un simple lieu, et ne connaissait ni score, ni perks.
+
+- Il lit, avec sa session de joueur, l'état des modes (drapeaux, Ruée, escorte, Battle Royale), les perks et les points. Aucun changement au serveur.
+- Le code calcule ce qui est prenable, le score et ce qui peut être lancé ; l'IA choisit. La façon de prendre un drapeau (QR code, temps, grade) est ajoutée à l'ordre par le code.
+- Une étape de prise attend la prise, pas l'arrivée. Objectif perdu : nouveau plan, et pas d'ordre à chaud qui le contredirait.
+- Perks (réglage, actif par défaut) : un au plus par décision ou par étape, jamais deux fois le même au même endroit. Verrou, alarme et drone sur un contact frais partent du code : l'IA met 10 s à décider, un drapeau se perd avant. Jamais renvoyé après une erreur : il pourrait être payé deux fois.
+- Zone de combat : une zone de MapLink choisie dans la web app borne tout envoi de joueurs, sauf vers une réapparition ou une zone neutre.
+- Battle Royale : MapLink compte le bot parmi les joueurs. Il se déclare hors jeu quand tous ses hommes le sont, sinon son équipe ne serait jamais éliminée.
+- Ordres reçus : accusés dans MapLink, « reçu » de vive voix garanti par le code, gardés deux heures dans chaque décision. La demande d'un joueur reste une demande : n'importe qui commanderait sinon l'équipe.

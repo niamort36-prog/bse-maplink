@@ -1,9 +1,9 @@
 import { useId, useState, type FormEvent } from 'react';
-import type { Settings } from '../src/profile';
-import type { Side } from '../src/protocol';
+import { canFight } from '../src/limits';
+import type { CampView } from '../src/protocol';
 import { send, useCommand } from './client';
 
-export function InitiativeForm({ side, settings }: { side: Side; settings: Settings }) {
+export function InitiativeForm({ camp: { side, settings, state } }: { camp: CampView }) {
   const id = useId();
   const { busy, error, run } = useCommand();
   const [draft, setDraft] = useState<{ initiativeMinutes?: string; sitrepMinutes?: string; contactMinutes?: string }>({});
@@ -22,8 +22,28 @@ export function InitiativeForm({ side, settings }: { side: Side; settings: Setti
     </div>
   );
 
+  const zones = (state?.zones ?? []).filter(canFight);
+  const { combatZoneId } = settings;
+  const missing = combatZoneId !== null && !zones.some((z) => z.id === combatZoneId);
+
   return (
     <form onSubmit={save}>
+      <div className="field">
+        <label htmlFor={`${id}-combat`}>Zone de combat</label>
+        <select id={`${id}-combat`} value={combatZoneId ?? ''} disabled={busy || !state} onChange={(e) => void run(() => send(side, 'settings', { combatZoneId: e.target.value || null }))}>
+          <option value="">Tout le terrain</option>
+          {zones.map((z) => (
+            <option key={z.id} value={z.id}>{z.name || 'Zone sans nom'}</option>
+          ))}
+          {missing && <option value={combatZoneId}>Zone introuvable</option>}
+        </select>
+        <span className="hint">
+          {missing && state ? 'La zone choisie n\'existe plus ou cette équipe ne la voit pas : il agit sur tout le terrain.' : state ? 'Une zone tracée dans la console de MapLink et visible de cette équipe. Il n\'enverra personne en dehors.' : 'À choisir une fois la partie rejointe.'}
+        </span>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={settings.usePerks} disabled={busy} onChange={(e) => void run(() => send(side, 'settings', { usePerks: e.target.checked }))} /> Perks : il peut les lancer et dépenser les points de l'équipe (en Validation, vous confirmez chacun)
+      </label>
       <label className="check">
         <input type="checkbox" checked={settings.missionPlan} disabled={busy} onChange={(e) => void run(() => send(side, 'settings', { missionPlan: e.target.checked }))} /> Plan de mission : il prépare des étapes, les dessine, suit les arrivées et change de plan au besoin
       </label>

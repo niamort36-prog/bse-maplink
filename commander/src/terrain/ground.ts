@@ -107,7 +107,7 @@ export class Ground {
   update(limits: Limits, zones: readonly Zone[], anchors: Anchors, style: Style, refOf: (p: Place) => string, now: number): void {
     const { grid } = this.terrain;
     const special = zones.filter((z) => z.type === 'forbidden' || z.type === 'safe' || z.type === 'respawn');
-    const key = `${this.terrain.version}|${JSON.stringify([limits.areas, special.map((z) => [z.type, z.geometry, z.style.radius])])}`;
+    const key = `${this.terrain.version}|${JSON.stringify([limits.areas, limits.combat?.ring, special.map((z) => [z.type, z.geometry, z.style.radius])])}`;
     if (key !== this.key) {
       this.key = key;
       this.positionsKey = '';
@@ -119,6 +119,11 @@ export class Ground {
       }
       this.mask = new Uint8Array(grid.width * grid.height);
       for (const ring of limits.areas) grid.polygon([ring], (i) => (this.mask[i] = 1));
+      if (limits.combat) {
+        const inside = new Uint8Array(this.mask.length);
+        grid.polygon([limits.combat.ring], (i) => (inside[i] = 1));
+        for (let i = 0; i < inside.length; i++) if (!inside[i]) this.mask[i] = 0;
+      }
       for (const z of special.filter((x) => x.type !== 'forbidden')) grid.polygon([zoneRing(z) ?? []], (i) => this.mask[i] && (this.mask[i] = 2));
       for (const z of special.filter((x) => x.type === 'forbidden')) grid.polygon([zoneRing(z) ?? []], (i) => (this.mask[i] = 0));
       this.places = choosePlaces(grid, [...this.openBuildings(grid), ...this.terrain.places], (i) => this.mask[i] !== 0 && grid.standable(i, this.maxSlope));
