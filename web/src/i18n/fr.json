@@ -459,6 +459,16 @@
     "edit": "Modifier",
     "move": "Déplacer",
     "moveHint": "Touchez le nouvel emplacement.",
+    "many": {
+      "start": "Plusieurs",
+      "pickHint": "{{n}} choisi(s). Touchez d'autres objets pour les ajouter ou les retirer.",
+      "moveHint": "Touchez la nouvelle place du premier objet choisi ; les autres gardent leur écart.",
+      "notYours": "Vous n'avez pas le droit de modifier cet objet.",
+      "deleteConfirm": "Supprimer les objets choisis ({{n}}) pour tous ceux qui les voient ?",
+      "editTitle": "Modifier les objets choisis ({{n}})",
+      "editHint": "Ce que vous ne touchez pas ne change pas.",
+      "keepShare": "Ne pas changer"
+    },
     "info": "Détails",
     "distance": "Distance",
     "delete": "Supprimer",

@@ -16,6 +16,8 @@ const LAYERS = {
   dashed: 'map-objects-line-dashed',
   hit: 'map-objects-line-hit',
   selected: 'map-objects-selected',
+  /** Anneau des marqueurs choisis (D168). */
+  ring: 'map-objects-ring-selected',
   points: 'map-objects-points',
   /** Marqueurs et photos : surélevés en 3D (D78), à part des étiquettes des dessins qui restent au sol. */
   markers: 'map-objects-markers',
@@ -26,15 +28,15 @@ const BELOW = 'live-members-symbols';
 type Data = maplibregl.GeoJSONSourceSpecification['data'];
 type Feature = { type: 'Feature'; properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } };
 
-export function toFeatures(objects: readonly ShownObject[], selected: string | null) {
+export function toFeatures(objects: readonly ShownObject[], selected: readonly string[] | null) {
   const shapes: Feature[] = [];
   const points: Feature[] = [];
   for (const o of objects) {
     const s = o.style;
-    const props = { id: o.id, color: s.color, width: s.width, dashed: s.dashed, fill: s.fill, fillOpacity: s.fillOpacity, selected: o.id === selected, ...patternProps(s) };
+    const props = { id: o.id, color: s.color, width: s.width, dashed: s.dashed, fill: s.fill, fillOpacity: s.fillOpacity, selected: selected?.includes(o.id) ?? false, ...patternProps(s) };
     const g = o.geometry;
     if ((o.kind === 'marker' || o.kind === 'photo') && g.type === 'Point') {
-      points.push({ type: 'Feature', properties: { id: o.id, icon: objectImageKey(o), raise: true }, geometry: g });
+      points.push({ type: 'Feature', properties: { id: o.id, icon: objectImageKey(o), raise: true, selected: props.selected }, geometry: g });
       continue;
     }
     let anchor: [number, number] = [0, 0];
@@ -66,7 +68,7 @@ export function toFeatures(objects: readonly ShownObject[], selected: string | n
 }
 
 /** Marqueurs et dessins (§4.5, §4.6), retracés à chaque changement de fond. */
-export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly ShownObject[], selected: string | null, onSelect: (id: string | null, at: { x: number; y: number }) => void) {
+export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly ShownObject[], selected: readonly string[] | null, onSelect: (id: string | null, at: { x: number; y: number }) => void) {
   const state = useRef({ objects, selected, onSelect });
   state.current = { objects, selected, onSelect };
   const redrawRef = useRef<() => void>(() => {});
@@ -125,6 +127,10 @@ export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly Sh
         before,
       );
       map.addLayer(
+        { id: LAYERS.ring, type: 'circle', source: POINTS, filter: ['==', ['get', 'selected'], true], paint: { 'circle-radius': 24, 'circle-color': '#C9A23A', 'circle-opacity': 0.25, 'circle-stroke-color': '#C9A23A', 'circle-stroke-width': 3 } },
+        before,
+      );
+      map.addLayer(
         { id: LAYERS.markers, type: 'symbol', source: POINTS, filter: ['has', 'raise'], layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true } },
         before,
       );
@@ -135,7 +141,7 @@ export function useObjectsLayer(map: maplibregl.Map | null, objects: readonly Sh
       const layers = clickable.filter((l) => map.getLayer(l));
       const hit = layers.length ? map.queryRenderedFeatures(e.point, { layers })[0] : undefined;
       const id = (hit?.properties?.id as string | undefined) ?? null;
-      if (id || state.current.selected) state.current.onSelect(id, { x: e.point.x, y: e.point.y });
+      if (id || state.current.selected?.length) state.current.onSelect(id, { x: e.point.x, y: e.point.y });
     };
     map.on('style.load', redraw);
     map.on('click', click);

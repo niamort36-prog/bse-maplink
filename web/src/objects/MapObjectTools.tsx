@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type * as maplibregl from 'maplibre-gl';
 import type { CreateMapObject, MapGeometry, MapObjectKind, UpdateMapObject } from '@bse/shared';
@@ -6,7 +6,9 @@ import { useObjectsLayer } from '../map/objectsLayer';
 import { whenStyleReady } from '../map/whenReady';
 import { useSettings } from '../state/settings';
 import { formatCoords } from '../tools/coords';
-import { anchorOf, bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, translate } from './geometry';
+import { bearing, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify } from './geometry';
+import { changeFor, movedWith, objectAnchor as anchor } from './many';
+import { ManyForm } from './ManyForm';
 import type { ShownObject } from './outbox';
 import { hhmm } from './render';
 import { IconPicker } from './IconPicker';
@@ -40,7 +42,9 @@ type Mode =
   | { kind: 'selected'; id: string; x: number; y: number }
   | { kind: 'info'; id: string }
   | { kind: 'edit'; id: string }
-  | { kind: 'move'; id: string };
+  | { kind: 'move'; id: string }
+  /** Plusieurs objets choisis un par un (D168) ; le premier sert de repère au déplacement. */
+  | { kind: 'many'; ids: string[]; step: 'pick' | 'move' | 'edit' };
 
 interface Props {
   map: maplibregl.Map | null;
@@ -136,6 +140,10 @@ export function MapObjectTools(props: Props) {
   const selectedId = mode.kind === 'selected' || mode.kind === 'info' || mode.kind === 'edit' || mode.kind === 'move' || mode.kind === 'photo' ? mode.id : null;
   const selected = selectedId ? objects.find((o) => o.id === selectedId) : undefined;
   useEffect(() => setReporting(false), [selectedId]);
+  const manyIds = mode.kind === 'many' ? mode.ids : null;
+  // Un objet choisi qui disparaît (supprimé par un autre, plus partagé) sort du groupe.
+  const chosen = manyIds ? manyIds.flatMap((id) => objects.find((o) => o.id === id && canEdit(o)) ?? []) : [];
+  const highlighted = useMemo(() => manyIds ?? (selectedId ? [selectedId] : []), [manyIds, selectedId]);
 
   /** Point de la carte → coordonnées écran (la roue est en position fixe ; la carte peut ne pas remplir l'écran). */
   const toScreen = (p: { x: number; y: number }) => {
@@ -143,9 +151,16 @@ export function MapObjectTools(props: Props) {
     return { x: p.x + (rect?.left ?? 0), y: p.y + (rect?.top ?? 0) };
   };
 
-  useObjectsLayer(map, objects, selectedId, (id, at) => {
+  useObjectsLayer(map, objects, highlighted, (id, at) => {
     const m = modeRef.current.kind;
     if (pausedRef.current) return;
+    if (modeRef.current.kind === 'many') {
+      const { ids, step } = modeRef.current;
+      const o = objectsRef.current.find((x) => x.id === id);
+      if (step !== 'pick' || !o) return;
+      if (!canEdit(o)) return flash(t('objects.many.notYours'));
+      return setMode({ kind: 'many', step, ids: ids.includes(o.id) ? ids.filter((x) => x !== o.id) : [...ids, o.id] });
+    }
     if (m === 'draw' || m === 'move' || m === 'wheel') return;
     if (id && memberAtRef.current?.(at)) return;
     // Toucher une photo l'agrandit ; ses actions sont dans la visionneuse.
@@ -219,7 +234,10 @@ export function MapObjectTools(props: Props) {
         else setMode({ ...m, points });
       } else if (m.kind === 'move') {
         const o = objects.find((x) => x.id === m.id);
-        if (o) props.update(o.id, { geometry: moved(o, p) });
+        if (o) props.update(o.id, { geometry: movedWith(o, [o], p)[0]!.geometry });
+        setMode({ kind: 'idle' });
+      } else if (m.kind === 'many' && m.step === 'move') {
+        if (chosen[0]) for (const { id, geometry } of movedWith(chosen[0], chosen, p)) props.update(id, { geometry });
         setMode({ kind: 'idle' });
       }
     };
@@ -322,21 +340,8 @@ export function MapObjectTools(props: Props) {
     setMode({ kind: 'create', objectKind: m.objectKind, geometry, style });
   }
 
-  function moved(o: ShownObject, to: LonLat): MapGeometry {
-    const g = o.geometry;
-    if (g.type === 'Point') return { type: 'Point', coordinates: to };
-    const from = g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
-    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-    return g.type === 'LineString' ? { type: 'LineString', coordinates: translate(g.coordinates, dx, dy) } : { type: 'Polygon', coordinates: [translate(g.coordinates[0]!, dx, dy)] };
-  }
-
   const coordFormat = useSettings((st) => st.coordFormat);
   const markerMenu = useSettings((st) => st.markerMenu);
-  const anchor = (o: ShownObject): LonLat => {
-    const g = o.geometry;
-    return g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? anchorOf(g.coordinates) : anchorOf(g.coordinates[0]!);
-  };
-
   const flash = (text: string) => {
     setToast(text);
     window.setTimeout(() => setToast((cur) => (cur === text ? null : cur)), 6000);
@@ -529,6 +534,7 @@ export function MapObjectTools(props: Props) {
                 flash(t('objects.moveHint'));
               },
             },
+            { id: 'many', label: t('objects.many.start'), icon: <Icon name="copy" />, onSelect: () => setMode({ kind: 'many', ids: [selected.id], step: 'pick' }) },
           ]
         : []),
       { id: 'info', label: t('objects.info'), icon: 'ℹ', onSelect: () => setMode({ kind: 'info', id: selected.id }) },
@@ -722,6 +728,49 @@ export function MapObjectTools(props: Props) {
           <span className="hint">{t('objects.moveHint')}</span>
           <button className="btn" onClick={close}>{t('common.cancel')}</button>
         </div>
+      )}
+
+      {mode.kind === 'many' && mode.step !== 'edit' && (
+        <div className="draw-bar many-bar" role="toolbar" aria-label={t('objects.many.start')}>
+          <span className="hint" aria-live="polite">{mode.step === 'move' ? t('objects.many.moveHint') : t('objects.many.pickHint', { n: chosen.length })}</span>
+          <div className="row-actions">
+            {mode.step === 'pick' && (
+              <>
+                <button className="btn" disabled={!chosen.length} onClick={() => setMode({ ...mode, step: 'move' })}>{t('objects.move')}</button>
+                <button className="btn" disabled={!chosen.length} onClick={() => setMode({ ...mode, step: 'edit' })}>{t('objects.edit')}</button>
+                <button
+                  className="btn btn-danger"
+                  disabled={!chosen.length}
+                  onClick={() => {
+                    if (!confirm(t('objects.many.deleteConfirm', { n: chosen.length }))) return;
+                    for (const o of chosen) props.remove(o.id);
+                    close();
+                  }}
+                >
+                  {t('objects.delete')}
+                </button>
+              </>
+            )}
+            <button className="btn" onClick={() => (mode.step === 'move' ? setMode({ ...mode, step: 'pick' }) : close())}>{t('common.cancel')}</button>
+          </div>
+        </div>
+      )}
+
+      {mode.kind === 'many' && mode.step === 'edit' && (
+        <ManyForm
+          count={chosen.length}
+          teammates={props.teammates}
+          hasUnit={props.hasUnit}
+          orgaTeams={props.orgaTeams}
+          onCancel={() => setMode({ ...mode, step: 'pick' })}
+          onSubmit={(c) => {
+            for (const o of chosen) {
+              const body = changeFor(o, c, !!props.orgaTeams);
+              if (body) props.update(o.id, body);
+            }
+            close();
+          }}
+        />
       )}
 
       <input

@@ -459,6 +459,16 @@
     "edit": "Edit",
     "move": "Move",
     "moveHint": "Tap the new location.",
+    "many": {
+      "start": "Several",
+      "pickHint": "{{n}} selected. Tap other objects to add or remove them.",
+      "moveHint": "Tap the new place of the first object you picked; the others keep their distance.",
+      "notYours": "You are not allowed to edit this object.",
+      "deleteConfirm": "Delete the selected objects ({{n}}) for everyone who sees them?",
+      "editTitle": "Edit the selected objects ({{n}})",
+      "editHint": "Anything you leave alone stays as it is.",
+      "keepShare": "No change"
+    },
     "info": "Details",
     "distance": "Distance",
     "delete": "Delete",

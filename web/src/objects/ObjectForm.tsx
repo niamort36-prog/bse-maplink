@@ -4,10 +4,11 @@ import { ARROW_STYLES, FILL_PATTERNS, MARKER_AFFILIATIONS, type ArrowStyle, type
 import { IconPicker } from './IconPicker';
 import { iconEntry, iconFile } from './render';
 import { iconLabel, iconUrl, isColorable } from '../icons';
+import type { ShareValue } from './many';
 
 /** Couleurs proposées : les 4 affiliations OTAN, puis des couleurs libres (§4.5). */
 export const PALETTE = ['#4DA3FF', '#FF4D4D', '#4DCC66', '#FFD24D', '#FFFFFF', '#FF9F1C', '#B07CFF', '#0A0F0F'];
-const AFFILIATION_COLOR: Record<string, string> = { friend: '#4DA3FF', hostile: '#FF4D4D', neutral: '#4DCC66', unknown: '#FFD24D' };
+export const AFFILIATION_COLOR: Record<string, string> = { friend: '#4DA3FF', hostile: '#FF4D4D', neutral: '#4DCC66', unknown: '#FFD24D' };
 
 /** Trait : plein, pointillés, ou un motif (barbelés, fortification). */
 export const STROKES = ['solid', 'dashed', 'barbed', 'fortified'] as const;
@@ -195,50 +196,64 @@ export function ObjectForm({ kind, initial, teammates, hasUnit, showShare = true
         </label>
       )}
 
-      {showShare && orgaTeams && (
-        <div className="field">
-          <label htmlFor="o-share">{t('objects.share')}</label>
-          <select
-            id="o-share"
-            value={v.shareScope === 'team' ? `team:${v.teamId ?? ''}` : v.shareScope}
-            onChange={(e) => {
-              const [scope, teamId] = e.target.value.split(':') as [ShareScope, string | undefined];
-              set({ shareScope: scope, teamId: teamId || null, recipientMembershipId: null });
-            }}
-          >
-            <option value="all">{t('objects.scope.all')}</option>
-            {orgaTeams.map((tm) => (
-              <option key={tm.id} value={`team:${tm.id}`}>{t('objects.scope.teamNamed', { name: tm.name })}</option>
-            ))}
-            <option value="self">{t('objects.scope.orga')}</option>
-          </select>
-        </div>
-      )}
-
-      {showShare && !orgaTeams && (
-        <div className="field">
-          <label htmlFor="o-share">{t('objects.share')}</label>
-          <select id="o-share" value={v.shareScope} onChange={(e) => set({ shareScope: e.target.value as ShareScope, recipientMembershipId: null })}>
-            <option value="team">{t('objects.scope.team')}</option>
-            {hasUnit && <option value="unit">{t('objects.scope.unit')}</option>}
-            <option value="player">{t('objects.scope.player')}</option>
-            <option value="self">{t('objects.scope.self')}</option>
-          </select>
-          {v.shareScope === 'player' && (
-            <select aria-label={t('objects.recipient')} value={v.recipientMembershipId ?? ''} required onChange={(e) => set({ recipientMembershipId: e.target.value || null })}>
-              <option value="">{t('objects.recipient')}</option>
-              {teammates.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          )}
-        </div>
-      )}
+      {showShare && <ShareField value={v} onChange={(share) => share && set(share)} teammates={teammates} hasUnit={hasUnit} orgaTeams={orgaTeams} />}
 
       <div className="row-actions">
         <button type="submit" className="btn btn-primary">{submitLabel}</button>
         <button type="button" className="btn" onClick={onCancel}>{t('common.cancel')}</button>
       </div>
     </form>
+  );
+}
+
+interface ShareProps extends Pick<Props, 'teammates' | 'hasUnit' | 'orgaTeams'> {
+  /** `null` : plusieurs objets à la fois (D168), chacun garde son partage. */
+  value: ShareValue | null;
+  onChange: (v: ShareValue | null) => void;
+}
+
+/** Choix du partage, pour un objet ou pour plusieurs. */
+export function ShareField({ value, onChange, teammates, hasUnit, orgaTeams }: ShareProps) {
+  const { t } = useTranslation();
+  const [canKeep] = useState(value === null);
+  const scope = value?.shareScope ?? '';
+  return (
+    <div className="field">
+      <label htmlFor="o-share">{t('objects.share')}</label>
+      <select
+        id="o-share"
+        value={orgaTeams && scope === 'team' ? `team:${value?.teamId ?? ''}` : scope}
+        onChange={(e) => {
+          const [shareScope, teamId] = e.target.value.split(':') as [ShareScope | '', string | undefined];
+          onChange(shareScope ? { shareScope, recipientMembershipId: null, ...(orgaTeams ? { teamId: teamId || null } : {}) } : null);
+        }}
+      >
+        {canKeep && <option value="">{t('objects.many.keepShare')}</option>}
+        {orgaTeams ? (
+          <>
+            <option value="all">{t('objects.scope.all')}</option>
+            {orgaTeams.map((tm) => (
+              <option key={tm.id} value={`team:${tm.id}`}>{t('objects.scope.teamNamed', { name: tm.name })}</option>
+            ))}
+            <option value="self">{t('objects.scope.orga')}</option>
+          </>
+        ) : (
+          <>
+            <option value="team">{t('objects.scope.team')}</option>
+            {hasUnit && <option value="unit">{t('objects.scope.unit')}</option>}
+            <option value="player">{t('objects.scope.player')}</option>
+            <option value="self">{t('objects.scope.self')}</option>
+          </>
+        )}
+      </select>
+      {!orgaTeams && scope === 'player' && (
+        <select aria-label={t('objects.recipient')} value={value?.recipientMembershipId ?? ''} required onChange={(e) => onChange({ shareScope: 'player', recipientMembershipId: e.target.value || null })}>
+          <option value="">{t('objects.recipient')}</option>
+          {teammates.map((m) => (
+            <option key={m.id} value={m.id}>{m.name}</option>
+          ))}
+        </select>
+      )}
+    </div>
   );
 }

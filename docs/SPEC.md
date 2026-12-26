@@ -160,7 +160,7 @@ Disponible pour l'orga sur une partie terminée (et, en option, sur une partie e
 - Sous-roue Marqueurs : catégories déployées dans la roue, puis leurs symboles (ou liste directe, au choix dans les réglages, D132) ; liste d'icônes fournies dans `assets/icons/` (point de passage, objectif, ennemi infanterie, véhicule, sniper, danger, rally point…).
 - Après choix : choix de la **faction / couleur** (ami, ennemi, neutre, inconnu + couleurs libres) puis pose.
 - Chaque marqueur affiche en **petit, en bas à droite, l'heure de pose** (HH:MM). Si le marqueur est modifié, l'heure est remplacée par l'heure de modification (garder l'historique en base).
-- **Tap sur un objet existant** → roue d'édition : modifier, déplacer, changer couleur, commentaire, supprimer, mesurer distance depuis moi.
+- **Tap sur un objet existant** → roue d'édition : modifier, déplacer, en choisir plusieurs à la fois (D168), changer couleur, commentaire, supprimer, mesurer distance depuis moi.
 - Partage d'un marqueur : mon escouade / mon équipe / un destinataire / moi seul.
 - Droits : un joueur modifie ses propres objets ; un supérieur hiérarchique peut modifier ceux de ses subordonnés ; l'orga tout.
 

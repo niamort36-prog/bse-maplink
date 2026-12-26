@@ -2480,3 +2480,13 @@ Demandes du propriétaire.
 - La palette s'étale entre le point bas et le point haut de la zone affichée (20 m au moins) : sur une échelle fixe, un terrain de jeu serait d'une seule couleur.
   Contrepartie : une couleur ne vaut pas toujours la même altitude ; la légende du menu de carte donne les deux extrêmes.
 - Pas de rouge dans la palette : il reste aux ennemis. De nuit, tout rougit : on ne lit plus que clair et sombre.
+
+## D168 — Plusieurs objets à la fois, à partir d'un marqueur
+
+Choix du propriétaire parmi quatre propositions (lasso dans la roue, bouton permanent, liste à cocher).
+
+- Roue d'un objet que l'on peut modifier → « Plusieurs », puis on touche les autres un par un ; retoucher un objet le retire. Joueurs, orga et sandbox.
+- Marqueurs, dessins et photos, mais seulement ceux que l'on a le droit de modifier : le serveur refuserait les autres.
+- Déplacer : on touche la nouvelle place du premier objet choisi, les autres gardent leur écart.
+- Modifier : faction, couleur, partage. Rien n'est coché au départ, ce qu'on ne touche pas ne change pas ; ce qui n'a pas de sens pour un objet (faction d'un trait) est ignoré.
+- Pas de route de groupe : une modification par objet dans la file habituelle, donc hors ligne, historique et droits inchangés.

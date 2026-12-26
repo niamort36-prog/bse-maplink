@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapObject } from '@bse/shared';
 import { applyOutbox, newId, type OutboxOp } from './outbox';
+import { changeFor, movedWith } from './many';
 import { arrowHead, axisArrow, bearing, cardinal, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, toMils } from './geometry';
 
 const G = 'game';
@@ -138,5 +139,26 @@ describe('heure sur la carte (D70)', () => {
     expect(objectTimeText({ updatedAt: at, style: { showTime: true }, pending: true })).toBe(`⟳ ${hhmm(at)}`);
     expect(objectTimeText({ updatedAt: at, style: { showTime: false } })).toBe('');
     expect(objectTimeText({ updatedAt: at, style: { showTime: false }, pending: true })).toBe('⟳');
+  });
+});
+
+describe('plusieurs objets à la fois (D168)', () => {
+  it('déplace le groupe en gardant les écarts avec le premier', () => {
+    const a = obj('a');
+    const line = obj('l', { kind: 'line', geometry: { type: 'LineString', coordinates: [[2.1, 47], [2.2, 47.1]] } });
+    const [first, second] = movedWith(a, [a, line], [3, 48]);
+    expect(first!.geometry).toEqual({ type: 'Point', coordinates: [3, 48] });
+    const coords = (second!.geometry as { coordinates: number[][] }).coordinates;
+    expect(coords[0]![0]).toBeCloseTo(3.1);
+    expect(coords[1]![1]).toBeCloseTo(48.1);
+  });
+  it('ne change que ce qui est demandé, et seulement là où cela a un sens', () => {
+    expect(changeFor(obj('a'), { affiliation: 'friend' }, false)).toEqual({ style: { affiliation: 'friend' } });
+    const line = obj('l', { kind: 'line' });
+    expect(changeFor(line, { affiliation: 'friend' }, false)).toBeNull();
+    expect(changeFor(line, { color: '#FFFFFF' }, false)).toEqual({ style: { color: '#FFFFFF' } });
+    expect(changeFor(line, { color: '#FFFFFF', share: { shareScope: 'unit', recipientMembershipId: null } }, false)).toEqual({ style: { color: '#FFFFFF' } });
+    // L'orga ne repartage pas l'objet d'un joueur.
+    expect(changeFor(line, { share: { shareScope: 'all', recipientMembershipId: null } }, true)).toBeNull();
   });
 });

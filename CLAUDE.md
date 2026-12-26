@@ -172,7 +172,7 @@ web/src
   map/                MapLibre : basemaps.ts (registre des fonds), TacticalMap.tsx, liveLayer.ts
   live/               temps réel client : useLiveGame (socket), reducer (pur), features
                       (symboles à dessiner, BLUFOR/REDFOR, repli), symbolImage (milsymbol → canvas)
-  objects/            marqueurs et dessins : MapObjectTools (roue, tracé, édition), outbox (file hors ligne),
+  objects/            marqueurs et dessins : MapObjectTools (roue, tracé, édition), many + ManyForm (plusieurs à la fois, D168 ; pur, testé), outbox (file hors ligne),
                       useMapObjects (synchro), geometry (cercle, flèche, azimut), render (icône + heure),
                       photos (réduction sur l'appareil, envoi, cache) + PhotoViewer (D64)
   mesh/               relais Meshtastic (D73) : proto (protocole des modules, pur, testé), crypto (AES-GCM d'équipe),
