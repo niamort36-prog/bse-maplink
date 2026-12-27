@@ -2514,3 +2514,16 @@ Demande du propriétaire. Trois réglages de l'appareil, éteints au départ («
 - Voix installées sur l'appareil seulement : Chrome en propose d'autres qui enverraient le texte à Google.
 - L'app Android ne donne pas de voix aux pages web : module propre `Speech` (Java, versionCode 7, sans permission). `minNative` ne bouge pas : une app plus ancienne dit de se mettre à jour.
 - iPhone : la voix de Safari, sans module. Écran éteint, elle se tait ; parler en arrière-plan demanderait un droit « audio » qu'Apple contrôle de près (2.5.4).
+
+## D171 — Obus IEM, toxique et fumigène de BravoSierraMortar
+
+Demande du propriétaire. Complète D79 ; BSM écrit le type d'obus et sa zone dans chaque tir (`fx`, `smoke`, `radius`, `dur`, `delay`, `tail`).
+
+- Fumigène : ne touche plus personne. Avant, tout tir de BSM comptait comme un explosif.
+- IEM : agit comme un brouilleur (§5.2) sur **tous** les joueurs de la zone, alliés compris. L'orga choisit ce qu'il coupe (carte, messages, perks brouillables) dans la liaison BSM.
+- Toxique : le joueur est prévenu en entrant, puis passe « hors jeu » après le délai. Sortir à temps remet le compteur à zéro. Les deux camps sont concernés.
+- Nuage poussé par le vent : BSM envoie le bout de la traînée (`tail`) ; la zone est à `radius` de la ligne impact–`tail`. MapLink ne connaît pas le vent.
+- Taille, durée et délai se règlent dans BSM, pour que les deux cartes dessinent la même zone. Le serveur les borne : la base de BSM est ouverte à qui a le code.
+- Zones actives seulement en jeu : une pause les suspend et remet les compteurs à zéro. « Effacer tous les tirs » dans BSM les arrête.
+- La zone est montrée à tous dès l'impact, avec sa couleur (IEM bleu, toxique vert), sinon personne ne pourrait l'éviter.
+- Position vieille de plus d'une minute : le joueur n'est pas compté (toxique). Compteurs en mémoire : un redémarrage du serveur les remet à zéro.

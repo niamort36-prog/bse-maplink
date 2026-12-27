@@ -1589,6 +1589,18 @@
     },
     "noTeam": "— no team —",
     "hitSetsStatus": "Also set the player's status to “hit”",
+    "emp": "EMP shell: what it cuts inside its zone, for both sides",
+    "empCuts": {
+      "jamMap": "Jam the map",
+      "disruptChat": "Block messages",
+      "jamPerks": "Neutralise drones, locks, alarms and intercepts"
+    },
+    "zonesHint": "The size, duration and delay of EMP and toxic zones are set in BravoSierraMortar. A player who stays too long in a toxic cloud becomes “out”.",
+    "kind": {
+      "smoke": "smoke",
+      "emp": "EMP",
+      "gas": "toxic"
+    },
     "connect": "Connect",
     "save": "Save",
     "disconnect": "Disconnect",

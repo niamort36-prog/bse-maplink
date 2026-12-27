@@ -551,6 +551,14 @@ export const mortarShots = pgTable(
     endLon: doublePrecision('end_lon').notNull(),
     endLat: doublePrecision('end_lat').notNull(),
     radius: doublePrecision('radius').notNull(),
+    /** Obus (D171) : explosif, fumigène (ne touche personne) ou spécial (zone qui dure). */
+    kind: text('kind').notNull().default('he'),
+    /** Bout de la traînée d'un nuage poussé par le vent. */
+    tailLon: doublePrecision('tail_lon'),
+    tailLat: doublePrecision('tail_lat'),
+    /** Fin de la zone d'effet d'un obus spécial. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    delaySec: integer('delay_sec'),
     by: text('by'),
     impactAt: timestamp('impact_at', { withTimezone: true }).notNull(),
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),

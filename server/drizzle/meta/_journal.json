@@ -232,6 +232,13 @@
       "when": 1798183834255,
       "tag": "0032_premium_taskmaster",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798387010073,
+      "tag": "0033_careless_peter_quill",
+      "breakpoints": true
     }
   ]
 }

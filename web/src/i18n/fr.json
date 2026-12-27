@@ -1589,6 +1589,18 @@
     },
     "noTeam": "— aucune équipe —",
     "hitSetsStatus": "Passer aussi le joueur au statut « touché »",
+    "emp": "Obus IEM : ce qu'il coupe dans sa zone, pour les deux camps",
+    "empCuts": {
+      "jamMap": "Brouiller la carte",
+      "disruptChat": "Couper les messages",
+      "jamPerks": "Neutraliser drones, verrous, alarmes et interceptions"
+    },
+    "zonesHint": "Taille, durée et délai des zones IEM et toxique se règlent dans BravoSierraMortar. Un joueur resté trop longtemps dans un nuage toxique passe « hors jeu ».",
+    "kind": {
+      "smoke": "fumigène",
+      "emp": "IEM",
+      "gas": "toxique"
+    },
     "connect": "Connecter",
     "save": "Enregistrer",
     "disconnect": "Déconnecter",

@@ -1371,11 +1371,33 @@ paths:
                         hitSetsStatus:
                           default: false
                           type: boolean
+                        emp:
+                          default:
+                            jamMap: true
+                            disruptChat: true
+                            jamPerks: true
+                          type: object
+                          properties:
+                            jamMap:
+                              default: true
+                              type: boolean
+                            disruptChat:
+                              default: true
+                              type: boolean
+                            jamPerks:
+                              default: true
+                              type: boolean
+                          required:
+                            - jamMap
+                            - disruptChat
+                            - jamPerks
+                          additionalProperties: false
                       required:
                         - enabled
                         - session
                         - teams
                         - hitSetsStatus
+                        - emp
                       additionalProperties: false
                     medicLink:
                       type: object
@@ -2142,11 +2164,33 @@ paths:
                       hitSetsStatus:
                         default: false
                         type: boolean
+                      emp:
+                        default:
+                          jamMap: true
+                          disruptChat: true
+                          jamPerks: true
+                        type: object
+                        properties:
+                          jamMap:
+                            default: true
+                            type: boolean
+                          disruptChat:
+                            default: true
+                            type: boolean
+                          jamPerks:
+                            default: true
+                            type: boolean
+                        required:
+                          - jamMap
+                          - disruptChat
+                          - jamPerks
+                        additionalProperties: false
                     required:
                       - enabled
                       - session
                       - teams
                       - hitSetsStatus
+                      - emp
                     additionalProperties: false
                   medicLink:
                     type: object
@@ -2891,11 +2935,33 @@ paths:
                       hitSetsStatus:
                         default: false
                         type: boolean
+                      emp:
+                        default:
+                          jamMap: true
+                          disruptChat: true
+                          jamPerks: true
+                        type: object
+                        properties:
+                          jamMap:
+                            default: true
+                            type: boolean
+                          disruptChat:
+                            default: true
+                            type: boolean
+                          jamPerks:
+                            default: true
+                            type: boolean
+                        required:
+                          - jamMap
+                          - disruptChat
+                          - jamPerks
+                        additionalProperties: false
                     required:
                       - enabled
                       - session
                       - teams
                       - hitSetsStatus
+                      - emp
                     additionalProperties: false
                   medicLink:
                     type: object
@@ -3588,6 +3654,22 @@ paths:
                     hitSetsStatus:
                       default: false
                       type: boolean
+                    emp:
+                      default:
+                        jamMap: true
+                        disruptChat: true
+                        jamPerks: true
+                      type: object
+                      properties:
+                        jamMap:
+                          default: true
+                          type: boolean
+                        disruptChat:
+                          default: true
+                          type: boolean
+                        jamPerks:
+                          default: true
+                          type: boolean
                 medicLink:
                   type: object
                   properties:
@@ -4293,11 +4375,33 @@ paths:
                       hitSetsStatus:
                         default: false
                         type: boolean
+                      emp:
+                        default:
+                          jamMap: true
+                          disruptChat: true
+                          jamPerks: true
+                        type: object
+                        properties:
+                          jamMap:
+                            default: true
+                            type: boolean
+                          disruptChat:
+                            default: true
+                            type: boolean
+                          jamPerks:
+                            default: true
+                            type: boolean
+                        required:
+                          - jamMap
+                          - disruptChat
+                          - jamPerks
+                        additionalProperties: false
                     required:
                       - enabled
                       - session
                       - teams
                       - hitSetsStatus
+                      - emp
                     additionalProperties: false
                   medicLink:
                     type: object
@@ -5145,11 +5249,33 @@ paths:
                       hitSetsStatus:
                         default: false
                         type: boolean
+                      emp:
+                        default:
+                          jamMap: true
+                          disruptChat: true
+                          jamPerks: true
+                        type: object
+                        properties:
+                          jamMap:
+                            default: true
+                            type: boolean
+                          disruptChat:
+                            default: true
+                            type: boolean
+                          jamPerks:
+                            default: true
+                            type: boolean
+                        required:
+                          - jamMap
+                          - disruptChat
+                          - jamPerks
+                        additionalProperties: false
                     required:
                       - enabled
                       - session
                       - teams
                       - hitSetsStatus
+                      - emp
                     additionalProperties: false
                   medicLink:
                     type: object
@@ -31225,6 +31351,30 @@ paths:
                           maxItems: 2
                         radius:
                           type: number
+                        kind:
+                          type: string
+                          enum:
+                            - he
+                            - smoke
+                            - emp
+                            - gas
+                        tail:
+                          nullable: true
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        endsAt:
+                          nullable: true
+                          type: string
+                        delaySec:
+                          nullable: true
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
                         firedAt:
                           nullable: true
                           type: string
@@ -31245,6 +31395,10 @@ paths:
                         - start
                         - end
                         - radius
+                        - kind
+                        - tail
+                        - endsAt
+                        - delaySec
                         - firedAt
                         - impactAt
                         - by
@@ -31426,6 +31580,30 @@ paths:
                           maxItems: 2
                         radius:
                           type: number
+                        kind:
+                          type: string
+                          enum:
+                            - he
+                            - smoke
+                            - emp
+                            - gas
+                        tail:
+                          nullable: true
+                          type: array
+                          items:
+                            anyOf:
+                              - type: number
+                              - type: number
+                          minItems: 2
+                          maxItems: 2
+                        endsAt:
+                          nullable: true
+                          type: string
+                        delaySec:
+                          nullable: true
+                          type: integer
+                          minimum: -9007199254740991
+                          maximum: 9007199254740991
                         firedAt:
                           nullable: true
                           type: string
@@ -31446,6 +31624,10 @@ paths:
                         - start
                         - end
                         - radius
+                        - kind
+                        - tail
+                        - endsAt
+                        - delaySec
                         - firedAt
                         - impactAt
                         - by

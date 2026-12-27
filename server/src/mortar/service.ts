@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
   BSM_TEAMS,
@@ -7,7 +7,9 @@ import {
   impactRadius,
   isStaleShot,
   mortarLinkOf,
+  shotZone,
   type BsmTeam,
+  type MortarKind,
   type MortarLink,
   type MortarShot,
   type MortarState,
@@ -33,6 +35,9 @@ const LINKED_STATUSES = ['open', 'running', 'paused'] as const;
 type Viewer = { kind: 'orga' } | { kind: 'member'; teamId: string | null };
 type ShotRow = typeof mortarShots.$inferSelect;
 
+/** Zone d'un obus IEM encore active (D171) : lue par le moteur de perks, qui brouille ceux qui y sont. */
+export type EmpPulse = { id: string; gameId: string; center: [number, number]; radius: number; endsAt: number } & MortarLink['emp'];
+
 /** Lecture REST de la base de BSM (remplaçable en test). */
 export type BsmFetch = (path: string) => Promise<unknown>;
 
@@ -41,12 +46,18 @@ export type BsmFetch = (path: string) => Promise<unknown>;
  * partie (positions des mortiers, tirs), garde chaque tir une seule fois,
  * montre la trajectoire à l'équipe qui tire et l'impact à tous, et prévient à
  * l'heure de l'impact chaque joueur dont la position est dans la zone.
+ *
+ * Obus spéciaux (D171) : personne n'est touché à l'impact. La zone reste active :
+ * l'IEM brouille ceux qui y sont, le nuage toxique élimine ceux qui y restent.
  */
 export class MortarService {
   private timer: NodeJS.Timeout | null = null;
   private ticking = false;
   private lastPoll = new Map<string, number>();
   private sync = new Map<string, { at: string | null; error: string | null }>();
+  /** Depuis quand chaque joueur est dans chaque nuage toxique (« tir:membre »). shortcut: en mémoire, un redémarrage remet les compteurs à zéro. */
+  private exposed = new Map<string, number>();
+  private pulses: EmpPulse[] = [];
   fetchBsm: BsmFetch;
 
   constructor(
@@ -108,6 +119,10 @@ export class MortarService {
       start: full ? [r.startLon, r.startLat] : null,
       end: [r.endLon, r.endLat],
       radius: r.radius,
+      kind: r.kind as MortarKind,
+      tail: r.tailLon !== null && r.tailLat !== null ? [r.tailLon, r.tailLat] : null,
+      endsAt: r.expiresAt?.toISOString() ?? null,
+      delaySec: r.delaySec,
       firedAt: full ? r.createdAt.toISOString() : null,
       impactAt: r.impactAt.toISOString(),
       by: full ? r.by : null,
@@ -126,7 +141,7 @@ export class MortarService {
     const rows = await this.db
       .select()
       .from(mortarShots)
-      .where(and(eq(mortarShots.gameId, gameId), gt(mortarShots.impactAt, new Date(now - SHOW_MS)), sql`${mortarShots.hitCount} is not null`))
+      .where(and(eq(mortarShots.gameId, gameId), or(gt(mortarShots.impactAt, new Date(now - SHOW_MS)), gt(mortarShots.expiresAt, new Date(now))), isNotNull(mortarShots.hitCount)))
       .orderBy(desc(mortarShots.impactAt))
       .limit(50);
     return {
@@ -142,7 +157,7 @@ export class MortarService {
     };
   }
 
-  /** Boucle (1 s) : lit les sessions liées, puis traite les impacts arrivés à échéance. */
+  /** Boucle (1 s) : lit les sessions liées, traite les impacts arrivés à échéance, puis les zones encore actives. */
   async tick(now = Date.now()): Promise<void> {
     if (this.ticking) return;
     this.ticking = true;
@@ -161,6 +176,7 @@ export class MortarService {
         });
       }
       await this.resolveDue(now);
+      await this.applyZones(now);
     } finally {
       this.ticking = false;
     }
@@ -199,6 +215,15 @@ export class MortarService {
     // Tirs : chacun une fois (clé BSM). Hors partie en cours, ou déjà tombé : historique, sans alerte.
     const shotMap = (rawShots && typeof rawShots === 'object' ? rawShots : {}) as Record<string, unknown>;
     const keys = Object.keys(shotMap);
+    // « Effacer tous les tirs » dans BSM : les zones encore actives s'arrêtent avec eux.
+    if (keys.length < SHOTS_WINDOW) {
+      const gone = await this.db
+        .update(mortarShots)
+        .set({ expiresAt: new Date(now) })
+        .where(and(eq(mortarShots.gameId, gameId), gt(mortarShots.expiresAt, new Date(now)), keys.length ? notInArray(mortarShots.bsmKey, keys) : undefined))
+        .returning({ id: mortarShots.id });
+      if (gone.length) this.app.io?.to(rooms.game(gameId)).emit('mortar:changed');
+    }
     if (!keys.length) return;
     const seen = new Set(
       (await this.db.select({ k: mortarShots.bsmKey }).from(mortarShots).where(and(eq(mortarShots.gameId, gameId), inArray(mortarShots.bsmKey, keys)))).map((r) => r.k),
@@ -210,6 +235,8 @@ export class MortarService {
       const shot = parsed.data;
       const live = status === 'running' && !isStaleShot(shot, now);
       const teamId = link.teams[shot.role] ?? null;
+      const zone = shotZone(shot);
+      const impactAt = live ? impactAtMs(shot, now) : now;
       const [row] = await this.db
         .insert(mortarShots)
         .values({
@@ -222,9 +249,14 @@ export class MortarService {
           startLat: shot.start.lat,
           endLon: shot.end.lng,
           endLat: shot.end.lat,
-          radius: impactRadius(shot.tnt),
+          radius: zone?.radius ?? impactRadius(shot.tnt),
+          kind: zone?.kind ?? (shot.smoke ? 'smoke' : 'he'),
+          tailLon: zone?.tail?.lng ?? null,
+          tailLat: zone?.tail?.lat ?? null,
+          expiresAt: zone && live ? new Date(impactAt + zone.durationSec * 1000) : null,
+          delaySec: zone?.delaySec ?? null,
           by: shot.by ?? null,
-          impactAt: new Date(live ? impactAtMs(shot, now) : now),
+          impactAt: new Date(impactAt),
           resolvedAt: live ? null : new Date(now),
           hitCount: live ? 0 : null,
         })
@@ -237,11 +269,77 @@ export class MortarService {
       await logEvent(this.app, {
         gameId,
         type: 'mortar_shot',
-        payload: { shotId: row.id, bsmTeam: shot.role, teamId, by: row.by, start: s.start, end: s.end, radius: row.radius, impactAt: s.impactAt },
+        payload: { shotId: row.id, bsmTeam: shot.role, kind: row.kind, teamId, by: row.by, start: s.start, end: s.end, radius: row.radius, impactAt: s.impactAt },
         visibleToTeamIds: teamId ? [teamId] : [],
         occurredAt: new Date(now),
       });
     }
+  }
+
+  /** Joueurs en jeu, à la position fraîche, dans la zone d'un tir (cercle, ou traînée poussée par le vent). */
+  private playersIn(shot: ShotRow, now: number) {
+    const end = sql`ST_MakePoint(${shot.endLon}, ${shot.endLat})`;
+    const area = shot.tailLon === null ? end : sql`ST_MakeLine(${end}, ST_MakePoint(${shot.tailLon}, ${shot.tailLat}))`;
+    return this.db
+      .select({ id: memberships.id, teamId: memberships.teamId, status: memberships.status, name: sql<string>`coalesce(${players.callsign}, ${players.nickname})` })
+      .from(positions)
+      .innerJoin(memberships, eq(memberships.id, positions.membershipId))
+      .innerJoin(players, eq(players.id, memberships.playerId))
+      .where(
+        and(
+          eq(positions.gameId, shot.gameId),
+          isNull(memberships.removedAt),
+          ne(memberships.status, 'out'),
+          gt(positions.recordedAt, new Date(now - STALE_AFTER_MS)),
+          sql`ST_DWithin(${positions.point}::geography, ST_SetSRID(${area}, 4326)::geography, ${shot.radius})`,
+        ),
+      );
+  }
+
+  private alert(membershipId: string, shotId: string, message: string, now: number): void {
+    this.app.io?.to(rooms.player(membershipId)).emit('zone:alert', { zoneId: `mortar-${shotId}`, zoneName: 'Mortier', event: 'enter', message, at: new Date(now).toISOString() });
+  }
+
+  /** Obus IEM dont la zone brouille encore. */
+  activePulses(now = Date.now()): EmpPulse[] {
+    return this.pulses.filter((p) => p.endsAt > now);
+  }
+
+  /**
+   * Zones des obus spéciaux, seulement en jeu (une pause arrête tout, compteurs
+   * compris). Toxique : prévenu en entrant, éliminé après le délai ; sortir à
+   * temps remet le compteur à zéro. Les deux camps sont concernés.
+   */
+  private async applyZones(now: number): Promise<void> {
+    const rows = await this.db
+      .select({ shot: mortarShots, settings: games.settings })
+      .from(mortarShots)
+      .innerJoin(games, eq(games.id, mortarShots.gameId))
+      .where(and(eq(games.status, 'running'), gt(mortarShots.expiresAt, new Date(now)), isNotNull(mortarShots.resolvedAt)));
+    const pulses: EmpPulse[] = [];
+    const exposed = new Map<string, number>();
+    for (const { shot, settings } of rows) {
+      const link = mortarLinkOf((settings as { mortarLink?: unknown } | null)?.mortarLink);
+      if (!link.enabled) continue;
+      if (shot.kind === 'emp') {
+        pulses.push({ id: shot.id, gameId: shot.gameId, center: [shot.endLon, shot.endLat], radius: shot.radius, endsAt: shot.expiresAt!.getTime(), ...link.emp });
+        continue;
+      }
+      const delay = shot.delaySec ?? 0;
+      for (const m of await this.playersIn(shot, now)) {
+        const key = `${shot.id}:${m.id}`;
+        const since = this.exposed.get(key);
+        if (now - (since ?? now) >= delay * 1000) {
+          await this.app.live.setStatus({ membershipId: m.id, gameId: shot.gameId, teamId: m.teamId }, 'out', now);
+          this.alert(m.id, shot.id, 'Hors jeu : éliminé par le nuage toxique.', now);
+          continue;
+        }
+        exposed.set(key, since ?? now);
+        if (since === undefined) this.alert(m.id, shot.id, `Nuage toxique ! Sortez avant ${delay} s.`, now);
+      }
+    }
+    this.exposed = exposed;
+    this.pulses = pulses;
   }
 
   /** Impacts arrivés : joueurs dans la zone prévenus (et touchés si l'orga l'a choisi), impact montré à tous. */
@@ -259,25 +357,11 @@ export class MortarService {
         .returning();
       if (!done) continue;
       const l = await this.link(shot.gameId);
-      const center = sql`ST_SetSRID(ST_MakePoint(${shot.endLon}, ${shot.endLat}), 4326)::geography`;
-      const hit = await this.db
-        .select({ id: memberships.id, teamId: memberships.teamId, status: memberships.status, name: sql<string>`coalesce(${players.callsign}, ${players.nickname})` })
-        .from(positions)
-        .innerJoin(memberships, eq(memberships.id, positions.membershipId))
-        .innerJoin(players, eq(players.id, memberships.playerId))
-        .where(
-          and(
-            eq(positions.gameId, shot.gameId),
-            isNull(memberships.removedAt),
-            ne(memberships.status, 'out'),
-            gt(positions.recordedAt, new Date(now - STALE_AFTER_MS)),
-            sql`ST_DWithin(${positions.point}::geography, ${center}, ${shot.radius})`,
-          ),
-        );
+      // Seul l'explosif touche à l'impact : un fumigène, jamais ; un obus spécial agit par sa zone.
+      const hit = shot.kind === 'he' ? await this.playersIn(shot, now) : [];
       await this.db.update(mortarShots).set({ hitCount: hit.length }).where(eq(mortarShots.id, shot.id));
-      const at = new Date(now).toISOString();
       for (const m of hit) {
-        this.app.io?.to(rooms.player(m.id)).emit('zone:alert', { zoneId: `mortar-${shot.id}`, zoneName: 'Mortier', event: 'enter', message: 'Touché par un tir de mortier !', at });
+        this.alert(m.id, shot.id, 'Touché par un tir de mortier !', now);
         if (l?.link.hitSetsStatus && m.status !== 'hit') await this.app.live.setStatus({ membershipId: m.id, gameId: shot.gameId, teamId: m.teamId }, 'hit', now);
       }
       // L'impact se voit de tous (sans le départ ni le tireur pour les adversaires).
@@ -294,7 +378,7 @@ export class MortarService {
       await logEvent(this.app, {
         gameId: shot.gameId,
         type: 'mortar_impact',
-        payload: { shotId: shot.id, bsmTeam: shot.bsmTeam, teamId: shot.teamId, end: full.end, radius: shot.radius, hits: hit.map((m) => ({ membershipId: m.id, name: m.name, teamId: m.teamId })) },
+        payload: { shotId: shot.id, bsmTeam: shot.bsmTeam, kind: shot.kind, teamId: shot.teamId, end: full.end, radius: shot.radius, hits: hit.map((m) => ({ membershipId: m.id, name: m.name, teamId: m.teamId })) },
         visibleToTeamIds: [],
         isKeyEvent: true,
         occurredAt: new Date(now),

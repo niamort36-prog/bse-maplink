@@ -38,6 +38,16 @@ export function circlePolygon(center: LonLat, radius: number, steps = 64): LonLa
   return ring;
 }
 
+/** Tout ce qui est à `radius` de la ligne a–b : la traînée d'un nuage poussé par le vent (D171). */
+export function capsulePolygon(a: LonLat, b: LonLat, radius: number, steps = 24): LonLat[] {
+  const axis = bearing(a, b);
+  const ring: LonLat[] = [];
+  for (let i = 0; i <= steps; i++) ring.push(destination(b, axis - 90 + (i * 180) / steps, radius));
+  for (let i = 0; i <= steps; i++) ring.push(destination(a, axis + 90 + (i * 180) / steps, radius));
+  ring.push(ring[0]!);
+  return ring;
+}
+
 /**
  * Pointe de flèche à l'extrémité d'une ligne : un triangle proportionné à la
  * flèche (une flèche d'axe sur 5 km a une pointe visible au dézoom).

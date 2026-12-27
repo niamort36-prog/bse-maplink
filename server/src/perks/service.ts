@@ -2,6 +2,7 @@ import { and, count, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm
 import type { FastifyInstance } from 'fastify';
 import {
   activationRefusal,
+  circlesOverlap,
   distanceMeters,
   FLAG_PERKS,
   isQuickMessage,
@@ -69,6 +70,9 @@ const TICK_MS = 1_000;
  * - carte brouillée des adversaires présents dans un brouilleur réglé pour
  *   (option `jamMap`, D61) : le serveur décide qui est brouillé, le client
  *   masque sa carte et affiche les parasites.
+ *
+ * Un obus IEM de BravoSierraMortar (D171) agit comme un brouilleur, mais sur
+ * tout le monde : ni équipe lanceuse, ni alliés épargnés.
  */
 export class PerkService {
   private timer: NodeJS.Timeout | null = null;
@@ -301,13 +305,15 @@ export class PerkService {
     const jammers = [...this.live.values()].filter(
       (r) => r.gameId === gameId && r.perkId === 'jammer' && r.teamId !== teamId && !r.cancelledAt && r.startsAt.getTime() <= now && r.endsAt.getTime() > now && perkParams('jammer', r.params).disruptChat,
     );
-    if (jammers.length === 0) return false;
+    const pulses = this.app.mortars.activePulses(now).filter((p) => p.gameId === gameId && p.disruptChat);
+    if (jammers.length === 0 && pulses.length === 0) return false;
     const [pos] = await this.db
       .select({ lon: sql<number>`ST_X(${positions.point})`, lat: sql<number>`ST_Y(${positions.point})` })
       .from(positions)
       .where(eq(positions.membershipId, membershipId));
     if (!pos) return false;
-    return jammers.some((j) => jammedBy({ teamId: teamId ?? '', center: [Number(pos.lon), Number(pos.lat)], radius: 0 }, [{ teamId: j.teamId, center: [j.lon, j.lat], radius: j.radius }]) !== null);
+    const me = { teamId: teamId ?? '', center: [Number(pos.lon), Number(pos.lat)] as [number, number], radius: 0 };
+    return pulses.some((p) => circlesOverlap(me, p)) || jammers.some((j) => jammedBy(me, [{ teamId: j.teamId, center: [j.lon, j.lat], radius: j.radius }]) !== null);
   }
 
   /**
@@ -343,11 +349,12 @@ export class PerkService {
   }
 
   /** Qui a la carte brouillée maintenant ; chacun est prévenu quand son état change. */
-  private async updateMapJamming(jammers: ActivationRow[]) {
+  private async updateMapJamming(jammers: ActivationRow[], now: number) {
     const active = jammers.filter((j) => perkParams('jammer', j.params).jamMap);
+    const pulses = this.app.mortars.activePulses(now).filter((p) => p.jamMap);
     const next = new Map<string, number>();
-    if (active.length) {
-      const gameIds = [...new Set(active.map((j) => j.gameId))];
+    if (active.length || pulses.length) {
+      const gameIds = [...new Set([...active, ...pulses].map((j) => j.gameId))];
       const rows = await this.db
         .select({ membershipId: memberships.id, gameId: positions.gameId, teamId: memberships.teamId, lon: sql<number>`ST_X(${positions.point})`, lat: sql<number>`ST_Y(${positions.point})` })
         .from(positions)
@@ -357,6 +364,9 @@ export class PerkService {
         const inGame = active.filter((j) => j.gameId === p.gameId).map((j) => ({ teamId: j.teamId, center: [j.lon, j.lat] as [number, number], radius: j.radius, params: j.params, row: j }));
         const jam = mapJammedAt(p.teamId!, [Number(p.lon), Number(p.lat)], inGame);
         if (jam) next.set(p.membershipId, Math.max(next.get(p.membershipId) ?? 0, jam.row.endsAt.getTime()));
+        for (const e of pulses) {
+          if (e.gameId === p.gameId && circlesOverlap({ center: [Number(p.lon), Number(p.lat)], radius: 0 }, e)) next.set(p.membershipId, Math.max(next.get(p.membershipId) ?? 0, e.endsAt));
+        }
       }
     }
     for (const [id, until] of next) {
@@ -389,7 +399,8 @@ export class PerkService {
       for (const r of rows) this.live.set(r.id, r);
 
       const jammers = rows.filter((r) => r.perkId === 'jammer' && r.startsAt.getTime() <= now);
-      await this.updateMapJamming(jammers);
+      await this.updateMapJamming(jammers, now);
+      const pulses = this.app.mortars.activePulses(now).filter((p) => p.jamPerks);
       // Satellite : toute la carte, aucun brouilleur n'y peut rien.
       for (const sat of rows.filter((r) => r.perkId === 'satellite' && r.startsAt.getTime() <= now)) {
         const last = this.lastReveal.get(sat.id);
@@ -403,8 +414,9 @@ export class PerkService {
         if (phase !== 'active') continue;
         // Brouilleur adverse sur la zone : drone, verrou et alarme de drapeau tombent (D71).
         const jam = jammedBy(circle(drone), jammers.filter((j) => j.gameId === drone.gameId).map(circle));
-        if (jam) {
-          await this.neutralize(drone, jam.row, now);
+        const pulse = pulses.find((p) => p.gameId === drone.gameId && circlesOverlap(circle(drone), p));
+        if (jam || pulse) {
+          await this.neutralize(drone, jam ? { id: jam.row.id, notify: perkParams('jammer', jam.row.params).notifyDroneOwner } : { id: pulse!.id, notify: true }, now);
           continue;
         }
         if (drone.perkId === 'flagAlarm') {
@@ -422,7 +434,7 @@ export class PerkService {
     }
   }
 
-  private async neutralize(drone: ActivationRow, jammer: ActivationRow, now: number) {
+  private async neutralize(drone: ActivationRow, jammer: { id: string; notify: boolean }, now: number) {
     const [row] = await this.db.update(perkActivations).set({ neutralizedAt: new Date(now) }).where(eq(perkActivations.id, drone.id)).returning();
     this.live.set(row!.id, row!);
     this.alarmPresent.delete(drone.id);
@@ -433,7 +445,7 @@ export class PerkService {
       payload: { activationId: drone.id, perkId: drone.perkId, jammerId: jammer.id, teamId: drone.teamId, ...(drone.flagId ? { flagId: drone.flagId } : {}) },
       isKeyEvent: true,
     });
-    if (perkParams('jammer', jammer.params).notifyDroneOwner && drone.membershipId) {
+    if (jammer.notify && drone.membershipId) {
       this.app.io.to(rooms.player(drone.membershipId)).emit('perk:jammed', { activationId: drone.id });
     }
     await this.broadcast(row!);

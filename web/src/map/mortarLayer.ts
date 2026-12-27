@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import type { MortarState } from '@bse/shared';
-import { circlePolygon, type LonLat } from '../objects/geometry';
+import type { MortarKind, MortarState } from '@bse/shared';
+import { capsulePolygon, circlePolygon, type LonLat } from '../objects/geometry';
 import { iconUrl } from '../icons/catalog';
 import { whenStyleReady } from './whenReady';
 import { visibleInterval } from './power';
@@ -15,12 +15,14 @@ const BELOW = 'live-members-symbols';
 /** Fichiers du catalogue du propriétaire : mortier ami, ou adverse (console, replay en vraies couleurs). */
 const IMAGES = { friend: 'mortar.png', hostile: 'mortar hostile.png' } as const;
 const SHOW_MS = 10 * 60_000;
-const IMPACT = '#E02424';
+/** Couleur de la zone selon l'obus (D171) : explosif, fumigène, IEM, toxique. */
+const COLORS: Record<MortarKind, string> = { he: '#E02424', smoke: '#9CA3AF', emp: '#38BDF8', gas: '#4ADE80' };
 
 /**
  * BravoSierraMortar sur la carte (D79) : mortier (icône du catalogue), tir en vol
  * (trajectoire en pointillé, obus qui avance, zone visée), impact (zone rouge qui
- * s'efface en dix minutes). Trajectoires et zones restent au sol.
+ * s'efface en dix minutes). Trajectoires et zones restent au sol. La zone d'un obus
+ * spécial (D171) garde sa couleur tant qu'elle agit, puis disparaît d'un coup.
  */
 export function useMortarLayer(map: maplibregl.Map | null, state: MortarState, viewerTeamId: string | null) {
   const data = useRef({ state, viewerTeamId });
@@ -51,11 +53,13 @@ export function useMortarLayer(map: maplibregl.Map | null, state: MortarState, v
       for (const sh of s.shots) {
         const impact = Date.parse(sh.impactAt);
         const age = now - impact;
-        if (age > SHOW_MS) continue;
+        const ends = sh.endsAt ? Date.parse(sh.endsAt) : null;
+        if (ends !== null ? now >= ends : age > SHOW_MS) continue;
         const flying = age < 0;
-        const ring = circlePolygon(sh.end as LonLat, sh.radius, 48);
+        const color = COLORS[sh.kind ?? 'he']; // tir gardé hors ligne avant D171 : sans type
+        const ring = sh.tail ? capsulePolygon(sh.end as LonLat, sh.tail as LonLat, sh.radius) : circlePolygon(sh.end as LonLat, sh.radius, 48);
         if (flying) {
-          features.push({ type: 'Feature', properties: { kind: 'target' }, geometry: { type: 'Polygon', coordinates: [ring] } });
+          features.push({ type: 'Feature', properties: { kind: 'target', color }, geometry: { type: 'Polygon', coordinates: [ring] } });
           if (sh.start) {
             features.push({ type: 'Feature', properties: { kind: 'path', opacity: 0.9 }, geometry: { type: 'LineString', coordinates: [sh.start, sh.end] } });
             // Obus : avance en ligne droite sur la trajectoire au fil du temps de vol.
@@ -65,8 +69,8 @@ export function useMortarLayer(map: maplibregl.Map | null, state: MortarState, v
             features.push({ type: 'Feature', properties: { kind: 'shell' }, geometry: { type: 'Point', coordinates: at } });
           }
         } else {
-          const fade = 1 - age / SHOW_MS;
-          features.push({ type: 'Feature', properties: { kind: 'impact', opacity: 0.35 * fade, line: 0.9 * fade }, geometry: { type: 'Polygon', coordinates: [ring] } });
+          const fade = ends !== null ? 1 : 1 - age / SHOW_MS;
+          features.push({ type: 'Feature', properties: { kind: 'impact', color, opacity: 0.35 * fade, line: 0.9 * fade }, geometry: { type: 'Polygon', coordinates: [ring] } });
           if (sh.start) features.push({ type: 'Feature', properties: { kind: 'path', opacity: 0.35 * fade }, geometry: { type: 'LineString', coordinates: [sh.start, sh.end] } });
         }
       }
@@ -86,7 +90,7 @@ export function useMortarLayer(map: maplibregl.Map | null, state: MortarState, v
       map.addSource(SOURCE, { type: 'geojson', data: fc });
       map.addSource(ICONS, { type: 'geojson', data: pts });
       const before = map.getLayer(BELOW) ? BELOW : undefined;
-      map.addLayer({ id: LAYERS.impactFill, type: 'fill', source: SOURCE, filter: ['==', ['get', 'kind'], 'impact'], paint: { 'fill-color': IMPACT, 'fill-opacity': ['get', 'opacity'] } }, before);
+      map.addLayer({ id: LAYERS.impactFill, type: 'fill', source: SOURCE, filter: ['==', ['get', 'kind'], 'impact'], paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'opacity'] } }, before);
       map.addLayer(
         {
           id: LAYERS.impactLine,
@@ -94,7 +98,7 @@ export function useMortarLayer(map: maplibregl.Map | null, state: MortarState, v
           source: SOURCE,
           filter: ['any', ['==', ['get', 'kind'], 'impact'], ['==', ['get', 'kind'], 'target']],
           paint: {
-            'line-color': IMPACT,
+            'line-color': ['get', 'color'],
             'line-width': ['case', ['==', ['get', 'kind'], 'target'], 2, 2.5],
             'line-dasharray': [2, 2],
             'line-opacity': ['case', ['==', ['get', 'kind'], 'target'], 0.9, ['get', 'line']],

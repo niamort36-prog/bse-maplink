@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MapObject } from '@bse/shared';
 import { applyOutbox, newId, type OutboxOp } from './outbox';
 import { changeFor, movedWith } from './many';
-import { arrowHead, axisArrow, bearing, cardinal, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, toMils } from './geometry';
+import { arrowHead, axisArrow, bearing, capsulePolygon, cardinal, circlePolygon, distance, formatBearing, formatDistance, rectangle, simplify, toMils } from './geometry';
 
 const G = 'game';
 const owner = { membershipId: 'me', name: 'MOI', teamId: 't', unitId: null };
@@ -71,6 +71,10 @@ describe('géométrie', () => {
     expect(distance([0, 0], [0, 1])).toBeCloseTo(111_195, -2);
   });
   it('un cercle reste à son rayon', () => {
+    // Traînée poussée par le vent (D171) : fermée, et tout le contour à 24 m de la ligne.
+    const trail = capsulePolygon([2, 47], [2, 47.001], 24);
+    expect(trail.at(-1)).toEqual(trail[0]);
+    for (const p of trail) expect(distance(p, [2, Math.min(47.001, Math.max(47, p[1]))])).toBeCloseTo(24, 0);
     const ring = circlePolygon([2, 47], 100, 16);
     expect(ring).toHaveLength(17);
     for (const p of ring) expect(distance([2, 47], p)).toBeCloseTo(100, 3);

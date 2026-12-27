@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { distanceMeters } from './geo.js';
 
 /*
  * Connecteur BravoSierraMortar (D79). BSM simule des tirs de mortier longue
@@ -7,10 +8,19 @@ import { z } from 'zod';
  * et associe chaque mortier à une équipe : le serveur lit la session, montre le
  * mortier à son équipe, la trajectoire des tirs à l'équipe qui tire, la zone
  * d'impact à tous, et prévient chaque joueur pris dans la zone.
+ *
+ * Obus spéciaux (D171) : le fumigène ne touche personne ; l'IEM et le toxique
+ * laissent une zone active quelque temps, qui brouille ou élimine ceux qui y sont.
  */
 
 export const BSM_TEAMS = ['blue', 'red'] as const;
 export type BsmTeam = (typeof BSM_TEAMS)[number];
+
+/** Obus spéciaux de BSM : leur zone reste active après l'impact. */
+export const MORTAR_EFFECTS = ['emp', 'gas'] as const;
+export type MortarEffect = (typeof MORTAR_EFFECTS)[number];
+export const MORTAR_KINDS = ['he', 'smoke', ...MORTAR_EFFECTS] as const;
+export type MortarKind = (typeof MORTAR_KINDS)[number];
 
 /** Code de session BSM : sert de chemin dans la base Firebase, donc sans « . # $ [ ] / ». */
 export const bsmSessionSchema = z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/, 'Code de session : lettres, chiffres, « - » ou « _ », 64 caractères au plus.');
@@ -22,6 +32,10 @@ export const mortarLinkSchema = z.object({
   teams: z.object({ blue: z.uuid().nullable().default(null), red: z.uuid().nullable().default(null) }).default({ blue: null, red: null }),
   /** Le joueur touché passe aussi au statut « touché ». */
   hitSetsStatus: z.boolean().default(false),
+  /** Obus IEM : ce qu'il coupe dans sa zone, alliés compris (comme le brouilleur, §5.2). */
+  emp: z
+    .object({ jamMap: z.boolean().default(true), disruptChat: z.boolean().default(true), jamPerks: z.boolean().default(true) })
+    .default({ jamMap: true, disruptChat: true, jamPerks: true }),
 });
 export type MortarLink = z.infer<typeof mortarLinkSchema>;
 export const DEFAULT_MORTAR_LINK: MortarLink = mortarLinkSchema.parse({});
@@ -41,6 +55,13 @@ export const mortarShotSchema = z.object({
   end: lonLat,
   /** Rayon de la zone d'impact, en mètres. */
   radius: z.number(),
+  kind: z.enum(MORTAR_KINDS),
+  /** Nuage poussé par le vent : la zone va à `radius` de la ligne `end`–`tail`. */
+  tail: lonLat.nullable(),
+  /** Fin de la zone d'effet (obus spéciaux). */
+  endsAt: z.string().nullable(),
+  /** Nuage toxique : temps passé dedans avant élimination, en secondes. */
+  delaySec: z.number().int().nullable(),
   /** Départ du tir (heure serveur de réception) : équipe qui tire et orgas, pour animer l'obus. */
   firedAt: z.string().nullable(),
   impactAt: z.string(),
@@ -73,11 +94,41 @@ export const bsmShotSchema = z.object({
   /** Heure du tir sur l'appareil qui a tiré (ms). */
   firedAt: z.number().optional(),
   by: z.string().max(80).optional(),
+  /** Obus fumigène : un nuage, personne n'est touché. */
+  smoke: z.boolean().optional(),
+  /** Obus spécial, et sa zone réglée dans BSM : rayon (m), durée et délai (s), bout de la traînée. */
+  fx: z.enum(MORTAR_EFFECTS).optional(),
+  radius: z.number().positive().optional(),
+  dur: z.number().positive().optional(),
+  delay: z.number().min(0).optional(),
+  tail: latLng.optional(),
 });
 export type BsmShot = z.infer<typeof bsmShotSchema>;
 
 /** Rayon d'effet d'un obus : celui que BSM dessine (20 m par unité de charge). Pur. */
 export const impactRadius = (tnt: number | undefined) => (tnt && tnt > 0 ? tnt : 1) * 20;
+
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+/** La traînée d'un nuage ne va pas plus loin que ça du point d'impact, en mètres. */
+const MAX_TAIL_M = 5_000;
+
+/**
+ * Zone d'un obus spécial, ou null pour les autres. La base de BSM est ouverte à
+ * qui connaît le code de session : rayon, durée, délai et traînée sont bornés. Pur.
+ */
+export function shotZone(shot: Pick<BsmShot, 'fx' | 'radius' | 'dur' | 'delay' | 'tail' | 'end'>) {
+  if (!shot.fx) return null;
+  const emp = shot.fx === 'emp';
+  const near = shot.tail && distanceMeters({ lon: shot.tail.lng, lat: shot.tail.lat }, { lon: shot.end.lng, lat: shot.end.lat }) <= MAX_TAIL_M;
+  return {
+    kind: shot.fx,
+    radius: clamp(shot.radius ?? (emp ? 100 : 40), 5, 2000),
+    durationSec: clamp(shot.dur ?? (emp ? 300 : 180), 10, 3600),
+    delaySec: emp ? null : Math.round(clamp(shot.delay ?? 30, 0, 3600)),
+    // L'impulsion ne suit pas le vent.
+    tail: !emp && near ? shot.tail! : null,
+  };
+}
 
 /**
  * Heure d'impact vue du serveur : le temps de vol restant compté depuis la

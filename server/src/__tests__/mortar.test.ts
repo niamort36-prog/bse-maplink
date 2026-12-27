@@ -143,3 +143,139 @@ describe('BravoSierraMortar (D79)', () => {
     expect(view.sync.error).toBe('BSM a répondu 401.');
   });
 });
+
+describe('obus spéciaux (D171)', () => {
+  const start = { lat: 48.84, lng: 2.35 };
+  const end = { lat: 48.86, lng: 2.36 };
+
+  /** Partie en cours et liée, un joueur par camp ; `shoot` fait tomber un obus tout de suite. */
+  async function linked(emp?: object) {
+    const s = await openGameWithTeams(app, orga);
+    const session = `op-fx-${s.gameId.slice(0, 8)}`;
+    bsm[session] = { shots: {} };
+    const player = async (teamId: string, nick: string) => {
+      const headers = (await join(app, (await createInvite(app, orga, s.gameId, { teamId, level: 5 })).json().token, nick)).headers!;
+      return { headers, id: (await app.inject({ method: 'GET', url: '/api/v1/me', headers })).json().membershipId as string, ...(await client(headers)) };
+    };
+    const link = { enabled: true, session, teams: { blue: s.blueId, red: s.redId }, hitSetsStatus: true, ...(emp ? { emp } : {}) };
+    expect((await app.inject({ method: 'PATCH', url: G(s), headers: orga, payload: { mortarLink: link } })).statusCode).toBe(200);
+    await app.inject({ method: 'POST', url: `${G(s)}/status`, headers: orga, payload: { status: 'running' } });
+    const t0 = Date.now();
+    const shoot = async (shot: object) => {
+      bsm[session]!.shots = { k: { role: 'blue', start, end, tnt: 1, time: 0, firedAt: t0, by: 'Servant', ...shot } };
+      await runTick(app.mortars, t0);
+    };
+    const status = async (id: string) =>
+      (await app.inject({ method: 'GET', url: `${G(s)}/members`, headers: orga })).json().find((m: { membershipId: string }) => m.membershipId === id).status;
+    return { s, session, t0, shoot, status, ally: await player(s.blueId, 'Allié'), enemy: await player(s.redId, 'Ennemi') };
+  }
+  const alerts = (p: { of: (e: string) => Array<{ message: string }> }) => p.of('zone:alert').map((a) => a.message);
+
+  it('fumigène : personne n\'est touché', async () => {
+    const g = await linked();
+    await place(g.s.gameId, g.enemy.id, 2.36, 48.86);
+    await g.shoot({ smoke: true });
+    await settle();
+    expect(alerts(g.enemy)).toEqual([]);
+    expect(await g.status(g.enemy.id)).toBe('alive');
+    expect((await app.inject({ method: 'GET', url: `${G(g.s)}/mortars`, headers: orga })).json().shots).toEqual([expect.objectContaining({ kind: 'smoke', hits: 0, endsAt: null })]);
+  });
+
+  it('toxique : prévenu en entrant, éliminé après le délai, alliés compris ; sortir à temps remet à zéro', async () => {
+    const g = await linked();
+    await place(g.s.gameId, g.ally.id, 2.36, 48.86);
+    await place(g.s.gameId, g.enemy.id, 2.36, 48.86);
+    await g.shoot({ fx: 'gas', radius: 40, dur: 180, delay: 20 });
+    await settle();
+    // Rien à l'impact, seulement l'avertissement, et la zone vue de tous.
+    expect(alerts(g.ally)).toEqual(['Nuage toxique ! Sortez avant 20 s.']);
+    expect(await g.status(g.enemy.id)).toBe('alive');
+    expect((await app.inject({ method: 'GET', url: `${G(g.s)}/mortars`, headers: g.enemy.headers })).json().shots).toEqual([
+      expect.objectContaining({ kind: 'gas', radius: 40, delaySec: 20, tail: null, endsAt: new Date(g.t0 + 180_000).toISOString() }),
+    ]);
+
+    // L'ennemi sort à 10 s puis revient : son compteur repart ; l'allié est resté.
+    await place(g.s.gameId, g.enemy.id, 2.37, 48.86);
+    await runTick(app.mortars, g.t0 + 10_000);
+    await place(g.s.gameId, g.enemy.id, 2.36, 48.86);
+    await runTick(app.mortars, g.t0 + 12_000);
+    await runTick(app.mortars, g.t0 + 19_000);
+    expect(await g.status(g.ally.id)).toBe('alive');
+    await runTick(app.mortars, g.t0 + 21_000);
+    await settle();
+    expect(await g.status(g.ally.id)).toBe('out');
+    expect(alerts(g.ally).at(-1)).toBe('Hors jeu : éliminé par le nuage toxique.');
+    expect(await g.status(g.enemy.id)).toBe('alive');
+    await runTick(app.mortars, g.t0 + 33_000);
+    expect(await g.status(g.enemy.id)).toBe('out');
+  });
+
+  it('toxique avec du vent : la traînée tue, le côté au vent non ; pause et nettoyage arrêtent la zone', async () => {
+    const g = await linked();
+    // Vent du sud : traînée de 80 m vers le nord, large de 2 × 24 m.
+    const tail = { lat: 48.86 + 80 / 111_320, lng: 2.36 };
+    await place(g.s.gameId, g.enemy.id, 2.36, 48.86 + 95 / 111_320);
+    await place(g.s.gameId, g.ally.id, 2.36, 48.86 - 35 / 111_320);
+    await g.shoot({ fx: 'gas', radius: 24, dur: 180, delay: 5, tail });
+    await app.inject({ method: 'POST', url: `${G(g.s)}/status`, headers: orga, payload: { status: 'paused' } });
+    await runTick(app.mortars, g.t0 + 6_000);
+    expect(await g.status(g.enemy.id)).toBe('alive');
+    await app.inject({ method: 'POST', url: `${G(g.s)}/status`, headers: orga, payload: { status: 'running' } });
+    await runTick(app.mortars, g.t0 + 7_000); // le compteur repart de zéro après la pause
+    await runTick(app.mortars, g.t0 + 11_000);
+    expect(await g.status(g.enemy.id)).toBe('alive');
+    await runTick(app.mortars, g.t0 + 13_000);
+    expect(await g.status(g.enemy.id)).toBe('out');
+    expect(await g.status(g.ally.id)).toBe('alive');
+
+    // Tirs effacés dans BSM : la zone disparaît, l'allié peut y entrer.
+    bsm[g.session]!.shots = {};
+    await place(g.s.gameId, g.ally.id, 2.36, 48.86);
+    for (const s of [15, 21, 27]) await runTick(app.mortars, g.t0 + s * 1000);
+    await settle();
+    expect(await g.status(g.ally.id)).toBe('alive');
+    expect(g.ally.of('mortar:changed').length).toBeGreaterThan(0);
+  });
+
+  it('IEM : carte et chat brouillés dans la zone pour les deux camps, drone neutralisé, selon les réglages', async () => {
+    app.perks.stop();
+    try {
+      const g = await linked();
+      await place(g.s.gameId, g.ally.id, 2.3605, 48.86);
+      await place(g.s.gameId, g.enemy.id, 2.36, 48.8605);
+      await app.inject({ method: 'PUT', url: `${G(g.s)}/teams/${g.s.blueId}/perks/drone`, headers: orga, payload: { allowedLevels: [5], params: { arrivalSec: 0 } } });
+      const drone = (await app.inject({ method: 'POST', url: `${G(g.s)}/perks/drone/activate`, headers: g.ally.headers, payload: { center: [2.36, 48.861] } })).json();
+      await g.shoot({ fx: 'emp', radius: 100, dur: 300 });
+      const t = Date.now();
+      await runTick(app.perks, t);
+      await settle();
+      const until = new Date(g.t0 + 300_000).toISOString();
+      const say = async (p: { headers: Headers }) =>
+        (await app.inject({ method: 'POST', url: `${G(g.s)}/messages`, headers: p.headers, payload: { id: crypto.randomUUID(), channel: 'team', body: 'Contact' } })).statusCode;
+      for (const p of [g.ally, g.enemy]) {
+        expect(p.of('perk:mapJammed')).toEqual([{ until }]);
+        expect(await say(p)).toBe(409);
+      }
+      expect(await g.status(g.enemy.id)).toBe('alive');
+      expect(g.ally.of('perk:upserted').filter((a: { id: string }) => a.id === drone.id).at(-1).neutralizedAt).not.toBeNull();
+
+      // Sorti de la zone : tout revient.
+      await place(g.s.gameId, g.enemy.id, 2.37, 48.86);
+      await runTick(app.perks, t + 1000);
+      await settle();
+      expect(g.enemy.of('perk:mapJammed').at(-1)).toEqual({ until: null });
+      expect(await say(g.enemy)).toBe(200);
+
+      // L'orga décoche tout : l'obus tombe sans rien couper.
+      const off = await linked({ jamMap: false, disruptChat: false, jamPerks: false });
+      await place(off.s.gameId, off.enemy.id, 2.36, 48.86);
+      await off.shoot({ fx: 'emp' });
+      await runTick(app.perks, Date.now());
+      await settle();
+      expect(off.enemy.of('perk:mapJammed')).toEqual([]);
+      expect((await app.inject({ method: 'POST', url: `${G(off.s)}/messages`, headers: off.enemy.headers, payload: { id: crypto.randomUUID(), channel: 'team', body: 'Contact' } })).statusCode).toBe(200);
+    } finally {
+      app.perks.start();
+    }
+  });
+});
