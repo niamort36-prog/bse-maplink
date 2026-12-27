@@ -274,7 +274,11 @@
     "battery": "Batterie : {{level}} %",
     "gps": "GPS",
     "mesh": "Module Meshtastic relié",
-    "net": { "wifi": "Wi-Fi", "cellular": "Mobile", "none": "Sans réseau" }
+    "net": {
+      "wifi": "Wi-Fi",
+      "cellular": "Mobile",
+      "none": "Sans réseau"
+    }
   },
   "server": {
     "online": "Connecté",
@@ -1421,20 +1425,75 @@
     "seconds": "{{n}} s",
     "minutes": "{{n}} min"
   },
-  "hud": {"top": "État et carte", "bottom": "Joueur et outils", "mapAzimuth": "Azimut du haut de la carte", "azimuth": "Azimut visé", "scale": "Échelle : {{d}}", "objective": "OBJ", "objectiveOpen": "Objectif : {{text}}. Ouvrir la discussion", "meshOff": "Module Meshtastic non relié"},
-  "bubbles": {"title": "Derniers messages", "channel": "Canal", "all": "Tous les messages", "toggle": "Messages sur la carte"},
-  "economy": {"title": "Économie", "balance": "Points de l'équipe", "left_one": "reste {{count}}", "left_other": "reste {{count}}", "unlimited": "sans limite", "ready": "prêt dans {{t}}", "how": "Pour lancer un perk : bouton « Perks » (étoile) du bandeau, ou appui long sur la carte.", "none": "Aucun perk pour votre équipe."},
-  "orgaAlert": {"title": "Alerter l'orga", "kinds": {"injury": "Blessé réel", "danger": "Danger", "cheat": "Triche", "other": "Autre"}, "detail": "Précision (facultatif)", "position": "Joindre ma position", "send": "Envoyer l'alerte", "emergency": "Urgence vitale : appelez d'abord le 112.", "sent": "Orga prévenue", "waiting": "Alerte en attente : elle partira dès le retour du réseau.", "console": "Alerte d'un joueur", "done": "Traité"},
+  "hud": {
+    "top": "État et carte",
+    "bottom": "Joueur et outils",
+    "mapAzimuth": "Azimut du haut de la carte",
+    "azimuth": "Azimut visé",
+    "scale": "Échelle : {{d}}",
+    "objective": "OBJ",
+    "objectiveOpen": "Objectif : {{text}}. Ouvrir la discussion",
+    "meshOff": "Module Meshtastic non relié"
+  },
+  "bubbles": {
+    "title": "Derniers messages",
+    "channel": "Canal",
+    "all": "Tous les messages",
+    "toggle": "Messages sur la carte"
+  },
+  "economy": {
+    "title": "Économie",
+    "balance": "Points de l'équipe",
+    "left_one": "reste {{count}}",
+    "left_other": "reste {{count}}",
+    "unlimited": "sans limite",
+    "ready": "prêt dans {{t}}",
+    "how": "Pour lancer un perk : bouton « Perks » (étoile) du bandeau, ou appui long sur la carte.",
+    "none": "Aucun perk pour votre équipe."
+  },
+  "orgaAlert": {
+    "title": "Alerter l'orga",
+    "kinds": {
+      "injury": "Blessé réel",
+      "danger": "Danger",
+      "cheat": "Triche",
+      "other": "Autre"
+    },
+    "detail": "Précision (facultatif)",
+    "position": "Joindre ma position",
+    "send": "Envoyer l'alerte",
+    "emergency": "Urgence vitale : appelez d'abord le 112.",
+    "sent": "Orga prévenue",
+    "waiting": "Alerte en attente : elle partira dès le retour du réseau.",
+    "console": "Alerte d'un joueur",
+    "done": "Traité"
+  },
   "mapSettings": {
     "mapMessages": "Messages sur la carte",
     "mapMessagesHint": "Activé : le bouton des messages les affiche ou les cache sur la carte. Désactivé : il ouvre la fenêtre complète.",
     "layout": "Disposition de l'écran",
-    "layouts": {"side": "Boutons à droite", "bars": "Bandeaux haut et bas"},
+    "layouts": {
+      "side": "Boutons à droite",
+      "bars": "Bandeaux haut et bas"
+    },
     "layoutHint": "Téléphone couché, tablette et ordinateur. Téléphone debout, ou vidéo de drone ouverte : toujours les boutons à droite.",
-    "groups": { "units": "Unités et coordonnées", "map": "Carte et marqueurs", "power": "Écran et batterie" },
+    "groups": {
+      "units": "Unités et coordonnées",
+      "map": "Carte et marqueurs",
+      "power": "Écran et batterie"
+    },
     "strip": "Bandeau du haut (téléphone couché)",
     "stripHint": "Décochez ce que vous ne voulez pas voir. Tout décoché : pas de bandeau. Meshtastic n'apparaît que si le module est relié.",
-    "stripItems": { "battery": "Batterie", "azimuth": "Azimut", "coords": "Coordonnées", "network": "Réseau (Wi-Fi, 4G, 5G…)", "mesh": "Meshtastic", "gps": "GPS (satellite)", "server": "Serveur (prise)", "clock": "Heure" },
+    "stripItems": {
+      "battery": "Batterie",
+      "azimuth": "Azimut",
+      "coords": "Coordonnées",
+      "network": "Réseau (Wi-Fi, 4G, 5G…)",
+      "mesh": "Meshtastic",
+      "gps": "GPS (satellite)",
+      "server": "Serveur (prise)",
+      "clock": "Heure"
+    },
     "grid": "Grille",
     "gridFormats": {
       "mgrs": "MGRS",
@@ -2407,5 +2466,53 @@
     "perYear": "par an",
     "convergence": "Quadrillage",
     "gridToMagnetic": "NQ → NM"
+  },
+  "voice": {
+    "title": "Annonces vocales",
+    "voiceMessages": "Lire les messages reçus",
+    "voiceMessagesHint": "Messages et ordres des autres, avec le nom de qui écrit.",
+    "voiceMarkers": "Annoncer les marqueurs posés",
+    "voiceMarkersHint": "Marqueurs que les autres partagent avec vous : type, étiquette, zone, case du quadrillage, distance et direction.",
+    "voiceNear": "Marqueurs ennemis proches",
+    "voiceNearHint": "Partie en cours : annonce chaque marqueur ennemi quand vous arrivez à cette distance, avec sa direction.",
+    "off": "Non",
+    "within": "À {{distance}}",
+    "test": "Tester la voix",
+    "sample": "Contact, infanterie, ennemi, à 120 mètres au nord-est.",
+    "noVoice": "Aucune voix installée dans cette langue : ajoutez-en une dans les réglages de synthèse vocale de l'appareil.",
+    "hint": "Lu par la voix de l'appareil, sans réseau : rien n'est envoyé. Une oreillette évite de vous faire repérer.",
+    "unsupported": "Ce navigateur ne sait pas lire à voix haute.",
+    "needsUpdate": "Demande la dernière version de l'app.",
+    "message": "Message de {{name}} : {{body}}",
+    "order": "Ordre de {{name}} : {{body}}",
+    "stop": "Arrêt de jeu : {{body}}",
+    "marker": "Marqueur",
+    "placed": "Nouveau marqueur : {{name}}",
+    "placedMany": "{{n}} nouveaux marqueurs sur la carte.",
+    "near": "Attention : {{name}}, {{from}}.",
+    "nearMore": "Et {{n}} autres marqueurs ennemis proches.",
+    "zone": "zone {{name}}",
+    "cell": "case {{cell}}",
+    "from": "à {{distance}} {{bearing}}",
+    "bearing": "{{side}}, azimut {{azimuth}}",
+    "cardinal": {
+      "N": "au nord",
+      "NE": "au nord-est",
+      "E": "à l'est",
+      "SE": "au sud-est",
+      "S": "au sud",
+      "SW": "au sud-ouest",
+      "W": "à l'ouest",
+      "NW": "au nord-ouest"
+    },
+    "unit": {
+      "m": "{{n}} mètres",
+      "km": "{{n}} kilomètres",
+      "ft": "{{n}} pieds",
+      "yd": "{{n}} yards",
+      "mi": "{{n}} miles",
+      "deg": "{{n}} degrés",
+      "mils": "{{n}} millièmes"
+    }
   }
 }

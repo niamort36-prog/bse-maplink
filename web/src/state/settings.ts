@@ -41,6 +41,10 @@ interface SettingsState {
   mapLayout: 'side' | 'bars';
   /** Le bouton des messages les pose sur la carte (D164) ; sinon il ouvre la fenêtre complète. */
   mapMessages: boolean;
+  /** Annonces vocales (D170) : messages reçus, marqueurs posés, et rayon d'alerte des marqueurs ennemis en mètres (0 : non). */
+  voiceMessages: boolean;
+  voiceMarkers: boolean;
+  voiceNear: number;
   /** Cases retirées du bandeau d'état (D135) ; vide = tout affiché, y compris une case ajoutée plus tard. */
   stripHidden: StripItem[];
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
@@ -69,6 +73,9 @@ export const useSettings = create<SettingsState>()(
       compactGameInfo: false,
       mapLayout: 'side',
       mapMessages: true,
+      voiceMessages: false,
+      voiceMarkers: false,
+      voiceNear: 0,
       stripHidden: [],
       set: (patch) => set(patch),
     }),

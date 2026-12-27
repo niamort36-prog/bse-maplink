@@ -1,6 +1,6 @@
 import { CONTACT_URL } from '../ui/SocialLinks';
 import { useTranslation } from 'react-i18next';
-import type { MouseEvent, ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LANGUAGES, type Language } from '../i18n';
 import { STRIP_ITEMS, useSettings } from '../state/settings';
@@ -10,6 +10,8 @@ import { wakeLockSupported } from '../platform/wakeLock';
 import { APP_VERSION } from '../platform/appUpdate';
 import { isNative } from '../platform/native';
 import { saveFile } from '../platform/files';
+import { speak, speechSupported } from '../platform/speech';
+import { NEAR_RANGES } from '../voice/announce';
 
 /*
  * Réglages de l'appareil partagés entre la page Réglages de l'accueil et la
@@ -158,6 +160,10 @@ export function SettingsGroups({ prefix = '', position = null }: { prefix?: stri
         </div>
       </SettingsGroup>
 
+      <SettingsGroup title={t('voice.title')}>
+        <VoiceFields prefix={prefix} />
+      </SettingsGroup>
+
       <SettingsGroup title={t('mapSettings.strip')}>
         <div className="strip-choice">
           {STRIP_ITEMS.map((item) => (
@@ -177,6 +183,41 @@ export function SettingsGroups({ prefix = '', position = null }: { prefix?: stri
       <SettingsGroup title={t('mapSettings.groups.power')}>
         <PowerFields prefix={prefix} />
       </SettingsGroup>
+    </>
+  );
+}
+
+/** Annonces vocales (D170) : ce que l'appareil lit à voix haute. */
+function VoiceFields({ prefix }: { prefix: string }) {
+  const { t, i18n } = useTranslation();
+  const settings = useSettings();
+  const [silent, setSilent] = useState(false);
+  if (!speechSupported) return <p className="hint">{t(isNative ? 'voice.needsUpdate' : 'voice.unsupported')}</p>;
+  const test = async () => setSilent(!(await speak(t('voice.sample'), i18n.language.startsWith('en') ? 'en' : 'fr')));
+  return (
+    <>
+      {(['voiceMessages', 'voiceMarkers'] as const).map((key) => (
+        <div key={key} className="field">
+          <label htmlFor={`${prefix}${key}`}>{t(`voice.${key}`)}</label>
+          <button id={`${prefix}${key}`} className="btn" aria-pressed={settings[key]} onClick={() => settings.set({ [key]: !settings[key] })}>
+            {settings[key] ? 'ON' : 'OFF'}
+          </button>
+          <span className="hint">{t(`voice.${key}Hint`)}</span>
+        </div>
+      ))}
+      <div className="field">
+        <label htmlFor={`${prefix}voiceNear`}>{t('voice.voiceNear')}</label>
+        <select id={`${prefix}voiceNear`} value={settings.voiceNear} onChange={(e) => settings.set({ voiceNear: Number(e.target.value) })}>
+          <option value={0}>{t('voice.off')}</option>
+          {NEAR_RANGES.map((m) => (
+            <option key={m} value={m}>{t('voice.within', { distance: formatDistance(m, settings.distanceUnit) })}</option>
+          ))}
+        </select>
+        <span className="hint">{t('voice.voiceNearHint')}</span>
+      </div>
+      <button className="btn" onClick={() => void test()}>{t('voice.test')}</button>
+      {silent && <p className="hint" role="alert">{t('voice.noVoice')}</p>}
+      <p className="hint">{t('voice.hint')}</p>
     </>
   );
 }

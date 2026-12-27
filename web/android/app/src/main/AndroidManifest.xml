@@ -41,6 +41,13 @@
         </provider>
     </application>
 
+    <!-- Annonces vocales (D170) : depuis Android 11, il faut déclarer que l'on cherche le moteur de voix du téléphone. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- Permissions (D66). La position (premier plan + service « location ») et les
          notifications viennent des modules ; aucune position en arrière-plan au sens
          d'Android (ACCESS_BACKGROUND_LOCATION) : le suivi passe par un service visible. -->

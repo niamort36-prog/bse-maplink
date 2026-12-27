@@ -54,6 +54,7 @@ Notifications app fermée (D144) : messages, ordres, arrêt de jeu et alertes de
 Arrêt de jeu (D142) : console → Direct → « Arrêt de jeu » ; message de sécurité en plein écran chez les joueurs, retiré par « Bien reçu ».
 Alerte à l'orga (D163) : réglages de la carte → « Disposition de l'écran » → triangle rouge sur l'écran de la carte ; message à l'orga
 de la partie avec la position si le joueur le veut ; la fenêtre rappelle d'appeler d'abord le 112, l'app ne remplace pas les secours.
+Annonces vocales (D170) : réglages de la carte → « Annonces vocales » ; la voix de l'iPhone lit messages et marqueurs, app ouverte ; aucun micro, rien n'est envoyé.
 Mot de passe oublié (D141) : console → « Mot de passe oublié ? » ; lien par e-mail.
 Carte en PDF (D127) : crayon du sandbox → « Imprimer la carte » → « Télécharger le PDF » (menu de partage).
 

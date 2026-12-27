@@ -2500,3 +2500,17 @@ Demande du propriétaire.
 - Exception : un texte écrit et pas encore envoyé garde la fenêtre ouverte, sinon un doigt à côté l'effacerait. Vaut aussi pour les formulaires d'objet, joueur et console.
 - Mesure, cheminement et ligne de vue gardent leur fenêtre : toucher la carte y sert à poser des points. Les alertes à accuser ne se ferment pas ainsi.
 - Fenêtre ouverte, les bandeaux d'état laissent passer le doigt jusqu'à la carte (sauf leurs boutons) : sur un téléphone debout, ils occupent presque tout ce qui reste visible.
+
+## D170 — Annonces vocales
+
+Demande du propriétaire. Trois réglages de l'appareil, éteints au départ (« Annonces vocales ») :
+
+- Messages et ordres reçus : nom de l'auteur, texte, lieu si une position est jointe. Ni les miens, ni ceux d'un joueur bloqué.
+- Marqueurs posés par les autres : symbole, faction, étiquette, zones nommées, case du quadrillage, distance et direction. Au-delà de trois d'affilée, seulement leur nombre.
+- Marqueurs ennemis proches, de 50 m à 1 km, partie en cours : distance et direction. Redit seulement après être franchement sorti du rayon (20 % et 20 m de plus), à cause du flou du GPS.
+- Rien d'inventé côté serveur : seulement ce que le joueur voit déjà. Un nom de zone caché n'est pas dit ; carte brouillée, aucun marqueur n'est annoncé.
+- Si l'orga retire l'outil « suivi » (D95), ni distance ni direction, donc pas d'alerte de proximité : la voix redonnerait ce qu'elle a retiré.
+- Rien de plus vieux qu'une minute : un retour de réseau ne récite pas tout l'arriéré. Rien dans un sandbox.
+- Voix installées sur l'appareil seulement : Chrome en propose d'autres qui enverraient le texte à Google.
+- L'app Android ne donne pas de voix aux pages web : module propre `Speech` (Java, versionCode 7, sans permission). `minNative` ne bouge pas : une app plus ancienne dit de se mettre à jour.
+- iPhone : la voix de Safari, sans module. Écran éteint, elle se tait ; parler en arrière-plan demanderait un droit « audio » qu'Apple contrôle de près (2.5.4).

@@ -274,7 +274,11 @@
     "battery": "Battery: {{level}}%",
     "gps": "GPS",
     "mesh": "Meshtastic module connected",
-    "net": { "wifi": "Wi-Fi", "cellular": "Mobile", "none": "No network" }
+    "net": {
+      "wifi": "Wi-Fi",
+      "cellular": "Mobile",
+      "none": "No network"
+    }
   },
   "server": {
     "online": "Connected",
@@ -1421,20 +1425,75 @@
     "seconds": "{{n}} s",
     "minutes": "{{n}} min"
   },
-  "hud": {"top": "Status and map", "bottom": "Player and tools", "mapAzimuth": "Azimuth of the top of the map", "azimuth": "Aimed azimuth", "scale": "Scale: {{d}}", "objective": "OBJ", "objectiveOpen": "Objective: {{text}}. Open the conversation", "meshOff": "Meshtastic module not connected"},
-  "bubbles": {"title": "Latest messages", "channel": "Channel", "all": "All messages", "toggle": "Messages on the map"},
-  "economy": {"title": "Economy", "balance": "Team points", "left_one": "{{count}} left", "left_other": "{{count}} left", "unlimited": "no limit", "ready": "ready in {{t}}", "how": "To launch a perk: “Perks” button (star) in the bar, or long press on the map.", "none": "No perk for your team."},
-  "orgaAlert": {"title": "Alert the organisers", "kinds": {"injury": "Real injury", "danger": "Danger", "cheat": "Cheating", "other": "Other"}, "detail": "Details (optional)", "position": "Attach my position", "send": "Send the alert", "emergency": "Life-threatening emergency: call 112 first.", "sent": "Organisers alerted", "waiting": "Alert waiting: it will leave as soon as the network is back.", "console": "Player's alert", "done": "Handled"},
+  "hud": {
+    "top": "Status and map",
+    "bottom": "Player and tools",
+    "mapAzimuth": "Azimuth of the top of the map",
+    "azimuth": "Aimed azimuth",
+    "scale": "Scale: {{d}}",
+    "objective": "OBJ",
+    "objectiveOpen": "Objective: {{text}}. Open the conversation",
+    "meshOff": "Meshtastic module not connected"
+  },
+  "bubbles": {
+    "title": "Latest messages",
+    "channel": "Channel",
+    "all": "All messages",
+    "toggle": "Messages on the map"
+  },
+  "economy": {
+    "title": "Economy",
+    "balance": "Team points",
+    "left_one": "{{count}} left",
+    "left_other": "{{count}} left",
+    "unlimited": "no limit",
+    "ready": "ready in {{t}}",
+    "how": "To launch a perk: “Perks” button (star) in the bar, or long press on the map.",
+    "none": "No perk for your team."
+  },
+  "orgaAlert": {
+    "title": "Alert the organisers",
+    "kinds": {
+      "injury": "Real injury",
+      "danger": "Danger",
+      "cheat": "Cheating",
+      "other": "Other"
+    },
+    "detail": "Details (optional)",
+    "position": "Attach my position",
+    "send": "Send the alert",
+    "emergency": "Life-threatening emergency: call 112 first.",
+    "sent": "Organisers alerted",
+    "waiting": "Alert waiting: it will leave as soon as the network is back.",
+    "console": "Player's alert",
+    "done": "Handled"
+  },
   "mapSettings": {
     "mapMessages": "Messages on the map",
     "mapMessagesHint": "On: the messages button shows or hides them on the map. Off: it opens the full window.",
     "layout": "Screen layout",
-    "layouts": {"side": "Buttons on the right", "bars": "Top and bottom bars"},
+    "layouts": {
+      "side": "Buttons on the right",
+      "bars": "Top and bottom bars"
+    },
     "layoutHint": "Phone held sideways, tablet and computer. Phone upright, or drone video open: always the buttons on the right.",
-    "groups": { "units": "Units and coordinates", "map": "Map and markers", "power": "Screen and battery" },
+    "groups": {
+      "units": "Units and coordinates",
+      "map": "Map and markers",
+      "power": "Screen and battery"
+    },
     "strip": "Top bar (phone in landscape)",
     "stripHint": "Untick what you do not want to see. Nothing ticked: no bar. Meshtastic only appears when the module is connected.",
-    "stripItems": { "battery": "Battery", "azimuth": "Azimuth", "coords": "Coordinates", "network": "Network (Wi-Fi, 4G, 5G…)", "mesh": "Meshtastic", "gps": "GPS (satellite)", "server": "Server (plug)", "clock": "Time" },
+    "stripItems": {
+      "battery": "Battery",
+      "azimuth": "Azimuth",
+      "coords": "Coordinates",
+      "network": "Network (Wi-Fi, 4G, 5G…)",
+      "mesh": "Meshtastic",
+      "gps": "GPS (satellite)",
+      "server": "Server (plug)",
+      "clock": "Time"
+    },
     "grid": "Grid",
     "gridFormats": {
       "mgrs": "MGRS",
@@ -2407,5 +2466,53 @@
     "perYear": "per year",
     "convergence": "Grid",
     "gridToMagnetic": "GN → MN"
+  },
+  "voice": {
+    "title": "Voice announcements",
+    "voiceMessages": "Read received messages",
+    "voiceMessagesHint": "Messages and orders from others, with the sender's name.",
+    "voiceMarkers": "Announce placed markers",
+    "voiceMarkersHint": "Markers others share with you: type, label, zone, grid square, distance and direction.",
+    "voiceNear": "Nearby enemy markers",
+    "voiceNearHint": "While the game is running: announces each enemy marker when you get within this distance, with its direction.",
+    "off": "No",
+    "within": "Within {{distance}}",
+    "test": "Test the voice",
+    "sample": "Contact, infantry, enemy, 120 metres to the north-east.",
+    "noVoice": "No voice installed for this language: add one in the device's text-to-speech settings.",
+    "hint": "Read by the device's own voice, without network: nothing is sent. An earpiece keeps you from being heard.",
+    "unsupported": "This browser cannot read aloud.",
+    "needsUpdate": "Requires the latest version of the app.",
+    "message": "Message from {{name}}: {{body}}",
+    "order": "Order from {{name}}: {{body}}",
+    "stop": "Game stopped: {{body}}",
+    "marker": "Marker",
+    "placed": "New marker: {{name}}",
+    "placedMany": "{{n}} new markers on the map.",
+    "near": "Warning: {{name}}, {{from}}.",
+    "nearMore": "And {{n}} more enemy markers nearby.",
+    "zone": "zone {{name}}",
+    "cell": "square {{cell}}",
+    "from": "{{distance}} {{bearing}}",
+    "bearing": "{{side}}, bearing {{azimuth}}",
+    "cardinal": {
+      "N": "to the north",
+      "NE": "to the north-east",
+      "E": "to the east",
+      "SE": "to the south-east",
+      "S": "to the south",
+      "SW": "to the south-west",
+      "W": "to the west",
+      "NW": "to the north-west"
+    },
+    "unit": {
+      "m": "{{n}} metres",
+      "km": "{{n}} kilometres",
+      "ft": "{{n}} feet",
+      "yd": "{{n}} yards",
+      "mi": "{{n}} miles",
+      "deg": "{{n}} degrees",
+      "mils": "{{n}} mils"
+    }
   }
 }

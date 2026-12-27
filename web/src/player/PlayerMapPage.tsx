@@ -116,6 +116,7 @@ import { placeSlots } from '../stance/ghosts';
 import { PlayerWheel } from '../stance/PlayerWheel';
 import { MemberCard } from '../stance/MemberCard';
 import { StanceBar, StanceChip } from '../stance/StanceBar';
+import { useVoice } from '../voice/useVoice';
 import { useStanceLayer, type Ghost } from '../map/stanceLayer';
 
 /** Le joueur ne connaît pas le nom des équipes adverses : « Nous » / « Adversaire » (D76). */
@@ -595,6 +596,21 @@ function PlayerMap() {
     .filter((m) => m.membershipId !== profile?.membershipId)
     .map((m) => ({ id: m.membershipId, name: m.callsign || m.nickname }));
   const gameStatus = live.snapshot?.gameStatus ?? profile?.game.status;
+  // Annonces vocales (D170), au choix du joueur ; rien dans un sandbox, où rien n'est réel.
+  useVoice({
+    enabled: !!profile && !sandbox,
+    running: gameStatus === 'running',
+    me: profile?.membershipId ?? null,
+    messages: chat.messages,
+    orders: chat.orders,
+    objects: shownObjects,
+    zones: zones.zones,
+    blocked,
+    jammed,
+    fix,
+    bearings: !off.has('bloodhound'),
+    clockSkew: live.clockSkew,
+  });
   // Arrêt de jeu (D142) : l'alerte passe avant tout ; à la reprise, chacun est prévenu.
   const stopped = chat.toAck.filter((o) => o.kind === 'stop').at(-1);
   const wasStatus = useRef(gameStatus);
