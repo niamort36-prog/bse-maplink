@@ -4,6 +4,7 @@ import type { Turn } from './brain';
 import { kindsOf, type Kind } from './cases';
 import { CARDS, isCard, nearEnemy, type CardId } from './doctrine';
 import { HAZARDS, isGameWound, plain, type HazardId } from './emergency';
+import { isCommand } from './standing';
 import { quote } from './summary';
 
 /*
@@ -92,6 +93,8 @@ export function sorted(id: string, lieu: string | null): Sorted {
 
 /** « On met le drone en l'air ? » : c'est le nôtre, personne ne se disperse. */
 const OUR_DRONE = /\b(?:notre|mon) drone\b|\b(?:met\w*|lanc\w+|envo\w+|fait|faire|sort\w*|utilis\w+) (?:decoller |voler |sortir )?(?:le|un|notre|mon) drone\b/;
+/** « Dites à tout le monde : silence radio » : une consigne à faire passer, « Reçu » ne la transmet à personne. */
+const RELAY = /\b(?:dites|dis|annonce[rz]?|transmet\w*|relaye[rz]?|ordonne[rz]?|prevene[rz]|previens|fai(?:s|tes|re) passer|passez|imposez|tout le monde|(?:a|pour) tous|toutes les unites)\b/;
 /** Le tri peut se tromper : ces mots-là sont toujours entendus. */
 const GRAVE: readonly Kind[] = ['trap', 'casualty', 'trapped', 'lost'];
 export type Settled = { real: 'urgence' | HazardId } | { kinds: Kind[] } | { card: CardId; lieu: string | null } | { other: true };
@@ -108,6 +111,9 @@ export function settled(tri: ReadonlyArray<{ n: number; lieu: string | null; id:
   if ('real' in s) return s;
   if ('kind' in s && s.kind === 'drone' && OUR_DRONE.test(plain(body))) return { other: true };
   if ('card' in s) {
+    // « Repliez Alpha sur la Base » demande un ordre au commandant ; « on se replie » se passe de son accord.
+    if (s.card === 'initiative' && called && isCommand(body) && !/\b(?:on|nous|je|j)\b/.test(plain(body))) return { other: true };
+    if (s.card === 'silence_radio' && called && RELAY.test(plain(body))) return { other: true };
     // Celui qui appelle le commandant pour dire ce qu'il voit ne bavarde pas.
     if (s.card === 'bavardage_info' && called) s = { card: 'contact', lieu: s.lieu };
     const risky = ['ravitaillement', 'materiel', 'mesure'].includes(s.card) && !called ? nearEnemy({ s: state }, body) : null;

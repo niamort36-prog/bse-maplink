@@ -19,9 +19,9 @@ export const keepStanding = (list: readonly Standing[], add: Standing | null, no
   [...list.filter((x) => x.id !== add?.id && now - x.at < KEEP_MS), ...(add ? [add] : [])].slice(-MAX_KEPT);
 
 /** « -ez » qui ne sont pas des ordres. */
-const NOT_ORDERS = /\b(?:vous )?(?:avez|allez|savez|voyez|entendez|recevez|copiez|chez|assez|rendez-vous|nez|pouvez|voulez|etiez|aviez)\b/g;
+const NOT_ORDERS = /\b(?:vous )?(?:avez|allez|savez|voyez|entendez|recevez|copiez|chez|assez|rendez-vous|nez|pouvez|voulez|etiez|aviez)\b|\bvous (?:dites|faites)\b/g;
 const TU = 'envoie|attaque|defends|tiens|prends|garde|surveille|laisse|arrete|place|mets|lance|capture|va|deplace|reste|protege|utilise|verrouille|replie|avance|occupe|evite|concentre|regroupe|fais|dis|demande';
-const COMMANDS = new RegExp(`\\b\\w{3,}ez\\b|\\b(?:il faut|je veux|je vous ordonne|ordre|consigne|priorite|votre mission|mission :|objectif :)|^\\W*[\\w-]+\\W+(?:${TU})\\b(?! ennemi)`);
+const COMMANDS = new RegExp(`\\b(?:\\w{3,}ez|dites|faites)\\b|\\b(?:il faut|je veux|je vous ordonne|ordre|consigne|priorite|votre mission|mission :|objectif :)|^\\W*[\\w-]+\\W+(?:${TU})\\b(?! ennemi)`);
 /** « Vautour, envoyez Bravo au moulin » : un ordre, et non une question ni un renseignement. */
 export const isCommand = (text: string): boolean => !/\?\s*$/.test(text) && COMMANDS.test(plain(text).replace(NOT_ORDERS, ' '));
 

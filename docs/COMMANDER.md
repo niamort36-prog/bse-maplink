@@ -13,12 +13,14 @@ rien n'est à ouvrir sur la box, et la web app ne s'ouvre que sur ce PC. Pourquo
 
    | Carte graphique | Commande |
    |---|---|
-   | 22 Go et plus | `ollama pull gemma4:26b-a4b-it-qat` |
+   | 22 Go et plus | `ollama pull qwen3.8:27b-q4_K_M` |
    | 15 à 21 Go | `ollama pull gpt-oss:20b` |
    | 11 à 14 Go | `ollama pull gemma4:12b` |
    | moins, ou pas de carte NVIDIA | `ollama pull qwen3.5:4b` |
 
-   Seul `gemma4:26b-a4b-it-qat` a été essayé en partie simulée. Les autres sont des conseils : essayez-les avant le jour J.
+   Seuls `qwen3.8:27b-q4_K_M` et `gemma4:26b-a4b-it-qat` ont été essayés en partie simulée. Qwen comprend nettement mieux, mais répond
+   environ quatre fois plus lentement ; Gemma se choisit dans « Cerveau » si le délai gêne. Les autres sont des conseils : essayez-les avant le jour J.
+   Qwen occupe environ 18 Go de la carte : fermez les jeux, sinon il devient très lent.
 4. **Le programme**, dans le dossier du dépôt : `npx -y npm@11 install`. À refaire après chaque mise à jour (`git pull`).
 
 Réglages facultatifs : copier `commander/.env.example` en `commander/.env`. Ce fichier ne part jamais dans git.

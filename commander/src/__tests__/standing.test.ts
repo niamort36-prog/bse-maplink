@@ -3,8 +3,8 @@ import { changesPlan, isCommand, keepStanding, type Standing } from '../standing
 
 describe('ordres reçus', () => {
   it('reconnaît un ordre, pas une question ni un renseignement', () => {
-    for (const t of ['Vautour, envoyez Bravo au moulin', 'QG, il faut tenir le pont', 'Vautour, attaque le fort', 'TOC, ne laissez personne passer']) expect(isCommand(t), t).toBe(true);
-    for (const t of ['Vautour, vous me recevez ?', 'Vautour, vous avez du monde au nord', 'Vautour, attaque ennemie au nord', 'Vautour, on est en place chez Alpha', 'Vautour, envoyez-vous Bravo ?']) expect(isCommand(t), t).toBe(false);
+    for (const t of ['Vautour, envoyez Bravo au moulin', 'QG, il faut tenir le pont', 'Vautour, attaque le fort', 'TOC, ne laissez personne passer', 'Vautour, dites à tout le monde : silence radio', 'Vautour, faites avancer Charlie']) expect(isCommand(t), t).toBe(true);
+    for (const t of ['Vautour, vous me recevez ?', 'Vautour, vous avez du monde au nord', 'Vautour, attaque ennemie au nord', 'Vautour, on est en place chez Alpha', 'Vautour, envoyez-vous Bravo ?', 'Vautour, comme vous dites, on tient']) expect(isCommand(t), t).toBe(false);
   });
   it('seul un ordre de manœuvre refait le plan', () => {
     expect(changesPlan('Vautour, défendez le pont')).toBe(true);

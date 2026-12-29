@@ -240,7 +240,7 @@ describe('modèle en défaut', () => {
   });
 
   it('conseille un modèle selon la carte graphique', () => {
-    expect([null, 8, 12, 16, 24].map(suggestModel)).toEqual(['qwen3.5:4b', 'qwen3.5:4b', 'gemma4:12b', 'gpt-oss:20b', 'gemma4:26b-a4b-it-qat']);
+    expect([null, 8, 12, 16, 24].map(suggestModel)).toEqual(['qwen3.5:4b', 'qwen3.5:4b', 'gemma4:12b', 'gpt-oss:20b', 'qwen3.8:27b-q4_K_M']);
   });
 });
 
@@ -1055,6 +1055,41 @@ describe('repères d\'observation et de patrouille', () => {
     answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'U1', text: 'Prenez un poste d\'observation au nord.', place: { ref: 'U1', bearingDeg: null, distanceM: null } }] });
     tell('blue', 'Faucon, quelle est la suite ?');
     await until(() => expect(sent('blue', 'objects').map((o) => o.label)).toContain('Poste d\'observation'));
+  });
+
+  it('une réponse écrite dans le briefing part, même si le tri y voit une énigme ou une règle', async () => {
+    await here();
+    for (const [i, id] of ['enigme', 'regle'].entries()) {
+      camps.all.A.configure({ knows: 'Le mot de passe est « Cerise », la réponse est « Noyau ».' });
+      sorting = () => [{ n: 1, lieu: null, id }];
+      replies = [say('La réponse est Noyau.')];
+      tell('blue', 'Faucon, c\'est quoi la réponse au mot de passe ?');
+      await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).filter((b) => b.includes('Noyau'))).toHaveLength(i + 1));
+    }
+    expect(sent('blue', 'messages').map((m) => String(m.body)).join()).not.toMatch(/orga|indice/);
+  });
+
+  it('un ordre annoncé mais refusé est redemandé ; refusé encore, le commandant se corrige', async () => {
+    await here();
+    const act = (text: string) => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'Alpha', text, place: null }, { type: 'say', channel: 'team', to: null, text: 'Alpha part au nord.' }] });
+    replies = [act('Rejoignez U1.'), act('Allez au nord.')];
+    tell('blue', 'Faucon, envoyez une équipe au nord');
+    await until(() => expect(sent('blue', 'orders')).toHaveLength(1));
+    replies = [act('Rejoignez U1.'), act('Rejoignez U1.')];
+    tell('blue', 'Faucon, envoyez une équipe au sud');
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('l\'ordre n\'est pas parti'));
+    expect(sent('blue', 'orders')).toHaveLength(1);
+  });
+
+  it('« envoyez Charlie observer » est un ordre pour Charlie, pas un poste pour celui qui parle', async () => {
+    await here();
+    const live = fake.teams.blue.live!;
+    fake.teams.blue.live = { ...live, units: [...live.units, { ...live.units[0]!, id: uuid(51), name: 'Charlie' }] };
+    fake.io.to('blue').emit('snapshot', fake.teams.blue.live);
+    replies = [say('Charlie part observer.')];
+    tell('blue', 'Faucon, gardez Alpha ici et envoyez Charlie observer le nord sans se montrer');
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('Charlie part observer.'));
+    expect(sent('blue', 'messages').map((m) => String(m.body)).join()).not.toContain('poste d\'observation marqué');
   });
 
   it('un poste d\'observation demandé est marqué, même sans terrain analysé', async () => {

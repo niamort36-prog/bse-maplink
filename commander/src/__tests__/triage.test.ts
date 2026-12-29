@@ -55,6 +55,14 @@ describe('tri', () => {
 
 describe('tri corrigé par le code', () => {
   const via = (id: string, body: string, called = true) => settled([{ n: 1, lieu: null, id }], 1, body, called, state());
+  it('un ordre demandé au commandant n\'est pas une unité qui change le plan seule', () => {
+    expect(via('initiative', 'Vautour, repliez Alpha sur la Base')).toEqual({ other: true });
+    for (const t of ['Vautour, on se replie sur la Base', 'Vautour, on fonce, couvrez-nous']) expect(via('initiative', t), t).toEqual({ card: 'initiative', lieu: null });
+  });
+  it('une consigne de silence à faire passer va au commandant ; une annonce de silence reçoit « Reçu »', () => {
+    expect(via('silence_radio', 'Vautour, dites à tout le monde : silence radio jusqu\'au Moulin')).toEqual({ other: true });
+    expect(via('silence_radio', 'Vautour, Alpha-1, on passe en silence radio')).toEqual({ card: 'silence_radio', lieu: null });
+  });
   it('un véhicule à l\'arrêt est un ennemi vu, ni un bavardage ni une approche', () => {
     expect(via('bavardage_info', 'Vautour, Alpha-1. Un SUV noir stationné près du pont, direction Nord. Deux joueurs adverses fument à côté.')).toEqual({ card: 'contact', lieu: null });
     expect(via('contact', 'Vautour, un pickup adverse approche du QG, direction Nord')).toEqual({ kinds: ['threat'] });

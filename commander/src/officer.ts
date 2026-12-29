@@ -11,7 +11,7 @@ import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, typ
 import { ASKS_PLAN, demand, GIVES_MISSION, planSchema, planText, planTurns, progress, withoutRefs, type MissionPlan, type PlanReply, type Step, type Task } from './plan';
 import { calls, DEFAULT_SETTINGS, DOCTRINE, knownScenario, personaText, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
-import { buildTurns } from './prompt';
+import { buildTurns, reminders } from './prompt';
 import { asksDrawing, asksPast } from './tactics';
 import { handleCard, namedObjects } from './doctrine';
 import { settled, triageSchema, triageTurns, type Heard } from './triage';
@@ -780,10 +780,16 @@ export class Officer {
     this.record(`${m.senderName} : ${quote(m.body)}`);
   }
 
+  /** « Envoyez Charlie observer le Fort » : un ordre pour une autre unité. Un poste marqué près de celui qui parle n'y répond pas. */
+  private sendsOther(m: Message): boolean {
+    const { state } = this.commander;
+    return !!state && isCommand(m.body) && namedUnit(state, m.body, this.unitOfMember(m.senderMembershipId)) !== null;
+  }
+
   /** « Où je me mets en observation ? » : le code choisit sur le terrain, le marque et dit où c'est. */
   private plotObservation(m: Message): boolean {
     const t = plain(m.body);
-    if (!this.commander.state || !this.ready || !/\b(?:observ\w*|guet|guetter|surveill\w*)\b/.test(t) || !ASKS.test(t)) return false;
+    if (!this.commander.state || !this.ready || !/\b(?:observ\w*|guet|guetter|surveill\w*)\b/.test(t) || !ASKS.test(t) || this.sendsOther(m)) return false;
     const now = Date.now() + this.commander.clockSkew;
     const from = this.positionOf(m.senderMembershipId, now);
     if (!from) return false;
@@ -828,7 +834,7 @@ export class Officer {
   /** « Organise une patrouille » : les points de passage sur la carte. */
   private plotPatrol(m: Message): boolean {
     const t = plain(m.body);
-    if (!this.commander.state || !this.ready || !/\bpatrouill\w*\b|\bpoints? de passage\b/.test(t) || !ASKS.test(t)) return false;
+    if (!this.commander.state || !this.ready || !/\bpatrouill\w*\b|\bpoints? de passage\b/.test(t) || !ASKS.test(t) || this.sendsOther(m)) return false;
     const from = this.positionOf(m.senderMembershipId, Date.now() + this.commander.clockSkew);
     if (!from) return false;
     this.log('received', `${m.senderName} : ${m.body}`);
@@ -1483,7 +1489,13 @@ export class Officer {
       return card || directed(kinds) || (kinds.includes('threat') && !asksDrawing(m.body) && (this.triaged.has(m.id) || namedUnit(state, m.body, unit))) ? [{ m, kinds, ...(card && { card }), unit, report: this.commander.reports.find((r) => r.id === m.id) ?? null, at: this.positionOf(m.senderMembershipId, now) }] : [];
     }).sort((a, b) => urgency(a, state) - urgency(b, state));
     const taken = new Set(list.flatMap((c) => c.unit?.id ?? []));
-    const run = (c: Case, e: Env) => (c.card ? handleCard(c.card.id, c.card.lieu, c, e, around(c, e)) : handle(c, e));
+    const run = (c: Case, e: Env): Handling => {
+      if (!c.card) return handle(c, e);
+      const h = handleCard(c.card.id, c.card.lieu, c, e, around(c, e));
+      // Le briefing donne la réponse : exiger « demandez à l'orga » ou « qui a un indice ? » la ferait refuser.
+      const known = c.card.id === 'regle' || c.card.id === 'enigme' ? reminders(knownScenario(this.settings, Date.now()), [c.m.body], state.profile.callsign ?? state.profile.nickname) : [];
+      return known.length ? { ...h, need: null, text: `VOTRE BRIEFING EN PARLE : ${known.join(' ')} Si la réponse y est, donnez-la d'abord, telle quelle, et n'ajoutez aucune règle. Sinon, suivez ce qui suit.\n${h.text}` } : h;
+    };
     return list.map((c) => ({ c, h: run(c, {
       s: state, now, taken,
       mark: (id) => refs.of('M', id),
@@ -1831,7 +1843,7 @@ export class Officer {
       const mark = mission.target && state.objects.find((o) => o.ownerMembershipId === state.profile.membershipId && o.style.affiliation === 'unknown' && distance(middle(o.geometry), mission.target!) < SAME_REPORT_M);
       reports.push(answerText(mission, answer, m.senderName, m.channel, mark ? refs.of('M', mark.id) : null, this.whereIs(m.senderMembershipId)));
     }
-    for (const m of orderers) reports.push(`${m.senderName} vous donne un ordre : accusez-en réception dans votre "say" en reprenant l'essentiel, et exécutez-le dans la même réponse.`);
+    for (const m of orderers) reports.push(`${m.senderName} vous donne un ordre : accusez-en réception dans votre "say" en reprenant l'essentiel, et exécutez-le dans la même réponse. Un "order" pour chaque unité à qui il donne une tâche. Rien au-delà : ni assaut ni déplacement qu'il n'a pas demandé, sauf l'appui dont son ordre a besoin. Une consigne à faire passer se dit à toute l'équipe, sans déplacer personne.`);
     const sequels = messages.flatMap((m) => this.sequels.get(m.id) ?? []);
     for (const m of messages) this.sequels.delete(m.id);
     reports.push(...cases.map((x) => x.h.text), ...sequels);
@@ -1877,6 +1889,8 @@ export class Officer {
     };
     let settle: () => Promise<void> = () => Promise.resolve();
     let said = false;
+    /** L'ordre d'un joueur est annoncé, mais aucun ordre n'est encore parti pour l'exécuter. */
+    let unkept = false;
     /** null : tout a été refusé. Faux : rien n'est parti, panne. */
     let acted: boolean | null = null;
     try {
@@ -1985,7 +1999,10 @@ export class Officer {
             lostOrder ||= action.type === 'order';
           } else {
             accepted.push(result.plan.text);
-            if (action.type === 'order') ordered.add(unitOf(result.plan));
+            if (action.type === 'order') {
+              ordered.add(unitOf(result.plan));
+              unkept = false;
+            }
             launched ||= action.type === 'perk';
             said ||= action.type === 'say';
             if (action.type === 'say') spoken.push(action.text);
@@ -2031,7 +2048,8 @@ export class Officer {
         if (refusals.length < reply.actions.length) {
           if (moved.length) this.last = current;
           // Un ordre refusé parmi d'autres laisserait la manœuvre sans son assaut : il est redemandé, une fois.
-          if (!lostOrder || (!ordered.size && !calm)) return;
+          unkept ||= lostOrder && !ordered.size && orderers.some((m) => !asksPast(m.body));
+          if (!lostOrder || (!ordered.size && !calm && !unkept)) return;
           partial = true;
           turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}\nCes ordres sont refusés :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRedonnez seulement les ordres refusés, corrigés d'après la raison. Si l'un d'eux n'est plus utile, "none".` });
           continue;
@@ -2050,6 +2068,8 @@ export class Officer {
     } finally {
       // Qui donne un ordre sait toujours qu'il est reçu, même si le modèle a agi sans le dire.
       if (acted !== false && !said && !mine.signal.aborted) for (const m of orderers) this.confirm(m, !acted ? 'je ne peux pas l\'exécuter tel quel. Précisez l\'unité et le lieu' : this.autonomous ? 'c\'est lancé' : 'je m\'en occupe');
+      // Il vient de dire « Bravo part au nord », et rien n'est parti : il le corrige lui-même.
+      if (said && unkept && !mine.signal.aborted) for (const m of orderers) this.confirm(m, 'correction, l\'ordre n\'est pas parti. Précisez l\'unité et le lieu');
       if (this.thinking === mine) {
         this.thinking = null;
         this.commander.focus(null);

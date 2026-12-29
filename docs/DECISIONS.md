@@ -2527,3 +2527,18 @@ Demande du propriétaire. Complète D79 ; BSM écrit le type d'obus et sa zone d
 - Zones actives seulement en jeu : une pause les suspend et remet les compteurs à zéro. « Effacer tous les tirs » dans BSM les arrête.
 - La zone est montrée à tous dès l'impact, avec sa couleur (IEM bleu, toxique vert), sinon personne ne pourrait l'éviter.
 - Position vieille de plus d'une minute : le joueur n'est pas compté (toxique). Compteurs en mémoire : un redémarrage du serveur les remet à zéro.
+
+## D172 — Commandant IA : Qwen 3.8 conseillé, et trois réponses du code corrigées
+
+Demande du propriétaire : un commandant plus juste, gratuit et local. Trois modèles comparés sur les mêmes messages et la même partie simulée.
+
+- Réponses justes, relues à la main : `gemma4:26b-a4b-it-qat` 18 sur 42, `qwen3.8:27b-q4_K_M` 30 sur 42, `gemma4:31b-it-qat` 27 sur 39. Délai médian : 10, 41 et 38 s, un jeu tournant sur la même carte.
+- Qwen 3.8 devient le modèle conseillé à partir de 22 Go. Gemma 31B écarté : il refuse des ordres normaux, et reste bloqué quand la carte est pleine.
+- Les plans de mission n'ont pas départagé les modèles (quatre essais chacun).
+- « Envoyez Charlie observer le Fort » : le code marquait un poste pour celui qui parle. Un ordre qui nomme une autre unité va maintenant à l'IA ; de même pour une patrouille.
+- « Dites à tout le monde : silence radio » n'est plus pris pour l'annonce d'une unité qui se tait, à laquelle le code répond « Reçu ».
+- Question dont le briefing parle (règle, code, mot de passe) : la réponse de l'IA n'est plus refusée faute de « demandez à l'orga » ou de « qui a un indice ? ».
+- « Repliez Alpha sur la Base » adressé au commandant n'est plus pris pour une unité qui change le plan seule, à qui le code répondait « négatif ». « On se replie » l'est toujours.
+- « Dites… » et « faites… » sont des ordres. Le commandant n'ajoute rien à un ordre reçu, sauf l'appui dont il a besoin.
+- Ordre annoncé (« Bravo part au nord ») mais refusé par les contrôles : il est redemandé une fois ; refusé encore, le commandant dit qu'il n'est pas parti.
+- Limites vues avec Qwen 3.8 : 32 à 48 s par réponse et 87 s par plan ; il peut se tromper de côté (« au nord » avec un lieu au sud) et un plan a ignoré une consigne du briefing.

@@ -37,7 +37,7 @@ export class BrainError extends Error {}
 /** Modèle conseillé selon la mémoire de la carte graphique (noms vérifiés dans la bibliothèque Ollama). */
 export function suggestModel(gpuGb: number | null): string {
   if (gpuGb === null) return 'qwen3.5:4b';
-  if (gpuGb >= 22) return 'gemma4:26b-a4b-it-qat';
+  if (gpuGb >= 22) return 'qwen3.8:27b-q4_K_M';
   if (gpuGb >= 15) return 'gpt-oss:20b';
   return gpuGb >= 11 ? 'gemma4:12b' : 'qwen3.5:4b';
 }
