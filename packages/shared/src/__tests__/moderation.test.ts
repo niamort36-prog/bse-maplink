@@ -12,6 +12,10 @@ describe('filtre des mots injurieux (D108)', () => {
     expect(cleanText(ok)).toBe(ok);
     expect(hasBannedWord(ok)).toBe(false);
   });
+  it('laisse « retard », mot français courant, et masque toujours les insultes', () => {
+    expect(cleanText('on est en retard')).toBe('on est en retard');
+    expect(cleanText('on est en retard, connard')).toBe('on est en retard, c******');
+  });
   it('un signalement exige un motif connu', () => {
     expect(createReportSchema.safeParse({ kind: 'message', targetId: crypto.randomUUID(), reason: 'harassment' }).success).toBe(true);
     expect(createReportSchema.safeParse({ kind: 'message', targetId: crypto.randomUUID(), reason: 'nope' }).success).toBe(false);

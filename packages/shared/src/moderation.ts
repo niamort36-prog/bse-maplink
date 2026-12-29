@@ -17,7 +17,7 @@ const BANNED = [
   'fdp', 'batard', 'trouduc', 'pouffiasse', 'grognasse', 'mongol', 'triso', 'attarde', 'chintok', 'bamboula',
   // anglais
   'fuck', 'fucker', 'fucking', 'motherfucker', 'shit', 'bitch', 'cunt', 'asshole', 'dick', 'pussy', 'whore', 'slut',
-  'faggot', 'fag', 'nigger', 'nigga', 'retard', 'kike', 'chink', 'spic', 'tranny', 'bastard',
+  'faggot', 'fag', 'nigger', 'nigga', 'kike', 'chink', 'spic', 'tranny', 'bastard',
 ];
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
