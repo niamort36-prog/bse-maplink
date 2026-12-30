@@ -1,6 +1,6 @@
 import { gridCellAt, gridLayout, type LiveMember, type LiveUnit, type MapObject, type PlayerStatus, type Zone } from '@bse/shared';
 import { anchorOf, bearing, distance, type LonLat } from '@web/objects/geometry';
-import { ownUnit, fatigueText, kindOf, menOf, specialists, strength } from './forces';
+import { ownUnit, fatigueText, kindOf, menOf, specialists, squadText, strength } from './forces';
 import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
@@ -234,7 +234,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
       places.set(ref, where.p);
       if (own.length) unitSpots.push({ ref, name: u.name, p: where.p });
     }
-    return [head, ...total, own.length ? `${teams.length ? 'en propre : ' : ''}${headcount(own)}` : 'aucun homme en propre', specialists(own), fatigueText(s, u.id), where.text].filter(Boolean).join(', ');
+    return [head, ...total, own.length ? `${teams.length ? 'en propre : ' : ''}${headcount(own)}` : 'aucun homme en propre', specialists(own), squadText(s, u.id), fatigueText(s, u.id), where.text].filter(Boolean).join(', ');
   };
 
   const section = (title: string, list: readonly string[], empty: string) => lines.push('', `${title} :`, ...(list.length ? list : [empty]));

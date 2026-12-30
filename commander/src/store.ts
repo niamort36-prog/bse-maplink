@@ -7,6 +7,7 @@ import type { MissionPlan } from './plan';
 import type { Persona, Settings } from './profile';
 import type { Side } from './protocol';
 import type { NightGear } from './sky';
+import type { Squad } from './squads';
 
 /** Session d'un bot : de quoi revenir dans la partie après un redémarrage. */
 export interface SavedSession {
@@ -24,6 +25,8 @@ export interface SavedSession {
   standing?: Standing[];
   /** Matériel de nuit annoncé par les joueurs, par unité. */
   night?: NightGear;
+  /** Rapport de chaque squad, par unité. */
+  squads?: Record<string, Squad>;
 }
 export interface Saved {
   api?: string;

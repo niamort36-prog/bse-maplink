@@ -95,8 +95,8 @@ export function sorted(id: string, lieu: string | null): Sorted {
 /** « On met le drone en l'air ? », « lancez l'interception radio » : c'est le nôtre, pas une menace. */
 const OUR_DRONE = /\b(?:notre|mon) drone\b/;
 const PERK_LIKE: readonly Kind[] = ['drone', 'jam', 'intrusion'];
-/** « Combien d'ennemis tiennent le Fort ? » demande un effectif, pas la distance des nôtres. */
-const HOW_MANY = /\bcombien (?:d (?:ennemis?|adversaires?|hostiles?|opfor)|sont ils|ils sont|y a t il d (?:ennemis?|adversaires?))\b/;
+/** « Combien d'ennemis tiennent le Fort ? », « on est combien ? » : un effectif, pas la distance des nôtres. */
+const HOW_MANY = /\b(?:on est|nous sommes) combien\b|\bcombien (?:d (?:ennemis?|adversaires?|hostiles?|opfor)|d hommes|sommes nous|on est|sont ils|ils sont|y a t il d (?:ennemis?|adversaires?))\b/;
 /** « Dites à tout le monde : silence radio » : une consigne à faire passer, « Reçu » ne la transmet à personne. */
 const RELAY = /\b(?:dites|dis|annonce[rz]?|transmet\w*|relaye[rz]?|ordonne[rz]?|prevene[rz]|previens|fai(?:s|tes|re) passer|passez|imposez|tout le monde|(?:a|pour) tous|toutes les unites)\b/;
 /** « Commandant, j'ai rien à faire » : il attend un ordre, ce n'est pas du bavardage. */

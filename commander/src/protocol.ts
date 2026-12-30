@@ -1,3 +1,4 @@
+import type { Squads } from './squads';
 import type { Standing } from './standing';
 import type { Flag, LiveSnapshot, MapObject, Message, Order, PlayerProfile, RevealedMember, Zone } from '@bse/shared';
 import type { LonLat } from '@web/objects/geometry';
@@ -35,6 +36,8 @@ export interface CampState {
   sky?: Sky | null;
   /** Matériel de nuit annoncé, par unité. */
   night?: NightGear;
+  /** Rapport de chaque squad : son vrai effectif, au-delà de ceux qui ont l'application. */
+  squads?: Squads;
   /** Ordres reçus, encore valables. */
   standing?: readonly Standing[];
 }

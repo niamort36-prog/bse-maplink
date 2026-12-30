@@ -177,7 +177,7 @@ export class Commander {
     const { refs, ground, limits } = this;
     const at = now + this.skew;
     const { usePerks } = this.settings;
-    const state = this.state && { ...this.state, mode: this.state.mode && { ...this.state.mode, perks: usePerks ? this.state.mode.perks : (this.state.mode.perks && { grants: [], activations: this.state.mode.perks.activations }) }, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])), reports: this.reports, standing: this.store.data.sessions[this.side]?.standing ?? [], sky: this.weather?.sky(at) ?? null, night: this.store.data.sessions[this.side]?.night ?? {} };
+    const state = this.state && { ...this.state, mode: this.state.mode && { ...this.state.mode, perks: usePerks ? this.state.mode.perks : (this.state.mode.perks && { grants: [], activations: this.state.mode.perks.activations }) }, fatigue: Object.fromEntries([...this.efforts].map(([id, e]) => [id, percent(e, at)])), reports: this.reports, standing: this.store.data.sessions[this.side]?.standing ?? [], sky: this.weather?.sky(at) ?? null, night: this.store.data.sessions[this.side]?.night ?? {}, squads: this.store.data.sessions[this.side]?.squads ?? {} };
     if (!state) return { state, limits, refs, summary: '', places: new Map(), terrain: { places: [], positions: [], asked: [], twins: new Map() }, ground };
     const words = emergencyWords(this.store.data);
     const style = (this.store.data.settings?.[this.side] ?? DEFAULT_SETTINGS).persona.style;

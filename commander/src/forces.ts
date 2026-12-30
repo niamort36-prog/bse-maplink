@@ -44,6 +44,23 @@ export function menOf(s: CampState, unitId: string): LiveMember[] {
   return (s.live?.members ?? []).filter((m) => m.membershipId !== s.profile.membershipId && !chiefs.has(m.membershipId) && !m.marshal && m.unitId !== null && isInSubtree(units, unitId, m.unitId));
 }
 
+/** Hommes annoncés par la squad qui n'ont pas l'application, avec ceux de ses équipes. */
+export function extraOf(s: CampState, unitId: string): number {
+  if (ownUnit(s, unitId)) return 0;
+  const told = s.squads?.[unitId]?.count;
+  const below = (s.live?.units ?? []).filter((u) => u.parentId === unitId).reduce((n, u) => n + extraOf(s, u.id), 0);
+  return Math.max(0, below, told === undefined ? 0 : told - menOf(s, unitId).length);
+}
+/** « effectif annoncé 8, dont 7 sans l'application », ou rien. */
+export function squadText(s: CampState, unitId: string): string {
+  const q = s.squads?.[unitId];
+  if (q?.count === undefined) return '';
+  const extra = extraOf(s, unitId);
+  return `EFFECTIF RÉEL annoncé par ${q.by} : ${q.count}${extra ? `, dont ${extra} sans l'application, avec lui sur le terrain` : ''}, rapport « ${q.text} »`;
+}
+/** Hommes en jeu : ceux de l'application, plus ceux qu'elle ne montre pas. */
+const fitOf = (s: CampState, unitId: string) => menOf(s, unitId).filter((m) => m.status === 'alive').length + extraOf(s, unitId);
+
 /** La section de commandement : l'unité du commandant IA, où aucun joueur n'est directement. Ses équipes sont en dessous. */
 export function ownUnit(s: CampState, unitId: string): boolean {
   const members = s.live?.members ?? [];
@@ -91,7 +108,7 @@ const FRESHER = 25;
 export function reliefs(s: CampState, now = Date.now(), asked: readonly string[] = []): Array<{ unit: LiveUnit; text: string }> {
   const own = maneuverUnits(s, now, asked);
   const level = (u: LiveUnit) => fatigueOf(s, u.id) ?? 0;
-  const free = own.filter((u) => fatigueOf(s, u.id) !== null && menOf(s, u.id).filter((m) => m.status === 'alive').length > FEW);
+  const free = own.filter((u) => fatigueOf(s, u.id) !== null && fitOf(s, u.id) > FEW);
   const used = new Set<string>();
   return own
     .filter((u) => level(u) >= TIRED)
@@ -140,10 +157,11 @@ export function employment(s: CampState, now = Date.now(), asked: readonly strin
       const men = menOf(s, u.id).filter((m) => whole || m.unitId === u.id);
       if (!men.length) return [];
       const fit = men.filter((m) => m.status === 'alive');
-      if (!fit.length) return !whole ? [] : [`${u.name} : personne en jeu, ne comptez pas dessus`];
+      const extra = whole ? extraOf(s, u.id) : 0;
+      if (!fit.length && !extra) return !whole ? [] : [`${u.name} : personne en jeu, ne comptez pas dessus`];
       const roles = type ? [] : [...new Set(fit.map((m) => m.individualRole))].flatMap((r) => ROLE_USE[r] ?? []);
-      const few = main.has(u.id) && !SUPPORT.has(u.symbol) && fit.length <= FEW ? [`${fit.length} homme${fit.length > 1 ? 's' : ''} en jeu seulement : pas d'assaut seule`] : [];
-      const all = [...(type ? [type] : []), ...roles, ...few];
+      const few = main.has(u.id) && !SUPPORT.has(u.symbol) && fit.length + extra <= FEW ? [`${fit.length + extra} homme${fit.length + extra > 1 ? 's' : ''} en jeu seulement : pas d'assaut seule`] : [];
+      const all = [...(type ? [type] : []), ...roles, ...few, ...(extra ? [`${fit.length + extra} hommes en tout, un ordre à un seul téléphone vaut pour tous`] : [])];
       return all.length ? [`${u.name}${type ? ` (${UNIT_TYPE[u.symbol]})` : ''} : ${all.join(' ; ')}`] : [];
     });
   return [...reliefs(s, now, asked).map((r) => r.text), ...tiredElsewhere(s, main, now, asked), ...pairs, ...each].slice(0, MAX_LINES);
@@ -164,7 +182,9 @@ export function strength(s: CampState, now = Date.now()): string {
     const n = men.filter((m) => m.unitId === u.id && m.status === 'alive').length;
     return n ? [`${u.name} (${n})`] : [];
   });
-  const list = (us: readonly LiveUnit[]) => us.map((u) => `${u.name} (${menOf(s, u.id).filter((m) => m.status === 'alive').length})`).join(', ');
+  const list = (us: readonly LiveUnit[]) => us.map((u) => `${u.name} (${fitOf(s, u.id)})`).join(', ');
   const theirs = (s.live?.units ?? []).filter((u) => ownerText(s, u.id) && men.some((m) => m.unitId === u.id));
-  return `Total sans vous : ${men.filter((m) => m.status === 'alive').length} hommes en jeu sur ${men.length}. À manœuvrer, avec leurs hommes en jeu : ${list(main) || 'aucune'}.${heads.length ? ` Hors de leurs équipes : ${heads.join(', ')}.` : ''}${manned.length ? ` Soutien : ${list(manned)}.` : ''}${theirs.length ? ` Pas à vous : ${list(theirs)}.` : ''}`;
+  const units = s.live?.units ?? [];
+  const extra = units.filter((u) => !units.some((x) => x.id === u.parentId) || ownUnit(s, u.parentId!)).reduce((n, u) => n + extraOf(s, u.id), 0);
+  return `Total sans vous : ${men.filter((m) => m.status === 'alive').length + extra} hommes en jeu sur ${men.length + extra}${extra ? `, dont ${extra} sans l'application` : ''}. À manœuvrer, avec leurs hommes en jeu : ${list(main) || 'aucune'}.${heads.length ? ` Hors de leurs équipes : ${heads.join(', ')}.` : ''}${manned.length ? ` Soutien : ${list(manned)}.` : ''}${theirs.length ? ` Pas à vous : ${list(theirs)}.` : ''}`;
 }

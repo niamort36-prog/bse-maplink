@@ -61,6 +61,8 @@ describe('tri corrigé par le code', () => {
   });
   it('« combien d\'ennemis » n\'est pas une mesure ; un perk demandé n\'est pas une intrusion', () => {
     expect(via('mesure', 'Vautour, combien d\'ennemis tiennent le Fort ?')).toEqual({ other: true });
+    expect(via('mesure', 'Vautour, on est combien en tout ?')).toEqual({ other: true });
+    expect(via('mesure', 'Vautour, on est à combien du Moulin ?')).toEqual({ card: 'mesure', lieu: null });
     expect(via('mesure', 'Vautour, Bravo est à combien de mètres ?')).toEqual({ card: 'mesure', lieu: null });
     expect(via('intrusion', 'Vautour, lancez l\'interception radio')).toEqual({ other: true });
     expect(via('intrusion', 'Vautour, une voix inconnue demande notre position')).toEqual({ kinds: ['intrusion'] });

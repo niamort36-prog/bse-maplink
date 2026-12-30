@@ -1050,6 +1050,29 @@ describe('repères d\'observation et de patrouille', () => {
     expect(labels).toEqual(expect.arrayContaining(['Patrouille 1', 'Patrouille 2', 'Circuit de patrouille']));
   });
 
+  it('demande son effectif à chaque squad, en privé, et à chaque nouvelle ; la réponse compte', async () => {
+    const live = state().live!;
+    const one = live.members.filter((m) => m.nickname === 'Joueur1').map((m) => ({ ...m, position: { ...m.position!, recordedAt: now() } }));
+    fake.teams.blue.live = { ...live, members: one };
+    camps = new Camps(store, brain, fake.base, () => {}, { groupMs: 30, restMs: 0, retryMs: 5, watchMs: 20, haste: 1, squadMs: 0 }, null, 25);
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+    const dms = () => sent('blue', 'messages').filter((m) => m.channel === 'dm');
+    await until(() => expect(dms()).toHaveLength(1));
+    expect(dms()[0]).toMatchObject({ recipientMembershipId: one[0]!.membershipId, body: expect.stringContaining('combien êtes-vous en tout') });
+    const n = prompts.length;
+    tell('blue', '8 en tout, 1 medic, munitions pleines', { channel: 'dm', senderMembershipId: one[0]!.membershipId });
+    await until(() => expect(String(dms().at(-1)!.body)).toContain('bien reçu : Alpha, 8 en tout'));
+    expect(prompts).toHaveLength(n);
+    expect(camps.all.A.view().summary).toContain('EFFECTIF RÉEL annoncé par Joueur1 : 8, dont 7 sans l\'application');
+    // Une squad créée en cours de partie, avec un joueur : interrogée elle aussi, et elle seule.
+    const extra = { ...one[0]!, membershipId: uuid(177), nickname: 'Nouveau', unitId: uuid(77) };
+    fake.io.to('blue').emit('snapshot', { ...camps.all.A.view().state!.live!, units: [...live.units, { ...live.units[0]!, id: uuid(77), name: 'Delta', parentId: null, leaderMembershipId: null }], members: [...one, extra] });
+    await until(() => expect(dms().filter((m) => String(m.body).includes('rapport de Delta'))).toHaveLength(1));
+    await pause(150);
+    expect(dms()).toHaveLength(3);
+  });
+
   /** Vu en jeu le 30/12 : T36, seul et dans aucune unité, n'a reçu ni ordre ni marqueur. */
   const alone = async () => {
     const live = state().live!;

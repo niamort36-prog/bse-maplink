@@ -25,9 +25,10 @@ import { askedPerk, brProblem, contactEye, flagGuard, flagIssue, hasPerks, howTo
 import { geometry } from './radio';
 import { checked, sheetSchema, sheetTurns, symbolFor, type Known } from './sheet';
 import { instructions, countOf, readReport, reportName, scout, symbolOf, type Report } from './reports';
-import { isShared, orderProblem, peers } from './sharing';
+import { isShared, orderProblem, ownerText, peers } from './sharing';
+import { askSquad, readCount, SQUAD_ANSWER_MS, SQUAD_REMIND_MS, type Squad } from './squads';
 import { asksGear, bulletins, gearOf, gearReply, readGear, skyAdvice, sunProblem } from './sky';
-import { middle, quote, type Refs } from './summary';
+import { middle, nameOf, quote, type Refs } from './summary';
 import type { Alert, CampState, CampView, Entry, Plan, Proposal, Side } from './protocol';
 import { emergencyWords, type Store } from './store';
 import type { Ground } from './terrain/ground';
@@ -42,6 +43,8 @@ export interface Pace {
   watchMs: number;
   /** Divise le temps entre deux initiatives et entre deux points (essais). */
   haste: number;
+  /** Le temps qu'une squad se remplisse et nomme son chef, avant de lui demander son rapport. */
+  squadMs?: number;
 }
 export const PACE: Pace = { groupMs: 2_000, restMs: 5_000, retryMs: 1_500, watchMs: 10_000, haste: 1 };
 /** Une étape du plan à trois unités en prend onze : il doit en rester pour répondre. */
@@ -154,6 +157,8 @@ export class Officer {
   /** Annonces de météo faites, et dernière question sur le matériel de nuit. */
   private announced = new Map<string, number>();
   private gearAskedAt = 0;
+  /** Depuis quand chaque squad a un joueur : on lui laisse le temps de se former. */
+  private readonly formed = new Map<string, number>();
   /** Unités envoyées voir quelque chose, dont il attend le compte rendu. */
   private missions: Mission[] = [];
   /** Ordres de ce genre pas encore partis (ils attendent peut-être un clic), par identifiant. */
@@ -394,6 +399,7 @@ export class Officer {
     this.tired.clear();
     this.announced.clear();
     this.gearAskedAt = 0;
+    this.formed.clear();
     this.commander.reports = [];
     this.missions = [];
     this.recorded.clear();
@@ -413,6 +419,7 @@ export class Officer {
       delete d.sessions[this.side]?.chronicle;
       delete d.sessions[this.side]?.plan;
       delete d.sessions[this.side]?.night;
+      delete d.sessions[this.side]?.squads;
     });
   }
 
@@ -560,6 +567,7 @@ export class Officer {
       this.heardAt = Date.now();
       if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m) || this.plotObservation(m) || this.plotPatrol(m) || this.plotGoal(m))) continue;
       if (talk && this.settings.contactSheet) void this.readSheet(m).catch((err: unknown) => (err instanceof BrainError ? undefined : console.error(err)));
+      if (talk && this.hearSquad(m)) continue;
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
       const commanded = !geared && (called || m.senderMembershipId === null) && !this.kindsOf(m).length && isCommand(m.body);
@@ -1270,6 +1278,63 @@ export class Officer {
     return { reply: asked && !m.body.includes('?') ? gearReply(m.senderName, unit.name, gear, m.body) : null };
   }
 
+  private saveSquad(unitId: string, patch: Partial<Squad>): void {
+    this.store.update((d) => {
+      const s = d.sessions[this.side];
+      if (s) s.squads = { ...s.squads, [unitId]: { askedAt: 0, asks: 0, ...s.squads?.[unitId], ...patch } };
+    });
+  }
+
+  /**
+   * Au début, puis à chaque nouvelle squad : son vrai effectif, demandé à son chef. MapLink ne laisse écrire que dans le
+   * canal de sa propre unité : la demande passe donc en privé. Un rappel, puis on n'insiste pas.
+   */
+  private async askSquads(): Promise<void> {
+    const { state, ...ctx } = this.commander.situation();
+    if (!state) return;
+    const now = Date.now();
+    for (const u of state.live?.units ?? []) {
+      const men = menOf(state, u.id).filter((x) => x.unitId === u.id && x.status !== 'out');
+      if (!men.length || ownerText(state, u.id)) {
+        this.formed.delete(u.id);
+        continue;
+      }
+      if (!this.formed.has(u.id)) this.formed.set(u.id, now);
+      if (now - this.formed.get(u.id)! < (this.pace.squadMs ?? 20_000)) continue;
+      const q = state.squads?.[u.id];
+      if (q && (q.count !== undefined || q.asks > 1 || (now - q.askedAt) * this.pace.haste < SQUAD_REMIND_MS)) continue;
+      const man = men.find((x) => x.membershipId === u.leaderMembershipId) ?? men.find((x) => x.online) ?? men[0]!;
+      this.saveSquad(u.id, { askedAt: now, asks: (q?.asks ?? 0) + 1 });
+      const said = planAction({ type: 'say', channel: 'dm', to: nameOf(man), text: askSquad(nameOf(man), u.name, !!q) }, { ...ctx, state });
+      // Texte du code, sans décision de jeu : pas de clic à attendre.
+      if ('plan' in said) await this.send(said.plan);
+      else this.log('refused', `Rapport de ${u.name} : ${said.refused}`);
+    }
+  }
+
+  /** Note l'effectif qu'un joueur donne pour sa squad. Vrai : le message ne disait que cela, le code a répondu. */
+  private hearSquad(m: Message): boolean {
+    const { state } = this.commander;
+    const unit = this.unitOfMember(m.senderMembershipId);
+    if (!state || !unit) return false;
+    const q = this.store.data.sessions[this.side]?.squads?.[unit.id];
+    const asked = !!q && q.count === undefined && Date.now() - q.askedAt < SQUAD_ANSWER_MS;
+    const count = readCount(m.body, asked);
+    const mixed = m.body.includes('?') || this.kindsOf(m).some((k) => k !== 'ammo') || isCommand(m.body);
+    if (count === null) {
+      // Il répond, mais sans le nombre : l'IA le lui redemande.
+      if (asked && m.channel === 'dm' && !mixed) this.sequels.set(m.id, `Vous attendiez de ${m.senderName} l'effectif total de ${unit.name}, avec ceux qui n'ont pas l'application : s'il ne le donne pas, redemandez-le en une phrase.`);
+      return false;
+    }
+    this.saveSquad(unit.id, { count, text: m.body.slice(0, 200), by: m.senderName });
+    this.record(`Effectif de ${unit.name}, par ${m.senderName} : ${quote(m.body)}`, `squad:${unit.id}`);
+    if (mixed || !(asked || m.channel === 'dm') || !this.ready) return false;
+    this.hearGear(m);
+    this.log('received', `${m.senderName} : ${m.body}`);
+    this.reply(m, `${m.senderName}, bien reçu : ${unit.name}, ${count} en tout. Prévenez-moi si l'effectif change.`);
+    return true;
+  }
+
   /** Nuit qui tombe, orage, froid… : dit une fois à l'équipe, en un seul message, sans attendre l'IA. */
   private async announce(): Promise<void> {
     const { state, ...ctx } = this.commander.situation();
@@ -1756,6 +1821,7 @@ export class Officer {
     this.quickPerks();
     this.followMissions(state, serverNow);
     void this.announce();
+    void this.askSquads();
     for (const { unit, text } of reliefs(this.commander.situation().state!, serverNow)) {
       if (this.tired.has(unit.id)) continue;
       this.tired.add(unit.id);

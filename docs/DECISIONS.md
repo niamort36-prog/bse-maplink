@@ -2562,3 +2562,13 @@ Vu en jeu : un joueur rattaché à aucune unité demandait une zone à fouiller.
 - « Marquez la carte », « aucun marqueur » : le code remet le lieu du dernier ordre, avec distance et azimut. Sans ordre récent, l'IA choisit le lieu.
 - Marqueur annoncé mais absent : redemandé une fois, puis le commandant se corrige. De même, un lieu donné de vive voix sans ordre est redemandé en ordre.
 - Seul avec le commandant, un joueur lui parle dès qu'il pose une question. « Commandant j'ai rien à faire », sans virgule, est un appel et attend un ordre.
+
+## D175 — Commandant IA : rapport de chaque squad
+
+Demande du propriétaire : souvent, un seul joueur tient l'application pour huit sur le terrain. L'IA croyait à une équipe d'un homme et ne l'envoyait pas à l'assaut.
+
+- 20 s après l'arrivée d'un joueur dans une squad, au début comme pour toute squad créée ensuite, le code demande à son chef (sinon à un joueur connecté) l'effectif total, les rôles, les munitions et la radio. Un rappel après 5 min, puis il n'insiste pas.
+- Par message privé : MapLink ne laisse écrire et lire que dans le canal de sa propre unité, et le serveur n'est pas modifié.
+- Réponse lue par le code, en privé ou dans « Équipe » : « 8 en tout, 1 medic », « on est six », « on n'est plus que 5 » plus tard. Sans nombre, l'IA le redemande.
+- L'effectif annoncé compte dans le total, l'emploi des unités et les relèves. Le rapport est donné mot pour mot à l'IA.
+- Limites : une squad sans joueur sur l'application ne peut pas être interrogée ; les touchés sans application ne sont connus que si on les annonce.
