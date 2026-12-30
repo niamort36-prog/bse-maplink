@@ -55,6 +55,12 @@ describe('tri', () => {
 
 describe('tri corrigé par le code', () => {
   const via = (id: string, body: string, called = true) => settled([{ n: 1, lieu: null, id }], 1, body, called, state());
+  it('« combien d\'ennemis » n\'est pas une mesure ; un perk demandé n\'est pas une intrusion', () => {
+    expect(via('mesure', 'Vautour, combien d\'ennemis tiennent le Fort ?')).toEqual({ other: true });
+    expect(via('mesure', 'Vautour, Bravo est à combien de mètres ?')).toEqual({ card: 'mesure', lieu: null });
+    expect(via('intrusion', 'Vautour, lancez l\'interception radio')).toEqual({ other: true });
+    expect(via('intrusion', 'Vautour, une voix inconnue demande notre position')).toEqual({ kinds: ['intrusion'] });
+  });
   it('un ordre demandé au commandant n\'est pas une unité qui change le plan seule', () => {
     expect(via('initiative', 'Vautour, repliez Alpha sur la Base')).toEqual({ other: true });
     for (const t of ['Vautour, on se replie sur la Base', 'Vautour, on fonce, couvrez-nous']) expect(via('initiative', t), t).toEqual({ card: 'initiative', lieu: null });

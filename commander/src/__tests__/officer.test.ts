@@ -1081,6 +1081,25 @@ describe('repères d\'observation et de patrouille', () => {
     expect(sent('blue', 'orders')).toHaveLength(1);
   });
 
+  it('un mouvement annoncé sans aucun ordre est redemandé, pas un refus', async () => {
+    await here();
+    replies = [say('Alpha attaque la colline.'), JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'Alpha', text: 'Tenez la colline.', place: { ref: 'U1', bearingDeg: null, distanceM: null } }] })];
+    tell('blue', 'Faucon, attaquez la colline avec Alpha');
+    await until(() => expect(sent('blue', 'orders')).toHaveLength(1));
+    const n = prompts.length;
+    replies = [say('Négatif, la colline est interdite.')];
+    tell('blue', 'Faucon, attaquez la colline avec Alpha');
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('Négatif'));
+    await pause(150);
+    expect(prompts).toHaveLength(n + 1);
+  });
+
+  it('un perk demandé mais pas accordé : l\'IA lit pourquoi', async () => {
+    await here();
+    tell('blue', 'Faucon, lancez l\'interception radio');
+    await until(() => expect(JSON.stringify(prompts.at(-1))).toContain('interception radio, est INDISPONIBLE : perk non accordé'));
+  });
+
   it('« envoyez Charlie observer » est un ordre pour Charlie, pas un poste pour celui qui parle', async () => {
     await here();
     const live = fake.teams.blue.live!;

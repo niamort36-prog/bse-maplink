@@ -20,8 +20,8 @@ import { plain } from './emergency';
 import { TIRED } from './fatigue';
 import { employment, fatigueOf, maneuverUnits, menOf, reliefs } from './forces';
 import { answerText, asksReport, busy, isRecon, isThere, MAX_NUDGES, MISSION_MS, missionOf, nudge, nudgeFallback, nudgeText, readAnswer, replaced, waitingText, type Answer, type Mission, type Nudge } from './missions';
-import { asMessage, changesPlan, isCommand, keepStanding } from './standing';
-import { brProblem, contactEye, flagGuard, flagIssue, hasPerks, howTo, perkProblem, reached, setback, targetOf, targetProblem } from './mode';
+import { asMessage, changesPlan, isCommand, keepStanding, movesUnits } from './standing';
+import { askedPerk, brProblem, contactEye, flagGuard, flagIssue, hasPerks, howTo, PERK_NAME, perkProblem, reached, setback, targetOf, targetProblem } from './mode';
 import { geometry } from './radio';
 import { checked, sheetSchema, sheetTurns, symbolFor, type Known } from './sheet';
 import { instructions, countOf, readReport, reportName, scout, symbolOf, type Report } from './reports';
@@ -97,6 +97,8 @@ const PATROL_FRESH_MS = 10 * 60_000;
 const ASKS = /\b(?:marqu\w*|donn\w*|indiqu\w*|propos\w*|montr\w*|trouv\w*|plac(?:e|es|er|ez)|organis\w*|prepar\w*|trac\w*|besoin|demand\w*|peux|peut|pouvez|fais|faites|lance\w*)\b|\bou (?:je |on |nous |me |se |dois|doit|devons|puis)/;
 const BEARINGS: Array<[RegExp, number]> = [[/\bnord est\b/, 45], [/\bsud est\b/, 135], [/\bsud ouest\b/, 225], [/\bnord ouest\b/, 315], [/\b(?:au|vers le) nord\b/, 0], [/\b(?:a l|vers l) ?est\b/, 90], [/\b(?:au|vers le) sud\b/, 180], [/\b(?:a l|vers l) ?ouest\b/, 270]];
 const ATTACK = /\b(?:assaut|attaquez|contre attaquez|debordez|enveloppez|emparez vous|percez|donnez l assaut|prenez (?:le|la|l|les) (?!position|garde|contact|liaison|releve|temps|commandement|relais))\b/;
+/** Il refuse l'ordre : aucun mouvement n'est attendu. */
+const DENIES = /\b(?:negatif|refus\w*|impossible|interdite?s?|verrouille\w*|ne (?:peux|peut|pouvons) pas)\b/;
 const MAX_NOTES = 12;
 /** Derniers messages du salon Discord gardés en mémoire, jamais sur le disque. */
 const MAX_ROOM = 10;
@@ -1844,6 +1846,11 @@ export class Officer {
       reports.push(answerText(mission, answer, m.senderName, m.channel, mark ? refs.of('M', mark.id) : null, this.whereIs(m.senderMembershipId)));
     }
     for (const m of orderers) reports.push(`${m.senderName} vous donne un ordre : accusez-en réception dans votre "say" en reprenant l'essentiel, et exécutez-le dans la même réponse. Un "order" pour chaque unité à qui il donne une tâche. Rien au-delà : ni assaut ni déplacement qu'il n'a pas demandé, sauf l'appui dont son ordre a besoin. Une consigne à faire passer se dit à toute l'équipe, sans déplacer personne.`);
+    for (const m of orderers) {
+      const id = askedPerk(m.body);
+      const problem = id && (this.settings.usePerks ? perkProblem(state, id, serverNow) : 'votre réglage vous interdit les perks');
+      if (problem) reports.push(`Le perk demandé, ${PERK_NAME[id]}, est INDISPONIBLE : ${problem}. Dites-le avec cette raison ; ne l'annoncez pas comme lancé.`);
+    }
     const sequels = messages.flatMap((m) => this.sequels.get(m.id) ?? []);
     for (const m of messages) this.sequels.delete(m.id);
     reports.push(...cases.map((x) => x.h.text), ...sequels);
@@ -2049,9 +2056,13 @@ export class Officer {
           if (moved.length) this.last = current;
           // Un ordre refusé parmi d'autres laisserait la manœuvre sans son assaut : il est redemandé, une fois.
           unkept ||= lostOrder && !ordered.size && orderers.some((m) => !asksPast(m.body));
-          if (!lostOrder || (!ordered.size && !calm && !unkept)) return;
+          // « Bravo et Charlie attaquent », sans aucun "order" : personne ne bouge.
+          // shortcut: ne voit pas l'unité oubliée quand une autre a eu son ordre ; à compter unité par unité si cela arrive en jeu.
+          const forgot = !lostOrder && said && !ordered.size && !spoken.some((t) => DENIES.test(plain(t))) && orderers.some((m) => movesUnits(m.body) && namedUnit(state, m.body, null));
+          unkept ||= forgot;
+          if (!lostOrder && !forgot || (!ordered.size && !calm && !unkept)) return;
           partial = true;
-          turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}\nCes ordres sont refusés :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRedonnez seulement les ordres refusés, corrigés d'après la raison. Si l'un d'eux n'est plus utile, "none".` });
+          turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}\n${forgot ? 'Vous annoncez un mouvement, mais aucun ordre n\'est parti : personne ne bouge. Donnez maintenant un "order", avec son lieu, à chaque unité concernée.' : `Ces ordres sont refusés :\n${refusals.map((r) => `- ${r}`).join('\n')}\nRedonnez seulement les ordres refusés, corrigés d'après la raison. Si l'un d'eux n'est plus utile, "none".`}` });
           continue;
         }
         // La réponse est déjà partie : seul un ordre peut encore manquer.

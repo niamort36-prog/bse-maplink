@@ -3,6 +3,7 @@ import {
   type BrState, type CommandState, type EscortState, type Flag, type FlagState, type LiveMember, type PerkActivation, type PerkGrant, type PerkId, type RushState,
 } from '@bse/shared';
 import { distance, type LonLat } from '@web/objects/geometry';
+import { plain } from './emergency';
 import type { GameEvent } from './events';
 import { menOf } from './forces';
 import type { CampState } from './protocol';
@@ -166,6 +167,10 @@ const price = (s: CampState, id: PerkId) => {
 };
 /** Points à garder pour un verrou, s'il y a un drapeau à protéger. */
 const lockReserve = (s: CampState): number => (s.flags.some((f) => f.ownerTeamId === teamOf(s)) && s.mode?.perks?.grants.some((g) => g.perkId === 'flagLock') ? (price(s, 'flagLock').cost ?? 0) : 0);
+const PERK_WORD: ReadonlyArray<[PerkId, string]> = [['drone', 'drone'], ['jammer', 'brouill(?:eur|age)'], ['satellite', 'satellite'], ['radioIntercept', 'interception'], ['flagLock', 'verrou'], ['flagAlarm', 'alarme']];
+/** « Lancez l'interception radio » : le perk qu'on demande de lancer, ou null. */
+export const askedPerk = (body: string): PerkId | null =>
+  PERK_WORD.find(([, word]) => new RegExp(`\\b(?:met\\w*|lanc\\w+|envo\\w+|fait|faire|faites|sort\\w*|utilis\\w+|activ\\w+|declench\\w+) (?:decoller |voler |sortir )?(?:le|la|l|un|une|notre|mon) ${word}\\b`).test(plain(body)))?.[0] ?? null;
 export const hasPerks = (s: CampState) => !!s.mode?.perks?.grants.length;
 
 const effect = (g: PerkGrant): string => {

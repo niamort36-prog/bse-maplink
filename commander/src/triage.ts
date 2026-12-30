@@ -4,6 +4,7 @@ import type { Turn } from './brain';
 import { kindsOf, type Kind } from './cases';
 import { CARDS, isCard, nearEnemy, type CardId } from './doctrine';
 import { HAZARDS, isGameWound, plain, type HazardId } from './emergency';
+import { askedPerk } from './mode';
 import { isCommand } from './standing';
 import { quote } from './summary';
 
@@ -91,8 +92,11 @@ export function sorted(id: string, lieu: string | null): Sorted {
   return id === 'rien' ? { none: true } : { other: true };
 }
 
-/** « On met le drone en l'air ? » : c'est le nôtre, personne ne se disperse. */
-const OUR_DRONE = /\b(?:notre|mon) drone\b|\b(?:met\w*|lanc\w+|envo\w+|fait|faire|sort\w*|utilis\w+) (?:decoller |voler |sortir )?(?:le|un|notre|mon) drone\b/;
+/** « On met le drone en l'air ? », « lancez l'interception radio » : c'est le nôtre, pas une menace. */
+const OUR_DRONE = /\b(?:notre|mon) drone\b/;
+const PERK_LIKE: readonly Kind[] = ['drone', 'jam', 'intrusion'];
+/** « Combien d'ennemis tiennent le Fort ? » demande un effectif, pas la distance des nôtres. */
+const HOW_MANY = /\bcombien (?:d (?:ennemis?|adversaires?|hostiles?|opfor)|sont ils|ils sont|y a t il d (?:ennemis?|adversaires?))\b/;
 /** « Dites à tout le monde : silence radio » : une consigne à faire passer, « Reçu » ne la transmet à personne. */
 const RELAY = /\b(?:dites|dis|annonce[rz]?|transmet\w*|relaye[rz]?|ordonne[rz]?|prevene[rz]|previens|fai(?:s|tes|re) passer|passez|imposez|tout le monde|(?:a|pour) tous|toutes les unites)\b/;
 /** Le tri peut se tromper : ces mots-là sont toujours entendus. */
@@ -109,8 +113,9 @@ export function settled(tri: ReadonlyArray<{ n: number; lieu: string | null; id:
   // Les mots de l'urgence sont déjà passés : ici, « blessé » parle de cartes médicales ou de chrono, donc du jeu.
   if ('real' in s && s.real === 'urgence' && isGameWound(body)) s = { card: /\b(?:evacu\w*|vehicule)\b/.test(plain(body)) ? 'evacuation' : 'soin', lieu: null };
   if ('real' in s) return s;
-  if ('kind' in s && s.kind === 'drone' && OUR_DRONE.test(plain(body))) return { other: true };
+  if ('kind' in s && ((s.kind === 'drone' && OUR_DRONE.test(plain(body))) || (PERK_LIKE.includes(s.kind) && askedPerk(body)))) return { other: true };
   if ('card' in s) {
+    if (s.card === 'mesure' && called && HOW_MANY.test(plain(body))) return { other: true };
     // « Repliez Alpha sur la Base » demande un ordre au commandant ; « on se replie » se passe de son accord.
     if (s.card === 'initiative' && called && isCommand(body) && !/\b(?:on|nous|je|j)\b/.test(plain(body))) return { other: true };
     if (s.card === 'silence_radio' && called && RELAY.test(plain(body))) return { other: true };

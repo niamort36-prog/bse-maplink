@@ -29,6 +29,9 @@ export const isCommand = (text: string): boolean => !/\?\s*$/.test(text) && COMM
 export const changesPlan = (text: string): boolean =>
   /\b(?:attaqu|assaut|pren(?:ez|ds|dre)|captur|defen|tenez|tiens|tenir|gard(?:ez|e)|proteg|repli|avanc|envo[iy]|reconna|surveill|patrouill|abandon|laiss|arret|cess|priorit|objectif|mission|concentr|evit|occup|regroup|deplac)/.test(plain(text));
 
+/** L'ordre fait bouger quelqu'un : une unité doit recevoir le sien. « Gardez Bravo en réserve » n'en demande pas. */
+export const movesUnits = (text: string): boolean => /\b(?:attaqu|assaut|prene[zr]|prends|captur|repli|avanc|envo[iy]|deplac|reconna|occup|regroup)/.test(plain(text));
+
 /** Un ordre de MapLink, lu comme un message du canal « commandement ». */
 export const asMessage = (o: Order): Message => ({
   id: o.id, gameId: o.gameId, channel: o.channel === 'team' ? 'team' : 'command', teamId: o.teamId, unitId: null, recipientMembershipId: null,

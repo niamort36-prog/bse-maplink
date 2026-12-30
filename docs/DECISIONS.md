@@ -2542,3 +2542,13 @@ Demande du propriétaire : un commandant plus juste, gratuit et local. Trois mod
 - « Dites… » et « faites… » sont des ordres. Le commandant n'ajoute rien à un ordre reçu, sauf l'appui dont il a besoin.
 - Ordre annoncé (« Bravo part au nord ») mais refusé par les contrôles : il est redemandé une fois ; refusé encore, le commandant dit qu'il n'est pas parti.
 - Limites vues avec Qwen 3.8 : 32 à 48 s par réponse et 87 s par plan ; il peut se tromper de côté (« au nord » avec un lieu au sud) et un plan a ignoré une consigne du briefing.
+
+## D173 — Commandant IA : effectif ennemi, perk demandé, attaque annoncée sans ordre
+
+Mêmes messages rejoués, carte graphique libre : `qwen3.8:27b-q4_K_M` 32 réponses justes sur 42, `gemma4:26b-a4b-it-qat` 21. Délai médian de Qwen : 19 s par réponse, 42 s par plan (Gemma 26B : 5 s et 5 s). Les délais de D172 étaient gonflés par un jeu ouvert.
+
+- « Combien d'ennemis tiennent le Fort ? » va à l'IA : le code répondait la distance de nos unités.
+- « Lancez l'interception radio » (ou un autre perk) n'est plus pris pour une intrusion ennemie. Si le perk ne peut pas partir, le code en donne la raison à l'IA.
+- Mouvement annoncé (« Bravo et Charlie attaquent ») sans aucun ordre envoyé : il est redemandé une fois. Une unité oubliée quand une autre a reçu son ordre n'est pas détectée.
+- Ces trois messages, trois essais chacun après correction : 9 sur 9.
+- Encore mal suivis : « silence radio » (une fois sur deux, des unités bougent aussi) et une consigne du briefing dans un plan.
