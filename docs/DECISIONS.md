@@ -2552,3 +2552,13 @@ Mêmes messages rejoués, carte graphique libre : `qwen3.8:27b-q4_K_M` 32 répon
 - Mouvement annoncé (« Bravo et Charlie attaquent ») sans aucun ordre envoyé : il est redemandé une fois. Une unité oubliée quand une autre a reçu son ordre n'est pas détectée.
 - Ces trois messages, trois essais chacun après correction : 9 sur 9.
 - Encore mal suivis : « silence radio » (une fois sur deux, des unités bougent aussi) et une consigne du briefing dans un plan.
+
+## D174 — Commandant IA : un marqueur pour chaque ordre, même pour un joueur sans unité
+
+Vu en jeu : un joueur rattaché à aucune unité demandait une zone à fouiller. L'ordre était refusé (« unité inconnue »), le tracé aussi, et le commandant annonçait « j'ai marqué la zone », puis faisait chercher une panne d'affichage.
+
+- Un ordre peut nommer un joueur : il part à son unité ou, s'il n'en a pas, à l'équipe, avec son nom devant. Sa position sert aussi de repère de lieu.
+- Chaque ordre qui envoie quelqu'un pose un marqueur « Objectif … », remplacé par l'ordre suivant. Pas de marqueur sur un drapeau, déjà visible.
+- « Marquez la carte », « aucun marqueur » : le code remet le lieu du dernier ordre, avec distance et azimut. Sans ordre récent, l'IA choisit le lieu.
+- Marqueur annoncé mais absent : redemandé une fois, puis le commandant se corrige. De même, un lieu donné de vive voix sans ordre est redemandé en ordre.
+- Seul avec le commandant, un joueur lui parle dès qu'il pose une question. « Commandant j'ai rien à faire », sans virgule, est un appel et attend un ordre.

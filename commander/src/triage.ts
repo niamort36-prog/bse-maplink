@@ -99,6 +99,8 @@ const PERK_LIKE: readonly Kind[] = ['drone', 'jam', 'intrusion'];
 const HOW_MANY = /\bcombien (?:d (?:ennemis?|adversaires?|hostiles?|opfor)|sont ils|ils sont|y a t il d (?:ennemis?|adversaires?))\b/;
 /** « Dites à tout le monde : silence radio » : une consigne à faire passer, « Reçu » ne la transmet à personne. */
 const RELAY = /\b(?:dites|dis|annonce[rz]?|transmet\w*|relaye[rz]?|ordonne[rz]?|prevene[rz]|previens|fai(?:s|tes|re) passer|passez|imposez|tout le monde|(?:a|pour) tous|toutes les unites)\b/;
+/** « Commandant, j'ai rien à faire » : il attend un ordre, ce n'est pas du bavardage. */
+const IDLE = /\brien a faire\b|\b(?:attend\w*|sans|pas d|aucun) (?:\w+ )?(?:ordres?|consignes?)\b|\bon (?:fait quoi|s ennuie)\b|\bje (?:fais quoi|m ennuie)\b/;
 /** Le tri peut se tromper : ces mots-là sont toujours entendus. */
 const GRAVE: readonly Kind[] = ['trap', 'casualty', 'trapped', 'lost'];
 export type Settled = { real: 'urgence' | HazardId } | { kinds: Kind[] } | { card: CardId; lieu: string | null } | { other: true };
@@ -137,6 +139,7 @@ export function settled(tri: ReadonlyArray<{ n: number; lieu: string | null; id:
   }
   if ('kind' in s) return { kinds: [...new Set([s.kind, ...(['casualty', 'trapped', 'lost'].includes(s.kind) ? words.filter((k) => k === 'threat') : [])])] };
   // « Rien » écarte un faux signal des mots clés, sauf quand quelqu'un est en danger.
+  if ('none' in s && called && IDLE.test(plain(body))) return { other: true };
   if ('none' in s) return words.some((k) => GRAVE.includes(k)) ? { kinds: words } : { kinds: [] };
   return { other: true };
 }

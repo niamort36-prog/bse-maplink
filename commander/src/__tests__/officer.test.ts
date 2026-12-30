@@ -1050,6 +1050,44 @@ describe('repères d\'observation et de patrouille', () => {
     expect(labels).toEqual(expect.arrayContaining(['Patrouille 1', 'Patrouille 2', 'Circuit de patrouille']));
   });
 
+  /** Vu en jeu le 30/12 : T36, seul et dans aucune unité, n'a reçu ni ordre ni marqueur. */
+  const alone = async () => {
+    const live = state().live!;
+    fake.teams.blue.live = { ...live, members: live.members.filter((m) => m.nickname === 'Joueur1').map((m) => ({ ...m, callsign: 'T36', unitId: null, position: { ...m.position!, recordedAt: now() } })) };
+    fake.teams.blue.objects = [];
+    await enter('A', 'blue', 'Faucon');
+    camps.all.A.configure({ mode: 'autonomous' });
+  };
+  const t36 = { senderName: 'T36' };
+
+  it('un joueur sans unité reçoit son ordre, marqué sur la carte ; sa question n\'a pas besoin d\'appeler', async () => {
+    await alone();
+    answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'T36', text: 'Fouillez ce secteur.', place: { ref: 'T36', bearingDeg: 0, distanceM: 90 } }] });
+    tell('blue', 'pouvons nous avoir une zone a reconnaitre?', t36);
+    await until(() => expect(sent('blue', 'objects').map((o) => o.label)).toEqual(['Objectif T36']));
+    expect(sent('blue', 'orders')).toMatchObject([{ unitId: null, body: expect.stringMatching(/^T36 : Fouillez/) }]);
+  });
+
+  it('« pouvez vous marquer la carte » : le code marque le lieu du dernier ordre, sans l\'IA', async () => {
+    await alone();
+    const { state: s } = camps.all.A.view();
+    const n = prompts.length;
+    fake.io.to('blue').emit('order:new', { ...order(90, 'order'), body: 'T36 : fouillez.', senderMembershipId: s!.profile.membershipId, createdAt: now(), position: { lon: CENTER[0], lat: CENTER[1] }, recipients: [{ membershipId: uuid(101), name: 'T36', ackAt: null }] } as Order);
+    await until(() => expect(camps.all.A.view().state!.orders.some((o) => o.id === order(90, 'order').id)).toBe(true));
+    tell('blue', 'négatif aucun marqueuer sur carte', t36);
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('c\'est marqué sur la carte : « Objectif T36 »'));
+    expect(sent('blue', 'objects').map((o) => o.label)).toEqual(['Objectif T36']);
+    expect(prompts).toHaveLength(n);
+  });
+
+  it('« j\'ai marqué la zone » sans aucun marqueur : redemandé, puis corrigé', async () => {
+    await alone();
+    answer = () => say('T36, j\'ai marqué la zone sur la carte.');
+    tell('blue', 'pouvez vous marquer la carte', t36);
+    await until(() => expect(sent('blue', 'messages').map((m) => String(m.body)).join()).toContain('correction : je n\'ai rien pu marquer'));
+    expect(prompts.filter((p) => JSON.stringify(p).includes('Il manque le tracé demandé'))).toHaveLength(1);
+  });
+
   it('un ordre d\'observation est marqué sur la carte', async () => {
     await here();
     answer = () => JSON.stringify({ reason: 'r', actions: [{ type: 'order', unit: 'U1', text: 'Prenez un poste d\'observation au nord.', place: { ref: 'U1', bearingDeg: null, distanceM: null } }] });
@@ -1458,9 +1496,9 @@ describe('situations traitées sans appel', () => {
     const arrow = { type: 'addDrawing', shape: 'arrow', places: [{ ref: 'U1', bearingDeg: null, distanceM: null }, place], radiusM: null, label: 'Axe', affiliation: 'friend', to: null };
     answer = () => act({ type: 'order', unit: 'Alpha', text: 'Attaquez la crête, à couvert.', place }, arrow);
     camps.all.A.talk('Alpha attaque la crête');
-    await until(() => expect(sent('blue', 'objects')).toMatchObject([{ kind: 'arrow', label: 'Axe d\'attaque Alpha', style: { affiliation: 'friend' } }]));
+    await until(() => expect(sent('blue', 'objects').filter((o) => o.kind === 'arrow')).toMatchObject([{ label: 'Axe d\'attaque Alpha', style: { affiliation: 'friend' } }]));
     await until(() => expect(camps.all.A.view().thinking).toBe(false));
-    expect(sent('blue', 'objects')).toHaveLength(1);
+    expect(sent('blue', 'objects').map((o) => o.label).sort()).toEqual(['Axe d\'attaque Alpha', 'Objectif Alpha']);
     const corners = [45, 135, 225, 315].map((bearingDeg) => ({ ref: 'Joueur1', bearingDeg, distanceM: 40 }));
     answer = (p) => (p.includes('Il manque le tracé demandé') ? act({ ...arrow, shape: 'polygon', places: corners, label: 'À tenir' }) : act(speak('Je trace.')));
     camps.all.A.talk('Trace une zone à tenir autour d\'Alpha');

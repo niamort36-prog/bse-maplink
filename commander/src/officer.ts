@@ -12,7 +12,7 @@ import { ASKS_PLAN, demand, GIVES_MISSION, planSchema, planText, planTurns, prog
 import { calls, DEFAULT_SETTINGS, DOCTRINE, knownScenario, personaText, type Settings } from './profile';
 import type { DiscordMessage, DiscordPort } from './discord';
 import { buildTurns, reminders } from './prompt';
-import { asksDrawing, asksPast } from './tactics';
+import { asksDrawing, asksMark, asksPast } from './tactics';
 import { handleCard, namedObjects } from './doctrine';
 import { settled, triageSchema, triageTurns, type Heard } from './triage';
 import { around, clears, shape, type Env, directed, forbidden, grantsFire, handle, holdsFire, kindsOf, namedUnit, OPEN_MS, urgency, type Case, type Draw, type Handling, type Must, type Open } from './cases';
@@ -89,6 +89,11 @@ const AMBUSH = 'Embuscade';
 const RALLY = 'Point de repli';
 const OBSERVE = 'Poste d\'observation';
 const PATROL = 'Patrouille';
+const GOAL = 'Objectif';
+/** « Direction la lisière au nord » : il envoie quelqu'un, il faut un "order" pour que le lieu soit sur la carte. */
+const SENDS = /\b(?:direction (?:le|la|l|les)|dirige[zr]? vous|dirige toi|deplacez vous|rejoignez|rejoins|allez (?:au|a|vers|sur|reconnaitre|fouiller)|vous (?:allez )?(?:fouille[zr]|reconnaissez|reconnaitre)|avancez (?:vers|jusqu))\b/;
+/** « J'ai marqué la zone sur la carte » : vrai seulement si un repère est parti. */
+const CLAIMS_MARK = /\b(?:j ai|je (?:vous |te |t )?)\s*(?:marqu|trac|pos|plac|indiqu|dessin|mets|mis)\w*\b.{0,60}\b(?:carte|marqueurs?)\b/;
 const PATROL_ROUTE = 'Circuit de patrouille';
 /** Rayons essayés pour un point de passage, du plus large au plus court. */
 const PATROL_M = [150, 110, 70];
@@ -547,11 +552,13 @@ export class Officer {
         if (age < STALE_MS) void this.hazard(m, hazard);
         continue;
       }
-      const called = m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
+      // Seul avec le commandant dans l'équipe : une question ne peut être que pour lui.
+      const alone = /\?\s*$/.test(m.body) && (m.channel === 'team' || m.channel === 'command') && !(state.live?.members ?? []).some((x) => x.membershipId !== membershipId && x.membershipId !== m.senderMembershipId && x.teamId === state.profile.team?.id && x.status !== 'out');
+      const called = alone || m.channel === 'dm' || calls(m.body, callsign ?? nickname) || (m.channel === 'command' && /\?|^\s*(o[uù]|que|quoi|qui|quand|comment|combien|pourquoi|est-ce)\b/i.test(m.body));
       if (m.channel === 'staff' || age > OLD_QUESTION_MS || this.mode === 'mute') continue;
       const talk = m.channel === 'team' || m.channel === 'command' || m.channel === 'dm';
       this.heardAt = Date.now();
-      if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m) || this.plotObservation(m) || this.plotPatrol(m))) continue;
+      if (talk && (this.cleanUp(m) || this.plotAmbush(m) || this.plotRoute(m) || this.plotObservation(m) || this.plotPatrol(m) || this.plotGoal(m))) continue;
       if (talk && this.settings.contactSheet) void this.readSheet(m).catch((err: unknown) => (err instanceof BrainError ? undefined : console.error(err)));
       // « On a des lampes » n'est pas une lumière suspecte.
       const geared = talk ? this.hearGear(m) : null;
@@ -847,6 +854,26 @@ export class Officer {
     return true;
   }
 
+  /** « Pouvez-vous marquer la carte ? » : le lieu de son dernier ordre, marqué par le code. Sans ordre, l'IA choisit le lieu. */
+  private plotGoal(m: Message): boolean {
+    const { state } = this.commander;
+    if (!state || !this.ready || !asksMark(m.body) || /\b(?:evit\w*|tenir|axes?|fleches?|itineraires?|perimetres?)\b/.test(plain(m.body))) return false;
+    const now = Date.now() + this.commander.clockSkew;
+    const last = state.orders
+      .filter((o) => o.kind === 'order' && o.position && o.senderMembershipId === state.profile.membershipId && o.recipients.some((r) => r.membershipId === m.senderMembershipId) && now - Date.parse(o.createdAt) < 30 * 60_000)
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)).at(-1);
+    if (!last?.position) return false;
+    const at: LonLat = [last.position.lon, last.position.lat];
+    const from = this.positionOf(m.senderMembershipId, now);
+    const label = `${GOAL} ${m.senderName}`.slice(0, 40);
+    this.log('received', `${m.senderName} : ${m.body}`);
+    const posed = this.place([{ at, icon: 'waypoint-point', label }], (l) => l === label);
+    this.reply(m, posed.length
+      ? `${m.senderName}, c'est marqué sur la carte : « ${label} »${from ? `, à ${Math.round(distance(from, at) / 10) * 10} m de vous, azimut ${Math.round(bearing(from, at)) % 360}` : ''}.`
+      : `${m.senderName}, je n'arrive pas à poser ce marqueur. Ouvrez mon dernier ordre et touchez « voir la position ».`);
+    return true;
+  }
+
   /** Un ordre d'observation ou de patrouille sans repère sur la carte ne dit pas où aller : le code le pose. */
   private markOrder(plan: Plan): void {
     const { state } = this.commander;
@@ -860,6 +887,10 @@ export class Officer {
     } else if (/\bpatrouill\w*/.test(t)) {
       const now = Date.now() + this.commander.clockSkew;
       if (!mine.some((o) => o.label === `${PATROL} 1` && now - Date.parse(o.createdAt) < PATROL_FRESH_MS)) this.patrolAround(at);
+    } else if (plan.goal && !state.flags.some((f) => f.position && distance(f.position as LonLat, at) < SAME_REPORT_M)) {
+      // Un seul repère par unité : celui du nouvel ordre remplace l'ancien. Un drapeau se voit déjà.
+      const label = `${GOAL} ${/^Ordre à (.+?) : /.exec(plan.text)?.[1] ?? ''}`.trim().slice(0, 40);
+      this.place([{ at, icon: 'waypoint-point', label }], (l) => l === label);
     }
   }
 
@@ -1867,6 +1898,7 @@ export class Officer {
       const ref = unit ? refs.of('U', unit.id) : 'U1';
       reports.push(`ON VOUS DEMANDE UN TRACÉ SUR LA CARTE : une action "addDrawing" par tracé demandé, avant les ordres. "ref" est une référence du résumé (U, M, Z, F, L, P), jamais un nom. Un "say" seul ne suffit pas.
 - Zone autour d'un lieu : {"type":"addDrawing","shape":"polygon","places":[{"ref":"${ref}","bearingDeg":45,"distanceM":100},{"ref":"${ref}","bearingDeg":135,"distanceM":100},{"ref":"${ref}","bearingDeg":225,"distanceM":100},{"ref":"${ref}","bearingDeg":315,"distanceM":100}],"radiusM":null,"label":"Zone à tenir","affiliation":"friend","to":null}. Zone à éviter : "affiliation":"hostile", autour du lieu dangereux.
+- Un simple lieu : {"type":"addMarker","icon":"waypoint-point","affiliation":"friend","label":"À fouiller","comment":"","place":{"ref":"${ref}","bearingDeg":45,"distanceM":100},"to":null}.
 - Axe ou flèche : "shape":"arrow", "places" du départ vers l'arrivée ; "friend" pour les nôtres, "hostile" pour l'ennemi, "label" clair (« Axe d'attaque Alpha »).`);
     }
     const open = this.contacts(this.whereIs(messages.at(-1)?.senderMembershipId ?? null));
@@ -1899,6 +1931,10 @@ export class Officer {
     /** L'ordre d'un joueur est annoncé, mais aucun ordre n'est encore parti pour l'exécuter. */
     let unkept = false;
     /** null : tout a été refusé. Faux : rien n'est parti, panne. */
+    let marked = false;
+    let claimed = false;
+    /** Un repère à lui est bien sur la carte, posé à l'instant ou depuis peu. */
+    const shown = () => marked || axes.length > 0 || !!this.commander.state?.objects.some((o) => o.ownerMembershipId === state.profile.membershipId && Date.now() + this.commander.clockSkew - Date.parse(o.createdAt) < 10 * 60_000);
     let acted: boolean | null = null;
     try {
       const turns = buildTurns(state, this.settings, summary, this.notes, this.proposals.map((p) => p.plan.text), request, Date.now(), terrain.asked, this.channelId ? this.room : null, this.chronicle);
@@ -1995,7 +2031,7 @@ export class Officer {
             if (action.type !== 'none') this.log('refused', `${describe(action)} : ${extra}`);
             continue;
           }
-          if (onlyDraw && action.type !== 'addDrawing') continue;
+          if (onlyDraw && action.type !== 'addDrawing' && action.type !== 'addMarker') continue;
           if (partial && !onlyDraw && (action.type !== 'order' || ('plan' in result && ordered.has(unitOf(result.plan))))) continue;
           if (action.type === 'none' && asked.length) {
             refusals.push('Ne rien faire : quelqu\'un attend votre réponse, même pour dire que vous ne savez pas');
@@ -2021,7 +2057,9 @@ export class Officer {
               });
             }
             acted = (await this.execute(result.plan)) || !!acted;
-            drawn ||= action.type === 'addDrawing';
+            drawn ||= action.type === 'addDrawing' || (action.type === 'addMarker' && (onlyDraw || asked.some(asksMark)));
+            if (['addDrawing', 'addMarker', 'moveMarker'].includes(action.type) || (action.type === 'order' && result.plan.points.length)) marked = true;
+            if (action.type === 'say' && CLAIMS_MARK.test(plain(action.text))) claimed = true;
             if (action.type === 'addDrawing' && action.shape === 'arrow') axes.push(result.plan.points.at(-1)!);
             // Ordre d'attaque avec un lieu : son axe va sur la carte, sans compter sur le modèle.
             const [from, to] = [result.plan.from, result.plan.points[0]];
@@ -2046,9 +2084,9 @@ export class Officer {
         // Situation reconnue : le code complète, sans refaire attendre le joueur.
         if (cases.length && (accepted.length || attempt === 2)) return await settle();
         // Le reste est parti, le tracé manque : redemandé seul, une fois.
-        if (sketch && !drawn && !axes.length && accepted.length && attempt === 1) {
+        if ((sketch ? !drawn : claimed && !shown()) && !axes.length && accepted.length && attempt === 1) {
           onlyDraw = true;
-          turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}${refusals.length ? `\nRefusé :\n${refusals.map((r) => `- ${r}`).join('\n')}` : ''}\nIl manque le tracé demandé. Donnez seulement les actions "addDrawing", avec des références du résumé.` });
+          turns.push({ role: 'user', content: `Ceci est accepté, ne le répétez pas :\n${accepted.map((t) => `- ${t}`).join('\n')}${refusals.length ? `\nRefusé :\n${refusals.map((r) => `- ${r}`).join('\n')}` : ''}\nIl manque le tracé demandé. Donnez seulement les actions "addDrawing" ou "addMarker", avec des références du résumé.` });
           continue;
         }
         // Tout est refusé : le joueur attendrait pour rien. L'IA apprend pourquoi et a droit à un seul autre essai.
@@ -2058,7 +2096,7 @@ export class Officer {
           unkept ||= lostOrder && !ordered.size && orderers.some((m) => !asksPast(m.body));
           // « Bravo et Charlie attaquent », sans aucun "order" : personne ne bouge.
           // shortcut: ne voit pas l'unité oubliée quand une autre a eu son ordre ; à compter unité par unité si cela arrive en jeu.
-          const forgot = !lostOrder && said && !ordered.size && !spoken.some((t) => DENIES.test(plain(t))) && orderers.some((m) => movesUnits(m.body) && namedUnit(state, m.body, null));
+          const forgot = !lostOrder && said && !ordered.size && !spoken.some((t) => DENIES.test(plain(t))) && (orderers.some((m) => movesUnits(m.body) && namedUnit(state, m.body, null)) || (!calm && !outsiders && asked.length > 0 && !asked.every(asksPast) && spoken.some((t) => SENDS.test(plain(t)))));
           unkept ||= forgot;
           if (!lostOrder && !forgot || (!ordered.size && !calm && !unkept)) return;
           partial = true;
@@ -2081,6 +2119,8 @@ export class Officer {
       if (acted !== false && !said && !mine.signal.aborted) for (const m of orderers) this.confirm(m, !acted ? 'je ne peux pas l\'exécuter tel quel. Précisez l\'unité et le lieu' : this.autonomous ? 'c\'est lancé' : 'je m\'en occupe');
       // Il vient de dire « Bravo part au nord », et rien n'est parti : il le corrige lui-même.
       if (said && unkept && !mine.signal.aborted) for (const m of orderers) this.confirm(m, 'correction, l\'ordre n\'est pas parti. Précisez l\'unité et le lieu');
+      // « J'ai marqué la carte », sans aucun repère : le joueur chercherait une panne.
+      if (claimed && !shown() && !mine.signal.aborted) for (const m of messages.slice(-1)) this.reply(m, `${m.senderName}, correction : je n'ai rien pu marquer sur la carte. Dites-moi quel lieu vous voulez voir marqué.`);
       if (this.thinking === mine) {
         this.thinking = null;
         this.commander.focus(null);

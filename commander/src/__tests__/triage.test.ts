@@ -55,6 +55,10 @@ describe('tri', () => {
 
 describe('tri corrigé par le code', () => {
   const via = (id: string, body: string, called = true) => settled([{ n: 1, lieu: null, id }], 1, body, called, state());
+  it('« j\'ai rien à faire » adressé au commandant attend un ordre', () => {
+    expect(via('rien', 'commandant j\'ai rien a faire')).toEqual({ other: true });
+    expect(via('rien', 'commandant, bien pris')).toEqual({ kinds: [] });
+  });
   it('« combien d\'ennemis » n\'est pas une mesure ; un perk demandé n\'est pas une intrusion', () => {
     expect(via('mesure', 'Vautour, combien d\'ennemis tiennent le Fort ?')).toEqual({ other: true });
     expect(via('mesure', 'Vautour, Bravo est à combien de mètres ?')).toEqual({ card: 'mesure', lieu: null });

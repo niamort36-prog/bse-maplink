@@ -192,7 +192,9 @@ function addressed(text: string, units: readonly LiveUnit[]): LiveUnit | null {
 }
 
 export function resolvePlace(ctx: Context, p: Place): LonLat {
-  const origin = ctx.places.get(refIn(ctx, p.ref)) ?? refuse(`lieu inconnu : ${p.ref}`);
+  // Un joueur sans unité n'a pas de référence dans le résumé : son nom vaut sa position.
+  const loose = (ctx.state.live?.members ?? []).filter((m) => m.unitId === null && m.position && m.teamId === ctx.state.profile.team?.id && [m.callsign, m.nickname].some((n) => n && plain(n) === plain(p.ref)));
+  const origin = ctx.places.get(refIn(ctx, p.ref)) ?? (loose.length === 1 ? ([loose[0]!.position!.lon, loose[0]!.position!.lat] as LonLat) : refuse(`lieu inconnu : ${p.ref}`));
   const offset = p.distanceM ?? 0;
   if (offset < 0 || offset > MAX_OFFSET_M) refuse(`décalage de ${offset} m impossible`);
   if (offset > 0 && p.bearingDeg === null) refuse('décalage sans azimut');
@@ -348,7 +350,12 @@ function plan(a: Action, ctx: Context): Plan {
     case 'order': {
       const all = a.unit === 'all';
       const units = state.live?.units ?? [];
-      const unit = all ? null : (units.find((u) => u.id === refs.idOf(refIn(ctx, a.unit))) ?? refuse(`unité inconnue : ${a.unit}`));
+      const known = all ? null : units.find((u) => u.id === refs.idOf(refIn(ctx, a.unit)));
+      // Un joueur nommé au lieu d'une unité, souvent parce qu'il n'est dans aucune : l'ordre part à la sienne, sinon à l'équipe, avec son nom devant.
+      const wanted = plain(a.unit).trim();
+      const mates = all || known ? [] : (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && [m.callsign, m.nickname].some((n) => n && plain(n).trim() === wanted));
+      const man = mates.length === 1 ? mates[0]! : null;
+      const unit = all ? null : (known ?? (man ? (units.find((u) => u.id === man.unitId) ?? null) : refuse(`unité inconnue : ${a.unit}`)));
       // gemma4:26b confond la référence U1 et l'unité « Alpha 1 » : l'ordre partirait à une autre unité que celle qu'il nomme.
       const named = unit && [a.unit.replace(/^U\d+/, ''), a.text].map((t) => addressed(t, units)).find((u) => u && !isInSubtree(units, u.id, unit.id));
       if (named) refuse(`l'ordre est pour ${unit.name}, mais il nomme ${named.name} : mettez dans "unit" le nom exact de l'unité voulue`);
@@ -357,7 +364,7 @@ function plan(a: Action, ctx: Context): Plan {
       if (unit && relieved && ` ${relieved}`.startsWith(plain(unit.name))) refuse(`${unit.name} ne peut pas se relever elle-même : donnez cet ordre à l'unité qui prend sa place`);
       const targets = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && (!unit || (m.unitId !== null && isInSubtree(units, unit.id, m.unitId))));
       if (!targets.length) refuse('personne dans cette unité');
-      const theirs = orderProblem(state, unit?.id ?? null, now, { asked: ctx.asked });
+      const theirs = man && !unit ? null : orderProblem(state, unit?.id ?? null, now, { asked: ctx.asked });
       if (theirs) refuse(theirs);
       // gemma4:26b écrit souvent "ref": "null" pour dire « sans lieu ».
       const place = a.place?.ref.trim().toLowerCase() === 'null' ? null : a.place;
@@ -378,12 +385,12 @@ function plan(a: Action, ctx: Context): Plan {
       if (issue && flag!.ownerTeamId !== state.profile.team?.id) refuse(`le drapeau « ${flag!.name} » n'est pas prenable maintenant : ${issue}`);
       if (flag && flag.ownerTeamId === state.profile.team?.id && SCANS.test(plain(a.text))) refuse(`le drapeau « ${flag.name} » est déjà à nous : faites-le tenir, pas scanner`);
       const target = flag && unit && !plain(a.text).includes(' qr code ') ? targetOf(state, flag.id, unit.id, now) : null;
-      const body = words(a.text.trim() && `${a.text.trim()}${target ? ` ${howTo(state, target)}` : ''}${warn}`, MAX_TEXT, 'ordre');
+      const body = words(a.text.trim() && `${man ? `${nameOf(man)} : ` : ''}${a.text.trim()}${target ? ` ${howTo(state, target)}` : ''}${warn}`, MAX_TEXT, 'ordre');
       return {
         ...base,
         path: 'orders',
         body: { id, unitId: unit?.id ?? null, body, position: p && { lon: p[0], lat: p[1] } },
-        text: `Ordre à ${unit ? unit.name : 'toute l\'équipe'} : ${body}`,
+        text: `Ordre à ${unit ? unit.name : man ? nameOf(man) : 'toute l\'équipe'} : ${body}`,
         points: p ? [p] : [],
         goal: p && goalAt(place!, p),
         from: unit ? (ctx.places.get(refs.of('U', unit.id)) ?? null) : null,

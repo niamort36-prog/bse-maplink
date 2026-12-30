@@ -145,5 +145,7 @@ export function personaText(p: Persona, unitCount: number): string {
 const POST = '(?:le |mon )?(?:qg|commandement|commandant|pc|toc)';
 /** « QG, ici Alpha », « Commandement de Bravo-1 », « Alpha pour QG », « on fait quoi, QG ? » : on lui parle. « On est au QG » : on parle du lieu. */
 const TO_POST = new RegExp(`^\\W*(?:all[oô][ ,]+)?${POST}\\b\\s*(?:[,:!?.…-]|ici\\b|de\\b|pour\\b|d'|$)|^[^,.!?]{0,30}\\b(?:pour|à|appelle) ${POST}\\s*[,:!?.]|,\\s*${POST}\\s*[?!.]*\\s*$`, 'i');
+/** Tapé vite, sans virgule : « commandant j'ai rien à faire », « commandant envoyez Bravo ». */
+const NO_COMMA = /^ (?:qg|commandement|commandant|toc) (?:j|je|on|nous|vous|tu|peux|ou|que|quoi|quel\w*|qui|comment|combien|est ce|\w+ez) /;
 /** Le joueur appelle-t-il ce commandant ? Indicatif reconnu en mot entier, sans accents ni casse, ou nom de son poste. */
-export const calls = (text: string, callsign: string) => (plain(callsign).trim() !== '' && plain(text).includes(plain(callsign))) || TO_POST.test(text);
+export const calls = (text: string, callsign: string) => (plain(callsign).trim() !== '' && plain(text).includes(plain(callsign))) || TO_POST.test(text) || NO_COMMA.test(plain(text));

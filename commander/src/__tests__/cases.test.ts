@@ -222,7 +222,7 @@ describe('demande de tracé', () => {
 
 describe('appelé par le nom de son poste', () => {
   it('QG, commandement, PC : seulement quand on lui parle', () => {
-    for (const t of ['QG, ici Delta-1. On a trouvé un hangar', 'Commandement, on fait quoi ?', 'QG de Bravo-1, on est en place', 'Commandement ici Alpha', 'Alpha-1 pour QG, on bouge', 'On fait quoi maintenant, QG ?', 'vautour on arrive']) expect(calls(t, 'Vautour'), t).toBe(true);
+    for (const t of ['QG, ici Delta-1. On a trouvé un hangar', 'Commandement, on fait quoi ?', 'QG de Bravo-1, on est en place', 'Commandement ici Alpha', 'Alpha-1 pour QG, on bouge', 'On fait quoi maintenant, QG ?', 'vautour on arrive', 'commandant j\'ai rien a faire', 'commandant pouvez vous nous donner la zone a fouiller']) expect(calls(t, 'Vautour'), t).toBe(true);
     for (const t of ['On est au QG', 'On s\'est posés au QG dans le hangar', 'Le commandement a dit non', 'Alpha-1 de Bravo-1, je suis en place']) expect(calls(t, 'Vautour'), t).toBe(false);
   });
 });
