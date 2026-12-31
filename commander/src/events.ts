@@ -1,5 +1,6 @@
 import type { Flag, LiveSnapshot, MapObject, Message, Order, PlayerStatus } from '@bse/shared';
 import { distance, type LonLat } from '@web/objects/geometry';
+import { distinct } from './audience';
 import type { CampState } from './protocol';
 import { middle, nameOf, quote } from './summary';
 
@@ -85,7 +86,7 @@ const CONFIRMS_M = 100;
 /** Éléments du bot à retirer, et pourquoi : contacts que rien ne confirme, flèches d'ordres terminés. */
 export function toClean(s: CampState, units: UnitPlaces, contactMs: number, now: number): Array<{ object: MapObject; why: string }> {
   const me = s.profile.membershipId;
-  const mine = s.objects.filter((o) => o.ownerMembershipId === me);
+  const mine = distinct(s).filter((o) => o.ownerMembershipId === me);
   const orders = s.orders.filter((o) => o.kind === 'order' && o.senderMembershipId === me);
   return mine.flatMap((o) => {
     const at = middle(o.geometry);

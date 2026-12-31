@@ -45,6 +45,34 @@ describe('actions de l\'IA', () => {
     expect(refusal(mark({ place: at('Z1', null, 150) }))).toContain('sans azimut');
   });
 
+  it('un repère pour une unité part en privé à chacun de ses joueurs, et ne compte que pour un', () => {
+    const c = context();
+    const mine = (extra: object) => mark({ icon: 'waypoint-point', affiliation: 'friend', label: 'Objectif', place: at('U1', 0, 50), ...extra });
+    const plan = ok(mine({ to: 'Alpha' }), c);
+    const bodies = [plan.body, ...plan.also!.map((x) => x.body)] as Array<{ id: string; shareScope: string; recipientMembershipId: string }>;
+    expect(bodies.map((b) => [b.shareScope, b.recipientMembershipId])).toEqual([['player', uuid(101)], ['player', uuid(102)]]);
+    expect(new Set(bodies.map((b) => b.id)).size).toBe(2);
+    expect(plan.text).toContain('pour Alpha');
+    expect(ok(mine({ to: 'Joueur1' }), c)).toMatchObject({ body: { recipientMembershipId: uuid(101) }, also: [] });
+    expect(ok(mine({}), c).body).toMatchObject({ shareScope: 'team', recipientMembershipId: null });
+    // Un nom d'unité suffit ; un axe ennemi, lui, reste à tous.
+    const axis = (affiliation: 'friend' | 'hostile'): Action => ({ type: 'addDrawing', shape: 'arrow', places: [at('U1'), at('Z1')], radiusM: null, label: 'Axe d\'attaque Alpha', affiliation, to: null });
+    expect(ok(axis('friend'), c)).toMatchObject({ body: { shareScope: 'player' }, also: [{}] });
+    expect(ok(axis('hostile'), c).body).toMatchObject({ shareScope: 'team' });
+    // Ce que toute l'équipe doit savoir ne se cache pas.
+    expect(refusal(mark({ to: 'Alpha' }), c)).toContain('toute l\'équipe');
+    expect(refusal(mine({ icon: 'rally-point', to: 'Alpha' }), c)).toContain('toute l\'équipe');
+
+    const copy = (n: number, to: string) => marker(n, CENTER, { label: 'Objectif', ownerMembershipId: ME, shareScope: 'player', recipientMembershipId: to, style: { ...marker(1, CENTER).style, affiliation: 'friend' } });
+    const s = field({ objects: [copy(1, uuid(101)), copy(2, uuid(102))] });
+    const again = context(s);
+    const text = buildSummary(s, again.limits, again.refs, new Map(), NOW).text;
+    expect(text.match(/« Objectif »/g)).toHaveLength(1);
+    expect(text).toContain('vu seulement par Alpha');
+    expect(ok({ type: 'removeMarker', ref: 'M1' }, again)).toMatchObject({ method: 'DELETE', path: `objects/${uuid(301)}`, also: [{ path: `objects/${uuid(302)}` }] });
+    expect(ok({ type: 'moveMarker', ref: 'M1', place: at('U1', 0, 60) }, again).also).toHaveLength(1);
+  });
+
   it('refuse un lieu inconnu, hors limites ou en zone interdite', () => {
     expect(refusal(mark({ place: at('Z9') }))).toBe('lieu inconnu : Z9');
     expect(refusal(mark({ place: at('Z1', 0, 1500) }))).toContain('hors des limites');

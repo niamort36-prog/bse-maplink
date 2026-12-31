@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { FLAG_PERKS, hasBannedWord, isInSubtree, mapObjectStyleSchema, MARKER_AFFILIATIONS, PERK_IDS, type LiveMember, type LiveUnit, type MapGeometry, type MapObject } from '@bse/shared';
 import { bearing, destination, distance, translate, type LonLat } from '@web/objects/geometry';
+import { copiesOf, distinct, readersOf } from './audience';
 import { plain } from './emergency';
 import { insideLimits, insideRing, zoneRing } from './limits';
 import { brProblem, flagIssue, howTo, PERK_NAME, perkProblem, perkRuns, targetOf } from './mode';
@@ -97,7 +98,7 @@ const MAX_OFFSET_M = 2000;
 const place = z.object({ ref: z.string(), bearingDeg: z.number().nullable(), distanceM: z.number().nullable() });
 type Place = z.infer<typeof place>;
 const affiliation = z.enum(MARKER_AFFILIATIONS);
-/** Nom d'un joueur de l'équipe ; null = toute l'équipe. */
+/** Nom d'un joueur de l'équipe, ou d'une unité pour un repère ; null = toute l'équipe. */
 const to = z.string().nullable();
 
 export const actionSchema = z.discriminatedUnion('type', [
@@ -244,8 +245,8 @@ const MOVES = /\b(?:progressez|avancez|rejoignez|rendez vous|dirigez vous|deplac
 const sendsAway = (text: string): boolean => text.split(/[.!?;\n]+/).map(plain).some((s) => MOVES.test(s) && !NEGATED.test(s));
 
 /** Retrait d'un objet du bot, décidé par l'IA ou par le ménage du code. */
-export const removal = (o: MapObject, text: string): Plan => ({
-  id: randomUUID(), method: 'DELETE', path: `objects/${o.id}`, body: null, text, points: [], isPath: false, goal: null, from: middle(o.geometry), objectId: o.id, needsClick: true,
+export const removal = (s: CampState, o: MapObject, text: string): Plan => ({
+  id: randomUUID(), method: 'DELETE', path: `objects/${o.id}`, body: null, also: copiesOf(s, o).map((x) => ({ path: `objects/${x.id}`, body: null })), text, points: [], isPath: false, goal: null, from: middle(o.geometry), objectId: o.id, needsClick: true,
 });
 
 const COPIED_WORDS = 5;
@@ -310,7 +311,20 @@ function plan(a: Action, ctx: Context): Plan {
     const found = (state.live?.members ?? []).filter((m) => m.membershipId !== me && m.teamId === state.profile.team?.id && [m.callsign, m.nickname].some((n) => n?.toLowerCase() === wanted));
     return found.length === 1 ? found[0]! : refuse(found.length ? `plusieurs joueurs s'appellent « ${name} »` : `joueur inconnu : « ${name} »`);
   };
-  const share = (name: string | null) => (name === null ? { shareScope: 'team' as const, recipientMembershipId: null } : { shareScope: 'player' as const, recipientMembershipId: player(name).membershipId });
+  /** Envoi d'un repère : à toute l'équipe, ou un exemplaire privé par joueur concerné. */
+  const posted = (body: object, to: string | null, common: boolean): Pick<Plan, 'path' | 'body' | 'also'> & { seenBy: string } => {
+    const unit = to === null ? undefined : (state.live?.units ?? []).find((u) => u.id === refs.idOf(refIn(ctx, to)) && (/^U\d+$/.test(to.trim()) || plain(u.name) === plain(to)));
+    const ids = to === null ? null : unit ? readersOf(state, unit.id) : [player(to).membershipId];
+    if (to !== null && common) refuse('ennemi, danger et regroupement se montrent à toute l\'équipe : "to" vaut null');
+    if (!ids) return { path: 'objects', body: { ...body, id, shareScope: 'team', recipientMembershipId: null }, seenBy: '' };
+    const [first, ...rest] = ids.map((x, i) => ({ path: 'objects', body: { ...body, id: i ? randomUUID() : id, shareScope: 'player', recipientMembershipId: x } }));
+    return { ...first!, also: rest, seenBy: `, pour ${unit?.name ?? to}` };
+  };
+  /** Essayé avec Qwen : « Axe d'attaque Bravo » partait à toute l'équipe. Un chemin ou un poste au nom d'une seule unité est pour elle. */
+  const ownerOfLabel = (label: string): string | null => {
+    const named = (state.live?.units ?? []).filter((u) => plain(label).includes(plain(u.name))).sort((x, y) => y.name.length - x.name.length);
+    return named[0] && named.every((u) => plain(named[0]!.name).includes(plain(u.name))) ? refs.of('U', named[0].id) : null;
+  };
   const mine = (ref: string): MapObject => {
     const oid = refs.idOf(refIn(ctx, ref));
     const o = state.objects.find((x) => x.id === oid) ?? refuse(`élément inconnu : ${ref}`);
@@ -321,7 +335,7 @@ function plan(a: Action, ctx: Context): Plan {
   };
   const room = () => {
     canDraw();
-    if (state.objects.filter((o) => o.ownerMembershipId === me).length >= MAX_OWN_OBJECTS) refuse(`déjà ${MAX_OWN_OBJECTS} éléments à vous sur la carte`);
+    if (distinct(state).filter((o) => o.ownerMembershipId === me).length >= MAX_OWN_OBJECTS) refuse(`déjà ${MAX_OWN_OBJECTS} éléments à vous sur la carte`);
   };
 
   switch (a.type) {
@@ -401,7 +415,8 @@ function plan(a: Action, ctx: Context): Plan {
       const p = resolvePlace(ctx, a.place);
       const style = mapObjectStyleSchema.parse({ iconKey: a.icon, affiliation: a.affiliation });
       const label = words(a.label, MAX_LABEL, 'nom');
-      return { ...base, path: 'objects', body: { id, kind: 'marker', geometry: { type: 'Point', coordinates: p }, style, label, comment: optional(a.comment, MAX_TEXT, 'commentaire'), ...share(a.to) }, text: `Marqueur « ${label} » (${ICONS[a.icon]})`, points: [p], goal: a.affiliation === 'friend' ? goalAt(a.place, p) : null };
+      const { seenBy, ...post } = posted({ kind: 'marker', geometry: { type: 'Point', coordinates: p }, style, label, comment: optional(a.comment, MAX_TEXT, 'commentaire') }, a.to ?? (a.affiliation === 'friend' && ['waypoint-point', 'hide-point'].includes(a.icon) ? ownerOfLabel(label) : null), a.affiliation !== 'friend' || a.icon === 'rally-point' || a.icon === 'casualty-collect-point');
+      return { ...base, ...post, text: `Marqueur « ${label} » (${ICONS[a.icon]})${seenBy}`, points: [p], goal: a.affiliation === 'friend' ? goalAt(a.place, p) : null };
     }
     case 'addDrawing': {
       room();
@@ -424,7 +439,8 @@ function plan(a: Action, ctx: Context): Plan {
       const ring = zone ? around(points) : [];
       const geometry: MapGeometry = circle ? { type: 'Point', coordinates: points[0]! } : zone ? { type: 'Polygon', coordinates: [[...ring, ring[0]!]] } : { type: 'LineString', coordinates: points };
       const style = mapObjectStyleSchema.parse({ affiliation: a.affiliation, color, radius });
-      return { ...base, path: 'objects', body: { id, kind: a.shape, geometry, style, label, ...share(a.to) }, text: `${{ arrow: 'Flèche', line: 'Ligne', circle: 'Cercle', polygon: 'Zone' }[a.shape]}${label ? ` « ${label} »` : ''}`, points, isPath: walked, goal };
+      const { seenBy, ...post } = posted({ kind: a.shape, geometry, style, label }, a.to ?? (walked ? ownerOfLabel(label) : null), a.affiliation !== 'friend');
+      return { ...base, ...post, text: `${{ arrow: 'Flèche', line: 'Ligne', circle: 'Cercle', polygon: 'Zone' }[a.shape]}${label ? ` « ${label} »` : ''}${seenBy}`, points, isPath: walked, goal };
     }
     case 'moveMarker': {
       canDraw();
@@ -435,14 +451,14 @@ function plan(a: Action, ctx: Context): Plan {
       const geometry: MapGeometry =
         o.geometry.type === 'Point' ? { type: 'Point', coordinates: p } : o.geometry.type === 'LineString' ? { type: 'LineString', coordinates: shift(o.geometry.coordinates) } : { type: 'Polygon', coordinates: [shift(o.geometry.coordinates[0]!)] };
       const moved: Plan = {
-        ...base, method: 'PATCH', path: `objects/${o.id}`, body: { geometry }, text: `Déplacer ${a.ref} ${o.label}`, from, objectId: o.id,
+        ...base, method: 'PATCH', path: `objects/${o.id}`, body: { geometry }, also: copiesOf(state, o).map((x) => ({ path: `objects/${x.id}`, body: { geometry } })), text: `Déplacer ${a.ref} ${o.label}`, from, objectId: o.id,
         points: geometry.type === 'Point' ? [p] : geometry.type === 'LineString' ? geometry.coordinates : geometry.coordinates[0]!, isPath: geometry.type !== 'Point',
       };
       const problem = planProblem(ctx, moved);
       return problem ? refuse(problem) : moved;
     }
     case 'removeMarker': {
-      return removal(mine(a.ref), `Retirer ${a.ref} ${mine(a.ref).label}`);
+      return removal(state, mine(a.ref), `Retirer ${a.ref} ${mine(a.ref).label}`);
     }
     case 'perk': {
       const problem = perkProblem(state, a.perk, now);

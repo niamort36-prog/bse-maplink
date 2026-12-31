@@ -1,6 +1,7 @@
 import { gridCellAt, gridLayout, type LiveMember, type LiveUnit, type MapObject, type PlayerStatus, type Zone } from '@bse/shared';
 import { anchorOf, bearing, distance, type LonLat } from '@web/objects/geometry';
 import { ownUnit, fatigueText, kindOf, menOf, specialists, squadText, strength } from './forces';
+import { audienceText, distinct } from './audience';
 import { zoneRing } from './limits';
 import type { CampState, Limits, SpotView } from './protocol';
 import type { Style } from './profile';
@@ -157,7 +158,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
   });
 
   // Les plus récents d'abord : ce sont eux qu'on garde si la liste est trop longue.
-  const objects = [...s.objects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const objects = distinct(s).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const objectLines = objects.slice(0, MAX_OBJECTS).map((o) => {
     const ref = refs.of('M', o.id);
     const p = middle(o.geometry);
@@ -173,7 +174,7 @@ export function buildSummary(s: CampState, limits: Limits, refs: Refs, track: Tr
     const what = o.kind === 'marker' ? (o.style.iconKey ?? 'marqueur') : KIND_LABEL[o.kind];
     const doubt = hostile && old > OLD_CONTACT_MS ? ' (ancien, douteux)' : '';
     const comment = o.comment ? `, note ${quote(o.comment)}` : '';
-    return `${ref} ${o.label ? quote(o.label) : 'sans nom'} : ${what}, ${AFFILIATION_LABEL[o.style.affiliation]}, par ${o.ownerMembershipId === me ? 'vous' : o.ownerName}, il y a ${age(old)}${doubt}${cell(p)}${setting(p)}${comment}`;
+    return `${ref} ${o.label ? quote(o.label) : 'sans nom'} : ${what}, ${AFFILIATION_LABEL[o.style.affiliation]}, par ${o.ownerMembershipId === me ? 'vous' : o.ownerName}, il y a ${age(old)}${doubt}${audienceText(s, o)}${cell(p)}${setting(p)}${comment}`;
   });
   if (objects.length > MAX_OBJECTS) objectLines.push(`(et ${objects.length - MAX_OBJECTS} plus anciens, non listés)`);
 

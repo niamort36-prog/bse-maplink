@@ -193,6 +193,8 @@ manuels publics :
 - Pour lui parler : son indicatif, ou « QG, », « Commandement, », « PC, » en s'adressant à lui, dans « Équipe » (« on est au QG » ne l'appelle pas), une question dans « Commandement », ou un message privé. **Il ne lit pas le canal d'une unité.**
 - Un seul téléphone pour toute la squad ? Le commandant demande en privé au chef combien vous êtes en tout : répondez « 8 en tout, 1 medic,
   munitions pleines ». Si l'effectif change : « on n'est plus que 5 ». Le joueur qui tient l'application doit être dans sa squad sur MapLink.
+- Vos repères (objectif, poste, patrouille, itinéraire, axe) ne sont visibles que de votre squad. Ennemis, dangers, regroupements et zones
+  restent visibles de toute l'équipe. Arrivé dans la squad après un ordre ? Demandez « marque la carte ».
 - Pour signaler un indice : « je vois une lumière à 300 m, azimut 276 » dans « Équipe », sans l'appeler. Le point est calculé depuis **la position
   du joueur sur la carte**, marqué « à vérifier », et une seule unité va voir. S'il manque la distance ou l'azimut, l'IA les demande.
 - Envoyés voir quelque chose : répondez dans « Équipe », sans l'appeler. Il demande ce que vous voyez à votre arrivée, relance toutes les 2 min

@@ -1178,6 +1178,19 @@ describe('repères d\'observation et de patrouille', () => {
     await until(() => expect(sent('blue', 'objects').map((o) => o.label)).toContain('Poste d\'observation'));
   });
 
+  it('un repère demandé n\'est montré qu\'à la squad de celui qui le demande, et n\'efface pas celui d\'une autre', async () => {
+    await here();
+    const live = fake.teams.blue.live!;
+    fake.teams.blue.live = { ...live, units: [...live.units, { ...live.units[0]!, id: uuid(51), name: 'Bravo', leaderMembershipId: null }], members: live.members.map((m) => (m.membershipId === uuid(102) ? { ...m, unitId: uuid(51) } : m)) };
+    fake.io.to('blue').emit('snapshot', fake.teams.blue.live);
+    const post = (n: number, to: string) => marker(n, CENTER, { label: 'Poste d\'observation', ownerMembershipId: fakeMe, shareScope: 'player', recipientMembershipId: to, style: mapObjectStyleSchema.parse({ iconKey: 'hide-point', affiliation: 'friend' }) });
+    for (const o of [post(1, uuid(101)), post(2, uuid(102))].map((o, i) => ({ ...o, geometry: { type: 'Point' as const, coordinates: destination(CENTER, 0, 20 * (i + 1)) } }))) fake.io.to('blue').emit('object:upserted', o);
+    await until(() => expect(camps.all.A.view().state!.objects).toHaveLength(2));
+    tell('blue', 'Donne-moi un marqueur pour me mettre en observation');
+    await until(() => expect(sent('blue', 'objects')).toMatchObject([{ label: 'Poste d\'observation', shareScope: 'player', recipientMembershipId: uuid(101) }]));
+    expect(fake.sent.filter((x) => x.method === 'DELETE').map((x) => x.path)).toEqual([`objects/${uuid(301)}`]);
+  });
+
   it('le plan de mission donne ses ordres, se dessine et enchaîne les étapes', async () => {
     const step = (but: string) => ({ but, taches: [{ unite: 'Alpha', tache: 'Tenez la colline.', lieu: 'M1' }], minutes: 1 });
     answer = (p) => (p.includes('PLAN DE MISSION\\n') ? JSON.stringify({ reflexion: { situation: 's', options: ['a', 'b'], choix: 'a' }, objectif: 'Tenir la colline.', etapes: [step('Prendre la colline.'), step('La garder.')] }) : say('Bien reçu.'));
@@ -1519,9 +1532,12 @@ describe('situations traitées sans appel', () => {
     const arrow = { type: 'addDrawing', shape: 'arrow', places: [{ ref: 'U1', bearingDeg: null, distanceM: null }, place], radiusM: null, label: 'Axe', affiliation: 'friend', to: null };
     answer = () => act({ type: 'order', unit: 'Alpha', text: 'Attaquez la crête, à couvert.', place }, arrow);
     camps.all.A.talk('Alpha attaque la crête');
-    await until(() => expect(sent('blue', 'objects').filter((o) => o.kind === 'arrow')).toMatchObject([{ label: 'Axe d\'attaque Alpha', style: { affiliation: 'friend' } }]));
+    await until(() => expect(sent('blue', 'objects').filter((o) => o.kind === 'arrow')).toMatchObject([uuid(101), uuid(102)].map((recipientMembershipId) => ({ label: 'Axe d\'attaque Alpha', recipientMembershipId, style: { affiliation: 'friend' } }))));
     await until(() => expect(camps.all.A.view().thinking).toBe(false));
-    expect(sent('blue', 'objects').map((o) => o.label).sort()).toEqual(['Axe d\'attaque Alpha', 'Objectif Alpha']);
+    // Un exemplaire pour chacun des deux joueurs d'Alpha, aucun pour le reste de l'équipe.
+    const own = sent('blue', 'objects');
+    expect(own.map((o) => o.label).sort()).toEqual(['Axe d\'attaque Alpha', 'Axe d\'attaque Alpha', 'Objectif Alpha', 'Objectif Alpha']);
+    expect([...new Set(own.map((o) => o.recipientMembershipId))].sort()).toEqual([uuid(101), uuid(102)]);
     const corners = [45, 135, 225, 315].map((bearingDeg) => ({ ref: 'Joueur1', bearingDeg, distanceM: 40 }));
     answer = (p) => (p.includes('Il manque le tracé demandé') ? act({ ...arrow, shape: 'polygon', places: corners, label: 'À tenir' }) : act(speak('Je trace.')));
     camps.all.A.talk('Trace une zone à tenir autour d\'Alpha');

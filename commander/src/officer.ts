@@ -7,6 +7,7 @@ import { BrainError, type Brain } from './brain';
 import { addFact, digestDue, digestProblem, digestSchema, digestTurns, DIGEST_MS, EMPTY, recall, situationFact, type Chronicle } from './chronicle';
 import { Commander } from './commander';
 import { hazardOf, HAZARDS, type HazardId, EMERGENCY_REPLY, isEmergency } from './emergency';
+import { distinct, readersOf, shownTo } from './audience';
 import { changes, chatEvent, sitrep, toClean, unackedEvents, type GameEvent, type Sitrep, type UnitPlaces } from './events';
 import { ASKS_PLAN, demand, GIVES_MISSION, planSchema, planText, planTurns, progress, withoutRefs, type MissionPlan, type PlanReply, type Step, type Task } from './plan';
 import { calls, DEFAULT_SETTINGS, DOCTRINE, knownScenario, personaText, type Settings } from './profile';
@@ -674,10 +675,11 @@ export class Officer {
     const erase = /\b(?:supprim\w+|efface\w*|retire[rz]?|enleve[rz]?|nettoie\w*)\b.{0,60}\b(?:fleches?|axes?|cercles?|zones?|marqueurs?|marques?|points?|lumieres?|contacts?|dessins?|traces?|cartes?|tout)\b/.test(t) || /\b(?:marqueurs?|marques?|fleches?|points? de repli|embuscade|zones?|cercles?)\b.{0,30}\b(?:retire\w*|supprim\w*|enleve\w*|efface\w*)\b/.test(t);
     if (!done && !erase && !gone) return false;
     const me = state.profile.membershipId;
-    const own = state.objects.filter((o) => o.ownerMembershipId === me && o.style.affiliation !== 'friend');
-    const arrows = state.objects.filter((o) => o.ownerMembershipId === me && o.kind === 'arrow');
+    const all = distinct(state);
+    const own = all.filter((o) => o.ownerMembershipId === me && o.style.affiliation !== 'friend');
+    const arrows = all.filter((o) => o.ownerMembershipId === me && o.kind === 'arrow');
     // Nos propres poses (embuscade, repli, itinéraire) sont alliées : elles finissent avec l'affaire.
-    const ours = state.objects.filter((o) => o.ownerMembershipId === me && [AMBUSH, RALLY, ROUTE, OBSERVE, PATROL_ROUTE].includes(o.label ?? '') || (o.label ?? '').startsWith(`${PATROL} `));
+    const ours = all.filter((o) => o.ownerMembershipId === me && [AMBUSH, RALLY, ROUTE, OBSERVE, PATROL_ROUTE].includes(o.label ?? '') || (o.label ?? '').startsWith(`${PATROL} `));
     const named = /\brepli\b/.test(t) ? RALLY : /\bembuscade\b/.test(t) && !done ? AMBUSH : null;
     const wanted = (o: MapObject) =>
       named ? o.label === named :
@@ -766,19 +768,36 @@ export class Officer {
    * « Trace-nous un itinéraire » : calculé sur le terrain (couvert, pente, eau, vue de l'ennemi), tracé et annoncé par le
    * code. Sans but connu ou sans terrain à cet endroit, l'IA répond comme d'habitude.
    */
-  /** Pose les repères du code et retire ceux qu'ils remplacent. Rend ceux qui sont partis. */
-  private place(marks: ReadonlyArray<{ at: LonLat; icon: 'hide-point' | 'waypoint-point'; label: string }>, replaces: (label: string) => boolean): LonLat[] {
+  /** À qui montrer ce qui ne concerne que ce joueur : son unité, ou lui seul s'il n'en a pas. */
+  private groupOf(m: Message): string | null {
+    const unit = this.unitOfMember(m.senderMembershipId);
+    return unit ? this.commander.situation().refs.of('U', unit.id) : m.senderName;
+  }
+
+  /** Joueurs derrière un destinataire de repère, ou null : toute l'équipe. */
+  private readers(to: string | null): string[] | null {
+    const { state, refs } = this.commander.situation();
+    if (!state || to === null) return null;
+    const unitId = refs.idOf(to);
+    if (unitId) return readersOf(state, unitId);
+    const man = state.live?.members.find((x) => x.teamId === state.profile.team?.id && [x.callsign, x.nickname].includes(to));
+    return man ? [man.membershipId] : null;
+  }
+
+  /** Pose les repères du code et retire ceux qu'ils remplacent, sauf ceux d'une autre squad. Rend ceux qui sont partis. */
+  private place(marks: ReadonlyArray<{ at: LonLat; icon: 'hide-point' | 'waypoint-point'; label: string; to: string | null }>, replaces: (label: string) => boolean): LonLat[] {
     const ctx = this.commander.situation();
     const { state } = ctx;
     if (!state) return [];
-    const before = state.objects.filter((o) => o.ownerMembershipId === state.profile.membershipId && replaces(o.label ?? ''));
+    const seen = marks.map((x) => this.readers(x.to));
+    const before = distinct(state).filter((o) => o.ownerMembershipId === state.profile.membershipId && replaces(o.label ?? '') && seen.some((ids) => shownTo(state, o, ids)));
     for (const o of before) {
       const old = planAction({ type: 'removeMarker', ref: ctx.refs.of('M', o.id) }, { ...ctx, state });
       if ('plan' in old) void this.execute(old.plan);
     }
     return marks.flatMap((x) => {
       const full = { ...ctx, state, places: new Map([...ctx.places, ['X0', x.at] as const]) };
-      const plan = planAction({ type: 'addMarker', icon: x.icon, affiliation: 'friend', label: x.label, comment: '', place: { ref: 'X0', bearingDeg: null, distanceM: null }, to: null }, full);
+      const plan = planAction({ type: 'addMarker', icon: x.icon, affiliation: 'friend', label: x.label, comment: '', place: { ref: 'X0', bearingDeg: null, distanceM: null }, to: x.to }, full);
       if (!('plan' in plan)) {
         this.log('refused', `${x.label} : ${plan.refused}`);
         return [];
@@ -820,7 +839,7 @@ export class Officer {
       ?? [60, 40, 20].flatMap((d) => [0, 30, -30].map((off) => destination(from, back + off, d))).filter((p) => mayGo({ ...ctx, state: ctx.state! }, p) && !ctx.ground?.problem(p, true)).map((at) => ({ at, sees: false }))[0]
       ?? null;
     this.log('received', `${m.senderName} : ${m.body}`);
-    const posed = found ? this.place([{ at: found.at, icon: 'hide-point', label: OBSERVE }], (l) => l === OBSERVE) : [];
+    const posed = found ? this.place([{ at: found.at, icon: 'hide-point', label: OBSERVE, to: this.groupOf(m) }], (l) => l === OBSERVE) : [];
     this.reply(m, posed.length
       ? `${m.senderName}, poste d'observation marqué à ${Math.round(distance(from, found!.at) / 10) * 10} m, azimut ${Math.round(bearing(from, found!.at)) % 360}.${found!.sees ? '' : ' Je ne garantis pas la vue de là : ajustez de quelques mètres.'} Approchez à couvert, restez en retrait, et vérifiez sur place : vous avez le dernier mot.`
       : `${m.senderName}, je n'ai pas de poste d'observation sûr à vous marquer ici : prenez un couvert en retrait avec vue ${toward === from ? 'sur le secteur' : 'vers eux'} et dites-moi où vous êtes.`);
@@ -828,7 +847,7 @@ export class Officer {
   }
 
   /** Points de passage autour de `center`, permis et praticables, reliés par une flèche. Vide : rien de convenable. */
-  private patrolAround(center: LonLat): LonLat[] {
+  private patrolAround(center: LonLat, to: string | null): LonLat[] {
     const ctx = this.commander.situation();
     if (!ctx.state) return [];
     const foes = this.commander.reports.filter((r) => r.p && r.what !== 'Piège' && Date.now() + this.commander.clockSkew - r.at < 20 * 60_000).map((r) => r.p!);
@@ -839,10 +858,10 @@ export class Officer {
       return p ? [p] : [];
     });
     if (points.length < 2) return [];
-    const posed = this.place(points.map((at, i) => ({ at, icon: 'waypoint-point', label: `${PATROL} ${i + 1}` })), (l) => l === PATROL_ROUTE || l.startsWith(`${PATROL} `));
+    const posed = this.place(points.map((at, i) => ({ at, icon: 'waypoint-point', label: `${PATROL} ${i + 1}`, to })), (l) => l === PATROL_ROUTE || l.startsWith(`${PATROL} `));
     if (posed.length < 2) return posed;
     const full = { ...ctx, state: ctx.state, places: new Map([...ctx.places, ...[...posed, posed[0]!].map((p, i) => [`X${i}`, p] as const)]) };
-    const arrow = planAction(shape('arrow', [...posed, posed[0]!], PATROL_ROUTE, 'friend').action, full);
+    const arrow = planAction(shape('arrow', [...posed, posed[0]!], PATROL_ROUTE, 'friend', to).action, full);
     if ('plan' in arrow) void this.execute(arrow.plan);
     else this.log('refused', `${PATROL_ROUTE} : ${arrow.refused}`);
     return posed;
@@ -855,7 +874,7 @@ export class Officer {
     const from = this.positionOf(m.senderMembershipId, Date.now() + this.commander.clockSkew);
     if (!from) return false;
     this.log('received', `${m.senderName} : ${m.body}`);
-    const points = this.patrolAround(from);
+    const points = this.patrolAround(from, this.groupOf(m));
     this.reply(m, points.length
       ? `${m.senderName}, patrouille sur la carte : ${points.map((p, i) => `point ${i + 1} à ${Math.round(distance(from, p) / 10) * 10} m, azimut ${Math.round(bearing(from, p)) % 360}`).join(' ; ')}. Faites-les dans l'ordre et rendez compte à chacun.`
       : `${m.senderName}, je ne trouve pas de points de passage sûrs autour de vous : dites-moi quel secteur patrouiller.`);
@@ -875,7 +894,7 @@ export class Officer {
     const from = this.positionOf(m.senderMembershipId, now);
     const label = `${GOAL} ${m.senderName}`.slice(0, 40);
     this.log('received', `${m.senderName} : ${m.body}`);
-    const posed = this.place([{ at, icon: 'waypoint-point', label }], (l) => l === label);
+    const posed = this.place([{ at, icon: 'waypoint-point', label, to: this.groupOf(m) }], (l) => l === label);
     this.reply(m, posed.length
       ? `${m.senderName}, c'est marqué sur la carte : « ${label} »${from ? `, à ${Math.round(distance(from, at) / 10) * 10} m de vous, azimut ${Math.round(bearing(from, at)) % 360}` : ''}.`
       : `${m.senderName}, je n'arrive pas à poser ce marqueur. Ouvrez mon dernier ordre et touchez « voir la position ».`);
@@ -889,16 +908,20 @@ export class Officer {
     // Une étape du plan a déjà son repère.
     if (!state || !at || this.plan?.steps.some((s) => s.orders.includes(plan.id))) return;
     const t = plain(plan.text);
-    const mine = state.objects.filter((o) => o.ownerMembershipId === state.profile.membershipId);
+    const unitId = unitOf(plan);
+    // Un ordre à un joueur sans unité part à l'équipe avec son nom devant : le repère, lui, n'est que pour lui.
+    const name = /^Ordre à (.+?) : /.exec(plan.text)?.[1] ?? '';
+    const to = unitId ? this.commander.situation().refs.of('U', unitId) : this.readers(name) ? name : null;
+    const mine = state.objects.filter((o) => o.ownerMembershipId === state.profile.membershipId && shownTo(state, o, this.readers(to)));
     if (/\b(?:poste|position|point) d observation\b|\ben observation\b|\bsurveill\w*/.test(t)) {
-      if (!mine.some((o) => o.label === OBSERVE && distance(middle(o.geometry), at) < SAME_REPORT_M)) this.place([{ at, icon: 'hide-point', label: OBSERVE }], (l) => l === OBSERVE);
+      if (!mine.some((o) => o.label === OBSERVE && distance(middle(o.geometry), at) < SAME_REPORT_M)) this.place([{ at, icon: 'hide-point', label: OBSERVE, to }], (l) => l === OBSERVE);
     } else if (/\bpatrouill\w*/.test(t)) {
       const now = Date.now() + this.commander.clockSkew;
-      if (!mine.some((o) => o.label === `${PATROL} 1` && now - Date.parse(o.createdAt) < PATROL_FRESH_MS)) this.patrolAround(at);
+      if (!mine.some((o) => o.label === `${PATROL} 1` && now - Date.parse(o.createdAt) < PATROL_FRESH_MS)) this.patrolAround(at, to);
     } else if (plan.goal && !state.flags.some((f) => f.position && distance(f.position as LonLat, at) < SAME_REPORT_M)) {
       // Un seul repère par unité : celui du nouvel ordre remplace l'ancien. Un drapeau se voit déjà.
-      const label = `${GOAL} ${/^Ordre à (.+?) : /.exec(plan.text)?.[1] ?? ''}`.trim().slice(0, 40);
-      this.place([{ at, icon: 'waypoint-point', label }], (l) => l === label);
+      const label = `${GOAL} ${name}`.trim().slice(0, 40);
+      this.place([{ at, icon: 'waypoint-point', label, to }], (l) => l === label);
     }
   }
 
@@ -925,8 +948,9 @@ export class Officer {
     this.log('received', `${m.senderName} : ${m.body}`);
     const full = { ...ctx, state: ctx.state, places: new Map([...ctx.places, ...route.points.map((p, i) => [`X${i}`, p] as const)]) };
     const me = state.profile.membershipId;
-    const before = state.objects.filter((o) => o.ownerMembershipId === me && o.label === ROUTE);
-    const arrow = planAction(shape('arrow', route.points, ROUTE, 'friend').action, full);
+    const to = this.groupOf(m);
+    const before = distinct(state).filter((o) => o.ownerMembershipId === me && o.label === ROUTE && shownTo(state, o, this.readers(to)));
+    const arrow = planAction(shape('arrow', route.points, ROUTE, 'friend', to).action, full);
     if (!('plan' in arrow)) {
       this.log('refused', `Itinéraire : ${arrow.refused}`);
       return false;
@@ -1136,8 +1160,8 @@ export class Officer {
     step.orders = orders.map((o) => o.id);
     this.keepPlan(plan);
     this.place([
-      ...step.tasks.map((t) => ({ at: t.at, icon: 'waypoint-point' as const, label: `${STEP}${n} : ${t.unitName}` })),
-      ...plan.steps.slice(n, n + 2).map((s, i) => ({ at: s.tasks[0]!.at, icon: 'waypoint-point' as const, label: `${STEP}${n + 1 + i} (à venir)` })),
+      ...step.tasks.map((t) => ({ at: t.at, icon: 'waypoint-point' as const, label: `${STEP}${n} : ${t.unitName}`, to: ctx.refs.of('U', t.unitId) })),
+      ...plan.steps.slice(n, n + 2).map((s, i) => ({ at: s.tasks[0]!.at, icon: 'waypoint-point' as const, label: `${STEP}${n + 1 + i} (à venir)`, to: null })),
     ], (l) => l.startsWith(STEP));
     const { perk } = step;
     if (perk && (FLAG_PERKS.includes(perk.id) || !ours(perk.flagId))) {
@@ -1150,7 +1174,7 @@ export class Officer {
       const a = from.get(t.unitId);
       if (!a || distance(a, t.at) < SAME_REPORT_M) continue;
       const points = ctx.ground?.route(a, t.at, foes)?.points ?? [a, t.at];
-      const axis = act(shape('arrow', points, `${STEP}${n} : axe ${t.unitName}`, 'friend').action, points);
+      const axis = act(shape('arrow', points, `${STEP}${n} : axe ${t.unitName}`, 'friend', ctx.refs.of('U', t.unitId)).action, points);
       if ('plan' in axis) await this.execute(axis.plan);
       else this.log('refused', `Axe ${t.unitName} : ${axis.refused}`);
     }
@@ -1842,7 +1866,7 @@ export class Officer {
     for (const { object, why } of toClean(state, units, this.settings.contactMinutes * 60_000, serverNow).slice(0, 3)) {
       if (Date.now() - (this.cleaned.get(object.id) ?? 0) < 60_000) continue;
       this.cleaned.set(object.id, Date.now());
-      void this.send(removal(object, `Retiré ${object.label ? `« ${object.label} »` : 'un élément'} : ${why}`));
+      void this.send(removal(state, object, `Retiré ${object.label ? `« ${object.label} »` : 'un élément'} : ${why}`));
     }
 
     // Le premier passage donne la référence : il n'y a encore rien à comparer.
@@ -2132,7 +2156,8 @@ export class Officer {
             if (action.type === 'order' && from && to && ATTACK.test(plain(action.text)) && distance(from, to) > SAME_REPORT_M && !axes.some((p) => distance(p, to) < SAME_REPORT_M)) {
               axes.push(to);
               const name = state.live?.units.find((u) => u.id === unitOf(result.plan))?.name ?? action.unit;
-              const d = shape('arrow', [from, to], `Axe d'attaque ${name}`, 'friend');
+              const unitId = unitOf(result.plan);
+              const d = shape('arrow', [from, to], `Axe d'attaque ${name}`, 'friend', unitId && this.commander.situation().refs.of('U', unitId));
               // En ligne droite, il traverserait une zone interdite : pas d'axe, l'ordre suffit.
               await give(d.action, d.points, true);
             }
@@ -2259,6 +2284,9 @@ export class Officer {
       return 'refused';
     }
     if (!free) this.sends.push(Date.now());
+    // Les exemplaires d'un même repère ne comptent que pour un envoi ; un nouvel essai reprend là où l'on s'est arrêté.
+    const left = [{ path: plan.path!, body: plan.body }, ...(plan.also ?? [])];
+    let passed = false;
     for (let attempt = 1; ; attempt++) {
       if (plan.path === 'discord') {
         // Relu à l'envoi : le salon a pu changer pendant que la proposition attendait.
@@ -2282,7 +2310,16 @@ export class Officer {
         return done;
       }
       try {
-        await this.commander.request(plan.path!, { method: plan.method, body: plan.body ?? undefined });
+        for (; left.length; left.shift()) {
+          try {
+            await this.commander.request(left[0]!.path, { method: plan.method, body: left[0]!.body ?? undefined });
+            passed = true;
+          } catch (err) {
+            // Un joueur parti entre-temps ne prive pas les autres de leur exemplaire.
+            const gone = err instanceof ApiError && err.status >= 400 && err.status < 500;
+            if (!gone || (left.length === 1 && !passed)) throw err;
+          }
+        }
         this.log('sent', plan.text);
         const { text } = plan;
         if ((plan.path === 'messages' || plan.path === 'orders') && asksGear(text)) this.gearAskedAt = Date.now();

@@ -2572,3 +2572,14 @@ Demande du propriétaire : souvent, un seul joueur tient l'application pour huit
 - Réponse lue par le code, en privé ou dans « Équipe » : « 8 en tout, 1 medic », « on est six », « on n'est plus que 5 » plus tard. Sans nombre, l'IA le redemande.
 - L'effectif annoncé compte dans le total, l'emploi des unités et les relèves. Le rapport est donné mot pour mot à l'IA.
 - Limites : une squad sans joueur sur l'application ne peut pas être interrogée ; les touchés sans application ne sont connus que si on les annonce.
+
+## D176 — Commandant IA : les repères d'un ordre ne sont montrés qu'à la squad concernée
+
+Demande du propriétaire : ne pas encombrer la carte de toute l'équipe.
+
+- Pour la seule squad (et ses équipes) : objectif, poste d'observation, points et tracé de patrouille, itinéraire, axe d'attaque, repères et axes d'une étape du plan. Un joueur sans unité : pour lui seul.
+- Pour toute l'équipe : ennemis, signalements, pièges, dangers réels, embuscade et repli, regroupements, zones, étapes à venir. Le code refuse à l'IA de les réserver à une squad.
+- MapLink ne permet de viser que sa propre unité ou un joueur, et le serveur n'est pas modifié : le code pose un exemplaire privé par joueur (`audience.ts`). Ils comptent pour un seul dans les limites, le résumé donné à l'IA, les déplacements et les retraits.
+- Un axe ou un poste au nom d'une seule unité est pour elle, même si l'IA oublie de le dire (essayé avec Qwen).
+- Demander un repère n'efface plus celui d'une autre squad.
+- Limites : qui rejoint la squad après la pose ne voit pas le repère avant le prochain ; un commandant humain de l'équipe ne le voit pas non plus ; au-delà de 12 joueurs, le repère est montré à toute l'équipe. L'orga voit tout.

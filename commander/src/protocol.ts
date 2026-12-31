@@ -89,6 +89,8 @@ export interface Plan {
   method: 'POST' | 'PATCH' | 'DELETE';
   path: string | null;
   body: object | null;
+  /** Le même envoi pour les autres joueurs concernés : un exemplaire privé chacun (`audience.ts`). */
+  also?: Array<{ path: string; body: object | null }>;
   /** Pour l'orga. */
   text: string;
   /** Points à recontrôler à l'envoi ; `isPath` : le trait entre eux aussi. */

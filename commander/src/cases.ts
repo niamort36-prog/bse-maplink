@@ -172,7 +172,7 @@ const X = (i: number) => ({ ref: `X${i}`, bearingDeg: null, distanceM: null });
 type Affiliation = Extract<Action, { type: 'addMarker' }>['affiliation'];
 const marker = (p: LonLat, label: string, icon: Extract<Action, { type: 'addMarker' }>['icon'], affiliation: Affiliation, comment = ''): Draw => ({ action: { type: 'addMarker', icon, affiliation, label, comment, place: X(0), to: null }, points: [p] });
 const circle = (p: LonLat, radiusM: number, label: string): Draw => ({ action: { type: 'addDrawing', shape: 'circle', places: [X(0)], radiusM, label, affiliation: 'hostile', to: null }, points: [p] });
-export const shape = (kind: 'polygon' | 'arrow', points: LonLat[], label: string, affiliation: Affiliation): Draw => ({ action: { type: 'addDrawing', shape: kind, places: points.map((_, i) => X(i)), radiusM: null, label, affiliation, to: null }, points });
+export const shape = (kind: 'polygon' | 'arrow', points: LonLat[], label: string, affiliation: Affiliation, to: string | null = null): Draw => ({ action: { type: 'addDrawing', shape: kind, places: points.map((_, i) => X(i)), radiusM: null, label, affiliation, to }, points });
 
 /** Couloir battu par un tireur, de lui jusqu'à celui qu'il vise. null : on ne sait pas d'où il tire. */
 export function lane(body: string, at: LonLat | null): LonLat[] | null {
